@@ -1,4 +1,4 @@
-import { elenco } from './frota/catalogo.js'; import { toque } from './efeitos.js';
+import { elenco } from './frota/catalogo.js'; import { isTouch } from './efeitos.js';
 const PATIOS = [
   ['munsterc1: garagem da PM', [[551.31, -105.31, -1.758], [550.66, -101.88, -1.758]], 'pm'],
   ['munsterc1: pátio do mercado', [[547.38, -92.62, 1.384], [545.94, -84.96, 1.384], [545.45, -82.4, 1.384], [544, -74.74, 1.384]]],
@@ -42,7 +42,7 @@ const PATIOS = [
   ['donagertrudes1: patio prefeitura', [[218.72, 176.59, -0.788], [216.54, 174.39, 2.354], [212.73, 170.56, -0.788]]],
   ['donagertrudes13: frente estacionamento', [[1634.5, 485.25, 2.459], [1651.11, 498.74, 2.459], [1636.67, 487.01, 2.459], [1640.87, 490.42, -0.682], [1670.83, 514.75, 2.459], [1646.92, 495.33, 2.459], [1668.5, 512.86, -0.682]]],
 ];
-export const nPatio = toque ? [.25, .3, .3] : [.4, .7, 1], MODELOS = toque ? 4 : 8;
-export const patios = () => PATIOS.flatMap(([, L, tipo], p) => L.map(([x, z, yaw], i) => ({ x, z, yaw, tipo, p, i, k: `pt${p}_${i}`, n: i * .618 % 1 })));
-export function modelo(v, t = 0) { if (v.tipo) return v.tipo; const L = elenco().carros, m = Math.min(MODELOS, L.length); return L[(v.i * 3 + v.p + t) % m].k; }
-export const RITMO = { longe: 4, perto: 1 };
+export const YARD_COUNTS = isTouch ? [.25, .3, .3] : [.4, .7, 1], MODEL_COUNT = isTouch ? 4 : 8;
+export const patios = () => PATIOS.flatMap(([, L, type], p) => L.map(([x, z, yaw], i) => ({ x, z, yaw, tipo: type, p, i, k: `pt${p}_${i}`, n: i * .618 % 1 })));
+export function modelFor(v, t = 0) { if (v.tipo) return v.tipo; const L = elenco().carros, m = Math.min(MODEL_COUNT, L.length); return L[(v.i * 3 + v.p + t) % m].k; }
+export const UPDATE_EVERY = { longe: 4, perto: 1 };

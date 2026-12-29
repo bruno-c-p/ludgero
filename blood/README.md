@@ -87,11 +87,23 @@ pipeline/blood/compila.sh   # compiles if the code changed, and writes the hashe
 
 `jogo.wasm` is not in git ([CONTRIBUTING.md](../CONTRIBUTING.md#generated-files-stay-out-of-git) says why). `compila.sh` always compiles from an empty database, because with another build's database the same code gives a different binary; this way a Mac and GitHub build the same bytes. In git every `?v=` is empty: `versao.mjs --publish` fills them in when the site is published. `pipeline/blood/built.json` records which code `jogo.wasm` came from, and the tests refuse an old one. With `--symbols`, a fault shows the function name in the console.
 
+## Readouts
+
+The page and the tests read the state of the engine by number: `jogo_numero(j, k)`, `jogo_veiculo(j, i, k)` and `jogo_alguem(j, i, k)`. Each number is declared once, by the comment on its arm in `mede`, `veiculo` or `alguem` (`jogo/jogo.blood`) or `mede_entrega` (`jogo/entrega.blood`):
+
+```
+        48 => { // nearVehicle: the vehicle the player can enter, -1 for none
+```
+
+`pipeline/blood/versao.mjs` turns them into `game/js/readouts.js`, with `GAME`, `VEHICLE` and `PERSON`, so JavaScript writes `g.n(GAME.nearVehicle)`. In a browser test the names are in `window.T`: `T.n(T.GAME.nearVehicle)`.
+
+To add a readout, write the arm with a free number and its comment (an arm with several numbers has as many names, in order), and run `pipeline/blood/compila.sh`. An arm without a name, a number or a name used twice, and a name in JavaScript that Blood does not declare all fail in CI. `node tests/name_readouts.mjs` replaces the numbers that a branch still has with the names; the top of that file says how to merge main into a branch from before them.
+
 ## Rooms
 
 Up to 6 friends in the same city, on the same server as the JavaScript game (`servidor/src/sala.js`). `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
 
-Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. `node tests/roda.mjs "código da sala"` checks this.
+Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. The panel has a list (`data-sub`) with `slo` (code), `slcr` (create a room, or join the invite) and `sld` (the room). `mostra()` picks which one opens on joining and leaving, and draws the six slots with the look that `ola` and `chega` bring. `node tests/roda.mjs "código da sala"` checks this.
 
 Only the host changes the time and the rain. The host is whoever created the room and, once they leave, whoever has been in it the longest. The server decides (`host`, in `sala.js`), ignores the message from anyone else, and tells the page in `ola`, `chega` and `tchau`.
 
@@ -267,7 +279,7 @@ Crash events say nothing about a slow load or a low frame rate. For that, each o
 | --- | --- |
 | `stages` | milliseconds from navigation to each stage, in the order of `STAGES` in `servidor/src/visits.js`. The last one filled is where loading stopped. Resource caching is not told apart |
 | `away` | how much of loading was spent with the page hidden |
-| `play` | median rate and the rate of the slowest tenth of the time, in half-second windows, for the settings played longest, with those settings: quality, resolution scale, automatic resolution step, frame limit, whether the game lowered the quality by itself, and frame doubling. Absent before 5 s of play |
+| `play` | median rate and the rate of the slowest tenth of the time, in half-second windows, for the settings played longest, with those settings: quality, resolution scale, automatic resolution step, frame limit, whether the game lowered the quality by itself, and frame doubling. Absent before 5 s of play. Also the median of an average frame: `engine`, milliseconds in the WASM step, WebGL calls included; `js`, the rest of the page's frame; `draws`, draw calls; and `gpu`, milliseconds on the GPU, timed on one frame every 2 s and null in browsers without `EXT_disjoint_timer_query_webgl2` (`gpu_time.js`) |
 | `freezes` | stalls of the main thread over 1 s, count and longest, while loading and while playing. A worker asks the page every half second and times the answer. After 5 s without one it reports by itself, with `frozen: 1`, because a frozen tab is often closed without another word |
 | `lost` | GPU context lost: 1 with the page behind, 2 in front |
 | `late` | the visit ended before the first notice was on screen, and a later visit sent it. It counts on the day it arrived |

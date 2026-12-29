@@ -4,7 +4,7 @@ Read [README.md](README.md) to run and test the game, [blood/README.md](blood/RE
 
 ## Generated files stay out of git
 
-Git does not keep `game/blood/jogo.wasm`, `game/blood/somas.js`, `game/js/proto.js`, or the hashes after `?v=` in `game/blood/`. When it did, every pull request changed them, so each merge made every other open one conflict.
+Git does not keep `game/blood/jogo.wasm`, `game/blood/somas.js`, `game/js/proto.js`, `game/js/readouts.js`, or the hashes after `?v=` in `game/blood/`. When it did, every pull request changed them, so each merge made every other open one conflict.
 
 **Build before you test.** One command makes all of them. Run it after pulling and after any change in `game/` or `blood/`:
 

@@ -90,6 +90,10 @@ O aerofólio e as rodas novas só viram malha quando aparece o primeiro carro qu
 
 `node tests/blood/oficina.mjs` confere tudo com três jogadores, com `npx wrangler dev --port 8799` rodando em `servidor/`.
 
+## Peso dos carros
+
+O pneu de quem joga segura menos por quilo quanto mais carregado (`rende`, em `jogo/fisica.blood`). Na freada o peso vai para a frente, na curva vai para as rodas de fora, e quem decide quanto é a ficha: `peso`, `cg` e `eixo`. `mola` diz em quanto tempo ele chega lá. Daí o Onix sair de frente e o Opala soltar a traseira sem regra própria. O trânsito não passa por essa conta. A traseira só solta mais para quem acelera virando para dentro; com o volante solto o carro se endireita. `node --test tests/propriedades/peso.test.mjs` confere, e `VER=1` mostra os números.
+
 ## Estrago
 
 A lataria amassa onde a pancada pegou, e com ela mais forte caem para-choque, capô e porta, os vidros trincam ou estouram e o farol apaga. Tudo cabe num número de 32 bits por carro, `lata`: oito partes de 3 bits, de 0 a 7 (frente esquerda, meio e direita; trás esquerda, meio e direita; lado esquerdo e direito), e do bit 24 em diante as peças que caíram e os vidros, nas constantes do começo de `jogo/destroco.blood`. Ele vai na sala junto com as peças da oficina, e por isso o servidor precisa ser publicado junto com a página: o antigo recusa o carro amassado.

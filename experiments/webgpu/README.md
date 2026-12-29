@@ -27,3 +27,38 @@ Any program that does not translate fails the build. Any GLSL that the rewriter 
 - Coverage is what the scripted session asks for. A program that only appears elsewhere is not in the manifest, so a backend must treat an unknown hash as "use WebGL 2".
 - naga accepts shaders that browsers refuse. That is why `check-browser.mjs` exists, and it only covers Chromium.
 - Phones without a render format for multisampling (`SEM_AMOSTRAS`) and the debug switches of `ponte.js` (`?sem=`, `?prova=`, `?custo`) are not covered.
+
+## Replay a real frame on both backends
+
+```sh
+node experiments/webgpu/build-wgsl.mjs
+node experiments/webgpu/replay.mjs                                      # pictures and times
+node experiments/webgpu/replay.mjs --rounds=0 --scene="praça na chuva"  # pictures only
+```
+
+The test server hands out a changed copy of `ponte.js` (`replay/bridge.mjs`). Every `gl_*` call of `jogo.wasm` goes to WebGL as usual and then to `replay/backend.mjs`, the same functions on WebGPU. Both therefore hold the same textures, buffers and programs. One frame is recorded and played on each backend, so both draw exactly the same calls. `out/replay` gets both pictures, a map of the differences (8 times brighter) and `report.json`, which also compares every render target of the frame.
+
+- `one` waits for the GPU after each frame. `batch` waits once every 8 frames and is closer to playing.
+- `cpu` is JavaScript only. `process` is the processor time of Chromium's GPU process.
+- Compare backends only inside one run. WebGL alone changed by more between two runs than the backends differ, so look at the round-by-round ratio.
+- `--profile` shows how much later the frame ends because of each WebGPU pass. Passes overlap on Apple GPUs, so their own durations do not add up.
+- `--dawn=disable_robustness` removes the bounds checks that Chrome adds to shaders. It explains a result, and no player can have it.
+
+### Results on a MacBook M1, Chromium 161, 1280x720, 29 December 2026
+
+| Scene | Mean difference | Pixels off by more than 8/255 |
+|---|---|---|
+| bairro à noite | 0.08% | 0.01% |
+| avenida à noite | 0.12% | under 0.01% |
+| praça de dia | 0.19% | 0.07% |
+| praça na chuva | 0.47% | 0.26% |
+
+WebGPU took 11% longer than WebGL in "bairro à noite" (median of 16 paired rounds over 5 browser launches, slower in 15). Without the shader bounds checks it was 5% longer (8 rounds, noisier). JavaScript took about 1.5 ms a frame against 0.3 ms. Other work was running on the machine.
+
+### What the replay does not cover
+
+- The phone path: multisampling, block compression and the doubled frame. The backend throws on their calls. WebGPU only has 1 or 4 samples, and phones use 2 today.
+- Texture compression on desktop, which the replay turns off on both sides, so memory was not compared.
+- Choosing a backend, falling back, losing the device, Safari and Firefox.
+- One frame played over and over. It says nothing about stutter when a new pipeline appears.
+- `polygonOffset` units are rounded, because WebGPU only takes whole numbers (one call in the game uses 2.5).

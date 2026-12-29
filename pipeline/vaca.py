@@ -27,5 +27,5 @@ def dec(P,T,n): p,t=FS.simplify(P.astype(np.float32),T.astype(np.int32),target_c
 def put(a,ty=None):
   while len(blob)%4: blob.append(0)
   o=len(blob); blob.extend(a if ty is None else np.ascontiguousarray(a).astype(ty).tobytes()); return o
-v,n,t,r=cow(); v,t,k=dec(v,t,5000); n,r=n[k],r[k]; vaca=dict(n=len(v),t=int(t.size),p=put(v,'<f4'),nr=put(np.c_[n*127,np.full(len(v),127)],'i1'),r=put(r,'u1'),ix=put(t,'<u2')); import gzip
-h=json.dumps(vaca,separators=(',',':')).encode(); h+=b' '*(-len(h)%4); z=gzip.compress(struct.pack('<I',len(h))+h+bytes(blob),9); open('../../game/data/vaca.bin','wb').write(z); print('bruto',len(blob),'gzip',len(z))
+v,n,t,r=cow(); v,t,k=dec(v,t,5000); n,r=n[k],r[k]; cow_data=dict(n=len(v),t=int(t.size),p=put(v,'<f4'),nr=put(np.c_[n*127,np.full(len(v),127)],'i1'),r=put(r,'u1'),ix=put(t,'<u2')); import gzip
+h=json.dumps(cow_data,separators=(',',':')).encode(); h+=b' '*(-len(h)%4); z=gzip.compress(struct.pack('<I',len(h))+h+bytes(blob),9); open('../../game/data/vaca.bin','wb').write(z); print('raw',len(blob),'gzip',len(z))

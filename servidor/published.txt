@@ -10,6 +10,7 @@ pipeline/blood/cedo.json
 pipeline/blood/contrato.mjs
 pipeline/blood/protocol.mjs
 pipeline/blood/room_relay.json
+pipeline/blood/readouts.mjs
 .github/actions/blood
 servidor/src
 servidor/package.json

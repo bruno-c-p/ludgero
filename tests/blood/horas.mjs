@@ -4,9 +4,9 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../g
 const TIPO = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css' };
 const CENAS = [
   ['parado na praça', 'T.e.jogo_vai(j,41,-28,1.4,15)', 1 / 60],
-  ['gente que chega com o quadril no lugar', 'T.e.jogo_vai(j,36,-20,2.4,15)', 1 / 60, 'if(i%300===299)T.e.jogo_vai(j,i%600===299?200:36,-20,2.4,15);for(let q=0;q<T.n(18);q++){const h=T.e.jogo_alguem(j,q,14);if(h>-1&&h<.6)return "quadril a "+h.toFixed(2)+" m, quadro "+i}'],
+  ['gente que chega com o quadril no lugar', 'T.e.jogo_vai(j,36,-20,2.4,15)', 1 / 60, 'if(i%300===299)T.e.jogo_vai(j,i%600===299?200:36,-20,2.4,15);for(let q=0;q<T.n(T.GAME.personCount);q++){const h=T.e.jogo_alguem(j,q,T.PERSON.hipHeight);if(h>-1&&h<.6)return "quadril a "+h.toFixed(2)+" m, quadro "+i}'],
   ['noite na Monsenhor', 'T.e.jogo_vai(j,60,-85,2,22)', .1],
-  ['dirigindo', 'T.e.jogo_vai(j,T.n(11)+1.5,T.n(12),2,15);T.e.jogo_carro(j);T.e.jogo_tecla(j,0,1)', .05],
+  ['dirigindo', 'T.e.jogo_vai(j,T.n(T.GAME.ownCarX)+1.5,T.n(T.GAME.ownCarZ),2,15);T.e.jogo_carro(j);T.e.jogo_tecla(j,0,1)', .05],
   ['aberto há 10 horas', 'T.e.jogo_vai(j,41,-28,1.4,15);T.e.jogo_idade(j,4294967000,36000)', .05],
 ];
 const srv = http.createServer((q, r) => {
@@ -23,7 +23,7 @@ for (const [nome, prepara, dt, olha = ''] of CENAS) {
   const erro = await p.evaluate(`(async()=>{const dorme=t=>new Promise(r=>setTimeout(r,t));while(!window.T?.jogo)await dorme(100);const T=window.T,j=T.jogo;window.PARADO=1;
     for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
     await T.pronto();${prepara};let i=0;
-    try{for(;i<${N};i++){T.quadro(${dt});${olha};if(i%20===0)await dorme(1)}}catch(e){return 'parou no quadro '+i+': '+e}return T.n(9)===3?'':'voltou para a abertura'})()`).catch(String);
+    try{for(;i<${N};i++){T.quadro(${dt});${olha};if(i%20===0)await dorme(1)}}catch(e){return 'parou no quadro '+i+': '+e}return T.n(T.GAME.phase)===3?'':'voltou para a abertura'})()`).catch(String);
   console.log(erro ? 'RUIM' : 'ok', nome, erro); if (erro) { ruins++; break; }
 }
 await b.close(); process.exit(ruins ? 1 : 0);

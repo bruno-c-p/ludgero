@@ -15,7 +15,7 @@ const EVERYTHING = [/^tests\/(affected|roda)\./, /^\.github\//, /^tests\/proprie
 const NOTHING = [/\.md$/, /^LICENSE$/, /^(docs|experiments|provas|pipeline|tests\/startup)\//, /^tests\/(regras|gerados|generated\.test)\.mjs$/];
 const DATA = /^game\/.*\.(?!(js|css|html)$)[^./]+$/, CODE = /\.(js|mjs)$/;
 // Built files, and what they are built from. A change there counts even when git does not keep the built file.
-const STAMP = 'pipeline/blood/versao.mjs', KEPT = 'pipeline/blood/adopt.mjs', BUILT = { 'game/blood/jogo.wasm': ['blood/', 'pipeline/blood/compila.sh', 'pipeline/blood/built.mjs'], 'game/js/proto.js': ['blood/', 'pipeline/blood/contrato.mjs', 'pipeline/blood/protocol.mjs', 'pipeline/blood/room_relay.json', STAMP], 'game/blood/somas.js': ['game/', 'pipeline/blood/pacotes.mjs', STAMP, KEPT] };
+const STAMP = 'pipeline/blood/versao.mjs', KEPT = 'pipeline/blood/adopt.mjs', BUILT = { 'game/blood/jogo.wasm': ['blood/', 'pipeline/blood/compila.sh', 'pipeline/blood/built.mjs'], 'game/js/proto.js': ['blood/', 'pipeline/blood/contrato.mjs', 'pipeline/blood/protocol.mjs', 'pipeline/blood/room_relay.json', STAMP], 'game/js/readouts.js': ['blood/jogo/jogo.blood', 'blood/jogo/entrega.blood', 'pipeline/blood/readouts.mjs', STAMP], 'game/blood/somas.js': ['game/', 'pipeline/blood/pacotes.mjs', STAMP, KEPT] };
 // The only part of ponte.js that tests/propriedades/base.mjs uses.
 const RULE = /pagina_pede: .*?busca\(u\)\.then\(b => \/(.+?)\/\.test\(u\)/, RULE_CHANGED = 'game/blood/ponte.js: pagina_pede';
 // Folders that a test lists without naming them in full.

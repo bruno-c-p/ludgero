@@ -51,7 +51,7 @@ describe('roda.mjs', { concurrency: 4 }, () => {
 
   test('does not run the game with an old jogo.wasm, and says what to run', async t => {
     const { roda } = projeto(t), r = await roda(DOIS, { VELHO: '1' });
-    assert.equal(r.codigo, 2); assert.deepEqual(r.rodou, []); assert.match(r.texto, /Run pipeline\/blood\/compila\.sh/); assert.deepEqual((await roda(['executor'], { VELHO: '1' })).rodou, ['executor']);
+    assert.equal(r.codigo, 2); assert.deepEqual(r.rodou, []); assert.match(r.texto, /Run pipeline\/blood\/compila\.sh/); assert.deepEqual((await roda(['executor', '--exato'], { VELHO: '1' })).rodou, ['executor']);
   });
 
   test('falha não é guardada e apaga o que tinha passado', async t => {

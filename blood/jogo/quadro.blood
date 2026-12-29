@@ -1066,14 +1066,18 @@ priv fn ruas_de_pe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl 
     }
 }
 
-pub struct Relevo { l: Vec<(f32, f32)> }
+/// The lowest and the highest ground of each 64 m square, one after the other.
+pub struct Relevo { l: Vec<f32> }
 
 pub fn Relevo.vazio() -> Relevo { Relevo { l: [] } }
 
 pub fn Relevo.de(m: Mundo) -> Relevo {
     let n = m.faixa.len() / 2
-    let l: Vec<(f32, f32)> = Vec.with_capacity(n)
-    for k in 0..n { l.push((m.faixa[k].to_f32() / 50.0, m.faixa[n + k].to_f32() / 50.0)) }
+    let l: Vec<f32> = Vec.with_capacity(n * 2)
+    for k in 0..n {
+        l.push(m.faixa[k].to_f32() / 50.0)
+        l.push(m.faixa[n + k].to_f32() / 50.0)
+    }
     Relevo { l }
 }
 
@@ -1085,13 +1089,25 @@ priv fn Relevo.altura(r: Relevo, x: f32, z: f32, x0: f32, z0: f32, lado: f32) ->
     let a: f32 = 1.0e9
     let b: f32 = -1.0e9
     let w = (CX * 8).to_u64()
+    let end = std.num.min(i + n, w)
+    let low = std.simd.f32x4.splat(a)
+    let high = std.simd.f32x4.splat(b)
     for v in j..std.num.min(j + n, (CZ * 8).to_u64()) {
-        for u in i..std.num.min(i + n, w) {
-            a = std.f32.min(a, r.l[v * w + u].0)
-            b = std.f32.max(b, r.l[v * w + u].1)
+        let u = i
+        while u + 2 <= end {
+            let pairs = std.simd.f32x4.load_slice(r.l, (v * w + u) * 2)
+            low = std.simd.f32x4.min(low, pairs)
+            high = std.simd.f32x4.max(high, pairs)
+            u += 2
+        }
+        if u < end {
+            a = fast_min(a, r.l[(v * w + u) * 2])
+            b = fast_max(b, r.l[(v * w + u) * 2 + 1])
         }
     }
-    let longe = hip(std.f32.max(x - x0, x0 + lado - x), std.f32.max(z - z0, z0 + lado - z))
+    a = fast_min(a, fast_min(std.simd.f32x4.lane(low, 0), std.simd.f32x4.lane(low, 2)))
+    b = fast_max(b, fast_max(std.simd.f32x4.lane(high, 1), std.simd.f32x4.lane(high, 3)))
+    let longe = hip(fast_max(x - x0, x0 + lado - x), fast_max(z - z0, z0 + lado - z))
     (a - 1.0 - lado * 0.02, b + (if longe > 1140.0 { 12.5f32 } else { 0.1 }))
 }
 
@@ -1763,3 +1779,32 @@ priv fn miudezas(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, vidro: bool) needs 
 }
 
 pub fn escala(s: f32) -> [f32; 16] { [s, 0.0, 0.0, 0.0, 0.0, s, 0.0, 0.0, 0.0, 0.0, s, 0.0, 0.0, 0.0, 0.0, 1.0] }
+
+test "Relevo.altura finds the lowest and highest ground, whatever the width and place" {
+    let w = (CX * 8).to_u64()
+    let h = (CZ * 8).to_u64()
+    let seed: u32 = 521288629
+    let r = Relevo { l: Vec.with_capacity(w * h * 2) }
+    for _ in 0..w * h {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223)
+        let low = ((seed >> 8) % 4000).to_f32() / 10.0
+        r.l.push(low)
+        r.l.push(low + (seed >> 28).to_f32())
+    }
+    for n in 1..8u64 {
+        for (i, j) in [(0u64, 0u64), (3, 2), (w - 3, 5), (4, h - 2), (w - 1, h - 1)] {
+            let side = n.to_f32() * 64.0
+            let (x0, z0) = (X0 + i.to_f32() * 64.0, Z0 + j.to_f32() * 64.0)
+            let (low, high) = (1.0e9f32, -1.0e9f32)
+            for v in j..std.num.min(j + n, h) {
+                for u in i..std.num.min(i + n, w) {
+                    low = std.f32.min(low, r.l[(v * w + u) * 2])
+                    high = std.f32.max(high, r.l[(v * w + u) * 2 + 1])
+                }
+            }
+            let (a, b) = r.altura(x0, z0, x0, z0, side)
+            assert a.to_bits() == (low - 1.0 - side * 0.02).to_bits()
+            assert b.to_bits() == (high + 0.1f32).to_bits()
+        }
+    }
+}

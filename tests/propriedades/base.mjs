@@ -1,11 +1,15 @@
 import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
 import { registerHooks } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { DatabaseSync } from 'node:sqlite';
+import { GENERATED } from '../../pipeline/blood/adopt.mjs'; import { staleWasm } from '../../pipeline/blood/built.mjs'; import { gameAt } from '../../pipeline/blood/game_at.mjs';
 
 export const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), REV = process.env.LUDGERO_REV || '';
 const mudou = new Set(REV ? execFileSync('git', ['diff', '--name-only', '--no-renames', REV, '--', 'game', 'servidor'], { cwd: RAIZ, encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n') : []);
+// A commit from before the generated files left git carries its own.
+const antiga = REV && execFileSync('git', ['ls-tree', '--name-only', REV, '--', 'game/blood/jogo.wasm'], { cwd: RAIZ, encoding: 'utf8' }).trim() !== '';
+if (!REV && !process.env.LUDGERO_WASM) { const porque = staleWasm(); if (porque) throw new Error(porque); }
 export function le(f) {
-  f = path.posix.normalize(f); if (!mudou.has(f)) { const c = path.join(RAIZ, f); return fs.existsSync(c) ? fs.readFileSync(c) : null; }
-  try { return execFileSync('git', ['show', `${REV}:${f}`], { cwd: RAIZ, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return null; }
+  f = path.posix.normalize(f); if (!mudou.has(f) && !(REV && GENERATED.includes(f))) { const c = path.join(RAIZ, f); return fs.existsSync(c) ? fs.readFileSync(c) : null; }
+  try { return execFileSync('git', ['show', `${REV}:${f}`], { cwd: RAIZ, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return REV && GENERATED.includes(f) && !antiga ? fs.readFileSync(path.join(gameAt(REV, false), '..', f)) : null; }
 }
 
 const encolhe = new WeakSet();

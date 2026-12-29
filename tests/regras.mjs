@@ -1,7 +1,7 @@
 import { spawnSync } from 'child_process'; import path from 'path'; import { fileURLToPath } from 'url';
 
 const DECORATION = ['beira', 'bosque', 'capim', 'cidade', 'noite', 'sujeira'];
-const GROUND_READS = { drone: 2, jogo: 4, pombos: 5, povo: 1, relato: 2, treino: 1, vacas: 3, vida: 1 };
+const GROUND_READS = { atleta: 1, drone: 2, jogo: 4, pombos: 5, povo: 1, relato: 2, treino: 1, vacas: 3, vida: 1 };
 
 const STARTUP = ['abertura', 'rede_ruim'];
 

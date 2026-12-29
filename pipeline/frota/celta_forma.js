@@ -1,8 +1,8 @@
-import { cria } from './serie_forma.js';
-import { suave } from './geo.js';
-export const EIXO = { zd: 1.222, zt: -1.220, r: .283, xd: .685, xt: .685 };
-export const ARCO = { d: { z: 1.224, y: .312, r: .348 }, t: { z: -1.222, y: .295, r: .346 } };
-export const PAR = { volumes: 2, cintura: 0.92, arcos: [ARCO.d, ARCO.t],
+import { create } from './serie_forma.js';
+import { smoothstep } from './geo.js';
+export const AXLE = { zd: 1.222, zt: -1.220, r: .283, xd: .685, xt: .685 };
+export const ARCH = { d: { z: 1.224, y: .312, r: .348 }, t: { z: -1.222, y: .295, r: .346 } };
+export const PAR = { volumes: 2, waist: 0.92, arches: [ARCH.d, ARCH.t],
   W: [[0.2, 0.709], [0.35, 0.766], [0.5, 0.803], [0.65, 0.813], [0.78, 0.796], [0.9, 0.756], [1, 0.712], [1.12, 0.665], [1.24, 0.612], [1.36, 0.555]],
   Pb: [[-1.8, -0.122], [-1.45, -0.056], [-1, -0.021], [-0.4, -0.018], [0.4, -0.010], [1, -0.015], [1.4, -0.053], [1.8, -0.158]],
   Pc: [[-1.7, -0.074], [-1.1, -0.022], [-0.5, 0.003], [0.1, 0.002], [0.8, 0.004]],
@@ -13,8 +13,8 @@ export const PAR = { volumes: 2, cintura: 0.92, arcos: [ARCO.d, ARCO.t],
   teto: [[-1.4, 1.367], [-1.1, 1.406], [-0.7, 1.436], [-0.3, 1.437], [0, 1.414], [0.2, 1.372], [0.4, 1.303]],
   brisa: [[0.9, 0.942], [1, 0.793], [1.12, 0.624], [1.24, 0.453], [1.35, 0.280]],
   k: { c2: 0.037, c4: 0.048, f2: 0.211, f4: 0.221, b2: 0.135, t2: 0.051, t4: 0.027, r2: 0.176, r4: 0.290, v2: 0.225, v4: 0.163, cl: 0.106, fl: 0.141, rl: 0.111, bl: 0.053, tl: 0.095, vl: 0.086, cf: 0.057, tb: 0.054, tv: 0.050, ct: 0.045, cc: 0.053, pl: 0.016, pk: 0.035, as: 0.021 } };
-export const forma = cria(PAR, (f, x, y, z) => {
-  if (z > 1.25) return f - .013 * suave(.606, .580, y) * suave(1.44, 1.56, z);
-  if (z < -1.25) return f - .015 * suave(.634, .606, y) * suave(-1.44, -1.56, z);
-  return x > .6 ? f - .006 * suave(.475, .395, y) * suave(.95, .60, z) * suave(-.88, -.65, z) : f;
+export const shape = create(PAR, (f, x, y, z) => {
+  if (z > 1.25) return f - .013 * smoothstep(.606, .580, y) * smoothstep(1.44, 1.56, z);
+  if (z < -1.25) return f - .015 * smoothstep(.634, .606, y) * smoothstep(-1.44, -1.56, z);
+  return x > .6 ? f - .006 * smoothstep(.475, .395, y) * smoothstep(.95, .60, z) * smoothstep(-.88, -.65, z) : f;
 });

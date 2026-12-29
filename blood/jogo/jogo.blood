@@ -155,7 +155,7 @@ pub fn chegou(h: u64, id: u32, total: u32, d: [u8]) {
 @export("jogo_aceita")
 pub fn aceita(h: u64, id: u32) -> u32 {
     std.hot.with_box<Jogo, u32>(h) { j =>
-        if j.fase == 3 { return 1 }
+        if j.can_assemble() { return 1 }
         if j.chegadas.len() > 2 { return 0 }
         if j.abertos >= ABERTURA.len() { return if id >= 500 && id < 600 { 1 } else { 0 } }
         for k in j.abertos..std.num.min(j.abertos + 2, ABERTURA.len()) { if ABERTURA[k].0 == id { return 1 } }
@@ -504,7 +504,7 @@ pub fn encosta(h: u64, i: u32, k: u32, lado: f32) {
 
 /// Um dado do carro `i`, para conferir de fora: 0 x, 1 z, 2 direção, 3 modelo, 4 quem dirige, 5 rapidez, 6 há quanto tempo está preso, 7 piso; nas motos, 8 quanto
 /// empina, 9 quanto deita, 10 quem simula, 15 e 16 o corpo e a camisa de quem dirige (-1: ninguém à vista) 17 o sorteio que fez essa pessoa, 18 o nome dele na sala e 19 por que lado a porta abre;
-/// 26 a 28 quanto a carroceria rola, mergulha e sobe nas molas, 29 e 30 a velocidade para a frente e de lado, 31 o giro, 32 o volante, 33 há quanto tempo está no ar.
+/// 26 a 28 quanto a carroceria rola, mergulha e sobe nas molas, 29 e 30 a velocidade para a frente e de lado, 31 o giro, 32 o volante, 33 há quanto tempo está no ar, 38 e 39 a inclinação do chão sob ele 40 a 43 a altura do chão em cada roda, 44 a 47 quanto cada roda carrega (1 é parado) e 48 a 51 quanto ela sai do plano do carro.
 @export("jogo_veiculo")
 pub fn veiculo(h: u64, i: u32, k: u32) -> f64 {
     std.hot.with_box_mut<Jogo, f64>(h) { j =>
@@ -544,6 +544,11 @@ pub fn veiculo(h: u64, i: u32, k: u32) -> f64 {
             32 => c.volante.to_f64()
             33 => c.ar.to_f64()
             34 => c.dano.to_f64()
+            38 => c.pitch.to_f64()
+            39 => c.roll.to_f64()
+            40 | 41 | 42 | 43 => c.q[(k - 40).to_u64()].to_f64()
+            44 | 45 | 46 | 47 => c.carga[(k - 44).to_u64()].to_f64()
+            48 | 49 | 50 | 51 => c.roda_solta(FROTA[c.tipo], (k - 48).to_u64()).to_f64()
             35 => if j.mots[i.to_u64()].morto(c) { 99.0 } else { j.mots[i.to_u64()].ferido.to_f64() }
             36 => j.mots[i.to_u64()].susto.to_f64()
             37 => if c.queima() { 1.0 } else if c.fogo > 0.0 { 2.0 } else { 0.0 }
@@ -1044,8 +1049,10 @@ priv fn recebe(mut j: Jogo, ms: f64) needs { placa.Gl, placa.Pagina } {
     }
 }
 
+priv fn Jogo.can_assemble(j: Jogo) -> bool { j.fase == 3 || j.assentou && !j.p.rapido }
+
 priv fn Jogo.da_vez(j: Jogo) -> u64 {
-    if j.fase == 3 { return if j.chegadas.len() > 0 { 0 } else { NAO } }
+    if j.can_assemble() { return if j.chegadas.len() > 0 { 0 } else { NAO } }
     for k in 0..j.chegadas.len() {
         let id = j.chegadas[k].id
         if if j.abertos < ABERTURA.len() { id == ABERTURA[j.abertos].0 } else { id >= 500 && id < 600 } { return k }
@@ -1171,10 +1178,10 @@ priv fn Jogo.poe_quadra(mut j: Jogo, b: Obrando, pc: Peca) {
     j.novidades += 1
     let partes = Partes { l: b.partes.clone(), tampas: b.tampas.clone() }
     if b.longe {
-        j.cid.quadras[b.quadra].longe = pc
+        j.cid.put_piece(b.quadra, true, pc)
         j.cid.quadras[b.quadra].partes_longe = move partes
     } else {
-        j.cid.quadras[b.quadra].perto = pc
+        j.cid.put_piece(b.quadra, false, pc)
         j.cid.quadras[b.quadra].partes = move partes
         if pc.vaga.ni == 0 { j.cid.quadras[b.quadra].pedindo = false }
     }
@@ -1281,7 +1288,7 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
         if v.len() < 8 {
             let pc = Peca.vazia()
             pc.fase = .Pronta
-            if longe { j.cid.quadras[q].longe = pc } else if j.cid.quadras[q].perto.fase != .Pronta { j.cid.quadras[q].perto = pc }
+            if longe || j.cid.quadras[q].perto.fase != .Pronta { j.cid.put_piece(q, longe, pc) }
             return
         }
         if longe { j.cid.quadras[q].grossa = !j.m.tem(j.cid.quadras[q].x, j.cid.quadras[q].z, j.cid.quadras[q].r) }
@@ -1649,7 +1656,7 @@ priv fn traz(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
         if d > (if j.cid.quadras[i].bairro { 290.0f32 } else { 520.0f32 }) && j.cid.quadras[i].perto.fase == .Pronta && j.cid.quadras[i].longe.fase == .Pronta {
             j.larga_miudos(i, 0)
             j.folhas.tira(j.cid.quadras[i].perto.vaga)
-            j.cid.quadras[i].perto = Peca.vazia()
+            j.cid.put_piece(i, false, Peca.vazia())
             j.cid.quadras[i].partes = Partes.vazias()
         }
         let tem = j.cid.quadras[i].tem
@@ -1658,7 +1665,7 @@ priv fn traz(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
         let refaz = j.cid.quadras[i].grossa && j.m.tem(j.cid.quadras[i].x, j.cid.quadras[i].z, j.cid.quadras[i].r)
         if (sobra || refaz || d > 950.0 && j.cid.quadras[i].bairro) && j.cid.quadras[i].longe.fase == .Pronta {
             j.folhas.tira(j.cid.quadras[i].longe.vaga)
-            j.cid.quadras[i].longe = Peca.vazia()
+            j.cid.put_piece(i, true, Peca.vazia())
             j.cid.quadras[i].partes_longe = Partes.vazias()
         }
     }
@@ -1797,11 +1804,29 @@ priv fn veste(mut j: Jogo) -> bool needs { placa.Gl, placa.Pagina } {
     true
 }
 
+priv fn assemble(mut j: Jogo) -> bool needs { placa.Gl, placa.Pagina } {
+    traz_chao(mut j)
+    let chao = j.m.completo()
+    let (x, z) = j.foco()
+    j.piso.abrindo = true
+    traz(mut j)
+    let t0 = placa.Pagina.agora()
+    recebe(mut j, 120.0)
+    let falta = true
+    while falta && placa.Pagina.agora() - t0 < 250.0 && placa.Pagina.cabe() != 0 { falta = calca(mut j, 420.0) }
+    while placa.Pagina.agora() - t0 < 300.0 && placa.Pagina.cabe() != 0 && j.bosque.semeia(j.m, x, z) {}
+    let detalhe = true
+    for _ in 0..12u64 { if detalhe && placa.Pagina.cabe() != 0 { detalhe = j.det.traz(mut j.folhas, j.m, x, z, 2) } }
+    let falta_piso = true
+    while falta_piso && placa.Pagina.agora() - t0 < 400.0 && placa.Pagina.cabe() != 0 { falta_piso = j.piso.traz(x, z, 12) }
+    chao && !falta && !detalhe && !falta_piso && j.piso.vindo == 0 && j.obra.len() == 0 && j.pedidos == 0 && j.chegadas.len() == 0
+}
+
 priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
     let dt = limita(dt0, 0.0005, 0.1)
     j.quadro += 1
     if j.fase != 3 {
-        recebe(mut j, 200.0)
+        if !j.can_assemble() { recebe(mut j, 200.0) }
         diz_quanto(mut j)
         if j.abertos < ABERTURA.len() { return }
         if !j.assentou {
@@ -1809,8 +1834,11 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
             assenta_mundo(mut j)
             return
         }
-        // Ruas e quadras só depois: na versão em que subiam junto com as fotos, o pico no Safari era uns 125 MB maior, e ele não abria antes
-        if !veste(mut j) { return }
+        // On phones, streets and blocks only after this: when they went up together with the photos, Safari's peak was about 125 MB higher and it did not open sooner
+        if !veste(mut j) {
+            if j.can_assemble() { assemble(mut j) }
+            return
+        }
         j.fase = 3
         return
     }
@@ -1832,11 +1860,12 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     j.sala.agora = placa.Pagina.agora()
     let (ex, ez) = j.foco()
     if dt0 >= 0.0 && (j.estado != PARADO_ || j.sala.on) && (j.m.tem(ex, ez, 40.0) || !j.pronto) && moves { mexe(mut j, dt) }
-    traz_chao(mut j)
-    let chao = j.m.completo()
     let (x, z) = j.foco()
-    j.piso.abrindo = !j.pronto
-    traz(mut j)
+    if j.pronto {
+        traz_chao(mut j)
+        j.piso.abrindo = false
+        traz(mut j)
+    }
     if j.quadro % 12 == 0 || j.embarque.tem || j.dirige != .None {
         let k = j.proximo_painel()
         if k != NAO { j.traz_painel(k) }
@@ -1859,15 +1888,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         if j.quadro % 90 == 0 { j.piso.solta(x, z) }
         if j.quadro % 90 == 45 { j.det.solta(x, z) }
     } else {
-        recebe(mut j, 120.0)
-        let falta = true
-        while falta && placa.Pagina.agora() - t0 < 250.0 && placa.Pagina.cabe() != 0 { falta = calca(mut j, 420.0) }
-        while placa.Pagina.agora() - t0 < 300.0 && placa.Pagina.cabe() != 0 && j.bosque.semeia(j.m, x, z) {}
-        let detalhe = true
-        for _ in 0..12u64 { if detalhe && placa.Pagina.cabe() != 0 { detalhe = j.det.traz(mut j.folhas, j.m, x, z, 2) } }
-        let falta_piso = true
-        while falta_piso && placa.Pagina.agora() - t0 < 400.0 && placa.Pagina.cabe() != 0 { falta_piso = j.piso.traz(x, z, 12) }
-        if chao && !falta && !detalhe && !falta_piso && j.piso.vindo == 0 && j.obra.len() == 0 && j.pedidos == 0 && j.chegadas.len() == 0 {
+        if assemble(mut j) {
             j.eu.y = j.pisa_em(j.eu.x, j.eu.z, ALTO)
             let fusca = j.carros[0]
             fusca.assenta(j.m, j.cid.paredes)

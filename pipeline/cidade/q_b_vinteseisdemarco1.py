@@ -1,5 +1,5 @@
 from bairro import *
 from dest6_pecas import *
-B = Bairro(__name__, ficha='vinte_seis_de_marco', lim=(0, 75.8), semente=791, sem=['frente d1'])
-TIRA, OBRAS = B.faz()
-OBRAS.append(no_chao(B.poe('muro do campo', 'd', 3.5, 64, .4, 10, murocampo26)))
+B = District(__name__, ficha='vinte_seis_de_marco', limits=(0, 75.8), seed=791, skip_list=['frente d1'])
+REMOVED, WORKS = B.build()
+WORKS.append(on_ground(B.put('muro do campo', 'd', 3.5, 64, .4, 10, wall_field26)))

@@ -1,3 +1,4 @@
+import { GAME } from '../js/readouts.js';
 // O navegador do celular fecha a página calado quando a memória acaba: cada etapa fica anotada no aparelho, e se a página voltar sem ter terminado o quadro diz onde parou.
 const K = 'gtasl_blood_medir', agora = () => performance.now(), espera = s => new Promise(r => setTimeout(r, s * 1000)), v1 = x => x.toFixed(1).replace('.', ',');
 const guarda = d => { try { localStorage.setItem(K, JSON.stringify(d)); } catch { } }, le = () => { try { return JSON.parse(localStorage.getItem(K)); } catch { return null; } };
@@ -34,12 +35,12 @@ export async function mede({ e, jogo, tela, gl, versao, celular, compressor, ouv
   while (!window.READY) await espera(.1); const abriu = d.abriu = agora(), rede = performance.getEntriesByType('resource');
   const quadros = s => new Promise(r => { const l = [], c = []; let t = 0; ouve((dt, js) => { t += dt; if (dt < 5000) { l.push(dt); c.push(js); } if (t > s * 1000) { ouve(null); r([l, c]); } }); });
   for (const [nome, x, z, yaw, hora, jeito] of DOIS ? IGUAIS : CENAS) {
-    anota(nome); if (jeito === 'dirige') { await na(() => e.jogo_vai(jogo, n(11) + 1.5, n(12), 0, hora)); await tecla(6, 1); await tecla(6, 0); await na(() => { e.jogo_poe(jogo, x, z, yaw); }); } else await na(() => e.jogo_vai(jogo, x, z, yaw, hora));
+    anota(nome); if (jeito === 'dirige') { await na(() => e.jogo_vai(jogo, n(GAME.ownCarX) + 1.5, n(GAME.ownCarZ), 0, hora)); await tecla(6, 1); await tecla(6, 0); await na(() => { e.jogo_poe(jogo, x, z, yaw); }); } else await na(() => e.jogo_vai(jogo, x, z, yaw, hora));
     if (jeito === 'chuva') { await tecla(10, 1); await tecla(10, 0); }
-    for (let i = 0; i < 100 && (await espera(.1), n(0) !== 1); i++); await espera(jeito === 'chuva' ? 5 : DOIS ? 2 : 3);
+    for (let i = 0; i < 100 && (await espera(.1), n(GAME.placeReady) !== 1); i++); await espera(jeito === 'chuva' ? 5 : DOIS ? 2 : 3);
     if (jeito === 'cheia') { escala(1.35 / Math.min(2, devicePixelRatio)); await espera(1); }
     if (jeito) { if (jeito !== 'chuva' && jeito !== 'cheia') await tecla(0, 1); if (jeito === 'corre') await tecla(4, 1); } const [l, c] = await quadros(DOIS ? 4 : 6); if (jeito) { await tecla(0, 0); await tecla(4, 0); } if (jeito === 'chuva') { await tecla(10, 1); await tecla(10, 0); }
-    if (jeito === 'dirige' && n(7)) d.avisos.push('o Fusca não saiu do lugar'); if (jeito === 'dirige') { await tecla(6, 1); await tecla(6, 0); }
+    if (jeito === 'dirige' && n(GAME.onFoot)) d.avisos.push('o Fusca não saiu do lugar'); if (jeito === 'dirige') { await tecla(6, 1); await tecla(6, 0); }
     const o = [...l].sort((a, b) => a - b), m = l.reduce((a, b) => a + b, 0) / l.length; d.tab.push([nome, 1000 / m, o[o.length * .95 | 0], c.reduce((a, b) => a + b, 0) / c.length]); d.pontos ||= `${tela.width}×${tela.height}`; d.cenas.push([nome, v1(1000 / m), v1(m) + ' ms', Math.round(o[o.length * .95 | 0]) + ' ms', Math.round(o.at(-1)) + ' ms', v1(c.reduce((a, b) => a + b, 0) / c.length) + ' ms', `${Math.round(tela.width * cena())}×${Math.round(tela.height * cena())}`]); anota();
   }
   clearInterval(bate); d.fim = 1; anota('fim');

@@ -46,7 +46,7 @@ const sameFrame = (page, scene) => page.evaluate(async ([x, z, yaw, hour, rain])
   T.quadro(1 / 60); const [ca, a] = copy(tela); await done(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const [cb, b] = copy(SECOND);
   let sum = 0, worst = 0, off = 0, light = 0; for (let i = 0; i < a.length; i += 4) { let m = 0; for (let k = 0; k < 3; k++) { const d = Math.abs(a[i + k] - b[i + k]); sum += d; m = Math.max(m, d); light += a[i + k]; } worst = Math.max(worst, m); off += m > 2; }
   const url = async c => { const u = new Uint8Array(await (await c.convertToBlob()).arrayBuffer()); let t = ''; for (let i = 0; i < u.length; i += 32768) t += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(t); };
-  return { mean: sum / (a.length * .75), worst, off: off / (a.length / 4) * 100, light: light / (a.length * .75), missing: MISSING, refused: REMOTE.refused, draws: T.n(1), pictures: [await url(ca), await url(cb)] };
+  return { mean: sum / (a.length * .75), worst, off: off / (a.length / 4) * 100, light: light / (a.length * .75), missing: MISSING, refused: REMOTE.refused, draws: T.n(T.GAME.drawCalls), pictures: [await url(ca), await url(cb)] };
 }, scene);
 /** Mean difference in percent, and percentage of pixels off by more than 24 of 255. Compares 4x4 averages, so that noise does not count as movement. */
 async function difference(a, b) {

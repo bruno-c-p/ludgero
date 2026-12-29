@@ -36,7 +36,7 @@ const wheelsKb = union(['corRoda', 'temCor', 'roda']);
 put('B3c', m3 === wheelsKb, 'REFUTED', `the kb part of solta_rodas (bits ${bitsOf(m3)[0]}-${bitsOf(m3).at(-1)}) should be only wheel color, has-color and wheel design; it includes ${bitsOf(m3 & ~wheelsKb).map(b => Object.entries(FIELDS).find(([, c]) => c[0] === 'kb' && mask(c) >>> b & 1)?.[0] + '@' + b).join(', ')}`);
 put('B3d', m4 === union(['neon']), 'PROVED', 'kb & 0xFFF (neon light) is exactly the neon color');
 
-const cut = Number(server.match(/c\[2\] >>> 0\) & (0x[0-9a-f]+)/)[1]);
+const cut = Number(server.match(/c\[color\] >>> 0\) & (0x[0-9a-f]+)/)[1]);
 const fleet = read('blood/jogo/frota.blood');
 const colors = [...fleet.matchAll(/cores: \[(\d[^\]]*)\]/g)].flatMap(m => m[1].split(',').map(Number));
 const palette = Function(`return ${workshopJs.match(/const CORES = (\[\[.*?\]\])/)[1]}`)().map(([c]) => c);

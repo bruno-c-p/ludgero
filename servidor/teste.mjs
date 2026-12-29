@@ -163,6 +163,12 @@ test('a room that dies without reporting drops out by itself; an open but idle o
   await passa(); await passa(); assert.deepEqual(lista(), [], 'only silent connections are left, and the room is still in the list');
   i.avisa('morta-1000', 3, Date.now()); t.mock.timers.setTime(Date.now() + 2 * RENOVA); assert.deepEqual(lista(), ['morta-1000'], 'it disappeared before it could renew'); t.mock.timers.setTime(Date.now() + 2 * RENOVA); assert.deepEqual(lista(), []);
 });
+test('a room that slept through the deploy that added the list can still become public', async () => {
+  globalThis.WebSocketRequestResponsePair ??= class { }; const { Sala } = await import('./src/sala.js'), listed = [], ws = [], connect = first => { let a = first; const w = { readyState: 1, sent: [], send: t => w.sent.push(JSON.parse(t)), close() { w.readyState = 3; }, serializeAttachment: v => { a = structuredClone(v); }, deserializeAttachment: () => structuredClone(a) }; ws.push(w); return w; };
+  const old = connect({ i: 1, n: 'A', a: 3, p: null, k: 'a', order: 1 }), env = { INDICE: { idFromName: n => n, get: () => ({ avisa: (...l) => { listed.push(l.slice(0, 2)); } }) } }, s = new Sala({ storage: { sql: banco(), setAlarm() { } }, getWebSockets: () => ws.filter(w => w.readyState === 1), setWebSocketAutoResponse() { }, getWebSocketAutoResponseTimestamp: () => new Date() }, env), say = (w, m) => s.webSocketMessage(w, JSON.stringify(m));
+  s.guardaMundo(9, 0); say(old, { t: 'pub', v: 1 }); assert.equal(s.lista.pub, 0, 'it has no name to list yet'); const b = connect({ i: 0, sala: 'fusca-4821' }); say(b, { t: 'oi', v: PROTO, k: 'b', n: 'B', a: 1, h: 9, c: 0, pub: 1 }); const hello = b.sent.find(m => m.t === 'ola'); assert.deepEqual([hello.host, hello.pub], [1, 0], 'the newcomer neither takes over nor opens the room');
+  old.readyState = 3; s.webSocketClose(old, 1000); say(b, { t: 'pub', v: 1 }); await s.avisos; assert.deepEqual(listed.at(-1), ['fusca-4821', 1]);
+});
 test('whoever asks for the list too often is blocked until the minute turns, without blocking others', async () => {
   const de = (ip, n) => Promise.all(Array.from({ length: n }, () => fetch(`http://${BASE}/salas`, { headers: { 'CF-Connecting-IP': ip } }).then(r => r.status)));
   const falta = 60e3 - Date.now() % 60e3; if (falta < 5000) await dorme(falta + 50); const r = await de('203.0.113.7', 70); assert.equal(r.filter(c => c === 200).length, 60); assert.equal(r.filter(c => c === 429).length, 10); assert.deepEqual(await de('203.0.113.8', 1), [200]);

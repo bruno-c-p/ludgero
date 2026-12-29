@@ -26,35 +26,35 @@ for (const liga of ['', '&dobra', '&dobra&fraco']) {
     const fora = (a, c) => { let n = 0; for (let i = 0; i < a.length; i++) if (i % 4 < 3 && Math.abs(a[i] - c[i]) > 24) n++; return 100 * n / (a.length * .75); };
     let movidos = 0, moveu = false, movido = 100, parado = 0;
     for (let k = 0; k < 3; k++) {
-      T.e.jogo_vai(j, 29.5, -70.3, -2.29, 15); do { T.quadro(.03); await dorme(2); } while (T.n(0) !== 1); for (let i = 0; i < 60; i++) { passo(); if (i % 10 === 0) await dorme(1); }
-      movidos = 0; for (let i = 0; i < 40; i++) { passo(); if (T.n(55) > 0) movidos++; }
+      T.e.jogo_vai(j, 29.5, -70.3, -2.29, 15); do { T.quadro(.03); await dorme(2); } while (T.n(T.GAME.placeReady) !== 1); for (let i = 0; i < 60; i++) { passo(); if (i % 10 === 0) await dorme(1); }
+      movidos = 0; for (let i = 0; i < 40; i++) { passo(); if (T.n(T.GAME.warpedFrames) > 0) movidos++; }
       // um quadro inteiro, o que só move e, no mesmo instante, a pintura certa; sem pausa, que o navegador limpa a tela
-      pinta = true; do passo(); while (T.n(55) > 0); const antes = foto(); passo(); moveu = T.n(55) > 0; const m = foto(); T.quadro(-1); const certo = foto(); pinta = false;
+      pinta = true; do passo(); while (T.n(T.GAME.warpedFrames) > 0); const antes = foto(); passo(); moveu = T.n(T.GAME.warpedFrames) > 0; const m = foto(); T.quadro(-1); const certo = foto(); pinta = false;
       movido = fora(m, certo); parado = fora(antes, certo);
       if (movidos >= 15 && moveu && movido < 10 && movido < parado * .8) break;
     }
-    T.e.jogo_dobra_vezes(j, 2); pinta = false; let dois = 0; for (let i = 0; i < 45; i++) { passo(); if (T.n(55) > 0) dois++; }
-    pinta = true; let quais = 0, segundo = 100; for (let k = 0; k < 14 && quais < 2; k++) { do passo(); while (T.n(55) > 0); quais = 0; while (quais < 2) { passo(); if (!T.n(55)) break; quais++; } } if (quais === 2) { const a = foto(); T.quadro(-1); segundo = fora(a, foto()); } T.e.jogo_dobra_vezes(j, 1); passo();
-    let adiantou = 0; for (let i = 0; i < 12; i++) { passo(); if (T.n(55) > 0 && T.n(2) > 0) adiantou++; } for (let i = 0; i < 40 && !T.n(55); i++) passo(); while (T.n(55) > 0) passo(); const com = foto(); T.quadro(-1); const adiantado = fora(com, foto());
-    T.e.jogo_olha(j, .3, 0); T.quadro(1 / 60); const giro = T.n(55) ? 0 : T.n(2);
-    pinta = false; T.e.jogo_vai(j, 29.5, -70.3, -2.29, 15); do { T.quadro(.03); await dorme(2); } while (T.n(0) !== 1); for (let i = 0; i < 60; i++) passo();
-    let tortos = 0; for (let k = 0; k < 3; k++) { let n = 0; for (let i = 0; i < 40; i++) { T.e.jogo_anda(j, 0, 1); T.quadro(T.n(55) ? .008 : .045); if (T.n(55) > 0) n++; } tortos = Math.max(tortos, n); }
-    T.e.jogo_anda(j, 0, 0); for (let k = 0; k < 3 && T.n(7); k++) {
-      T.e.jogo_vai(j, T.n(11) + 1.5, T.n(12), 0, 15); for (let i = 0; i < 40 || T.n(0) !== 1; i++) { T.quadro(.03); await dorme(2); }
-      T.e.jogo_carro(j); for (let i = 0; i < 400 && T.n(7); i++) { T.quadro(1 / 60); if (i % 10 === 0) await dorme(1); }
+    T.e.jogo_dobra_vezes(j, 2); pinta = false; let dois = 0; for (let i = 0; i < 45; i++) { passo(); if (T.n(T.GAME.warpedFrames) > 0) dois++; }
+    pinta = true; let quais = 0, segundo = 100; for (let k = 0; k < 14 && quais < 2; k++) { do passo(); while (T.n(T.GAME.warpedFrames) > 0); quais = 0; while (quais < 2) { passo(); if (!T.n(T.GAME.warpedFrames)) break; quais++; } } if (quais === 2) { const a = foto(); T.quadro(-1); segundo = fora(a, foto()); } T.e.jogo_dobra_vezes(j, 1); passo();
+    let adiantou = 0; for (let i = 0; i < 12; i++) { passo(); if (T.n(T.GAME.warpedFrames) > 0 && T.n(T.GAME.triangles) > 0) adiantou++; } for (let i = 0; i < 40 && !T.n(T.GAME.warpedFrames); i++) passo(); while (T.n(T.GAME.warpedFrames) > 0) passo(); const com = foto(); T.quadro(-1); const adiantado = fora(com, foto());
+    T.e.jogo_olha(j, .3, 0); T.quadro(1 / 60); const giro = T.n(T.GAME.warpedFrames) ? 0 : T.n(T.GAME.triangles);
+    pinta = false; T.e.jogo_vai(j, 29.5, -70.3, -2.29, 15); do { T.quadro(.03); await dorme(2); } while (T.n(T.GAME.placeReady) !== 1); for (let i = 0; i < 60; i++) passo();
+    let tortos = 0; for (let k = 0; k < 3; k++) { let n = 0; for (let i = 0; i < 40; i++) { T.e.jogo_anda(j, 0, 1); T.quadro(T.n(T.GAME.warpedFrames) ? .008 : .045); if (T.n(T.GAME.warpedFrames) > 0) n++; } tortos = Math.max(tortos, n); }
+    T.e.jogo_anda(j, 0, 0); for (let k = 0; k < 3 && T.n(T.GAME.onFoot); k++) {
+      T.e.jogo_vai(j, T.n(T.GAME.ownCarX) + 1.5, T.n(T.GAME.ownCarZ), 0, 15); for (let i = 0; i < 40 || T.n(T.GAME.placeReady) !== 1; i++) { T.quadro(.03); await dorme(2); }
+      T.e.jogo_carro(j); for (let i = 0; i < 400 && T.n(T.GAME.onFoot); i++) { T.quadro(1 / 60); if (i % 10 === 0) await dorme(1); }
     }
-    const no_carro = T.n(7) === 0; let m_ = 40; const roda = v => { m_ += v / 45; T.e.jogo_poe(j, 560.6 + .9973 * m_, -314.6 - .0733 * m_, 1.6442); T.quadro(1 / 45); };
-    for (let i = 0; i < 90 || T.n(0) !== 1 && i < 900; i++) { m_ = 40; roda(0); await dorme(2); } T.e.jogo_tempo(j, 0, 15); for (let i = 0; i < 14; i++) roda(26); pinta = true;
+    const no_carro = T.n(T.GAME.onFoot) === 0; let m_ = 40; const roda = v => { m_ += v / 45; T.e.jogo_poe(j, 560.6 + .9973 * m_, -314.6 - .0733 * m_, 1.6442); T.quadro(1 / 45); };
+    for (let i = 0; i < 90 || T.n(T.GAME.placeReady) !== 1 && i < 900; i++) { m_ = 40; roda(0); await dorme(2); } T.e.jogo_tempo(j, 0, 15); for (let i = 0; i < 14; i++) roda(26); pinta = true;
     const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, l = (p, i) => Math.abs(4 * p[i] - p[i - 4] - p[i + 4] - p[i - w * 4] - p[i + w * 4]); let sombra = 100, dirigindo = false, na = 0, nc = 0;
     for (let k = 0; k < 2; k++) {
-      do roda(26); while (T.n(55) > 0); roda(26); if (!T.n(55)) continue; dirigindo = true; const a = foto(); T.quadro(-1); const c = foto(); let n = 0, conta = 0;
+      do roda(26); while (T.n(T.GAME.warpedFrames) > 0); roda(26); if (!T.n(T.GAME.warpedFrames)) continue; dirigindo = true; const a = foto(); T.quadro(-1); const c = foto(); let n = 0, conta = 0;
       for (let y = h * .2 | 0; y < h * .33; y++) for (let x = w * .42 | 0; x < w * .62; x++) { const i = (y * w + x) * 4; conta++; if (Math.max(Math.abs(a[i] - c[i]), Math.abs(a[i + 1] - c[i + 1]), Math.abs(a[i + 2] - c[i + 2])) > 24) n++; }
       sombra = Math.min(sombra, 100 * n / conta); for (let y = 2; y < h * .33; y++) for (let x = 2; x < w - 2; x++) { const i = (y * w + x) * 4 + 1; na += l(a, i); nc += l(c, i); }
     }
-    pinta = false; T.e.jogo_dobra_vezes(j, 2); const seguidos = v => { let mais = 0; for (let i = 0; i < 40; i++) { m_ += v / 57; T.e.jogo_poe(j, 560.6 + .9973 * m_, -314.6 - .0733 * m_, 1.6442); T.quadro(1 / 57); if (i > 5) mais = Math.max(mais, T.n(55)); } return mais; };
+    pinta = false; T.e.jogo_dobra_vezes(j, 2); const seguidos = v => { let mais = 0; for (let i = 0; i < 40; i++) { m_ += v / 57; T.e.jogo_poe(j, 560.6 + .9973 * m_, -314.6 - .0733 * m_, 1.6442); T.quadro(1 / 57); if (i > 5) mais = Math.max(mais, T.n(T.GAME.warpedFrames)); } return mais; };
     const depressa = seguidos(36), devagar = seguidos(18); let correndo = 100, risco = 100; pinta = true;
     for (let k = 0, vistos = 0; k < 30 && vistos < 2; k++) {
-      roda(26 * 45 / 65); if (T.n(55) !== 2) continue; vistos++; const a = foto(); T.quadro(-1); const c = foto(); correndo = Math.min(correndo, fora(a, c)); let n = 0, conta = 0;
+      roda(26 * 45 / 65); if (T.n(T.GAME.warpedFrames) !== 2) continue; vistos++; const a = foto(); T.quadro(-1); const c = foto(); correndo = Math.min(correndo, fora(a, c)); let n = 0, conta = 0;
       for (let y = h * .1 | 0; y < h * .3; y++) for (let x = w * .4 | 0; x < w * .62; x++) { const i = (y * w + x) * 4 + 1; conta++; if (Math.abs(a[i] - c[i]) > 24) n++; }
       risco = Math.min(risco, 100 * n / conta);
     }

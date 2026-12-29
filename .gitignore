@@ -11,4 +11,5 @@ __pycache__/
 /game/blood/jogo.wasm
 /game/blood/somas.js
 /game/js/proto.js
+/game/js/readouts.js
 /pipeline/blood/built.json

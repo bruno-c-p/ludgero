@@ -24,8 +24,8 @@ pub fn Vacas.novas() -> Vacas {
 }
 
 pub fn Vacas.liga(mut p: Vacas) needs { placa.Gl } {
-    p.prog = de_dia(T_VACA)
-    p.sombra = Prog.novo(["#define SOMBRA\n", VS_VACA], [FS_NADA])
+    p.prog = de_noite_na_vez(T_VACA, 2)
+    p.sombra = Prog.depois(["#define SOMBRA\n", VS_VACA], [FS_NADA])
     p.buf = placa.Gl.buffer()
 }
 

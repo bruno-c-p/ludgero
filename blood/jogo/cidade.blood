@@ -470,14 +470,14 @@ pub fn Obrando.anda(mut b: Obrando, mut tons: Tons, m: Mundo, obras: [Obra], vol
         return true
     }
     if b.parte == 1 {
-        panos(mut b.malha, mut tons, b.v0, b.de, ob)
+        tag_wall_panels(mut b.malha, mut tons, b.v0, b.de, ob)
         if ob.cola { dobra(mut b.malha, b.de, m, rampas) }
         b.parte = 2
         return true
     }
     if b.parte == 2 {
-        mede_paredes(mut b.malha, b.v0, b.malha.conta(), m)
-        if !b.longe { peitoris(mut b.malha, mut tons, b.de, m) }
+        measure_walls(mut b.malha, b.v0, b.malha.conta(), m)
+        if !b.longe { add_sill_stains(mut b.malha, mut tons, b.de, m) }
         b.parte = 3
         b.vistos = 0
         return true

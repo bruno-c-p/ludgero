@@ -1,5 +1,5 @@
-import { guarda } from './comando.js?v=30646addc8f6';
-import { BODIES, currentBody } from './body.js?v=ac1392da9db7';
+import { guarda } from './comando.js?v=';
+import { BODIES, currentBody } from './body.js?v=';
 import { SCREENS } from '../js/menu.js';
 import { dragStrips } from '../js/strip.js';
 

@@ -9,7 +9,7 @@ const abre = setInterval(() => { if (!window.READY) return; clearInterval(abre);
 const DICAS = ['F entra e sai do carro, da moto e da bicicleta.', 'M abre o mapa. Clica num lugar e aperta Enter pra ir direto pra lá.', 'Z solta o drone. Espaço sobe, Q desce e Z chama ele de volta.', 'C troca a câmera. A roda do mouse aproxima e afasta.', 'Dentro do carro, L liga o farol e H buzina.', 'Se o jogo travar, vai em Opções e escolhe Leve.'];
 let nd = 0; const tip = $('tip'), td = setInterval(() => { if (window.READY) return clearInterval(td); tip.style.opacity = 0; setTimeout(() => { tip.textContent = DICAS[++nd % DICAS.length]; tip.style.opacity = 1; }, 300); }, 4500);
 
-const barras = [...menu.querySelectorAll('input[type=range]')], enche = i => i.style.setProperty('--v', (i.value - i.min) / (i.max - i.min) * 100 + '%'); for (const i of barras) i.addEventListener('input', () => enche(i));
+const barras = [...menu.querySelectorAll('input[type=range]')], enche = i => { i.style.setProperty('--v', (i.value - i.min) / (i.max - i.min) * 100 + '%'); const n = i.nextElementSibling; if (n?.matches('b:not([id])')) n.textContent = Math.round(i.value * 100) + '%'; }; for (const i of barras) i.addEventListener('input', () => enche(i));
 
 // A casca: #menu[data-aba] diz qual painel está aberto. Sem data-aba é a capa. Na pausa sempre há um aberto.
 const abas = [...menu.querySelectorAll('[role=tab]')], paineis = [...menu.querySelectorAll('.tab')], dialogo = $('dialogo'), LISTA = '.item[data-sub],.item[data-grupo],.item[data-parte]';
@@ -17,7 +17,7 @@ const abas = [...menu.querySelectorAll('[role=tab]')], paineis = [...menu.queryS
 export const SCREENS = {};
 let outra = null, ligado = false, abriu_ = 0, noMenu = false, ultimo = null, veio = null;
 const texto = e => !!e?.matches?.('input:not([type=range],[type=checkbox],[type=color],[readonly])'), naPausa = () => menu.classList.contains('pause'), painel = () => menu.dataset.aba && $(menu.dataset.aba);
-const alvos = (r = dialogo.hidden ? painel() : dialogo) => [...(r || menu).querySelectorAll(r ? 'button,input,.rola' : 'nav button'), ...(r === dialogo ? [] : $('aviso').querySelectorAll('button'))].filter(e => !e.disabled && e.offsetParent && (!e.matches('.rola') || e.scrollHeight > e.clientHeight + 1));
+const alvos = (r = dialogo.hidden ? painel() : dialogo) => [...(r || menu).querySelectorAll(r ? 'button,input,.rola,.stepper' : 'nav button'), ...(r === dialogo ? [] : $('aviso').querySelectorAll('button'))].filter(e => !e.disabled && e.offsetParent && !e.matches('.stepper button') && (!e.matches('.rola') || e.scrollHeight > e.clientHeight + 1));
 const atual = () => painel()?.querySelector('.col .item:is(.on,[aria-current=true])');
 const inicial = () => { const l = alvos(); return l.find(e => 'inicio' in e.dataset) || dialogo.hidden && atual() || l.find(e => !texto(e)) || l[0]; };
 
@@ -30,7 +30,7 @@ export const escreveDicas = (onde, l) => { const pad = modo() === 'pad'; onde.in
 function dicas() {
   const pad = modo() === 'pad', a = document.activeElement, aba = !!painel();
   for (const o of menu.querySelectorAll('.ombro')) o.textContent = pad ? o.dataset.pad : o.dataset.tecla;
-  escreveDicas(menu.querySelector(aba ? '.dicas' : '.pe .so-tecla'), [['↑ ↓', '✚', 'Escolher'], a?.type === 'range' ? ['← →', '◀ ▶', 'Mudar'] : ['Enter', 'A', 'Confirmar'],
+  escreveDicas(menu.querySelector(aba ? '.dicas' : '.pe .so-tecla'), [['↑ ↓', '✚', 'Escolher'], a?.matches('[type=range],.stepper') ? ['← →', '◀ ▶', 'Mudar'] : ['Enter', 'A', 'Confirmar'],
     ...aba ? [['Esc', 'B', !dialogo.hidden ? 'Cancelar' : naPausa() && !recuo(a) && !texto(a) ? 'Voltar pro jogo' : 'Voltar']] : [], ...CASCA.gira ? [[', .', 'R', 'Girar']] : [], ...aba && dialogo.hidden ? [['Q E', 'LB RB', 'Trocar de aba']] : []]);
 }
 
@@ -47,23 +47,29 @@ for (const b of menu.querySelectorAll('[data-sub]')) b.addEventListener('click',
 // na pausa quem volta pro jogo é comando.js; na capa, só fecha a casca
 $('sai').addEventListener('click', () => { if (!naPausa()) mostra(null); });
 
+// stepper: ‹ and › stop at the ends; confirming goes to the next value and wraps around
+const step = (row, by, wrap) => { const l = [...row.querySelectorAll('.seg button:not([hidden])')], i = l.findIndex(b => b.classList.contains('on')) + by; l[wrap ? i % l.length : Math.max(0, Math.min(l.length - 1, i))].click(); };
+for (const b of menu.querySelectorAll('.stepper>button')) b.addEventListener('click', e => { e.stopPropagation(); /* the value's own click bubbles instead, so the sound plays once */ step(b.parentNode, b.matches('.next') ? 1 : -1); });
+
 /* uma navegação só para teclado e controle: na lista, item a item; no resto, o vizinho mais perto na tela */
 const recuo = a => dialogo.hidden && !a?.closest?.('.col') && painel()?.contains(a) && (atual() || painel().querySelector('.col .item'));
 const entra = () => { const l = alvos().filter(e => !e.closest('.col') && !$('aviso').contains(e)); foca(l.find(e => e.matches('.carta[aria-pressed=true]')) || l[0]); };
 function anda(dx, dy) {
   const a = document.activeElement, l = alvos(); if (!l.includes(a)) return foca(inicial());
   if (dx && a.type === 'range') { const n = Math.max(1, Math.floor((a.max - a.min) / a.step / 14)); dx > 0 ? a.stepUp(n) : a.stepDown(n); for (const t of ['input', 'change']) a.dispatchEvent(new Event(t, { bubbles: true })); return; }
+  if (dx && a.matches('.stepper')) return step(a, dx);
   if (dy && a.matches('.rola')) return a.scrollBy(0, dy * 60);
   const lista = a.closest('.col,nav');
   if (lista && dy) { const i = l.filter(e => lista.contains(e)), b = i[(i.indexOf(a) + dy + i.length) % i.length]; foca(b); if (b.matches(LISTA)) b.click(); return; }
   if (lista && dx > 0 && a.matches(LISTA)) return entra();
   const caixa = e => { const { left, top, bottom, width } = TELA.caixa(e); return { left, top, bottom, right: left + width, meio: left + width / 2 }; }, p = caixa(a), caixas = l.filter(e => e !== a && !(recuo(a) && e.closest('.col'))).map(e => [e, caixa(e)]);
   const longe = r => dy ? dy > 0 ? r.top - p.bottom : p.top - r.bottom : dx > 0 ? r.left - p.right : p.left - r.right;
-  const la = caixas.filter(([, r]) => longe(r) > -3 && (dy || r.top < p.bottom - 2 && r.bottom > p.top + 2)).sort((x, y) => longe(x[1]) - longe(y[1])), perto = la[0]?.[1];
+  const column = dy && /** @type {Element} */ (a).closest('.corpo,.lado'), inColumn = l => { const m = l.filter(([e]) => column && column.contains(e)); return m.length ? m : l; }; // up and down leave the column only when it ends
+  const la = inColumn(caixas.filter(([, r]) => longe(r) > -3 && (dy || r.top < p.bottom - 2 && r.bottom > p.top + 2))).sort((x, y) => longe(x[1]) - longe(y[1])), perto = la[0]?.[1];
   if (!perto) return dx < 0 && recuo(a) ? foca(recuo(a)) : dx > 0 && lista ? entra() : undefined;
   const b = dx ? la[0][0] : la.filter(([, r]) => r.top < perto.bottom - 2 && r.bottom > perto.top + 2).sort((m, n) => Math.abs(m[1].meio - p.meio) - Math.abs(n[1].meio - p.meio))[0][0]; foca(b); if ('live' in b.dataset) b.click(); // on the people strip, moving already chooses
 }
-const confirma = () => { const a = document.activeElement; if (!alvos().includes(a)) return foca(inicial()); if (a.matches(LISTA)) { a.click(); entra(); } else if (!texto(a) && !a.matches('.rola,[type=range]')) a.click(); };
+const confirma = () => { const a = /** @type {any} */ (document.activeElement); if (!alvos().includes(a)) return foca(inicial()); if (a.matches(LISTA)) { a.click(); entra(); } else if (a.matches('.stepper')) step(a, 1, true); else if (!texto(a) && !a.matches('.rola,[type=range]')) a.click(); };
 const recua = () => { if (!dialogo.hidden) return $('dinao').click(); const a = document.activeElement, c = recuo(a) || texto(a) && inicial(); if (texto(a)) a.blur(); if (c) foca(c); else if (painel()) $('sai').click(); };
 
 // o Tab dá a volta só no que se pode usar: no diálogo, os dois botões dele
@@ -84,8 +90,8 @@ addEventListener('keydown', e => {
   // o Esc que pausou solta o mouse, e em alguns navegadores a tecla ainda chega aqui
   else if (k === 'Escape') faz = () => { if (!e.repeat && performance.now() - abriu_ > 250) n.recua(); };
   else if (campo) return;
-  else if (k === 'Enter' || k === 'NumpadEnter') { if (outra || e.target.matches?.(`${LISTA},[type=checkbox]`)) faz = () => { if (!e.repeat) n.confirma(); }; }
-  else if (k === 'Space' && outra) faz = () => { if (!e.repeat) n.confirma(); };
+  else if (k === 'Enter' || k === 'NumpadEnter') { if (outra || e.target.matches?.(`${LISTA},[type=checkbox],.stepper`)) faz = () => { if (!e.repeat) n.confirma(); }; }
+  else if (k === 'Space' && (outra || /** @type {any} */ (e.target).matches?.('.stepper'))) faz = () => { if (!e.repeat) n.confirma(); };
   else if ((k === 'Comma' || k === 'Period') && n.gira) faz = () => n.gira(k === 'Period' ? 1 : -1);
   else if ((k === 'KeyQ' || k === 'KeyE') && (outra || painel() && dialogo.hidden)) faz = () => { if (!e.repeat) n.aba(k === 'KeyE' ? 1 : -1); };
   if (faz) { e.preventDefault(); e.stopPropagation(); faz(); }
@@ -93,7 +99,7 @@ addEventListener('keydown', e => {
 addEventListener('pointerdown', e => { noMenu = ligado; poeModo(e.pointerType === 'mouse' ? 'teclas' : 'toque'); }, true);
 // o dedo que tocou em Pausa sobe já em cima do menu, e esse clique cairia no botão Voltar
 addEventListener('click', e => { if (!e.detail || !menu.contains(e.target)) return; if (!noMenu) { e.preventDefault(); e.stopPropagation(); return; }
-  const b = e.target.closest('button,input'); if (b && alvos().includes(b)) foca(b, false); // o Safari não dá foco a botão clicado
+  const t = /** @type {any} */ (e.target), b = t.closest('.stepper') || t.closest('button,input'); if (b && alvos().includes(b)) foca(b, false); // o Safari não dá foco a botão clicado
 }, true);
 menu.addEventListener('click', () => garante(false)); menu.addEventListener('focusin', e => { if (dialogo.hidden && !abas.includes(e.target) && e.target !== $('sai')) ultimo = e.target; dicas(); });
 menu.querySelector('nav').addEventListener('pointermove', e => { const b = e.target.closest('button'); if (b && e.pointerType === 'mouse' && document.activeElement !== b) b.focus({ preventScroll: true }); });

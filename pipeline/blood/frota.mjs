@@ -1,47 +1,47 @@
 import fs from 'fs'; import { FROTA } from '../../game/js/frota/catalogo.js'; import { le } from '../frota/arquivo.mjs';
-async function normal(nome) {
+async function normal(name) {
   for (const f of ['.bin', '.perto.bin']) {
-    const arq = new URL(`../../game/data/frota/${nome}${f}`, import.meta.url); if (!fs.existsSync(arq)) continue;
-    const { J } = le(nome + f); if (J.vivo?.volante) return J.vivo.volante.n;
+    const file = new URL(`../../game/data/frota/${name}${f}`, import.meta.url); if (!fs.existsSync(file)) continue;
+    const { J } = le(name + f); if (J.vivo?.volante) return J.vivo.volante.n;
   }
   return [0, .503, -.864];
 }
-const meio = (L, k) => { L.sort((p, q) => p[k] - q[k]); let s = L.reduce((t, p) => t + p[3], 0) / 2; for (const p of L) if ((s -= p[3]) <= 0) return p[k]; };
-async function lentes(nome, moto, S) {
-  const arq = new URL(`../../game/data/frota/${nome}.bin`, import.meta.url), G = {}; let vira = 0;
-  if (fs.existsSync(arq)) {
-    const { J, corpo } = le(nome + '.bin'), b = new Uint8Array(corpo).buffer, o = 0;
+const weightedMedian = (L, k) => { L.sort((p, q) => p[k] - q[k]); let s = L.reduce((t, p) => t + p[3], 0) / 2; for (const p of L) if ((s -= p[3]) <= 0) return p[k]; };
+async function lenses(name, isMoto, S) {
+  const file = new URL(`../../game/data/frota/${name}.bin`, import.meta.url), G = {}; let turns = 0;
+  if (fs.existsSync(file)) {
+    const { J, corpo: body } = le(name + '.bin'), b = new Uint8Array(body).buffer, o = 0;
     for (const q of J.pecas) G[q.nome] = { p: new Int16Array(b, o + q.p, q.n * 4), k: J.L / 32767, a: new Uint8Array(b, o + q.a, q.n * 4), i: q.n < 65536 ? new Uint16Array(b, o + q.i, q.ni) : new Uint32Array(b, o + q.i, q.ni) };
   }
-  const mede = (g, e) => {
+  const measure = (g, e) => {
     const L = []; if (!g) return null;
     for (let i = 0; i < g.i.length; i += 3) {
       const T = [0, 1, 2].map(k => g.i[i + k]); if (!(e > 0 ? [2, 8, 10, 12] : [3]).includes(g.a[T[0] * 4 + 3])) continue;
-      const [A, B, C] = T.map(j => [0, 1, 2].map(k => g.p[j * 4 + k] * g.k)), x = Math.abs(A[0] + B[0] + C[0]) / 3, y = (A[1] + B[1] + C[1]) / 3, z = (A[2] + B[2] + C[2]) / 3; if (z * e < 0 || !moto && x < .2) continue;
+      const [A, B, C] = T.map(j => [0, 1, 2].map(k => g.p[j * 4 + k] * g.k)), x = Math.abs(A[0] + B[0] + C[0]) / 3, y = (A[1] + B[1] + C[1]) / 3, z = (A[2] + B[2] + C[2]) / 3; if (z * e < 0 || !isMoto && x < .2) continue;
       const s = Math.abs((B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0])); if (s > 0) L.push([x, y, z, s]);
     }
-    return L.length ? [moto ? 0 : meio(L, 0), meio(L, 1), meio(L, 2)] : null;
+    return L.length ? [isMoto ? 0 : weightedMedian(L, 0), weightedMedian(L, 1), weightedMedian(L, 2)] : null;
   };
-  const F = [1, -1].flatMap(e => { let p = mede(G.inteiro1, e) || mede(G.vidro1, e); if (e > 0 && G.garfo0 && mede(G.garfo0, e)) vira = 1; return p || [moto ? 0 : S.hx * .7, moto ? .8 : .7, (S.L / 2 - .08) * e]; });
-  return `, lentes: ${lista(F, 6)}, farol_vira: ${!!vira}`;
+  const F = [1, -1].flatMap(e => { let p = measure(G.inteiro1, e) || measure(G.vidro1, e); if (e > 0 && G.garfo0 && measure(G.garfo0, e)) turns = 1; return p || [isMoto ? 0 : S.hx * .7, isMoto ? .8 : .7, (S.L / 2 - .08) * e]; });
+  return `, lentes: ${list(F, 6)}, farol_vira: ${!!turns}`;
 }
-const PADRAO = { mola: 74, amort: 6.2, curso: .085, mergulho: 1, rola: 1, treme: 1, peso: 0, cg: .5, inercia: 1, freio: 1, volante: 1, frente: 1, tras: 1, solta: .8, morro: 0, alta: 0, piso: 1, vao: .15, quatro: 0, folga: 1.05, cambio: .17, resiste: 1 };
-const n = x => { const s = String(+(+x).toFixed(5)); return /[.e]/.test(s) ? s : s + '.0'; }, lista = (L, t, f = 0) => '[' + Array.from({ length: t }, (_, i) => f ? '0x' + (L[i] ?? 0).toString(16).toUpperCase().padStart(6, '0') : n(L[i] ?? 0)).join(', ') + ']';
-const BICI = { nome: 'Bicicleta', L: 1.7, w: .30, hx: .30, wb: 1.07, zf: .55, r: .335, h: 1.0, v: 9.5, acc: 2.3, grip: .95, m: 95, idade: .3, caida: .10, garfo: { pv: [.84, .36], rk: .31 }, pedala: {}, grau: { eq: .80, raspa: 1.50, sobe: 7.6, cai: 4.8, segura: 3.2 }, pose: { punho: [.312, 1.172, .325], pe: [.15, .312, .127], senta: [1.035, -.285], tronco: .34, bb: [.29, -.06], pv: .172, chao: [.30, -.10] } };
-const TODOS = { ...FROTA, bici: { ficha: { ...BICI, cols: [0x2f6f8f, 0xa02820, 0x1c1d20, 0x3f7a4a, 0xc9c6bc] }, moto: 1 }, barra: { ficha: { ...BICI, cols: [0x24406e, 0x7a1a20, 0x202226, 0x5f6b3a] }, moto: 1 }, caixote: { ficha: { ...BICI, cols: [0xb86a1c, 0x1f5a5c, 0x8b8f94] }, moto: 1 } };
-const linhas = [], nomes = [], titulos = []; for (const [k, c] of Object.entries(TODOS)) {
-  const S = c.ficha, J = { ...PADRAO, ...S.jeito }, hz = S.L / 2, wb = S.wb || 2.4, zf = S.zf ?? wb / 2, a = J.peso ? wb * (1 - J.peso) : S.cm ?? zf, ex = S.eixo || [S.hx * .82, S.hx * .82], m = J.marchas || [], t = J.torque || [.7, .92, 1, .96, .82], tb = J.turbo || { ganho: 0, atraso: 1 };
+const DEFAULTS = { mola: 74, amort: 6.2, curso: .085, mergulho: 1, rola: 1, treme: 1, peso: 0, cg: .5, inercia: 1, freio: 1, volante: 1, frente: 1, tras: 1, solta: .8, morro: 0, alta: 0, piso: 1, vao: .15, quatro: 0, folga: 1.05, cambio: .17, resiste: 1 };
+const n = x => { const s = String(+(+x).toFixed(5)); return /[.e]/.test(s) ? s : s + '.0'; }, list = (L, t, f = 0) => '[' + Array.from({ length: t }, (_, i) => f ? '0x' + (L[i] ?? 0).toString(16).toUpperCase().padStart(6, '0') : n(L[i] ?? 0)).join(', ') + ']';
+const BIKE = { nome: 'Bicicleta', L: 1.7, w: .30, hx: .30, wb: 1.07, zf: .55, r: .335, h: 1.0, v: 9.5, acc: 2.3, grip: .95, m: 95, idade: .3, caida: .10, garfo: { pv: [.84, .36], rk: .31 }, pedala: {}, grau: { eq: .80, raspa: 1.50, sobe: 7.6, cai: 4.8, segura: 3.2 }, pose: { punho: [.312, 1.172, .325], pe: [.15, .312, .127], senta: [1.035, -.285], tronco: .34, bb: [.29, -.06], pv: .172, chao: [.30, -.10] } };
+const ALL = { ...FROTA, bici: { ficha: { ...BIKE, cols: [0x2f6f8f, 0xa02820, 0x1c1d20, 0x3f7a4a, 0xc9c6bc] }, moto: 1 }, barra: { ficha: { ...BIKE, cols: [0x24406e, 0x7a1a20, 0x202226, 0x5f6b3a] }, moto: 1 }, caixote: { ficha: { ...BIKE, cols: [0xb86a1c, 0x1f5a5c, 0x8b8f94] }, moto: 1 } };
+const rows = [], names = [], titles = []; for (const [k, c] of Object.entries(ALL)) {
+  const S = c.ficha, J = { ...DEFAULTS, ...S.jeito }, hz = S.L / 2, wb = S.wb || 2.4, zf = S.zf ?? wb / 2, a = J.peso ? wb * (1 - J.peso) : S.cm ?? zf, ex = S.eixo || [S.hx * .82, S.hx * .82], m = J.marchas || [], t = J.torque || [.7, .92, 1, .96, .82], tb = J.turbo || { ganho: 0, atraso: 1 };
   const F = { v: S.v, acc: S.acc, grip: S.grip || 1, hx: S.hx, hz, h: S.h, wb, zf, a, ef: ex[0], et: ex[1], r: S.r, massa: S.m, k2: ((2 * hz) ** 2 + (2 * S.hx) ** 2) / 12 * J.inercia, terra: S.terra || .62, rua: c.rua || 0, ganho: tb.ganho, atraso: tb.atraso, idade: S.idade ?? .3, relogio: S.relogio || 140, capo: S.gl ? S.gl[1] - .28 : 0, eixo3: S.eixo3 || 0, teto: c.caminhao ? S.teto : S.h };
   for (const q of ['mola', 'amort', 'curso', 'mergulho', 'rola', 'treme', 'cg', 'freio', 'volante', 'frente', 'tras', 'solta', 'morro', 'alta', 'piso', 'vao', 'folga', 'cambio', 'resiste']) F[q] = J[q];
   const D = S.garfo || { pv: [0, 0], rk: 0 }, P = S.pose || { punho: [0, 0, 0], pe: [0, 0, 0], senta: [0, 0], tronco: 0, chao: [0, 0] }, B = P.bb || [0, 0], W = { eq: .80, raspa: 1.10, sobe: 8, cai: 5, segura: 3.2, min: 1.5, ...(S.pedala ? { min: 1 } : {}), ...S.grau };
   Object.assign(F, { rt: S.rt ?? S.r, gy: D.pv[0], gz: D.pv[1], rk: D.rk, caida: S.caida ?? .2, parado: P.parado ?? .07, tronco: P.tronco, bby: B[0], bbz: B[1], pv: P.pv ?? 0, geq: W.eq, graspa: W.raspa, gsobe: W.sobe, gcai: W.cai, gsegura: W.segura, gmin: W.min });
   const L0 = c.moto ? null : c.lugares[0];
-  const V3 = `pezinho: ${lista(S.pezinho || [], 3)}, punho: ${lista(P.punho, 3)}, pe: ${lista(P.pe, 3)}, senta: ${lista(P.senta, 2)}, chao: ${lista(P.chao, 2)}, passa: ${lista(P.passa || [.72, 1.02], 2)}, tanque: ${lista(P.tanque || [.06, 1, .2], 3)}, cacamba: ${lista(S.cacamba ? [S.cacamba.x, S.cacamba.z0, S.cacamba.z1, S.cacamba.y, S.cacamba.borda, ...S.cacamba.roda, S.cacamba.cabine, S.cacamba.capo] : [], 11)}, banco: ${lista(L0 ? [L0.em[0], L0.quadril, L0.em[2], L0.costas, L0.curva, ...L0.pe] : [], 9)}, volta: ${lista(L0 ? [...L0.volante || [0, 0, 0, 0], ...await normal(k)] : [], 7)}, eletrica: ${!!S.eletrica}, pedala: ${!!S.pedala}`;
-  const assento = l => l ? [l.em[0], l.quadril, l.em[2], l.costas, l.curva, ...l.pe] : [], cabem = Math.min(4, c.lugares?.length || 1), G3 = `, cabem: ${cabem}, caronas: [${[1, 2, 3].map(k => lista(c.moto ? [] : assento(c.lugares[k]), 9)).join(', ')}], senta2: ${lista(P.senta2 || [], 2)}, pe2: ${lista(P.pe2 || [], 3)}, mao2: ${lista(P.mao2 || [], 3)}`;
+  const V3 = `pezinho: ${list(S.pezinho || [], 3)}, punho: ${list(P.punho, 3)}, pe: ${list(P.pe, 3)}, senta: ${list(P.senta, 2)}, chao: ${list(P.chao, 2)}, passa: ${list(P.passa || [.72, 1.02], 2)}, tanque: ${list(P.tanque || [.06, 1, .2], 3)}, cacamba: ${list(S.cacamba ? [S.cacamba.x, S.cacamba.z0, S.cacamba.z1, S.cacamba.y, S.cacamba.borda, ...S.cacamba.roda, S.cacamba.cabine, S.cacamba.capo] : [], 11)}, banco: ${list(L0 ? [L0.em[0], L0.quadril, L0.em[2], L0.costas, L0.curva, ...L0.pe] : [], 9)}, volta: ${list(L0 ? [...L0.volante || [0, 0, 0, 0], ...await normal(k)] : [], 7)}, eletrica: ${!!S.eletrica}, pedala: ${!!S.pedala}`;
+  const seat = l => l ? [l.em[0], l.quadril, l.em[2], l.costas, l.curva, ...l.pe] : [], capacity = Math.min(4, c.lugares?.length || 1), G3 = `, cabem: ${capacity}, caronas: [${[1, 2, 3].map(k => list(c.moto ? [] : seat(c.lugares[k]), 9)).join(', ')}], senta2: ${list(P.senta2 || [], 2)}, pe2: ${list(P.pe2 || [], 3)}, mao2: ${list(P.mao2 || [], 3)}`;
   F.puxa = J.quatro || (S.dianteira ? 1 : 0); const met = (S.metal || []).reduce((s, x) => s | 1 << S.cols.indexOf(x), 0);
-  linhas.push(`    Ficha { ${Object.entries(F).map(([a, b]) => `${a}: ${n(b)}`).join(', ')}, moto: ${!!c.moto}, caminhao: ${!!c.caminhao}, marchas: ${lista(m, 6)}, nm: ${m.length}, torque: ${lista(t, 5)}, cores: ${lista(S.cols, 11, 1)}, dentro: ${lista(S.cols.slice(0, 11).map(c => S.dentro?.[c] ?? 0x1b1c1e), 11, 1)}, nc: ${Math.min(11, S.cols.length)}, metal: ${met}, ${V3}${G3}${await lentes(k, c.moto, S)} },`); nomes.push(k); titulos.push(S.nome);
+  rows.push(`    Ficha { ${Object.entries(F).map(([a, b]) => `${a}: ${n(b)}`).join(', ')}, moto: ${!!c.moto}, caminhao: ${!!c.caminhao}, marchas: ${list(m, 6)}, nm: ${m.length}, torque: ${list(t, 5)}, cores: ${list(S.cols, 11, 1)}, dentro: ${list(S.cols.slice(0, 11).map(c => S.dentro?.[c] ?? 0x1b1c1e), 11, 1)}, nc: ${Math.min(11, S.cols.length)}, metal: ${met}, ${V3}${G3}${await lenses(k, c.moto, S)} },`); names.push(k); titles.push(S.nome);
 }
-const N = nomes.length; fs.writeFileSync(new URL('../../blood/jogo/frota.blood', import.meta.url), `namespace jogo
+const N = names.length; fs.writeFileSync(new URL('../../blood/jogo/frota.blood', import.meta.url), `namespace jogo
 
 @derive(Copy)
 pub struct Ficha {
@@ -60,13 +60,13 @@ pub struct Ficha {
 }
 
 pub const VEICULOS: u64 = ${N}
-pub const FUSCA: u64 = ${nomes.indexOf('fusca')}
-pub const CG: u64 = ${nomes.indexOf('cg160')}
-pub const BICIS: u64 = ${nomes.indexOf('bici')}
-pub const NOMES: [str; ${N}] = [${nomes.map(x => `"${x}"`).join(', ')}]
-pub const TITULOS: [str; ${N}] = [${titulos.map(x => `"${x}"`).join(', ')}]
+pub const FUSCA: u64 = ${names.indexOf('fusca')}
+pub const CG: u64 = ${names.indexOf('cg160')}
+pub const BICIS: u64 = ${names.indexOf('bici')}
+pub const NOMES: [str; ${N}] = [${names.map(x => `"${x}"`).join(', ')}]
+pub const TITULOS: [str; ${N}] = [${titles.map(x => `"${x}"`).join(', ')}]
 
 pub const FROTA: [Ficha; ${N}] = [
-${linhas.join('\n').replace(/,$/, '')}
+${rows.join('\n').replace(/,$/, '')}
 ]
-`); console.log(N, 'veículos');
+`); console.log(N, 'vehicles');

@@ -32,14 +32,14 @@ await digita(beto, 'ganso 0000'); await beto.keyboard.press('Enter'); confere(aw
 await beto.evaluate(() => { const s = window.ENVIA = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { s.call(this, d.replace(/"v":\d+/, '"v":1')); }; });
 await digita(beto, sala); await beto.locator('#sle').tap(); confere(await dito(beto, /versão nova.*Recarrega/), 'versão diferente'); await beto.evaluate('WebSocket.prototype.send=ENVIA');
 
-await digita(beto, ' ' + sala.toUpperCase().replace('-', '  ') + ' '); await foto(beto, 'celular-3-digitado'); await beto.locator('#sle').tap(); await ana.locator('#sla [data-fechar]').click(); await ana.locator('#play').click();
+await digita(beto, ' ' + sala.toUpperCase().replace('-', '  ') + ' '); await foto(beto, 'celular-3-digitado'); await beto.locator('#sle').tap(); await ana.locator('#sai').click(); await ana.locator('#play').click();
 confere(await chegou(beto, 1) && await chegou(ana, 1), 'entrou pelo código, e os dois se veem'); confere(await beto.evaluate('window.MESMA') === 1, 'sem recarregar a página');
 for (const [p, n] of [[ana, 'Beto'], [beto, 'Ana']]) confere(await p.locator('.amigo b', { hasText: n }).waitFor({ timeout: 15000 }).then(() => true, () => false), `${p.nome} vê ${n} na rua`);
 await ana.waitForTimeout(FOTOS ? 4000 : 500); await foto(ana, 'computador-3-juntos'); await foto(beto, 'celular-4-juntos');
 
 const caio = await vemCaio; await caio.locator('#sln').fill('Caio'); await caio.locator('#slv').click(); await chegou(caio, 2); await chegou(beto, 2);
 { const [c, k] = await Promise.all([estado(beto), estado(caio)]); confere(JSON.stringify(c) === JSON.stringify(k) && c.sala === sala, 'pelo código e pelo link, o mesmo estado', JSON.stringify([c, k])); }
-await beto.evaluate("document.getElementById('sls').click()"); await ana.waitForFunction("document.querySelectorAll('.amigo').length===1", null, { timeout: 15000 });
+await beto.evaluate("document.getElementById('sls').click();document.getElementById('disim').click()"); await ana.waitForFunction("document.querySelectorAll('.amigo').length===1", null, { timeout: 15000 });
 await beto.evaluate(t => { document.getElementById('slc').value = t; document.getElementById('sle').click(); }, `Vem jogar! ${await ana.locator('#sll').inputValue()} te espero`); confere(await chegou(beto, 2), 'link inteiro colado no campo também entra');
 
 await lia.locator('#amg').tap(); await lia.locator('#sln').fill('Lia'); await digita(lia, 'x'); await lia.locator('#sle').tap(); await dito(lia, 'não parece certo');

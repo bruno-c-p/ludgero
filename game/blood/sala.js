@@ -1,5 +1,6 @@
 import { PROTO } from '../js/proto.js';
 import { cor } from './mapa.js?v=f8856cb0f205';
+import { pergunta } from '../js/dialogo.js';
 const $ = i => document.getElementById(i), PESSOAS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 0, 1, 2, 3, 4, 5];
 const NOMES = ['fusca', 'cuca', 'praca', 'matriz', 'ponte', 'sino', 'morro', 'polka', 'jeriva', 'ganso'];
 const DITADO = new RegExp(`^(${NOMES.join('|')})(\\d{4})$`);
@@ -16,7 +17,7 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
     $('slf').hidden = on; $('sld').hidden = !on; $('slh').textContent = convite ? 'se for outra sala' : 'digita ou cola aqui'; $('slv').firstChild.textContent = convite ? `Entrar na sala ${convite}` : 'Criar sala';
     const todos = [[nome, '#fff'], ...[...gente].map(([i, g]) => [g.n, cor(i)])]; $('gente').replaceChildren(...(on ? todos.map(([n, c]) => { const s = document.createElement('span'); s.style.setProperty('--c', c); s.textContent = [...n][0].toUpperCase(); s.title = n; return s; }) : []));
     if (on) { $('slt').textContent = sala; $('sll').value = link(sala); $('slq').textContent = `${todos.length} de 6`; $('slg').replaceChildren(...todos.map(([n]) => Object.assign(document.createElement('span'), { textContent: n }))); }
-    $('social').classList.toggle('on', on); document.querySelector('.so-pausa').textContent = on ? 'A sala segue rolando' : 'Jogo pausado';
+    $('social').classList.toggle('on', on); $('pausat').textContent = on ? 'A sala segue rolando' : 'Jogo pausado';
   };
   const diz = t => { $('slm').textContent = t; };
   let convite = codigo(new URLSearchParams(location.search).get('sala') || '');
@@ -52,14 +53,14 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
   }
   const R = { aviso, nome: i => gente.get(i)?.n, envia: s => { if (on && ws?.readyState === 1) ws.send(s); }, placas(d) { for (let k = 0; k + 4 < d.length; k += 5) { const g = gente.get(d[k]); if (!g) continue; const s = g.e.style, D = d[k + 3]; if (!d[k + 4]) { s.display = 'none'; continue; } s.display = 'flex'; s.transform = `translate(-50%,-100%) translate(${d[k + 1] * TELA.w}px,${d[k + 2] * TELA.h}px) scale(${Math.max(.68, Math.min(1, 1.1 - D / 220))})`; const t = D > 40 ? `${g.n} · ${Math.round(D)} m` : g.n; if (g.b.textContent !== t) g.b.textContent = t; } } };
   try { const r = await fetch('../sala/', { cache: 'no-store' }); if (!r.ok || (await r.json()).gtasl !== 1) return R; } catch { return R; }
-  av = guarda.get('av', 6); if (!PESSOAS.includes(av)) av = 6; $('amg').hidden = false; $('sln').value = guarda.get('nome', '');
+  av = guarda.get('av', 6); if (!PESSOAS.includes(av)) av = 6; for (const b of document.querySelectorAll('[data-tab=sla]')) b.hidden = false; $('sln').value = guarda.get('nome', '');
   const marca = () => { for (const b of $('slp').children) { b.classList.toggle('on', b.a === av); b.setAttribute('aria-checked', b.a === av); } };
   PESSOAS.forEach((a, k) => { const b = document.createElement('button'); b.type = 'button'; b.a = a; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', `Pessoa ${k + 1}`); b.style.backgroundPosition = `${a / 14 * 100}% 0`; b.onclick = () => { av = a; guarda.set('av', a); marca(); }; $('slp').append(b); }); marca();
   $('slf').onsubmit = v => { v.preventDefault(); vai(convite || sorteia(), true); }; $('sle').onclick = () => { const s = codigo($('slc').value); vai(s, s === convite); };
   for (const i of ['sln', 'slc']) $(i).addEventListener('keydown', v => { if (v.key === 'Enter' && (i === 'slc' || $('slc').value.trim())) { v.preventDefault(); $('sle').click(); } });
   for (const [b, o, rotulo] of [['slj', 'slt', 'Copiar código'], ['slk', 'sll', 'Copiar link']]) $(b).onclick = async () => { const s = $(b).firstChild, c = $(o); try { await navigator.clipboard.writeText(c.value || c.textContent); s.textContent = 'Copiado!'; } catch { c.select ? c.select() : getSelection().selectAllChildren(c); s.textContent = 'Aperta Ctrl+C'; } setTimeout(() => s.textContent = rotulo, 1800); };
-  $('sls').onclick = () => { larga(); convite = ''; history.replaceState(null, '', link('')); diz('Tu saiu da sala.'); mostra(); };
-  for (const i of ['sln', 'slc', 'sll']) for (const n of ['keydown', 'keyup']) $(i).addEventListener(n, v => { if (v.code !== 'Escape') v.stopPropagation(); });
+  $('sls').onclick = async () => { if (!await pergunta({ titulo: 'Sair da sala?', texto: 'Tu segue jogando sozinho, no mesmo lugar.', sim: 'Sair da sala', perigo: true })) return; larga(); convite = ''; history.replaceState(null, '', link('')); diz('Tu saiu da sala.'); mostra(); };
+  for (const i of ['sln', 'slc']) for (const n of ['keydown', 'keyup']) $(i).addEventListener(n, v => { if (v.code !== 'Escape') v.stopPropagation(); });
   // o teclado do celular cobre a página sem avisar o CSS: o painel vai para o pedaço que sobrou, que com a tela girada é um lado, e não o pé
   const raiz = document.documentElement, vista = window.visualViewport, teclado = () => {
     const gira = raiz.classList.contains('deitado'), alto = gira ? TELA.w : TELA.h, campo = document.activeElement, sim = ['sln', 'slc'].includes(campo?.id) && vista.scale < 1.05 && alto - vista.height > 120; raiz.classList.toggle('teclado', sim); if (!sim) return;

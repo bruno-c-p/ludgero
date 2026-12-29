@@ -73,7 +73,7 @@ test('7ffb8b42: no celular, o dedo numa barra das Opções não pega a barra da 
 });
 
 test('4a574a7d: a pausa escurece o painel por si, sem depender do desfoque, que celular deixa preto ou transparente', () => {
-  const regra = /#menu\.pause \.tab\{([^}]*)\}/.exec(le('game/menu.css'))?.[1]; assert.ok(regra, 'o painel da pausa não tem regra própria');
+  const regra = /#menu\.pause\{([^}]*)\}/.exec(le('game/menu.css'))?.[1]; assert.ok(regra, 'o painel da pausa não tem regra própria');
   assert.match(regra, /(^|;)backdrop-filter:none/); const fundo = /background:rgba\([^)]*,\s*([\d.]+)\)/.exec(regra); assert.ok(fundo && +fundo[1] >= .75, `fundo da pausa: ${fundo?.[0] || 'nenhum'}`);
 });
 

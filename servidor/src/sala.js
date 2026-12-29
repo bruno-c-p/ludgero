@@ -94,23 +94,23 @@ export class Sala extends DurableObject {
       case 's': { const p = nums(m.p || [], 0, 6); if (p) this.manda({ t: 's', i: eu.i, p }, ws); return; }
       case 'k': return this.manda({ t: 'k', i: eu.i, por: m.por | 0 }, ws);
       case 'b': { const k = this.carros.get(m.id) || this.vivos.get(m.id); if (k && k.dono === eu.i) this.manda({ t: 'b', id: m.id }, ws); return; }
-      case 'm': { const h = num(m.h, 24), c = num(m.c, 1); if (h === null || c === null || h < 0 || c < 0) return; this.guardaMundo(h, c); return this.manda({ t: 'm', h, c, i: eu.i }, ws); }
+      case 'm': { if (eu.i !== this.host) return; const h = num(m.h, 24), c = num(m.c, 1); if (h === null || c === null || h < 0 || c < 0) return; this.guardaMundo(h, c); return this.manda({ t: 'm', h, c, i: eu.i }, ws); }
     }
   }
 
   entra(ws, m) {
     if (m.v !== PROTO) { ws.send(JSON.stringify({ t: 'nao', por: 'versao' })); return ws.close(4001, 'versao'); }
-    const chave = texto(m.k, 24), velha = chave && this.todos.find(w => w !== ws && w.deserializeAttachment().k === chave); if (velha) { this.sai(velha); try { velha.close(4004, 'voltou'); } catch { } }
+    const chave = texto(m.k, 24), velha = chave && this.todos.find(w => w !== ws && w.deserializeAttachment().k === chave); const kept = velha ? velha.deserializeAttachment().order : undefined; if (velha) { this.sai(velha); try { velha.close(4004, 'voltou'); } catch { } }
     this.limpaMudos(ws, true); const gente = this.todos.map(w => w.deserializeAttachment());
     if (gente.length >= MAX_JOGADORES) { ws.send(JSON.stringify({ t: 'nao', por: 'cheia' })); return ws.close(4002, 'cheia'); }
     if (!gente.length && this.carros.size) this.zera();
     let i = 1; while (gente.some(g => g.i === i)) i++;
     const perto = nums(m.p || [], 0, 2) || gente.find(g => g.p)?.p.filter((_, n) => n === 0 || n === 2), vs = perto ? [...this.vivos.values()].filter(k => this.dista([perto[0], 0, perto[1]], k) < ENTRA) : []; for (const k of vs) k.sabe.add(i);
-    const eu = { i, n: texto(m.n, 16) || 'Visitante', a: Math.max(0, Math.min(14, m.a | 0)), p: null, k: chave }; ws.serializeAttachment(eu);
+    const eu = { i, n: texto(m.n, 16) || 'Visitante', a: Math.max(0, Math.min(14, m.a | 0)), p: null, k: chave, order: kept ?? 1 + Math.max(0, ...gente.map(g => g.order)) }; ws.serializeAttachment(eu);
     if (!gente.length) this.guardaMundo(num(m.h, 24) ?? 19, Math.max(0, num(m.c, 1) ?? 0));
     const w = this.sql.exec('SELECT hora, chuva, em FROM mundo WHERE k = 1').one();
-    ws.send(JSON.stringify(/** @satisfies {RoomMessage} */ ({ t: 'ola', i, g: gente.map(g => ({ i: g.i, n: g.n, a: g.a, p: g.p })), c: [...this.carros.values()].map(comDono), vs: vs.map(k => [k.dono, k.v]), h: w.hora, ch: w.chuva, ha: (Date.now() - w.em) / 1000 })));
-    this.manda({ t: 'chega', i, n: eu.n, a: eu.a }, ws);
+    ws.send(JSON.stringify(/** @satisfies {RoomMessage} */ ({ t: 'ola', i, host: this.host, g: gente.map(g => ({ i: g.i, n: g.n, a: g.a, p: g.p })), c: [...this.carros.values()].map(comDono), vs: vs.map(k => [k.dono, k.v]), h: w.hora, ch: w.chuva, ha: (Date.now() - w.em) / 1000 })));
+    this.manda({ t: 'chega', i, host: this.host, n: eu.n, a: eu.a }, ws);
   }
 
   estado(ws, eu, m) {
@@ -159,6 +159,8 @@ export class Sala extends DurableObject {
     for (const [i, ids] of da) this.avisaDono(i, ids); if (some.length) this.esquece(some);
   }
 
+  // Only this player may change the time and the rain: whoever created the room or, once they leave, whoever has been in it the longest.
+  get host() { return this.todos.map(w => w.deserializeAttachment()).reduce((a, b) => b.order < a.order ? b : a, { i: 0, order: Infinity }).i; }
   get presentes() { return new Set(this.todos.map(w => w.deserializeAttachment().i)); }
   guardaMundo(h, c) { this.sql.exec('INSERT OR REPLACE INTO mundo VALUES (1, ?, ?, ?)', h, c, Date.now()); }
   grava(id, k) { this.sql.exec('INSERT OR REPLACE INTO carros VALUES (?, ?)', id, JSON.stringify(comDono(k))); }
@@ -173,7 +175,7 @@ export class Sala extends DurableObject {
   sai(ws) {
     const eu = ws.deserializeAttachment(); if (!eu?.i) return; ws.serializeAttachment({ i: 0 });
     for (const [id, k] of this.carros) { if (k.dono !== eu.i) continue; if (k.mot) { k.mot = 0; k.c[3] = 0; k.c[11] = k.c[12] = k.c[13] = k.c[18] = k.c[19] = k.c[20] = 0; } k.dono = 0; this.grava(id, k); }
-    this.visto.delete(eu.i); this.olho.delete(eu.i); for (const k of this.vivos.values()) k.sabe.delete(eu.i); this.manda({ t: 'tchau', i: eu.i }); if (!this.todos.length) this.zera(); else this.revisa(eu.i);
+    this.visto.delete(eu.i); this.olho.delete(eu.i); for (const k of this.vivos.values()) k.sabe.delete(eu.i); this.manda({ t: 'tchau', i: eu.i, host: this.host }); if (!this.todos.length) this.zera(); else this.revisa(eu.i);
   }
   webSocketClose(ws, codigo) { this.sai(ws); try { ws.close(codigo === 1005 || codigo === 1006 ? 1000 : codigo); } catch { } }
   webSocketError(ws) { this.sai(ws); }

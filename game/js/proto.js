@@ -1,1 +1,1 @@
-export const PROTO = 298082605;
+export const PROTO = 1772831198;

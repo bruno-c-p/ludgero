@@ -15,9 +15,9 @@ interface HelloMessage { t: 'oi'; v: number; k: string; n: string; a: number; h:
 /** From the server to the players. */
 type RoomMessage =
   | { t: 'nao'; por: 'versao' | 'cheia' }
-  | { t: 'ola'; i: number; g: RoomPlayer[]; c: CarState[]; vs: [number, LiveState][]; h: number; ch: number; ha: number }
-  | { t: 'chega'; i: number; n: string; a: number }
-  | { t: 'tchau'; i: number }
+  | { t: 'ola'; i: number; host: number; g: RoomPlayer[]; c: CarState[]; vs: [number, LiveState][]; h: number; ch: number; ha: number }
+  | { t: 'chega'; i: number; host: number; n: string; a: number }
+  | { t: 'tchau'; i: number; host: number }
   | { t: 'k'; i: number; por: number }
   | { t: 's'; i: number; p: number[] }
   | { t: 'm'; h: number; c: number; i: number }
@@ -26,8 +26,8 @@ type RoomMessage =
   /** Read only by the engine. */
   | { t: 'e' | 'vs' | 'some' | 'dono' | 'n' | 'teu' | 'h' | 'd' | 'bt' | 'pf' };
 
-/** What the server keeps on each connection. `i` is 0 until the player joins, and again after they leave. */
-interface Attachment { i: number; n: string; a: number; p: PlayerState | null; k: string; em?: number; }
+/** What the server keeps on each connection. `i` is 0 until the player joins, and again after they leave. `order` is the order of arrival: the lowest is the host. */
+interface Attachment { i: number; n: string; a: number; p: PlayerState | null; k: string; order: number; em?: number; }
 /** A shared car. `dono` simulates it, `mot` drives it. */
 interface SharedCar { c: CarState; dono: number; mot: number; }
 /** A car or person of the city. `sabe` is who was told about it, `x` its details. */

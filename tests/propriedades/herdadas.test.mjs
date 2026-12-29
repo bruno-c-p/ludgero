@@ -1,3 +1,4 @@
+import { GAME, VEHICLE, PERSON } from '../../game/js/readouts.js';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import zlib from 'node:zlib'; import { abreJogo, le, paraTodo } from './base.mjs';
 import { CAIDO, DO_CENTRO, naRua, noJogo, roads } from './cidade.mjs';
 
@@ -6,24 +7,24 @@ let g; const com = f => noJogo((jogo, c) => { g = jogo; return f(c); });
 const V = (i, k) => g.e.jogo_veiculo(g.j, i, k), A = (i, k) => g.e.jogo_alguem(g.j, i, k), tecla = (k, v) => g.e.jogo_tecla(g.j, k, v), toca = k => { tecla(k, 1); tecla(k, 0); };
 const anda = (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { g.e.jogo_perdoa(g.j); g.passo(dt); } };
 const ataca = () => { tecla(FOGO, 1); anda(2); tecla(FOGO, 0); };
-const todos = n => Array.from({ length: g.n(n) }, (_, i) => i), gente = () => todos(18), carros = () => todos(14);
-const acha = id => gente().find(i => A(i, 11) === id) ?? -1, veic = num => carros().find(i => V(i, 14) === num) ?? -1;
-const eu = () => [g.n(3), g.n(4)], dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-const noCarro = (i, [x, z]) => { const y = V(i, 2), s = Math.sin(y), c = Math.cos(y), dx = x - V(i, 0), dz = z - V(i, 1); return [dx * c - dz * s, dx * s + dz * c]; };
-const levanta = () => { for (let k = 0; k < 600 && g.n(49) > 0; k++) anda(1); assert.ok(!(g.n(49) > 0), 'não levantou'); };
+const todos = n => Array.from({ length: g.n(n) }, (_, i) => i), gente = () => todos(GAME.personCount), carros = () => todos(GAME.vehicleCount);
+const acha = id => gente().find(i => A(i, PERSON.id) === id) ?? -1, veic = num => carros().find(i => V(i, VEHICLE.id) === num) ?? -1;
+const eu = () => [g.n(GAME.x), g.n(GAME.z)], dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const noCarro = (i, [x, z]) => { const y = V(i, VEHICLE.heading), s = Math.sin(y), c = Math.cos(y), dx = x - V(i, VEHICLE.x), dz = z - V(i, VEHICLE.z); return [dx * c - dz * s, dx * s + dz * c]; };
+const levanta = () => { for (let k = 0; k < 600 && g.n(GAME.fallen) > 0; k++) anda(1); assert.ok(!(g.n(GAME.fallen) > 0), 'não levantou'); };
 const diante = ([x, z], r, d) => g.e.jogo_vai(g.j, x - Math.sin(r) * d, z - Math.cos(r) * d, r, 14);
 const surge = tipo => {
-  const antes = new Set(carros().map(i => V(i, 14)));
+  const antes = new Set(carros().map(i => V(i, VEHICLE.id)));
   for (let k = 0; !g.e.jogo_surge(g.j, tipo); k++) { assert.ok(k < 600, 'o modelo do veículo não chegou'); anda(1); }
-  return carros().map(i => V(i, 14)).find(n => !antes.has(n));
+  return carros().map(i => V(i, VEHICLE.id)).find(n => !antes.has(n));
 };
 
-const praca = () => { g.vai(36, -20, 0, 14); anda(60); }, passeando = () => gente().filter(i => A(i, 5) === PASSEIO && A(i, 8) === 0).map(i => A(i, 11));
+const praca = () => { g.vai(36, -20, 0, 14); anda(60); }, passeando = () => gente().filter(i => A(i, PERSON.activity) === PASSEIO && A(i, PERSON.simulatedBy) === 0).map(i => A(i, PERSON.id));
 const naPraca = s => ({ q: s.u(), rumo: s.entre(-3.14, 3.14) });
 function alguemPasseando(q) { let l = []; for (let v = 0; v < 4 && !l.length; v++) { if (v) { g.vai(900, 900); anda(30); } praca(); l = passeando(); } assert.ok(l.length, 'ninguém passeando na praça: o caso não prova nada'); return l[Math.floor(q * l.length)]; }
-const onde = id => { const i = acha(id); return [A(i, 0), A(i, 1)]; };
-const inteiro = id => { const i = acha(id); assert.ok(i < 0 || [0, 1, 2].every(k => Number.isFinite(A(i, k))), 'a pessoa ficou sem lugar no mundo'); };
-const caiu = id => { const i = acha(id); return i >= 0 && A(i, 5) === CAIDO; };
+const onde = id => { const i = acha(id); return [A(i, PERSON.x), A(i, PERSON.z)]; };
+const inteiro = id => { const i = acha(id); assert.ok(i < 0 || [PERSON.x, PERSON.z, PERSON.y].every(k => Number.isFinite(A(i, k))), 'a pessoa ficou sem lugar no mundo'); };
+const caiu = id => { const i = acha(id); return i >= 0 && A(i, PERSON.activity) === CAIDO; };
 
 test('2c0bd6b6: quem passeia na praça e leva soco cai', () => paraTodo(4, naPraca, com(({ q, rumo }) => {
   const id = alguemPasseando(q); let socos = 0;
@@ -32,7 +33,7 @@ test('2c0bd6b6: quem passeia na praça e leva soco cai', () => paraTodo(4, naPra
 })));
 let atirados = 0, noPrimeiro = 0;
 const vistaLivre = p => { // jogo_parede só olha a cada 2 m, e aqui a escada da igreja conta: cada ponto do caminho da bala, que começa a 3 m da câmera, vai no meio de um trecho de 3 m, que é o que ela olha
-  const c = [g.n(70), g.n(71), g.n(72)], d = p.map((v, k) => v - c[k]), l = Math.hypot(d[0], d[2]), em = q => c.map((v, k) => v + d[k] * q / l);
+  const c = [g.n(GAME.cameraX), g.n(GAME.cameraY), g.n(GAME.cameraZ)], d = p.map((v, k) => v - c[k]), l = Math.hypot(d[0], d[2]), em = q => c.map((v, k) => v + d[k] * q / l);
   for (let q = 3; q < l; q += .1) if (g.e.jogo_parede(g.j, ...em(q - 1.5), ...em(q + 1.5)) < 1) return false; return true;
 };
 test('2c0bd6b6: quem passeia na praça e leva tiro cai', () => paraTodo(8, naPraca, com(({ q, rumo }) => {
@@ -41,8 +42,8 @@ test('2c0bd6b6: quem passeia na praça e leva tiro cai', () => paraTodo(8, naPra
     while (tiros < 8 && !caiu(id) && acha(id) >= 0) {
       diante(onde(id), rumo + vira * .8, 3); anda(8); let alvo;
       for (let v = 0; v < 6 && acha(id) >= 0; v++) { // mira onde a pessoa vai estar quando a bala sair, dois quadros depois
-        const i = acha(id), a = A(i, 4) / 30, [, , , fx, fy, fz] = g.relatos[0]; alvo = [A(i, 0) + Math.sin(A(i, 3)) * a, A(i, 2) + 1.15, A(i, 1) + Math.cos(A(i, 3)) * a];
-        const dx = alvo[0] - g.n(70), dz = alvo[2] - g.n(72), gira = Math.atan2(fx, fz) - Math.atan2(dx, dz); sobe = Math.atan2(alvo[1] - g.n(71), Math.hypot(dx, dz));
+        const i = acha(id), a = A(i, PERSON.speed) / 30, [, , , fx, fy, fz] = g.relatos[0]; alvo = [A(i, PERSON.x) + Math.sin(A(i, PERSON.heading)) * a, A(i, PERSON.y) + 1.15, A(i, PERSON.z) + Math.cos(A(i, PERSON.heading)) * a];
+        const dx = alvo[0] - g.n(GAME.cameraX), dz = alvo[2] - g.n(GAME.cameraZ), gira = Math.atan2(fx, fz) - Math.atan2(dx, dz); sobe = Math.atan2(alvo[1] - g.n(GAME.cameraY), Math.hypot(dx, dz));
         g.e.jogo_olha(g.j, Math.atan2(Math.sin(gira), Math.cos(gira)), Math.asin(fy) - sobe); anda(1, 1 / 60);
       }
       if (acha(id) >= 0 && !vistaLivre(alvo)) { assert.ok(++vira < 48, 'há sempre uma parede no caminho: o caso não prova nada'); if (vira % 8 === 0) anda(90); continue; } // barrada por todos os lados, está debaixo do adro da igreja: espera sair
@@ -52,7 +53,7 @@ test('2c0bd6b6: quem passeia na praça e leva tiro cai', () => paraTodo(8, naPra
   } finally { toca(MAO_LIVRE); }
 })).then(() => assert.ok(noPrimeiro >= atirados * .5, `só ${noPrimeiro} de ${atirados} caíram no primeiro tiro mirado`)));
 test('2c0bd6b6: quem passeia na praça e é pego por um carro cai', () => paraTodo(8, naPraca, com(({ q }) => {
-  const id = alguemPasseando(q), [px, pz] = onde(id), h = A(acha(id), 3) + Math.PI;
+  const id = alguemPasseando(q), [px, pz] = onde(id), h = A(acha(id), PERSON.heading) + Math.PI;
   diante([px - Math.sin(h) * 4.5, pz - Math.cos(h) * 4.5], h - 1.57, 6); const num = surge(1); let coberto = false;
   for (let k = 0; k < 40 && !caiu(id) && acha(id) >= 0; k++) {
     const c = veic(num); g.e.jogo_empurra(g.j, c, 11); anda(1, 1 / 60); inteiro(id);
@@ -63,31 +64,31 @@ test('2c0bd6b6: quem passeia na praça e é pego por um carro cai', () => paraTo
 })).then(() => assert.ok(pegos, 'o carro não alcançou ninguém: o caso não prova nada')));
 let pegos = 0;
 
-const ciclistas = () => carros().filter(i => V(i, 3) >= BICI && V(i, 4) === TRANSITO && V(i, 15) >= 0);
+const ciclistas = () => carros().filter(i => V(i, VEHICLE.model) >= BICI && V(i, VEHICLE.driver) === TRANSITO && V(i, VEHICLE.driverBody) >= 0);
 function umCiclista(q, min = 0) {
-  let l = []; for (let v = 0; v < 4 && !l.length; v++) { if (v) { g.vai(900, 900); anda(30); } praca(); for (let k = 0; k < 10 && !(l = ciclistas().filter(i => V(i, 5) >= min)).length; k++) anda(30); }
-  assert.ok(l.length, 'ninguém pedalando na praça: o caso não prova nada'); return V(l[Math.floor(q * l.length)], 14);
+  let l = []; for (let v = 0; v < 4 && !l.length; v++) { if (v) { g.vai(900, 900); anda(30); } praca(); for (let k = 0; k < 10 && !(l = ciclistas().filter(i => V(i, VEHICLE.speed) >= min)).length; k++) anda(30); }
+  assert.ok(l.length, 'ninguém pedalando na praça: o caso não prova nada'); return V(l[Math.floor(q * l.length)], VEHICLE.id);
 }
 let derrubados = 0, miradas = 0;
 test('2c0bd6b6: quem pedala na praça e leva tiro cai da bicicleta', () => paraTodo(8, naPraca, com(({ q, rumo }) => {
   const num = umCiclista(q); toca(PISTOLA);
   try {
-    let i = veic(num); const antes = new Set(gente().map(k => A(k, 11))); diante([V(i, 0), V(i, 1)], rumo, 4); anda(4);
-    for (let t = 0; t < 8 && (i = veic(num)) >= 0 && V(i, 15) >= 0; t++) { for (let k = 0; k < 8 && veic(num) >= 0; k++) { g.e.jogo_mira(g.j, veic(num), 0, -1, 0); anda(1); } ataca(); anda(9); }
+    let i = veic(num); const antes = new Set(gente().map(k => A(k, PERSON.id))); diante([V(i, VEHICLE.x), V(i, VEHICLE.z)], rumo, 4); anda(4);
+    for (let t = 0; t < 8 && (i = veic(num)) >= 0 && V(i, VEHICLE.driverBody) >= 0; t++) { for (let k = 0; k < 8 && veic(num) >= 0; k++) { g.e.jogo_mira(g.j, veic(num), 0, -1, 0); anda(1); } ataca(); anda(9); }
     i = veic(num); if (i < 0) return; miradas++;
-    if (V(i, 15) >= 0) { assert.ok(!V(i, 35), `ferido ${V(i, 35)} e continua em cima da bicicleta`); return; }
-    const no_chao = gente().filter(k => !antes.has(A(k, 11)) && Math.hypot(A(k, 0) - V(i, 0), A(k, 1) - V(i, 1)) < 8);
-    assert.ok(no_chao.length && no_chao.every(k => Number.isFinite(A(k, 0) + A(k, 1) + A(k, 2))), 'quem pedalava sumiu em vez de cair'); derrubados++;
+    if (V(i, VEHICLE.driverBody) >= 0) { assert.ok(!V(i, VEHICLE.driverWound), `ferido ${V(i, VEHICLE.driverWound)} e continua em cima da bicicleta`); return; }
+    const no_chao = gente().filter(k => !antes.has(A(k, PERSON.id)) && Math.hypot(A(k, PERSON.x) - V(i, VEHICLE.x), A(k, PERSON.z) - V(i, VEHICLE.z)) < 8);
+    assert.ok(no_chao.length && no_chao.every(k => Number.isFinite(A(k, PERSON.x) + A(k, PERSON.z) + A(k, PERSON.y))), 'quem pedalava sumiu em vez de cair'); derrubados++;
   } finally { toca(MAO_LIVRE); }
 })).then(() => assert.ok(miradas && derrubados >= miradas * .6, `de ${miradas} ciclistas na mira só ${derrubados} caíram da bicicleta`)));
 
 let rentes = 0;
 test('2c0bd6b6: corpo caído no caminho de uma bicicleta de morador continua no mundo e levanta ali', () => paraTodo(5, s => ({ q: s.u(), frente: s.entre(.9, 1.8), lado: s.entre(-.2, .2), v: [s.entre(-1, 1), s.entre(1.5, 3), s.entre(-1, 1)] }), com(({ q, frente, lado, v }) => {
-  const num = umCiclista(q, .5); let i = veic(num); const y = V(i, 2), p = [V(i, 0) + Math.sin(y) * frente + Math.cos(y) * lado, V(i, 1) + Math.cos(y) * frente - Math.sin(y) * lado];
-  g.e.jogo_vai(g.j, ...p, y, 14); anda(1); g.e.jogo_tomba(g.j, ...v); assert.ok(g.n(49) > 0, 'não caiu: o caso não prova nada'); const de = eu(); let perto = 9, quadril = 0;
-  for (let k = 0; k < 240 && g.n(49) > 0; k++) {
-    anda(1); assert.ok([g.n(3), g.n(4), g.n(47)].every(Number.isFinite), 'o corpo ficou sem lugar no mundo');
-    i = veic(num); if (i >= 0) perto = Math.min(perto, dist(eu(), [V(i, 0), V(i, 1)])); if (k >= 30 && k < 42) quadril = Math.max(quadril, A(0, 121) - g.n(47));
+  const num = umCiclista(q, .5); let i = veic(num); const y = V(i, VEHICLE.heading), p = [V(i, VEHICLE.x) + Math.sin(y) * frente + Math.cos(y) * lado, V(i, VEHICLE.z) + Math.cos(y) * frente - Math.sin(y) * lado];
+  g.e.jogo_vai(g.j, ...p, y, 14); anda(1); g.e.jogo_tomba(g.j, ...v); assert.ok(g.n(GAME.fallen) > 0, 'não caiu: o caso não prova nada'); const de = eu(); let perto = 9, quadril = 0;
+  for (let k = 0; k < 240 && g.n(GAME.fallen) > 0; k++) {
+    anda(1); assert.ok([g.n(GAME.x), g.n(GAME.z), g.n(GAME.bodyY)].every(Number.isFinite), 'o corpo ficou sem lugar no mundo');
+    i = veic(num); if (i >= 0) perto = Math.min(perto, dist(eu(), [V(i, VEHICLE.x), V(i, VEHICLE.z)])); if (k >= 30 && k < 42) quadril = Math.max(quadril, A(0, PERSON.playerBoneY) - g.n(GAME.bodyY));
   }
   if (perto < 2) assert.ok(quadril < .6, `o corpo não ficou no chão: um segundo depois o quadril estava a ${quadril.toFixed(2)} m`);
   rentes += perto < 2; assert.ok(dist(eu(), de) < 6, `o corpo foi parar a ${dist(eu(), de).toFixed(1)} m de onde caiu`);
@@ -95,11 +96,11 @@ test('2c0bd6b6: corpo caído no caminho de uma bicicleta de morador continua no 
 
 let trombadas = 0;
 test('709dc5b0: correndo contra a bicicleta de um morador, o jogador não passa por dentro dela', () => paraTodo(8, s => ({ q: s.u(), lado: s.um([-1, 1]), desvio: s.entre(-.3, .3) }), com(({ q, lado, desvio }) => {
-  const num = umCiclista(q); let i = veic(num); diante([V(i, 0), V(i, 1)], V(i, 2) + lado * 1.57 + desvio, 2.2); tecla(FRENTE, 1); tecla(CORRE, 1); let fundo = 0, perto = 9;
+  const num = umCiclista(q); let i = veic(num); diante([V(i, VEHICLE.x), V(i, VEHICLE.z)], V(i, VEHICLE.heading) + lado * 1.57 + desvio, 2.2); tecla(FRENTE, 1); tecla(CORRE, 1); let fundo = 0, perto = 9;
   try {
     for (let k = 0; k < 75; k++) {
-      i = veic(num); if (i < 0 || V(i, 15) < 0 || g.n(49) > 0) break;
-      anda(1, 1 / 60); i = veic(num); if (i < 0) break; const [l, f] = noCarro(i, eu()); if (!k && (Math.hypot(l, f) < 1.2 || Math.abs(g.n(47) - V(i, 11)) > .5)) return; perto = Math.min(perto, Math.hypot(l, f));
+      i = veic(num); if (i < 0 || V(i, VEHICLE.driverBody) < 0 || g.n(GAME.fallen) > 0) break;
+      anda(1, 1 / 60); i = veic(num); if (i < 0) break; const [l, f] = noCarro(i, eu()); if (!k && (Math.hypot(l, f) < 1.2 || Math.abs(g.n(GAME.bodyY) - V(i, VEHICLE.y)) > .5)) return; perto = Math.min(perto, Math.hypot(l, f));
       if (Math.abs(f) < .55) fundo = Math.max(fundo, .5 - Math.abs(l));
     }
   } finally { tecla(FRENTE, 0); tecla(CORRE, 0); }
@@ -109,13 +110,13 @@ test('709dc5b0: correndo contra a bicicleta de um morador, o jogador não passa 
 const dentro = (x, y, z) => g.e.jogo_parede(g.j, x - 2, y, z, x + 2, y, z) === .5;
 let muretas = 0;
 test('0918669d: andando de encontro a uma mureta, o corpo não a atravessa', () => paraTodo(10, s => ({ l: naRua(s.um(DO_CENTRO), s.inteiro(0, 50), s.u()), rumos: Array.from({ length: 16 }, () => s.entre(-3.14, 3.14)) }), com(({ l: [x, z], rumos }) => {
-  g.vai(x, z, 0, 14); anda(5); const y = g.n(47);
+  g.vai(x, z, 0, 14); anda(5); const y = g.n(GAME.bodyY);
   for (const r of rumos) {
     const em = d => [x + Math.sin(r) * d, z + Math.cos(r) * d], chao = d => g.e.jogo_altura(g.j, ...em(d)); let d = 2;
     while (d < 14 && !dentro(em(d)[0], chao(d) + .6, em(d)[1])) d += .1;
     if (d >= 14 || Math.abs(chao(d) - y) > .4 || Math.abs(chao(d - 1.4) - y) > .4 || dentro(em(d)[0], chao(d) + 1.5, em(d)[1]) || [.2, .8, 1.4].some(k => dentro(em(d - k)[0], chao(d - k) + .6, em(d - k)[1]))) continue;
     g.e.jogo_vai(g.j, ...em(d - 1.4), r, 14); tecla(FRENTE, 1); let pior = 0, andou = 0; const de = eu();
-    try { for (let k = 0; k < 60; k++) { anda(1, 1 / 30); const p = eu(), h = g.n(47); if (g.n(49) <= 0 && dentro(p[0], h + .6, p[1])) pior++; andou = dist(p, de); } } finally { tecla(FRENTE, 0); }
+    try { for (let k = 0; k < 60; k++) { anda(1, 1 / 30); const p = eu(), h = g.n(GAME.bodyY); if (g.n(GAME.fallen) <= 0 && dentro(p[0], h + .6, p[1])) pior++; andou = dist(p, de); } } finally { tecla(FRENTE, 0); }
     muretas += andou > .5; assert.equal(pior, 0, `o corpo passou ${pior} quadros dentro da mureta em ${em(d).map(v => v.toFixed(1))}`); return;
   }
 })).then(() => assert.ok(muretas > 2, `só ${muretas} muretas achadas: o caso não prova nada`)));
@@ -125,7 +126,7 @@ function transito(l) {
   g.vai(...l, 15); const C = new Map();
   for (let k = 0; k < 1800; k++) {
     g.e.jogo_perdoa(g.j); g.e.jogo_simula(g.j, 1 / 30); if (k % 3) continue;
-    for (const i of carros()) { if (V(i, 4) !== TRANSITO || V(i, 3) >= BICI || Math.hypot(V(i, 0) - g.n(3), V(i, 1) - g.n(4)) > 120) continue; const n = V(i, 14); if (!C.has(n)) C.set(n, []); C.get(n).push([k / 30, V(i, 0), V(i, 1), V(i, 2), V(i, 5), V(i, 7)]); }
+    for (const i of carros()) { if (V(i, VEHICLE.driver) !== TRANSITO || V(i, VEHICLE.model) >= BICI || Math.hypot(V(i, VEHICLE.x) - g.n(GAME.x), V(i, VEHICLE.z) - g.n(GAME.z)) > 120) continue; const n = V(i, VEHICLE.id); if (!C.has(n)) C.set(n, []); C.get(n).push([k / 30, V(i, VEHICLE.x), V(i, VEHICLE.z), V(i, VEHICLE.heading), V(i, VEHICLE.speed), V(i, VEHICLE.ground)]); }
   }
   return [...C.values()];
 }
@@ -158,12 +159,12 @@ test('eade795e: parado junto ou entrando num veículo cujo modelo não chegou, o
   try {
     const x = 0, z = -40, nid = 's9-' + (100 + tipo);
     g.vai(x + 14, z, 0, 14); entraNaSala(g, [], [carroDaSala(nid, tipo, x, g.e.jogo_altura(g.j, x, z), z, 0)]); anda(1);
-    const i = carros().find(k => V(k, 3) === tipo); assert.ok(i !== undefined, 'o veículo da sala não veio'); const n = V(i, 14); anda(30);
+    const i = carros().find(k => V(k, VEHICLE.model) === tipo); assert.ok(i !== undefined, 'o veículo da sala não veio'); const n = V(i, VEHICLE.id); anda(30);
     assert.ok(presos.length && !g.e.jogo_surge(g.j, tipo), 'o modelo chegou: o caso não prova nada');
     g.e.jogo_vai(g.j, x + lado * 1.7, z + f, -lado * 1.57, 14); anda(30); if (pula) { toca(5); anda(40); } toca(ENTRA); anda(150);
     tecla(FRENTE, 1); anda(30); tecla(FRENTE, 0);
-    assert.ok([g.n(3), g.n(4), g.n(6)].every(Number.isFinite), 'o corpo ficou sem lugar no mundo'); assert.ok(g.n(7) === 0 || Math.abs(g.n(6) - g.e.jogo_altura(g.j, g.n(3), g.n(4))) < 2.5, 'o corpo não está no chão');
-    if (g.n(7) === 0) { toca(ENTRA); anda(150); } assert.ok(veic(n) >= 0, 'o veículo sumiu');
+    assert.ok([g.n(GAME.x), g.n(GAME.z), g.n(GAME.y)].every(Number.isFinite), 'o corpo ficou sem lugar no mundo'); assert.ok(g.n(GAME.onFoot) === 0 || Math.abs(g.n(GAME.y) - g.e.jogo_altura(g.j, g.n(GAME.x), g.n(GAME.z))) < 2.5, 'o corpo não está no chão');
+    if (g.n(GAME.onFoot) === 0) { toca(ENTRA); anda(150); } assert.ok(veic(n) >= 0, 'o veículo sumiu');
   } catch (e) { if (e instanceof WebAssembly.RuntimeError) { h = null; assert.fail(`o jogo parou junto do veículo sem modelo: ${e.message}`); } throw e; } finally { h?.e.jogo_sala(h.j, 0, 6, 0); g = antes; }
 }));
 
@@ -176,21 +177,21 @@ const pessoa = (x, y, z, pose) => [x, y, z, 0, pose, 0, 0, 0, 0, 0].map(v => typ
 let ms = 0; const diz = (p, u = [0, 0, 0]) => { g.recado(JSON.stringify({ t: 'e', i: 1, ms: ms += 66, p, u })); };
 test('e5be718a: o amigo da sala que cai aparece no chão, termina onde ele diz que está, e levanta', () => paraTodo(5, s => ({ dx: s.entre(-6, 6), dz: s.entre(-6, 6), rumo: s.entre(-3.14, 3.14), longe: s.entre(1.5, 3) }), naSala(({ dx, dz, rumo, longe }) => {
   const x = 8 + dx, z = -52 + dz; g.vai(x - 4, z - 4, .8, 14); const y = g.e.jogo_altura(g.j, x, z); ms = 0; entraNaSala(g, [{ i: 1, a: 7, p: pessoa(x, y, z, 'idle') }]);
-  const amigo = () => gente().find(i => A(i, 9) === 1); const manda = (p, q) => { for (let k = 0; k < q; k++) { diz(p); anda(2, 1 / 30); } };
-  manda(pessoa(x, y, z, 'idle'), 30); const id = A(amigo(), 11); assert.ok(A(amigo(), 14) > .6, 'o amigo não está de pé: o caso não prova nada');
+  const amigo = () => gente().find(i => A(i, PERSON.friendNumber) === 1); const manda = (p, q) => { for (let k = 0; k < q; k++) { diz(p); anda(2, 1 / 30); } };
+  manda(pessoa(x, y, z, 'idle'), 30); const id = A(amigo(), PERSON.id); assert.ok(A(amigo(), PERSON.hipHeight) > .6, 'o amigo não está de pé: o caso não prova nada');
   const fx = x + Math.sin(rumo) * longe, fz = z + Math.cos(rumo) * longe; manda(pessoa(fx, g.e.jogo_altura(g.j, fx, fz), fz, 'down'), 75);
-  let i = acha(id); assert.ok(A(i, 14) < .55, `o quadril do amigo ficou a ${A(i, 14).toFixed(2)} m`); const d = dist([A(i, 0), A(i, 1)], [fx, fz]); assert.ok(d < 1.1, `caiu a ${d.toFixed(1)} m de onde ele diz que está`);
-  manda(pessoa(fx, g.e.jogo_altura(g.j, fx, fz), fz, 'idle'), 90); i = acha(id); assert.ok(A(i, 14) > .6, 'o amigo não levantou');
+  let i = acha(id); assert.ok(A(i, PERSON.hipHeight) < .55, `o quadril do amigo ficou a ${A(i, PERSON.hipHeight).toFixed(2)} m`); const d = dist([A(i, PERSON.x), A(i, PERSON.z)], [fx, fz]); assert.ok(d < 1.1, `caiu a ${d.toFixed(1)} m de onde ele diz que está`);
+  manda(pessoa(fx, g.e.jogo_altura(g.j, fx, fz), fz, 'idle'), 90); i = acha(id); assert.ok(A(i, PERSON.hipHeight) > .6, 'o amigo não levantou');
 })));
 let cobertos = 0, sentidos = 0;
 test('e5be718a: o carro que passa em cima de um corpo caído mexe com ele, em vez de atravessá-lo', () => paraTodo(12, s => ({ h: s.entre(-3.14, 3.14), v: s.entre(6, 9), lado: s.um([-.7, .7]) }), com(({ h, v, lado }) => {
   const x = 0, z = -40; levanta(); g.vai(x, z, h, 14); anda(5); diante([x - Math.sin(h) * 5, z - Math.cos(h) * 5], h - 1.57, 6); const num = surge(1), empurra = () => { g.e.jogo_empurra(g.j, veic(num), v); anda(1); };
   for (let k = 0; k < 6; k++) empurra();
-  const i = veic(num), a = V(i, 2); g.e.jogo_vai(g.j, V(i, 0) + Math.sin(a) * 6.5 + Math.cos(a) * lado, V(i, 1) + Math.cos(a) * 6.5 - Math.sin(a) * lado, h, 14); g.e.jogo_tomba(g.j, 0, 1, 0);
+  const i = veic(num), a = V(i, VEHICLE.heading); g.e.jogo_vai(g.j, V(i, VEHICLE.x) + Math.sin(a) * 6.5 + Math.cos(a) * lado, V(i, VEHICLE.z) + Math.cos(a) * 6.5 - Math.sin(a) * lado, h, 14); g.e.jogo_tomba(g.j, 0, 1, 0);
   let embaixo = false, baixo, antes, sobe = 0, arrasta = 0;
   for (let k = 0; k < 50; k++) {
     empurra(); const [l, f] = noCarro(veic(num), eu()), p = eu(), passo = antes ? dist(p, antes) : 0; antes = p; if (Math.abs(f) > 2.2 || Math.abs(l) > 1.2) continue;
-    embaixo = true; const q = A(0, 121) - g.n(47); baixo ??= q; sobe = Math.max(sobe, q - baixo); arrasta += passo > .08 && passo < .5;
+    embaixo = true; const q = A(0, PERSON.playerBoneY) - g.n(GAME.bodyY); baixo ??= q; sobe = Math.max(sobe, q - baixo); arrasta += passo > .08 && passo < .5;
   }
   if (embaixo) { cobertos++; sentidos += sobe > .15 || arrasta >= 3; }
 })).then(() => { assert.ok(cobertos > 3, 'o carro não passou em cima de ninguém: o caso não prova nada'); assert.ok(sentidos >= cobertos * .3, `o carro passou em cima de ${cobertos} corpos e só mexeu com ${sentidos}`); }));
@@ -199,14 +200,14 @@ test('65f8df0d: na tela do amigo, a bicicleta aparece onde está agora, e não n
   g.vai(x + 8, z + 8, 0, 14); entraNaSala(g, [{ i: 1, a: 7, p: pessoa(x + 20, 0, z, 'idle') }]); const s = Math.sin(rumo), c = Math.cos(rumo), y = g.e.jogo_altura(g.j, x, z), em = t => [x + s * v * t, z + c * v * t]; let pior = 0, t = 0;
   for (let k = 0; k < 90; k++) {
     if (k % cada === 0) { const [px, pz] = em(t - .04); g.recado(JSON.stringify({ t: 'e', i: 1, ms: num2(1000 + t * 1000), c: [], v: [['s9-7', 'bici', ...[px, y, pz, rumo, 0, 0, s * v, 0, c * v, 0, 0, BICI + 1, 0, 0, 0, 0].map(num2), { c: 0, g: 5, d: 4 }]], p: pessoa(x + 20, 0, z, 'idle'), u: [0, 0, 0] })); }
-    anda(1, 1 / 60); t += 1 / 60; const i = carros().find(n => V(n, 3) === BICI + 1 && V(n, 10) > 0); assert.ok(i !== undefined, 'a bicicleta da sala não veio: o caso não prova nada');
-    if (k > 45) pior = Math.max(pior, dist([V(i, 0), V(i, 1)], em(t)));
+    anda(1, 1 / 60); t += 1 / 60; const i = carros().find(n => V(n, VEHICLE.model) === BICI + 1 && V(n, VEHICLE.simulatedBy) > 0); assert.ok(i !== undefined, 'a bicicleta da sala não veio: o caso não prova nada');
+    if (k > 45) pior = Math.max(pior, dist([V(i, VEHICLE.x), V(i, VEHICLE.z)], em(t)));
   }
   assert.ok(pior < .45, `a ${v.toFixed(1)} m/s apareceu a ${pior.toFixed(2)} m de onde está`);
 })));
 
 test('33981c59: na sala o mundo segue atrás do menu de pausa; sozinho, para', () => paraTodo(3, s => emRua(s), naSala(({ l }) => {
-  const anda_ = () => { const de = new Map(carros().filter(i => V(i, 4) === TRANSITO).map(i => [V(i, 14), [V(i, 0), V(i, 1)]])), hora = g.n(15); anda(90); return { carros: [...de].reduce((m, [n, p]) => veic(n) < 0 ? m : Math.max(m, dist(p, [V(veic(n), 0), V(veic(n), 1)])), 0), hora: g.n(15) - hora }; };
+  const anda_ = () => { const de = new Map(carros().filter(i => V(i, VEHICLE.driver) === TRANSITO).map(i => [V(i, VEHICLE.id), [V(i, VEHICLE.x), V(i, VEHICLE.z)]])), hora = g.n(GAME.clock); anda(90); return { carros: [...de].reduce((m, [n, p]) => veic(n) < 0 ? m : Math.max(m, dist(p, [V(veic(n), VEHICLE.x), V(veic(n), VEHICLE.z)])), 0), hora: g.n(GAME.clock) - hora }; };
   g.vai(...l, 14); anda(30); const jogando = anda_(); assert.ok(jogando.carros > 2, 'nenhum carro andando: o caso não prova nada');
   g.e.jogo_estado(g.j, 2); const so = anda_(); assert.ok(so.carros < .01, `sozinho e em pausa, um carro andou ${so.carros.toFixed(1)} m`);
   entraNaSala(g); anda(5); const junto = anda_(); assert.ok(junto.carros > 2, `na sala e em pausa, o trânsito parou (${junto.carros.toFixed(2)} m em 3 s)`); assert.ok(junto.hora > so.hora, 'na sala o relógio não seguiu');

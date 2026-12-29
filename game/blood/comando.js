@@ -43,13 +43,13 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt,
   function joga() {
     TELA.cheia();    som()?.initAudio(); if (!pronto()) { quer = true; $('menu').className = ''; $('loading').style.display = ''; return; } const capa = estado !== 'pause' && estado !== 'play';
     if (capa && !indo && $('menu').classList.contains('on')) { indo = true; prende(); $('menu').classList.add('sai'); $('fade').className = 'on'; setTimeout(() => { joga(); setTimeout(() => $('fade').className = '', 140); }, 470); return; }
-    if (!capa) voltou = performance.now(); navigator.getGamepads?.()?.[0]?.buttons.forEach((b, i) => { if (b.value > .1) presos.add(i); });
+    navigator.getGamepads?.()?.[0]?.buttons.forEach((b, i) => { if (b.value > .1) presos.add(i); });
     poe('play'); raiz.classList.remove('pausa'); $('menu').className = ''; painel.mostra(); prende(); if (capa) som()?.sfx.bell();
   }
   const naOficina = () => oficina().aberta();
   const dbg = $('dbg'), desiste = () => { dbg.firstChild.textContent = 'Desbugar'; dbg.classList.remove('ab'); };
   dbg.onclick = () => { if (!dbg.classList.contains('ab')) { dbg.firstChild.textContent = 'Soltar o boneco?'; dbg.classList.add('ab'); return; } desiste(); faz(() => e.jogo_desbuga(jogo)); joga(); }; dbg.onblur = desiste;
-  $('play').onclick = $('segue').onclick = joga; $('sai').onclick = () => { if (estado === 'pause') joga(); };
+  $('play').onclick = $('segue').onclick = joga; $('sai').onclick = () => { if (estado === 'pause') { voltou = performance.now(); joga(); } };
   const qb = [...document.querySelectorAll('[data-q]')].filter(b => b.closest('#ops')), marca = q => qb.forEach(b => b.classList.toggle('on', +b.dataset.q === q)); qb.forEach(b => b.onclick = () => { opt.q = +b.dataset.q; grava(); marca(opt.q); qualidade(opt.q); });
   const esc = $('esc'), dizEsc = () => $('escn').textContent = esc.value + '%'; esc.max = nitidez.maximo; esc.value = opt.esc || nitidez.inicio; dizEsc(); esc.oninput = dizEsc; esc.onchange = () => { opt.esc = +esc.value; grava(); nitidez.muda(opt.esc); };
   $('sens').value = opt.sens; $('sens').oninput = v => { opt.sens = +v.target.value; grava(); }; $('inv').checked = !!opt.inv; $('inv').onchange = v => { opt.inv = v.target.checked ? 1 : 0; grava(); };

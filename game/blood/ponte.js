@@ -1,9 +1,9 @@
 import { liga as ligaSom } from './som.js?v=6ff2326a8386';
 import { ligaMapa } from './mapa.js?v=8c56e034dbde';
 import { ligaPainel } from './painel.js?v=634b3bcec2d4';
-import { ligaComando, guarda } from './comando.js?v=5cd6df54d7d9';
-import { coleta, ligaColeta } from './coleta.js?v=5c3b994bb6df';
-import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=b60762f65667';
+import { ligaComando, guarda } from './comando.js?v=1b2e422f4820';
+import { coleta, ligaColeta } from './coleta.js?v=4550b8b53665';
+import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=763be41cde07';
 import { ligaSala } from './sala.js?v=3b2605ea8b5c';
 import { abre as abreApertado } from '../js/aperto.js';
 import { pergunta } from '../js/dialogo.js';

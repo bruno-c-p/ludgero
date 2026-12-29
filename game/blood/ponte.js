@@ -68,7 +68,7 @@ campainha.port1.onmessage = () => { chamado = false; if (!jogo || !painel || win
 const LEVA = (+qs.get('leva') || 8) * 1e6; let subindo = 0; const conta_ = d => { subindo += d.byteLength; return d; }, pesa = () => cercas.reduce((a, s) => a + (s?.pesa || 0), 0);
 const cerca = () => { const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (s) s.pesa = subindo; subindo = 0; cercas.push(s); gl.flush(); };
 const poeNaFila = f => { fila.push(f); acorda(); };
-const entrega = (id, b) => { if (naAbertura(id) && ++baixados === 20) nota('mundo'); esperam.push([id, b]); acorda(); };
+const entrega = (id, b) => { if (naAbertura(id) && ++baixados === 19) nota('mundo'); esperam.push([id, b]); acorda(); };
 const acolhe = () => { e.jogo_baixou(jogo, baixados); for (let i = 0; i < esperam.length && vindo < 4;) { const [id, b] = esperam[i]; if (!e.jogo_aceita(jogo, id)) { i++; continue; } esperam.splice(i, 1); vindo++; Promise.resolve(typeof b === 'function' ? b() : b).then(b => b instanceof Blob ? b.arrayBuffer() : b).then(a => poeNaFila(() => { vindo--; const d = new Uint8Array(a), n = d.length, p = e.blood_alloc(PEDACO, 16) >>> 0; for (let k = 0; !k || k < n; k += PEDACO) { const m = Math.min(PEDACO, n - k); u8(p, m).set(d.subarray(k, k + m)); e.jogo_chegou(jogo, id, n, p, m); } e.blood_free(p, PEDACO); })).catch(x => { vindo--; falha(id)(x); }); } };
 const desaperta = async b => { const u = URL.createObjectURL(b); try { return await abreApertado(u); } finally { URL.revokeObjectURL(u); } };
 // Vários gzip seguidos também vão como estão: o tamanho no fim do arquivo não bate com o que abriu

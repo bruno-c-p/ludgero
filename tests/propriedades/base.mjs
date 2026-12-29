@@ -33,7 +33,7 @@ const FECHADOS = new RegExp(/pagina_pede: .*?busca\(u\)\.then\(b => \/(.+?)\/\.t
 const infla = b => { if (b[0] !== 31 || b[1] !== 139) return b; try { const r = zlib.gunzipSync(b); return b.readUInt32LE(b.length - 4) === r.length ? r : b; } catch { return b; } };
 // `demora` alonga a abertura em tantos quadros em que nada chega. O relógio da página para neles, porque a hora de verdade decide o semáforo.
 export function abreJogo({ data = 1.79e9, celular = 1, peso = 2, troca = (_, b) => b, demora = 0, caps = (d, find) => find(d) } = {}) {
-  let e, found, nid = 1, relogio = 1000, late = null; const fotos = [], pedidos = [], capJobs = [], sai = [], relatos = [], textos = [], perdidos = [], U8 = () => new Uint8Array(e.memory.buffer), texto = (p, n) => Buffer.from(U8().subarray(p >>> 0, (p >>> 0) + n)).toString();
+  let e, found, nid = 1, relogio = 1000, late = null, opened = false; const fotos = [], pedidos = [], capJobs = [], sai = [], relatos = [], textos = [], perdidos = [], U8 = () => new Uint8Array(e.memory.buffer), texto = (p, n) => Buffer.from(U8().subarray(p >>> 0, (p >>> 0) + n)).toString();
   const faz = {
     pagina_pede: (id, p, n) => { pedidos.push([id, texto(p, n).split('+')[0]]); },
     pagina_pede_pontos: id => { pedidos.push([id, '', new Uint8Array(4 * 2048 * 2048)]); },
@@ -53,10 +53,11 @@ export function abreJogo({ data = 1.79e9, celular = 1, peso = 2, troca = (_, b) 
     const [id, u, b] = pedidos[i]; if (late?.(u) || e.jogo_aceita && !e.jogo_aceita(j, id)) continue; pedidos.splice(i--, 1);
     let d = b || le(path.posix.join('game/blood', u)); if (!d) { perdidos.push(u); continue; } if (u && (d = troca(u, d)) && !FECHADOS.test(u)) d = infla(d); if (d) { entrega(id, d); baixados++; }
   } e.jogo_baixou?.(j, baixados); };
-  const passo = (dt = 1 / 60) => { if (demora > 0 && n(9) === 3) demora--; else { if (!late || n(50) === 1) relogio += dt * 1000; recebe(); } e.jogo_passo(j, dt, 832, 384); }, n = k => e.jogo_numero(j, k);
+  const passo = (dt = 1 / 60) => { if (demora > 0 && n(9) === 3) demora--; else { if (!opened || n(50) === 1) relogio += dt * 1000; recebe(); } e.jogo_passo(j, dt, 832, 384); }, n = k => e.jogo_numero(j, k);
   const pronto = () => { for (let i = 0; n(0) !== 1; i++) { if (i > 3000) throw new Error(`o jogo não ficou pronto: fase ${n(9)}, à espera de ${pedidos.slice(0, 5).map(p => p[1])}`); passo(.05); } };
-  pronto(); const vai = (x, z, yaw = 0, hora = 15) => { e.jogo_vai(j, x, z, yaw, hora); passo(.05); pronto(); };
-  // A jump in which `held()` says, for each file and frame, whether the file is still on its way. The page clock stops, because the real time decides the traffic light.
+  // The page clock waits during a jump: the real time picks the traffic light and the models on the street, and how long a jump loads must not reshuffle a test.
+  pronto(); opened = true; const vai = (x, z, yaw = 0, hora = 15) => { e.jogo_vai(j, x, z, yaw, hora); passo(.05); pronto(); };
+  // A jump in which `held()` says, for each file and frame, whether the file is still on its way.
   const jumpLate = (x, z, yaw, hour, held) => { late = held; try { vai(x, z, yaw, hour); } finally { late = null; } };
   return { e, j, n, passo, pronto, vai, jumpLate, holdFiles: held => { late = held; }, agora: () => Math.floor(data * 1000 + relogio), comBytes, entrega, sai, relatos, textos, perdidos, recado: s => comBytes(Buffer.from(s), (p, t) => e.jogo_recado(j, p, t)), simula: (seg, dt = .05) => { for (let t = 0; t < seg; t += dt) e.jogo_simula(j, dt); } };
 }

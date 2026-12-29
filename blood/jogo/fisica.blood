@@ -35,6 +35,8 @@ pub struct Carrinho {
     pub furos: u32 = 0
     pub guia: f32 = 0.0, pub pede: f32 = 0.0, pub encosto: f32 = -9.0, pub bambo: f32 = 0.0
     pub firma: f32 = 0.0, pub lado: f32 = 0.0
+    pub chao: [f32; 4] = [0.0f32; 4], pub canto: [f32; 4] = [0.0f32; 4], pub cantov: [f32; 4] = [0.0f32; 4], pub carga: [f32; 4] = [1.0f32; 4]
+    pub ph: f32 = 0.0, pub pp: f32 = 0.0, pub pr: f32 = 0.0
 }
 
 @inline
@@ -134,8 +136,8 @@ priv fn Carrinho.rodar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, mut_: f32, 
     if fi.nm > 0 { c.cambio(fi, f, th, dt) }
     if fi.ganho > 0.0 { c.sopro = chega(c.sopro, if th > 0.0 && fi.nm > 0 && giro(fi, f, c.marcha.to_u64()) > 0.22 { th } else { 0.0f32 }, if th > 0.0 { 2.3f32 / fi.atraso } else { 5.0f32 }, dt) }
     let tr = limita(c.eixo * fi.cg / fi.wb, -2.6, 2.2)
-    let nf = G * b / fi.wb - tr
-    let nt = G * a / fi.wb + tr
+    let nf = (G * b / fi.wb - tr) * (if eu { (c.carga[0] + c.carga[1]) * 0.5 } else { 1.0f32 })
+    let nt = (G * a / fi.wb + tr) * (if eu { (c.carga[2] + c.carga[3]) * 0.5 } else { 1.0f32 })
     let joga = modulo(c.lado) * fi.cg / G
     let af = mu * (if eu { rende(nf / G * 2.0, std.f32.min(1.0, joga / fi.ef)) } else { 1.0f32 })
     let at = mut_ * (if eu { rende(nt / G * 2.0, std.f32.min(1.0, joga / fi.et)) } else { 1.0f32 })
@@ -260,6 +262,7 @@ pub fn Carrinho.assenta(mut c: Carrinho, m: Mundo, w: Paredes) {
     c.y = h
     c.pitch = p
     c.roll = r
+    c.descansa_molas()
 }
 
 pub fn Carrinho.anda(mut c: Carrinho, m: Mundo, p: Paredes, dt: f32, longe: bool, mut perto: Vec<u32>) -> f32 {
@@ -279,7 +282,7 @@ pub fn Carrinho.anda(mut c: Carrinho, m: Mundo, p: Paredes, dt: f32, longe: bool
     forte
 }
 
-pub fn Carrinho.dorme(c: Carrinho) -> bool { c.dono == .Ninguem && c.rapidez() < 0.03 && (c.tomb == 0.0 && (!FROTA[c.tipo].moto || (modulo(c.roll) < 0.1 && c.assentou())) || modulo(c.roll) > 1.3) && modulo(c.yr) < 0.03 && modulo(c.bpv) + modulo(c.bhv) + modulo(c.brv) < 0.02 && c.ar < 0.01 }
+pub fn Carrinho.dorme(c: Carrinho) -> bool { c.dono == .Ninguem && c.rapidez() < 0.03 && (c.tomb == 0.0 && (!FROTA[c.tipo].moto || (modulo(c.roll) < 0.1 && c.assentou())) || modulo(c.roll) > 1.3) && modulo(c.yr) < 0.03 && modulo(c.bpv) + modulo(c.bhv) + modulo(c.brv) < 0.02 && modulo(c.cantov[0]) + modulo(c.cantov[1]) + modulo(c.cantov[2]) + modulo(c.cantov[3]) < 0.02 && c.ar < 0.01 }
 
 priv fn Carrinho.passo(mut c: Carrinho, fi: Ficha, m: Mundo, p: Paredes, dt: f32, perto: [u32]) -> f32 {
     let (s, co) = std.f32.sin_cos(c.yaw)
@@ -328,6 +331,7 @@ priv fn Carrinho.passo(mut c: Carrinho, fi: Ficha, m: Mundo, p: Paredes, dt: f32
     }
     c.altura(fi, m, p, perto, dt)
     c.mola(fi, dt, piso, no_chao)
+    if !fi.moto { c.suspende(fi, dt, no_chao) }
     if fi.pedala { c.pedala(dt) }
     if !c.mao { c.roda += c.vf * dt / fi.r }
     forte
@@ -525,8 +529,10 @@ priv fn Carrinho.altura(mut c: Carrinho, fi: Ficha, m: Mundo, w: Paredes, perto:
         if fi.moto && c.vy < -11.0 && c.ar > 0.3 { c.cai() }
         if c.ar > 0.12 {
             let q = std.f32.max(0.0, std.f32.max(nv - c.vy, 0.0f32 - c.vy))
-            c.bhv -= std.f32.min(1.5, q * 0.22)
-            c.bpv -= limita(c.pitch - p, -0.4, 0.4) * 2.0
+            if fi.moto {
+                c.bhv -= std.f32.min(1.5, q * 0.22)
+                c.bpv -= limita(c.pitch - p, -0.4, 0.4) * 2.0
+            } else { for i in 0..4u64 { c.cantov[i] = std.f32.max(c.cantov[i], nv - 1.6) } }
             if c.vy < -7.5 && c.ar > 0.3 { c.sofre((0.0f32 - c.vy - 7.0) * 0.035) }
             c.gv = limita(nv, -4.0, 4.0)
         } else {
@@ -535,7 +541,7 @@ priv fn Carrinho.altura(mut c: Carrinho, fi: Ficha, m: Mundo, w: Paredes, perto:
             let raspa = limita((c.gv - g0) / dt - 12.0, 0.0, 40.0) * (if fi.moto { 0.0f32 } else { std.f32.max(0.0, 0.185f32 - fi.vao) }) * 3.0 * dt
             c.vx *= 1.0f32 - raspa
             c.vz *= 1.0f32 - raspa
-            c.bhv -= limita((c.gv - g0) * 0.85, -0.5, 0.5)
+            if fi.moto { c.bhv -= limita((c.gv - g0) * 0.85, -0.5, 0.5) }
         }
         c.y = h
         c.vy = c.gv
@@ -544,11 +550,10 @@ priv fn Carrinho.altura(mut c: Carrinho, fi: Ficha, m: Mundo, w: Paredes, perto:
         let dp = (p - c.pitch) * k
         c.pitch += dp
         c.pav = chega(c.pav, dp / dt, 12.0, dt)
-        c.bp -= limita(dp, -0.03, 0.03) * 0.75
+        if fi.moto { c.bp -= limita(dp, -0.03, 0.03) * 0.75 }
         let cai = c.tomb * 1.36
         let dr = if c.tomb != 0.0 { (cai - c.roll) * (1.0f32 - std.f32.exp(-7.0f32 * dt)) } else { (r - c.roll) * (if fi.moto { 1.0f32 - std.f32.exp(-6.0f32 * dt) } else { k }) }
         c.roll += dr
-        if !fi.moto { c.br -= limita(dr, -0.03, 0.03) * 0.75 }
     } else {
         c.ar += dt
         c.pav = chega(limita(c.pav, -1.4, 1.4), -0.12, 0.5, dt)
@@ -571,16 +576,78 @@ pub fn Carrinho.mola(mut c: Carrinho, fi: Ficha, dt: f32, piso: u64, no: bool) {
         c.brv += c.sorteia() * j * 1.1
         c.bpv += c.sorteia() * j * 0.7
     }
-    c.bpv += ((tp - c.bp) * k - c.bpv * a) * dt
-    c.bp = limita(c.bp + c.bpv * dt, -0.12f32 * q, 0.108 * q)
-    c.brv += ((tr - c.br) * k * 0.9 - c.brv * a) * dt
-    c.br = limita(c.br + c.brv * dt, -0.165f32 * q, 0.165 * q)
-    c.bhv -= (c.bh * k * 1.25 + c.bhv * a) * dt
-    c.bh += c.bhv * dt
-    if modulo(c.bh) > l {
-        c.bh = limita(c.bh, 0.0f32 - l, l)
+    c.bpv += ((tp - c.pp) * k - c.bpv * a) * dt
+    c.pp = limita(c.pp + c.bpv * dt, -0.12f32 * q, 0.108 * q)
+    c.brv += ((tr - c.pr) * k * 0.9 - c.brv * a) * dt
+    c.pr = limita(c.pr + c.brv * dt, -0.165f32 * q, 0.165 * q)
+    c.bhv -= (c.ph * k * 1.25 + c.bhv * a) * dt
+    c.ph += c.bhv * dt
+    if modulo(c.ph) > l {
+        c.ph = limita(c.ph, 0.0f32 - l, l)
         c.bhv *= -0.2
     }
+    c.bh = c.ph
+    c.bp = c.pp
+    c.br = c.pr
+}
+
+/// Onde a roda `i` fica no carro: do meio dos eixos para a frente e do meio para a esquerda.
+priv fn canto_de(fi: Ficha, i: u64) -> (f32, f32) { (if i < 2 { fi.wb * 0.5 } else { fi.wb * -0.5 }, if i % 2 == 0 { fi.hx * 0.85 } else { fi.hx * -0.85 }) }
+
+priv fn Carrinho.plano(c: Carrinho, fi: Ficha, i: u64) -> f32 {
+    let (e, l) = canto_de(fi, i)
+    c.y + std.f32.tan(limita(c.pitch, -1.2, 1.2)) * e + std.f32.tan(limita(c.roll, -1.2, 1.2)) * l
+}
+
+/// O carro de um amigo só traz altura e inclinação: o chão de cada roda sai delas.
+pub fn Carrinho.no_plano(mut c: Carrinho, fi: Ficha) { for i in 0..4u64 { c.q[i] = c.plano(fi, i) } }
+
+pub fn Carrinho.descansa_molas(mut c: Carrinho) {
+    c.chao = c.q
+    c.canto = c.q
+    c.cantov = [0.0f32; 4]
+    c.carga = [1.0f32; 4]
+}
+
+/// Uma mola por roda: o chão empurra o canto da carroceria que está em cima dela, e a roda nunca puxa o chão. Soma-se ao peso, que está em `mola`.
+pub fn Carrinho.suspende(mut c: Carrinho, fi: Ficha, dt: f32, no: bool) {
+    if c.tomb != 0.0 || c.q[0] < -9000.0 {
+        c.descansa_molas()
+        return
+    }
+    let k = fi.mola * 1.25
+    let a = fi.amort * 1.25
+    let d: [f32; 4] = [0.0f32; 4]
+    for i in 0..4u64 {
+        let antes = c.chao[i]
+        let x = c.q[i] - c.canto[i]
+        if !no || modulo(x) > 0.6 {
+            c.canto[i] = if no { c.q[i] } else { c.plano(fi, i) + limita(c.canto[i] - c.plano(fi, i), 0.0f32 - fi.curso, fi.curso) }
+            c.cantov[i] = if no { 0.0f32 } else { c.vy }
+            c.carga[i] = if no { 1.0f32 } else { 0.0f32 }
+        } else {
+            let f = std.f32.max(0.0f32 - G, x * k + (limita((c.q[i] - antes) / dt, -4.0, 4.0) - c.cantov[i]) * a)
+            c.carga[i] = limita(1.0f32 + f / G, 0.15, 1.8)
+            c.cantov[i] += f * dt
+            c.canto[i] += c.cantov[i] * dt
+            let r = c.q[i] - c.canto[i]
+            if r > fi.curso {
+                c.canto[i] = c.q[i] - fi.curso
+                c.cantov[i] = std.f32.max(c.cantov[i], 0.0)
+            }
+        }
+        c.chao[i] = c.q[i]
+        d[i] = c.canto[i] - c.plano(fi, i)
+    }
+    c.bh += (d[0] + d[1] + d[2] + d[3]) / 4.0
+    c.bp += (d[0] + d[1] - d[2] - d[3]) / 2.0 / fi.wb
+    c.br += (d[0] + d[2] - d[1] - d[3]) / 2.0 / (fi.hx * 1.7)
+}
+
+/// Quanto a roda `i` sai do plano em que o carro é desenhado: ela fica no chão até onde a mola alcança, e daí para baixo pende.
+pub fn Carrinho.roda_solta(c: Carrinho, fi: Ficha, i: u64) -> f32 {
+    if c.tomb != 0.0 || c.q[0] < -9000.0 { return 0.0 }
+    limita((if c.ar < 0.1 { std.f32.max(c.q[i], c.canto[i] - fi.curso) } else { c.canto[i] - fi.curso * 0.6 }) - c.plano(fi, i), -0.25, 0.25)
 }
 
 @overflow(wrap)

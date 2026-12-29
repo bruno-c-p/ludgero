@@ -218,7 +218,7 @@ pub fn Jogo.rodas_mexidas(mut j: Jogo, v: Carrinho, rd: Parte, vao: u32) needs {
         let esq: f32 = if k % 2 == 0 { 1.0 } else { -1.0 }
         let frente = k < 2
         let vira = (if frente { v.volante } else { 0.0f32 }) + (if esq < 0.0 { 3.14159265f32 } else { 0.0f32 })
-        let eixo = lugar(esq * ((if frente { fi.ef } else { fi.et }) + fora), fi.r, if frente { fi.zf } else { fi.zf - fi.wb }, 0.0, 0.0, esq * cai)
+        let eixo = lugar(esq * ((if frente { fi.ef } else { fi.et }) + fora), fi.r + v.roda_solta(fi, k), if frente { fi.zf } else { fi.zf - fi.wb }, 0.0, 0.0, esq * cai)
         m[k] = vezes(casco, vezes(eixo, lugar(0.0, 0.0, 0.0, vira, 0.0f32 - v.roda * esq, 0.0)))
     }
     placa.Gl.u4f(j.p.carro.ut, c[0], c[1], c[2], 0.2)

@@ -95,6 +95,10 @@ O aerofólio e as rodas novas só viram malha quando aparece o primeiro carro qu
 
 O pneu de quem joga segura menos por quilo quanto mais carregado (`rende`, em `jogo/fisica.blood`). Na freada o peso vai para a frente, na curva vai para as rodas de fora, e quem decide quanto é a ficha de `game/js/frota`: `peso` (a parte que fica na frente), `cg` (a altura) e `eixo` (a bitola). `mola` diz em quanto tempo ele chega lá. Daí o Onix sair de frente e o Opala soltar a traseira sem regra própria. O trânsito não passa por essa conta. A traseira só solta mais para quem acelera virando para dentro; com o volante solto o carro se endireita. `node --test tests/propriedades/peso.test.mjs` confere, e `VER=1` mostra os números.
 
+## Suspensão
+
+Cada roda de carro e caminhão tem a sua mola (`Carrinho.suspende`, em `jogo/fisica.blood`): o chão daquela roda empurra o canto da carroceria que está em cima dela. O que sai daí se soma à rolagem e ao mergulho do peso, que ficam em `mola`; no plano ele é zero. `mola`, `amort` e `curso` vêm da ficha. `carga` diz quanto cada roda pesa no chão, e para quem joga ela muda a aderência do eixo: na descida da lombada o pneu segura menos. Moto segue com a conta dela. Na sala nada novo viaja: a tela tira o chão de cada roda da altura e da inclinação que já chegam. `tests/propriedades/suspensao.test.mjs` confere.
+
 ## Estrago
 
 A lataria amassa onde a pancada pegou, e com ela mais forte caem para-choque, capô e porta, os vidros trincam ou estouram e o farol apaga. Tudo cabe num número de 32 bits por carro, `lata`: oito partes de 3 bits, de 0 a 7 (frente esquerda, meio e direita; trás esquerda, meio e direita; lado esquerdo e direito), e do bit 24 em diante as peças que caíram e os vidros, nas constantes do começo de `jogo/destroco.blood`. Ele vai na sala junto com as peças da oficina, e por isso o servidor precisa ser publicado junto com a página: o antigo recusa o carro amassado.

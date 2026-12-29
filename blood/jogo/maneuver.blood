@@ -6,6 +6,7 @@ const MAX_STEPS: u32 = 21
 const LOCK: f32 = 0.52
 const STEP: f32 = 1.5
 const MAX_NODES: u64 = 2500
+const NODES_PER_FRAME: u64 = 40
 const CELLS: i32 = 80
 const CELL: f32 = 0.7
 const HEADINGS: i32 = 24
@@ -109,73 +110,120 @@ priv fn solids_near(c: Carrinho, me: u64, vs: [Vulto], w: Paredes, r: f32, mut n
     l
 }
 
-/// Looks for arcs that take the vehicle from where it is to its lane further on, without touching anything. With `back`, to the opposite lane, to leave the way it came. False when there is no way out now.
-pub fn Motorista.plan(mut q: Motorista, back: bool, c: Carrinho, me: u64, vs: [Vulto], r: Ruas, m: Mundo, w: Paredes, mut so: Sorte, mut near: Vec<u32>) -> bool {
-    let fi = FROTA[c.tipo]
-    let ahead = q
-    if back {
-        ahead.dir = 0.0f32 - q.dir
-        ahead.prox = NAO
-        ahead.saiu = 1.0
+/// The search for a way out. Only one driver searches at a time, a few nodes per frame, so that a slow device never pays for a whole search at once.
+pub struct Search {
+    pub who: u32, pub kept: bool
+    ready: bool, back: bool, x: f32, z: f32, yaw: f32, gx: f32, gz: f32, gyaw: f32, ahead: Motorista
+    solids: Vec<Solido>, nodes: Vec<Node>, open: Vec<u32>, seen: Vec<bool>
+}
+
+@derive(Copy, Eq)
+pub enum Outcome { Searching, Found, Failed }
+
+pub fn Search.idle() -> Search { Search { who: 0, kept: false, ready: false, back: false, x: 0.0, z: 0.0, yaw: 0.0, gx: 0.0, gz: 0.0, gyaw: 0.0, ahead: Motorista {}, solids: [], nodes: [], open: [], seen: [] } }
+
+/// Frees the search when its driver stopped asking, because it left or lost the wheel. Runs once per frame, before the drivers.
+pub fn Search.next_frame(mut h: Search) {
+    if !h.kept { h.who = 0 }
+    h.kept = false
+}
+
+/// Takes the search for the driver of `c`. With `back`, it looks for the opposite lane, to leave the way it came.
+pub fn Search.take(mut h: Search, c: Carrinho, back: bool) {
+    h.who = c.num
+    h.kept = true
+    h.ready = false
+    h.back = back
+}
+
+priv fn Search.start(mut h: Search, q: Motorista, c: Carrinho, me: u64, vs: [Vulto], r: Ruas, w: Paredes, mut so: Sorte, mut near: Vec<u32>) {
+    h.ahead = q
+    if h.back {
+        h.ahead.dir = 0.0f32 - q.dir
+        h.ahead.prox = NAO
+        h.ahead.saiu = 1.0
     }
-    let (gx, gz) = ahead.alvo(r, mut so, c.x, c.z, 9.0f32 + fi.hz * 2.0)
-    let (_, _, tx, tz) = r.ruas[ahead.rua].em(ahead.d)
-    let gyaw = std.f32.atan2(tx * ahead.dir, tz * ahead.dir)
-    let solids = solids_near(c, me, vs, w, 24.0, mut near)
+    let (gx, gz) = h.ahead.alvo(r, mut so, c.x, c.z, 9.0f32 + FROTA[c.tipo].hz * 2.0)
+    let (_, _, tx, tz) = r.ruas[h.ahead.rua].em(h.ahead.d)
+    h.gx = gx
+    h.gz = gz
+    h.gyaw = std.f32.atan2(tx * h.ahead.dir, tz * h.ahead.dir)
+    h.x = c.x
+    h.z = c.z
+    h.yaw = c.yaw
+    h.solids = solids_near(c, me, vs, w, 24.0, mut near)
+    h.seen = Vec.filled((CELLS * CELLS * HEADINGS).to_u64(), false)
+    h.nodes = [Node { x: c.x, z: c.z, yaw: c.yaw, cost: 0.0, total: 0.0, went: 0.0, steps: 0, n: 0, last: 9 }]
+    h.open = [0]
+    h.ready = true
+}
+
+/// One frame of the search: arcs that take the vehicle from where it stands to its lane further on, without touching anything. The vehicle must stand still.
+pub fn Search.run(mut h: Search, mut q: Motorista, mut c: Carrinho, me: u64, vs: [Vulto], r: Ruas, m: Mundo, w: Paredes, mut so: Sorte, mut near: Vec<u32>) -> Outcome {
+    h.kept = true
+    q.re = 0.0
+    c.mao = true
+    c.pe = limita(0.0f32 - c.vf, -0.6, 0.6)
+    if !h.ready {
+        if c.rapidez() < 0.3 { h.start(q, c, me, vs, r, w, mut so, mut near) }
+        return .Searching
+    }
+    if hip(c.x - h.x, c.z - h.z) > 0.4 { return .Failed }
+    let fi = FROTA[c.tipo]
     let step = STEP + std.f32.max(0.0, fi.hz - 2.9) * 0.3
-    let seen: Vec<bool> = Vec.filled((CELLS * CELLS * HEADINGS).to_u64(), false)
-    let nodes: Vec<Node> = [Node { x: c.x, z: c.z, yaw: c.yaw, cost: 0.0, total: 0.0, went: 0.0, steps: 0, n: 0, last: 9 }]
-    let open: Vec<u32> = [0]
-    while nodes.len() < MAX_NODES {
-        if open.len() == 0 { return false }
-        let a = nodes[pop(mut open, nodes)]
-        if a.n > 0 && hip(gx - a.x, gz - a.z) < 2.6 && modulo(volta(gyaw - a.yaw)) < 0.6 {
-            q = ahead
+    for _ in 0..NODES_PER_FRAME {
+        if h.open.len() == 0 || h.nodes.len() >= MAX_NODES { return .Failed }
+        let a = h.nodes[pop(mut h.open, h.nodes)]
+        if a.n > 0 && hip(h.gx - a.x, h.gz - a.z) < 2.6 && modulo(volta(h.gyaw - a.yaw)) < 0.6 {
+            q = h.ahead
             q.steps = a.steps
             q.left = a.n
             q.gone = 0.0
             q.halted = 0.0
             q.waited = 0.0
-            return true
+            return .Found
         }
-        if a.n >= MAX_STEPS { continue }
-        for k in 0..MOVES.to_u32() {
-            let g = move_dir(k)
-            let b = a
-            let ok = true
-            for _ in 0..2u64 {
-                let (x, z, yaw) = fi.arc(b.x, b.z, b.yaw, move_steer(k), g * step * 0.5)
-                b.x = x
-                b.z = z
-                b.yaw = yaw
-                b.went += step * 0.5
-                let gap: f32 = if b.went < LEAVING { -0.06 } else { MARGIN }
-                if !free(solids, b.x, b.z, b.yaw, fi.hx + gap, fi.hz + gap) {
-                    ok = false
-                    break
-                }
-            }
-            if !ok { continue }
-            let ix = std.f32.floor((b.x - c.x) / CELL).to_i32() + CELLS / 2
-            let iz = std.f32.floor((b.z - c.z) / CELL).to_i32() + CELLS / 2
-            if ix < 0 || iz < 0 || ix >= CELLS || iz >= CELLS { continue }
-            let turn = (b.yaw - c.yaw) / 6.2831855
-            let ih = std.num.min(((turn - std.f32.floor(turn)) * HEADINGS.to_f32()).to_i32(), HEADINGS - 1)
-            let cell = ((iz * CELLS + ix) * HEADINGS + ih).to_u64()
-            if seen[cell] { continue }
-            seen[cell] = true
-            let floor = m.piso(b.x + std.f32.sin(b.yaw) * fi.zf, b.z + std.f32.cos(b.yaw) * fi.zf)
-            if floor == 6 { continue }
-            b.cost += step * (if g < 0.0 { 1.4f32 } else { 1.0f32 }) + (if a.last != 9 && move_dir(a.last) != g { 3.0f32 } else { 0.0f32 }) + (if floor < 1 || floor > 3 { step * 2.0 } else { 0.0f32 })
-            b.total = b.cost + hip(gx - b.x, gz - b.z) * 1.2 + modulo(volta(gyaw - b.yaw)) * 3.0
-            b.steps = a.steps | (k.to_u64() << (a.n * 3).to_u64())
-            b.n = a.n + 1
-            b.last = k
-            nodes.push(b)
-            push(mut open, nodes)
-        }
+        if a.n < MAX_STEPS { h.expand(a, fi, step, m) }
     }
-    false
+    .Searching
+}
+
+priv fn Search.expand(mut h: Search, a: Node, fi: Ficha, step: f32, m: Mundo) {
+    for k in 0..MOVES.to_u32() {
+        let g = move_dir(k)
+        let b = a
+        let ok = true
+        for _ in 0..2u64 {
+            let (x, z, yaw) = fi.arc(b.x, b.z, b.yaw, move_steer(k), g * step * 0.5)
+            b.x = x
+            b.z = z
+            b.yaw = yaw
+            b.went += step * 0.5
+            let gap: f32 = if b.went < LEAVING { -0.06 } else { MARGIN }
+            if !free(h.solids, b.x, b.z, b.yaw, fi.hx + gap, fi.hz + gap) {
+                ok = false
+                break
+            }
+        }
+        if !ok { continue }
+        let ix = std.f32.floor((b.x - h.x) / CELL).to_i32() + CELLS / 2
+        let iz = std.f32.floor((b.z - h.z) / CELL).to_i32() + CELLS / 2
+        if ix < 0 || iz < 0 || ix >= CELLS || iz >= CELLS { continue }
+        let turn = (b.yaw - h.yaw) / 6.2831855
+        let ih = std.num.min(((turn - std.f32.floor(turn)) * HEADINGS.to_f32()).to_i32(), HEADINGS - 1)
+        let cell = ((iz * CELLS + ix) * HEADINGS + ih).to_u64()
+        if h.seen[cell] { continue }
+        h.seen[cell] = true
+        let floor = m.piso(b.x + std.f32.sin(b.yaw) * fi.zf, b.z + std.f32.cos(b.yaw) * fi.zf)
+        if floor == 6 { continue }
+        b.cost += step * (if g < 0.0 { 1.4f32 } else { 1.0f32 }) + (if a.last != 9 && move_dir(a.last) != g { 3.0f32 } else { 0.0f32 }) + (if floor < 1 || floor > 3 { step * 2.0 } else { 0.0f32 })
+        b.total = b.cost + hip(h.gx - b.x, h.gz - b.z) * 1.2 + modulo(volta(h.gyaw - b.yaw)) * 3.0
+        b.steps = a.steps | (k.to_u64() << (a.n * 3).to_u64())
+        b.n = a.n + 1
+        b.last = k
+        h.nodes.push(b)
+        push(mut h.open, h.nodes)
+    }
 }
 
 /// Drives the planned arcs at walking pace, and waits for whoever is in the way. Gives up when it cannot move.

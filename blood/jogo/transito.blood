@@ -187,13 +187,17 @@ priv fn freia(v: Vulto, x: f32, z: f32, w: f32, comp: f32, ate: f32, anda: f32, 
     (false, false)
 }
 
-pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f32], r: Ruas, m: Mundo, w: Paredes, mut so: Sorte, perto_: bool, calma: f32, t: f32, dt: f32, mut perto: Vec<u32>) {
+pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f32], r: Ruas, m: Mundo, w: Paredes, mut so: Sorte, mut search: Search, perto_: bool, calma: f32, t: f32, dt: f32, mut perto: Vec<u32>) {
     let v = vs[eu]
     let s = v.s
     let co = v.c
     let vf = modulo(c.vf)
     if q.left > 0 {
         q.follow(mut c, eu, vs, gente, dt)
+        return
+    }
+    if search.who != 0 && search.who == c.num {
+        if search.run(mut q, mut c, eu, vs, r, m, w, mut so, mut perto) != .Searching { search.who = 0 }
         return
     }
     let reta = q.reta(r)
@@ -423,13 +427,11 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
             if sp == 0.0 && vf < 0.5 { q.re = 1.0f32 + std.f32.max(0.0, v.hz - 2.9) * 2.5 }
         }
     }
-    if q.stall > 8.0 + q.sorte * 4.0 && !coming {
+    let give_up = q.waited > 30.0 + q.sorte * 20.0 && !r.ruas[q.rua].canteiro && !r.ruas[q.rua].ring
+    if search.who == 0 && (give_up || (q.stall > 8.0 + q.sorte * 4.0 && !coming)) {
+        search.take(c, give_up)
         q.stall = 5.0
-        if q.plan(false, c, eu, vs, r, m, w, mut so, mut perto) { return }
-    }
-    if q.waited > 30.0 + q.sorte * 20.0 {
-        q.waited -= 5.0
-        if !r.ruas[q.rua].canteiro && !r.ruas[q.rua].ring && q.plan(true, c, eu, vs, r, m, w, mut so, mut perto) { return }
+        if give_up { q.waited -= 5.0 }
     }
     sp = if para || vf > cabe + 1.0 { 0.0f32 } else { std.f32.min(sp, cabe) }
     if atras && q.re > 0.0 {

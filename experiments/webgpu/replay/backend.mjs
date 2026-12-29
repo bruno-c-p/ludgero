@@ -89,10 +89,11 @@ export class Backend {
   }
   startTiming() { this.timing = []; this.querySet ??= this.device.createQuerySet({ type: 'timestamp', count: 256 }); }
   timestamps(label) { const l = this.timing; if (!l || l.length === 128) return {}; l.push(label); return { timestampWrites: { querySet: this.querySet, beginningOfPassWriteIndex: l.length * 2 - 2, endOfPassWriteIndex: l.length * 2 - 1 } }; }
+  /** Passes overlap on tile-based GPUs, so a pass counts for how much later the frame ends because of it. */
   async readTiming() {
     const l = this.timing, size = l.length * 16, from = this.device.createBuffer({ size, usage: BU.QUERY_RESOLVE | BU.COPY_SRC }), to = this.device.createBuffer({ size, usage: BU.COPY_DST | BU.MAP_READ }); this.timing = null;
     const e = this.device.createCommandEncoder(); e.resolveQuerySet(this.querySet, 0, l.length * 2, from, 0); e.copyBufferToBuffer(from, 0, to, 0, size); this.queue.submit([e.finish()]);
-    await to.mapAsync(GPUMapMode.READ); const t = new BigUint64Array(to.getMappedRange()), out = l.map((label, i) => ({ label, ms: Number(t[i * 2 + 1] - t[i * 2]) / 1e6 })); from.destroy(); to.destroy(); return out;
+    await to.mapAsync(GPUMapMode.READ); const t = new BigUint64Array(to.getMappedRange()), out = []; let end = t[0]; for (const [i, label] of l.entries()) { const done = t[i * 2 + 1]; out.push({ label, ms: done > end ? Number(done - end) / 1e6 : 0 }); if (done > end) end = done; } from.destroy(); to.destroy(); return out;
   }
   helper(code, format) {
     const key = format + code.length; let p = this.helpers.get(key);
@@ -111,7 +112,11 @@ export class Backend {
   storage(t, levels, format, w, h, layers) { const f = FORMATS[format]; if (!f) throw new Error(`texture format 0x${format.toString(16)}`); Object.assign(t, { w, h, layers, levels, format: f[0], bytes: f[1] }); this.allocate(t); this.textureState++; }
   /** Queue writes run before the batch being recorded, so the batch goes first when it already used the texture. */
   beforeWrite(o) { if (o.used === this.epoch && this.encoder) this.submit(true); }
-  upload(t, level, x, y, z, w, h, data) { this.beforeWrite(t); t.written = true; this.queue.writeTexture({ texture: t.gpu, mipLevel: level, origin: [x, y, z] }, data, { bytesPerRow: w * t.bytes, rowsPerImage: h }, [w, h, 1]); }
+  upload(t, level, x, y, z, w, h, data) {
+    if (data instanceof Float32Array && t.format === 'rgba16float') data = new Float16Array(data); // WebGL converts, WebGPU copies bytes
+    if (data.byteLength !== w * h * t.bytes) throw new Error(`${data.byteLength} bytes for ${w}x${h} of ${t.format}`);
+    this.beforeWrite(t); t.written = true; this.queue.writeTexture({ texture: t.gpu, mipLevel: level, origin: [x, y, z] }, data, { bytesPerRow: w * t.bytes, rowsPerImage: h }, [w, h, 1]);
+  }
   uploadImage(t, level, x, y, image) { this.beforeWrite(t); t.written = true; this.queue.copyExternalImageToTexture({ source: image }, { texture: t.gpu, mipLevel: level, origin: [x, y, 0], premultipliedAlpha: false }, [image.width, image.height]); }
   setParameter(t, name, value) { if (t.params[name] !== value) { t.params[name] = value; t.sampler = null; this.textureState++; } }
   makeMips(t) {

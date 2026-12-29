@@ -1,15 +1,17 @@
-import { guarda } from './comando.js?v=88c5adf16be9';
+import { guarda } from './comando.js?v=';
 // Um bit por efeito, na ordem de Sem.de em blood/jogo/pintor.blood. O celular só tem o brilho.
 export const EFEITOS = { brilho: 1, cantos: 2, ar: 4, borrao: 8, reflexo: 16 };
 const entre = (a, b) => v => typeof v === 'number' && v >= a && v <= b, um = (...l) => v => l.includes(v), LADOS = { true: [1024, 0, 2048], false: [1024, 0, 3072] };
 // O padrão é o jogo de quem nunca abriu Opções. `bordas` sem valor é o que o aparelho escolhe em aparelho.js
+/** @type {Record<keyof Options, [any, (v: any) => boolean]>} */
 const OPCOES = {
   q: [1, um(0, 1, 2)], esc: [undefined, entre(1, 100)], auto: [1, um(0, 1)], sens: [1, entre(.3, 2.5)], inv: [0, um(0, 1)],
   limite: [0, um(0, 30, 60)], bordas: [undefined, um(0, 2, 4)], sombra: [1, um(0, 1, 2)], longe: [2, um(0, 1, 2)], sem: [0, v => Number.isInteger(v) && v >= 0 && v < 32], fps: [0, um(0, 1)],
 };
 const FINOS = ['limite', 'bordas', 'sombra', 'longe', 'sem', 'fps'];
 
-export function leOpcoes() { const g = guarda.get('opt', {}); return Object.fromEntries(Object.entries(OPCOES).map(([k, [padrao, serve]]) => [k, serve(g[k]) ? g[k] : padrao])); }
+/** @returns {Options} */
+export function leOpcoes() { const g = guarda.get('opt', {}); return /** @type {any} */ (Object.fromEntries(Object.entries(OPCOES).map(([k, [padrao, serve]]) => [k, serve(g[k]) ? g[k] : padrao]))); }
 export const gravaOpcoes = opt => guarda.set('opt', { ...guarda.get('opt', {}), ...opt });
 export const ladoDaSombra = (opt, celular) => LADOS[celular][opt.sombra];
 

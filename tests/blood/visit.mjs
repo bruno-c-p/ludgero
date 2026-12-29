@@ -50,6 +50,9 @@ test('a freeze is counted with its length, apart for loading and playing', () =>
   const p = open(); p.wait(1000); p.freeze(3000); p.wait(1000); load(p); p.wait(1000); p.freeze(2000); p.freeze(500); p.wait(1000); p.fire('pagehide');
   const [a, b, c, d] = p.last().freezes; assert.equal(a, 1); assert.ok(b >= 2500 && b <= 3000, `${b}`); assert.equal(c, 1); assert.ok(d >= 1500 && d <= 2100, `${d}`);
 });
+test('a report that comes due during a freeze waits until the freeze is counted', () => {
+  const p = open(); load(p); p.wait(1500); p.freeze(4000); p.wait(1000); const page = p.sent.filter(d => d.via === 'page' && d.ms > 10000); assert.equal(page.length, 1); assert.equal(page[0].freezes[2], 1);
+});
 test('a tab closed while frozen has already reported the freeze', () => {
   const p = open(); p.wait(2000); p.visit.mark('pagina'); p.wait(600); const n = p.sent.length; p.lock(21000); assert.equal(p.sent.length, n + 2);
   const d = p.last(); assert.equal(d.via, 'worker'); assert.equal(d.frozen, 1); assert.ok(d.freezes[1] >= 20000); assert.ok(d.ms >= 22000); const [g] = summarizeVisits([read(d).data]); assert.equal(g.freezes.frozenAtLast, 1); assert.ok(g.freezes.loading.longest >= 20);

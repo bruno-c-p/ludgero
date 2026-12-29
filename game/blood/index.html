@@ -14,7 +14,7 @@ window.VISIT = (() => {
     v: 1, id: [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''), versao: /ponte\.js\?v=(\w+)/.exec(document.querySelector('link[href^="ponte.js"]')?.href)?.[1] || '',
     touch: +(nav.maxTouchPoints > 1), installed: +!!nav.standalone, gpu: null, model: null, memory: nav.deviceMemory ?? null, stages: MARKS.map(() => null), freezes: null, lost: 0,
   };
-  let last = -1, away = 0, hiddenAt = document.hidden ? 0 : null, sends = 0, due = FIRST_REPORT, refused = false, left = false, watcher = null, pace = () => null;
+  let last = -1, away = 0, hiddenAt = document.hidden ? 0 : null, sends = 0, due = FIRST_REPORT, heard = 0, refused = false, left = false, watcher = null, pace = () => null;
   const hiddenFor = () => away + (hiddenAt === null || last === PLAYABLE ? 0 : now() - hiddenAt), report = () => ({ ...d, ms: now(), away: hiddenFor(), frozen: 0, play: pace() });
   function send() {
     if (refused || sends >= MAX_SENDS || !allowed()) return; sends++;
@@ -50,8 +50,9 @@ window.VISIT = (() => {
     try { const u = URL.createObjectURL(new Blob([`(${watchFreezes})(${JSON.stringify(URL_)})`])); watcher = new Worker(u); } catch { return; }
     watcher.onerror = v => { v.preventDefault(); watcher = null; };
     watcher.onmessage = ({ data }) => {
-      if (!allowed()) return stop(); d.freezes = data; tell();
-      if (now() >= due && !document.hidden) { due = now() + Math.min(MAX_GAP, now()); send(); }
+      if (!allowed()) return stop(); const thawed = now() - heard > 1000; heard = now(); d.freezes = data; tell();
+      // Right after a freeze the worker has not counted it yet. The next message has.
+      if (now() >= due && !thawed && !document.hidden) { due = now() + Math.min(MAX_GAP, now()); send(); }
     };
     tell();
   }

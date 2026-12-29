@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "lib": ["esnext"], "types": ["@cloudflare/workers-types"] },
-  "include": ["servidor/src", "declarations/room.d.ts"]
+  "include": ["servidor/src", "declarations/room.d.ts", "declarations/messages.d.ts"]
 }

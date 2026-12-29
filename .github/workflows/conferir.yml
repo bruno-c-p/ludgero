@@ -21,6 +21,7 @@ jobs:
       - run: node pipeline/blood/versao.mjs --no-wasm
       - run: node tests/blood/pacotes.mjs
       - run: node pipeline/blood/sala_tabela.mjs --confere
+      - run: node --test tests/protocol.test.mjs
       - run: node pipeline/frota/confere.mjs
       - working-directory: servidor
         run: npm ci --ignore-scripts --no-audit --no-fund && npm test

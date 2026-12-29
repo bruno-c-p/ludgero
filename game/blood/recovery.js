@@ -6,7 +6,7 @@ const FAILURE_WINDOW = 10 * MINUTE, AUTOMATIC_RELOADS = 2, PLACE_LASTS = 60 * MI
 const RANGES = { x: [-4296, 3896], y: [-1e3, 1e4], z: [-3196, 7044], yaw: [-1e4, 1e4], hour: [0, 24], rain: [0, 1] };
 
 function readPlace(p) {
-  const place = { standing: p?.standing === true };
+  const place = /** @type {Record<string, any>} */ ({ standing: p?.standing === true });
   for (const [k, [min, max]] of Object.entries(RANGES)) { const v = p?.[k]; if (!Number.isFinite(v) || v < min || v > max) return null; place[k] = v; }
   return place;
 }

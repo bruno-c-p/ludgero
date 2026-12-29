@@ -56,7 +56,7 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
   async function rejoinRoom(s) {
     ocupado = true; nome = $('sln').value; await pronta; sala = s; novo = true; cria = true; quer = true; rejoining = true; entra(av);
     try { await liga(); tellOnCover(`De volta na sala ${s}`); }
-    catch (e) { quer = false; const t = e.message === 'cheia' ? `A sala ${s} encheu` : `Não deu pra voltar pra sala ${s}`; diz(t + '.'); tellOnCover(t); if (e.message === 'fora') toast(t + '.', 6); }
+    catch (/** @type {any} */ e) { quer = false; const t = e.message === 'cheia' ? `A sala ${s} encheu` : `Não deu pra voltar pra sala ${s}`; diz(t + '.'); tellOnCover(t); if (e.message === 'fora') toast(t + '.', 6); }
     rejoining = false; ocupado = false;
   }
   const R = { aviso, suspend() { const s = quer ? sala : ''; larga(); return s; }, nome: i => gente.get(i)?.n, envia: s => { if (on && ws?.readyState === 1) ws.send(s); }, placas(d) { for (let k = 0; k + 4 < d.length; k += 5) { const g = gente.get(d[k]); if (!g) continue; const s = g.e.style, D = d[k + 3]; if (!d[k + 4]) { s.display = 'none'; continue; } s.display = 'flex'; s.transform = `translate(-50%,-100%) translate(${d[k + 1] * TELA.w}px,${d[k + 2] * TELA.h}px) scale(${Math.max(.68, Math.min(1, 1.1 - D / 220))})`; const t = D > 40 ? `${g.n} · ${Math.round(D)} m` : g.n; if (g.b.textContent !== t) g.b.textContent = t; } } };

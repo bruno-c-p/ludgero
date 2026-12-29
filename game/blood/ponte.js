@@ -37,7 +37,7 @@ const PLACA = nomeDaPlaca(gl), ANDROID = /Android/i.test(navigator.userAgent) ||
 // Placa desligada pelo sistema: o Android faz isso quando falta memória ou quando a página fica atrás de outro aplicativo. Tudo o que estava nela se foi, então a página abre de novo:
 // com a tela apagada, só quando voltar; na frente de quem joga, no gráfico leve (diario.js), e na segunda vez seguida mostra onde estava e espera um toque
 let perdida = false;
-const recovery = openRecovery(() => sessionStorage, performance.getEntriesByType('navigation')[0]?.type === 'reload'); let lastPlace = null, nextSample = 0, roomToRejoin = recovery.room;
+const recovery = openRecovery(() => sessionStorage, /** @type {PerformanceNavigationTiming | undefined} */ (performance.getEntriesByType('navigation')[0])?.type === 'reload'); let lastPlace = null, nextSample = 0, roomToRejoin = recovery.room;
 const perdeuPlaca = () => {
   if (perdida) return; perdida = true; morreu = 1; const atras = document.hidden; perdeu(atras); tel.perdeu(atras);
   const reloads = recovery.fail(window.READY ? { place: lastPlace, room: sala ? sala.suspend() : roomToRejoin } : undefined);

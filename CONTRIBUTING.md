@@ -2,6 +2,36 @@
 
 Read [README.md](README.md) to run and test the game, [blood/README.md](blood/README.md) for how it works, and [PADRAO.md](PADRAO.md) for the finish and asset conventions.
 
+## Which tests to run
+
+Before you open a pull request, and after every change to it, run the tests that the change can affect:
+
+```sh
+node tests/affected.mjs --changed          # prints them, why each one was picked and the expected time
+node tests/affected.mjs --changed --run    # runs them
+```
+
+It compares your folder, uncommitted and new files included, with the point where your branch left `origin/main`. To compare with another commit, put it after `--changed`.
+
+- **Run what it lists, and nothing else.** Do not add the full suite to be safe: the test machines are shared, and the list already leans toward too many tests.
+- **Do not remove tests from the list.** If one looks unrelated, the reason printed beside it says which file picked it.
+- `--run` goes through `ludgero-mini` when it is installed, one run at a time: tests without a browser, browser tests, tests that need the room port, and the complete startup. It stops at the first run that fails. Fix that and run it again: in committed code, `tests/roda.mjs` does not repeat what already passed.
+- Compile first. The tests run the `jogo.wasm` in the folder, not the Blood code.
+- GitHub also runs the property tests on every pull request.
+
+How it chooses:
+
+| You changed | It runs |
+|---|---|
+| anything in `blood/`, or data in `game/` | every test that runs the engine, which is nearly all of them |
+| JavaScript, CSS or HTML in `game/` | every browser test, and the property tests that name the file or something that imports it |
+| `servidor/` | the room, server and telemetry tests |
+| one test | that test |
+| only documentation, `provas/`, `experiments/`, or `pipeline/` files that no test uses | nothing |
+| `tests/roda.mjs`, `tests/affected.*`, `.github/`, the helpers in `tests/propriedades/`, or a file it does not know | everything |
+
+It reads the imports and file names in each test's source, so a new test needs only its line in `tests/roda.mjs`. If a test opens a folder without naming it in full, add the folder to `LISTS` in `tests/affected.mjs`. The times come from `tests/affected.json`. To refresh them, run `node tests/affected.mjs --times ~/.cache/ludgero-testes`.
+
 ## Language policy
 
 Everything contributors read is in English. Everything players read or hear in the game is in Brazilian Portuguese.

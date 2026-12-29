@@ -20,6 +20,7 @@
 
 **Corpo**
 - O boneco não corre mais na ponta dos pés: na corrida a toda o pé pousa inteiro e só levanta o calcanhar na impulsão. Antes ficava em pé, com a ponta 7 cm dentro do asfalto. O mesmo erro deixava o pé esticado no pulo, no salto da mureta e caído no chão.
+- Na ladeira, o pé acompanha a inclinação do chão. Antes a ponta afundava até 4 cm descendo e o pé flutuava até 6 cm subindo, e quem corria ladeira acima ia agachado.
 
 **Tiro**
 - Quando o tiro pega em alguém, aparece um anel em volta da mira e toca um som curto: branco no corpo, duplo e amarelo na cabeça, vermelho quando derruba de vez.

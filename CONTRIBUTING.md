@@ -2,38 +2,6 @@
 
 Read [README.md](README.md) to run and test the game, [blood/README.md](blood/README.md) for how it works, and [PADRAO.md](PADRAO.md) for the finish and asset conventions.
 
-## Language policy
-
-Everything contributors read is in English. Everything players read or hear in the game is in Brazilian Portuguese.
-
-**English:** identifiers, new file and folder names, comments, documentation, test names, assertion messages, script and CI output, commit messages and pull requests. This applies to every language in the repository, shaders included.
-
-**Brazilian Portuguese:** text the player sees or hears, wherever it lives in the code:
-
-- menus, hints, notices, errors shown in the game, dialogue and voice lines
-- accessibility text: `aria-label`, `alt`, `title`, the `lang` attribute, and text for screen readers
-- signs and lettering in the 3D world, and the page title and description
-- `CHANGELOG.md`, which is written for players
-
-Some characters speak Spanish or a regional dialect on purpose. That is player text too: leave it as written.
-
-**Keep exactly as they are:**
-
-- proper names: Ludgero, Igreja Matriz, Avenida Mons. Frederico Tombrock, vehicle models, shops, people
-- legal text: licenses, copyright notices and attributions, including the license and credits sections of `README.md`
-- vendored code and third-party data
-- external contracts, listed in [docs/english-migration.md](docs/english-migration.md#contracts), until a batch migrates them deliberately
-- current paths, commands and identifiers quoted in documentation. Quote what exists today, not the name it will get later
-
-### While the migration is in progress
-
-Much of the code still has Portuguese names. [docs/english-migration.md](docs/english-migration.md) has the inventory and the batches.
-
-- Write new code in English, using the glossary below.
-- Do not rename neighboring code in an unrelated change. Renames belong to their batch, so they can be checked on their own.
-- A rename batch changes no behavior.
-- In documentation, quote a Portuguese menu label as it appears on screen and add the English in parentheses: Opções (Options).
-
 ## Generated files stay out of git
 
 Git does not keep `game/blood/jogo.wasm`, `game/blood/somas.js`, `game/js/proto.js`, or the hashes after `?v=` in `game/blood/`. When it did, every pull request changed them, so each merge made every other open one conflict.
@@ -74,6 +42,38 @@ Do not run `git merge` first: it conflicts on the generated files. After this st
 To undo a bad change to the game, revert it on `main` as usual. The deploy builds the reverted code.
 
 To go back to keeping generated files in git, revert the commit that introduced this section, then run the restored `pipeline/blood/compila.sh` and commit what it writes in the same pull request. The revert alone brings back the `jogo.wasm` of that day, not of today's code. Branches that already took the step above will conflict once.
+
+## Language policy
+
+Everything contributors read is in English. Everything players read or hear in the game is in Brazilian Portuguese.
+
+**English:** identifiers, new file and folder names, comments, documentation, test names, assertion messages, script and CI output, commit messages and pull requests. This applies to every language in the repository, shaders included.
+
+**Brazilian Portuguese:** text the player sees or hears, wherever it lives in the code:
+
+- menus, hints, notices, errors shown in the game, dialogue and voice lines
+- accessibility text: `aria-label`, `alt`, `title`, the `lang` attribute, and text for screen readers
+- signs and lettering in the 3D world, and the page title and description
+- `CHANGELOG.md`, which is written for players
+
+Some characters speak Spanish or a regional dialect on purpose. That is player text too: leave it as written.
+
+**Keep exactly as they are:**
+
+- proper names: Ludgero, Igreja Matriz, Avenida Mons. Frederico Tombrock, vehicle models, shops, people
+- legal text: licenses, copyright notices and attributions, including the license and credits sections of `README.md`
+- vendored code and third-party data
+- external contracts, listed in [docs/english-migration.md](docs/english-migration.md#contracts), until a batch migrates them deliberately
+- current paths, commands and identifiers quoted in documentation. Quote what exists today, not the name it will get later
+
+### While the migration is in progress
+
+Much of the code still has Portuguese names. [docs/english-migration.md](docs/english-migration.md) has the inventory and the batches.
+
+- Write new code in English, using the glossary below.
+- Do not rename neighboring code in an unrelated change. Renames belong to their batch, so they can be checked on their own.
+- A rename batch changes no behavior.
+- In documentation, quote a Portuguese menu label as it appears on screen and add the English in parentheses: Opções (Options).
 
 ## Glossary
 

@@ -48,7 +48,7 @@ test('refuses a generated file and a filled-in hash in git', t => {
   commit(Object.fromEntries(GENERATED.map(f => [f, null]))); assert.equal(check().status, 0, check().stdout);
   commit({ [BRIDGE]: bridge('aaaaaaaaaaaa') }); let r = check(); assert.equal(r.status, 1); assert.match(r.stdout, /filled in: game\/blood\/ponte\.js/);
   commit({ [BRIDGE]: clean[BRIDGE], [PAGE]: page('') }); r = check(); assert.equal(r.status, 1); assert.match(r.stdout, /filled in: game\/blood\/index\.html/);
-  commit({ [PAGE]: clean[PAGE], 'pipeline/blood/versao.mjs': 'process.exit(1)' }); assert.match(check().stdout, /packs out of date/);
+  commit({ [PAGE]: clean[PAGE], 'pipeline/blood/versao.mjs': 'process.exit(1)' }); assert.match(check().stdout, /git keeps is out of date/);
 });
 
 test('servidor/published.txt names every file the build runs or imports', () => {
@@ -57,4 +57,10 @@ test('servidor/published.txt names every file the build runs or imports', () => 
   visit('versao.mjs'); visit('built.mjs'); assert.ok(seen.has('pacotes.json') && seen.has('contrato.mjs'));
   for (const f of seen) assert.ok(listed.includes('pipeline/blood/' + f), `${f} is missing`);
   for (const f of listed) assert.ok(execFileSync('git', ['ls-files', '--', f], { cwd: ROOT, encoding: 'utf8' }), `${f} does not exist`);
+});
+
+test('without jogo.wasm, the check still sees a kept file that versao.mjs would change', () => {
+  const run = () => spawnSync(process.execPath, ['pipeline/blood/versao.mjs', '--confere', '--no-wasm'], { cwd: ROOT, encoding: 'utf8' }), file = path.join(ROOT, 'game/blood/painel.js'), text = fs.readFileSync(file, 'utf8');
+  assert.equal(run().status, 0, run().stderr);
+  try { fs.writeFileSync(file, text.replace('?v=', '?v=aaaaaaaaaaaa')); const r = run(); assert.equal(r.status, 1); assert.match(r.stderr, /Out of date: game\/blood\/painel\.js/); } finally { fs.writeFileSync(file, text); }
 });

@@ -17,7 +17,7 @@ function surge(g, tipo, passo) {
 let dois;
 async function junta(l, muda) {
   const abre = () => { const g = abreJogo(); g.e.jogo_estado(g.j, 1); g.passo(); return g; }; dois ??= [abre(), abre()];
-  const [a, b] = dois, sala = await abreSala(), dentro = [];
+  const [a, b] = dois, sala = await abreSala(a.agora), dentro = [];
   for (const g of dois) g.e.jogo_sala(g.j, 0, 0, 0);
   const entrega = () => { for (const g of dentro) for (const m of g.c.msgs.splice(0)) g.recado(JSON.stringify(m)); };
   const quadro = () => { for (const g of dentro) { g.e.jogo_perdoa(g.j); g.passo(1 / 30); for (const m of g.sai.splice(0)) g.c.diz(g === a && muda ? muda(m) : m); } entrega(); };
@@ -72,12 +72,32 @@ test('25472cd8: o corpo se levanta de onde caiu na tela do amigo, mesmo que quem
     const s = await junta(l, m => { const o = JSON.parse(m); if (o.t !== 'e') return m; if (o.p[4] === 'down') caiu = true; else if (caiu) { ergue = true; o.p[0] += dx; o.p[2] += dz; } return JSON.stringify(o); }), { a, b, quadro } = s;
     const bia = () => { for (let i = 0; i < b.n(18); i++) if (A(b, i, 9) === 1) return [A(b, i, 0), A(b, i, 1)]; };
     a.e.jogo_tomba(a.j, ...v); assert.ok(a.n(49) > 0, 'não caiu: o caso não prova nada'); let chao;
-    for (let q = 0; q < 400 && t < 18; q++) { quadro(); const p = bia();
+    for (let q = 0; q < 400 && t < 23; q++) { quadro(); const p = bia();
       if (ergue) { if (++t === 2) chao = p; else if (t > 2) andou = Math.max(andou, dist(p, chao)); } }
-    if (t < 18) return; levantou++; assert.ok(andou < .25, `no começo de se levantar, o corpo escorregou ${andou.toFixed(2)} m na tela do amigo`);
+    if (t < 23) return; levantou++; assert.ok(andou < .25, `no começo de se levantar, o corpo escorregou ${andou.toFixed(2)} m na tela do amigo`);
   });
   assert.ok(levantou, 'ninguém se levantou: o caso não prova nada');
 });
+
+test('quem cai de novo logo depois de se levantar também se levanta de onde caiu na tela do amigo', async () => {
+  let levantou = 0;
+  await paraTodo(3, s => ({ l: lugar(s), v: [s.entre(-4, 4), s.entre(2, 4), s.entre(-4, 4)], dx: s.um([-1.6, 1.6]), dz: s.um([-1.6, 1.6]) }), async ({ l, v, dx, dz }) => {
+    let quedas = 0, era = '', ergue = false, andou = 0, t = 0;
+    const s = await junta(l, m => { const o = JSON.parse(m); if (o.t !== 'e') return m; if (o.p[4] === 'down' && era !== 'down') quedas++; era = o.p[4]; if (quedas === 2 && era !== 'down') { ergue = true; o.p[0] += dx; o.p[2] += dz; } return JSON.stringify(o); }), { a, b, quadro } = s;
+    const bia = () => { for (let i = 0; i < b.n(18); i++) if (A(b, i, 9) === 1) return [A(b, i, 0), A(b, i, 1)]; };
+    a.e.jogo_tomba(a.j, ...v); assert.ok(a.n(49) > 0, 'não caiu: o caso não prova nada'); let chao, q = 0;
+    for (; q < 400 && a.n(49) > 0; q++) quadro();
+    a.e.jogo_tomba(a.j, ...v);
+    for (q = 0; q < 400 && t < 23; q++) { quadro(); const p = bia(); if (ergue) { if (++t === 2) chao = p; else if (t > 2) andou = Math.max(andou, dist(p, chao)); } }
+    if (t < 23) return; levantou++; assert.ok(andou < .25, `no começo de se levantar da segunda queda, o corpo escorregou ${andou.toFixed(2)} m na tela do amigo`);
+  });
+  assert.ok(levantou, 'ninguém se levantou da segunda queda: o caso não prova nada');
+});
+
+test('quem entra na sala ainda caído aparece ao lado do amigo', () => paraTodo(2, s => ({ l: lugar(s), v: [s.entre(-4, 4), s.entre(2, 4), s.entre(-4, 4)] }), async ({ l, v }) => {
+  dois ??= (await junta(l), dois); const b = dois[1]; b.vai(l[0] + 200, l[1], 0, 15); b.e.jogo_tomba(b.j, ...v); assert.ok(b.n(49) > 0, 'não caiu: o caso não prova nada');
+  const { a } = await junta(l), d = dist(eu(a), eu(b)); assert.ok(d < 15, `apareceu a ${d.toFixed(0)} m do amigo`);
+}));
 
 test('970206d7: enquanto um jogador entra num carro, outro não consegue entrar nele', async () => {
   let tentou = 0;
@@ -120,6 +140,12 @@ test('80e33e2b: página de antes dos caminhões (até a versão 5) é recusada c
 test('10090540: página de antes do mapa maior (até a versão 6) é recusada com aviso, e a de hoje entra', async () => {
   assert.equal((await paginaNaSala()).respostas[0]?.t, 'ola', 'a sala recusou a página publicada junto com ela'); await recusa(6);
 });
+test('código da sala: ditado, colado com sujeira ou dentro do link, dá sempre o mesmo código', async () => {
+  await paginaNaSala(); const { codigo } = await importa('game/blood/sala.js');
+  for (const s of ['fusca-4821', ' FUSCA-4821 ', 'fusca 4821', 'Fusca4821', 'f u s c a - 4 8 2 1', 'fusca – 4821.', 'https://x.dev/blood/?mudo&sala=fusca-4821', 'x.dev/blood/?sala=fusca-4821#a', 'Vem jogar: https://x.dev/blood/?sala=fusca-4821&fps bora']) assert.equal(codigo(s), 'fusca-4821', s);
+  assert.equal(codigo('Praça 1234'), 'praca-1234'); assert.equal(codigo('minha turma'), 'minha-turma'); assert.equal(codigo('turma2024'), 'turma2024');
+  for (const s of ['', '  ', 'ab', 'https://x.dev/blood/', 'https://x.dev/blood/?sala=', 'fusca/4821/x', 'a'.repeat(19)]) assert.equal(codigo(s), '', s);
+});
 
 let g; const com = f => noJogo((jogo, c) => { g = jogo; return f(c); });
 const passa = n => anda(n, 1 / 30);
@@ -139,7 +165,7 @@ const desce = () => { if (aPe(g)) return; anda(100); toca(ENTRA); for (let k = 0
 
 test('d83901fe: puxado num lugar apertado, o motorista cai para a frente e deixa a porta livre', () => {
   let puxados = 0;
-  return paraTodo(13, s => ({ ...assalto(s), vao: s.entre(1.1, 1.5) }), com(({ l, tipo, vao }) => {
+  return paraTodo(26, s => ({ ...assalto(s), vao: s.entre(1.1, 1.5) }), com(({ l, tipo, vao }) => {
     const r = naPorta(l, tipo, vao); if (!r) return;
     const [ol, of] = doCarro(g, r.num, ao(g, r.outro, 0, 0)), folga = ol - 2 * HX[tipo]; if (folga < 1.05 || folga > 1.5 || of < -1.3 || of > 2) return;
     let ultimo; const id = puxa(p => { if (p) ultimo = doCarro(g, r.num, onde(p)); });

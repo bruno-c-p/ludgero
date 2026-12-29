@@ -7,12 +7,13 @@ await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const TOQUE = { viewport: { width: 750, height: 342 }, hasTouch: true, isMobile: true };
 
-// Anota o que o jogo pede à placa: lado das sombras, amostras das bordas, alcance da sombra, passadas de tela inteira e quadros. Malha não é pintada, que aqui não faz falta
+// Anota o que o jogo pede à placa: lado das sombras, amostras das bordas, alcance da sombra, passadas de tela inteira e quadros, que são as voltas da tela em que ele desenhou. Malha não é pintada, que aqui não faz falta
 const espia = () => {
-  const V = window.V = { lados: [], amostras: [], inteiros: 0, alcance: 0, telas: 0, quadros: 0, ganhos: [] }, G = WebGL2RenderingContext.prototype, olha = (k, f) => { const o = G[k]; G[k] = function (...a) { f(...a); return o.apply(this, a); }; };
-  olha('texStorage3D', (a, n, f, w) => f === 0x81A5 && V.lados.push(w)); olha('renderbufferStorageMultisample', (a, n, f, w) => w > 8 && V.amostras.push(n)); olha('fenceSync', () => V.quadros++); olha('blitFramebuffer', () => V.inteiros++);
+  const V = window.V = { lados: [], amostras: [], inteiros: 0, alcance: 0, telas: 0, desenhos: 0, quadros: 0, ganhos: [], tique: f => { const n = V.desenhos; f(performance.now()); if (V.desenhos !== n) V.quadros++; } }, G = WebGL2RenderingContext.prototype, olha = (k, f) => { const o = G[k]; G[k] = function (...a) { f(...a); return o.apply(this, a); }; };
+  olha('texStorage3D', (a, n, f, w) => f === 0x81A5 && V.lados.push(w)); olha('renderbufferStorageMultisample', (a, n, f, w) => w > 8 && V.amostras.push(n)); olha('blitFramebuffer', () => V.inteiros++);
   olha('uniform4fv', (l, d, o, n) => { if (n >= 264) V.alcance = Math.round(1 / Math.hypot(d[o + 72], d[o + 76], d[o + 80])); });
-  const p = G.drawArrays; G.drawArrays = function (m, i, n) { if (n !== 3) return; V.telas++; return p.call(this, m, i, n); }; for (const k of ['drawElements', 'drawElementsInstanced', 'drawArraysInstanced']) G[k] = () => { };
+  const raf = requestAnimationFrame; window.requestAnimationFrame = f => raf(() => V.tique(f));
+  const p = G.drawArrays; G.drawArrays = function (m, i, n) { V.desenhos++; if (n !== 3) return; V.telas++; return p.call(this, m, i, n); }; for (const k of ['drawElements', 'drawElementsInstanced', 'drawArraysInstanced']) G[k] = () => { V.desenhos++; };
   const x = G.getExtension; G.getExtension = function (n) { return n === 'WEBGL_multi_draw' ? null : x.call(this, n); };
   const t = AudioParam.prototype.setTargetAtTime; AudioParam.prototype.setTargetAtTime = function (v, ...a) { V.ganhos.push(v); return t.call(this, v, ...a); };
 };
@@ -60,7 +61,7 @@ const CASOS = {
     await abre(p); const d = await ve(p); assert.deepEqual([d.lado, d.alcance, d.amostras], [1536, 120, 2]); return j;
   },
   async 'limite de quadros, FPS e volume, com o jogo correndo'() {
-    const j = await jogador(), { p } = j; await p.addInitScript(() => { window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 7); });
+    const j = await jogador(), { p } = j; await p.addInitScript(() => { window.requestAnimationFrame = f => setTimeout(() => V.tique(f), 7); });
     const joga = async () => { await p.locator('#play').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); await p.waitForTimeout(500); }, ritmo = () => p.evaluate(async () => { const a = V.quadros, t = performance.now(); await new Promise(r => setTimeout(r, 2000)); return (V.quadros - a) / (performance.now() - t) * 1000; });
     // Máquina cheia engasga um trecho; o limite é um teto, então só o piso ganha outra chance
     const firme = async piso => { let r; for (let k = 0; k < 4 && !(r > piso); k++) r = await ritmo(); return r; };

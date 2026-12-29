@@ -125,7 +125,7 @@ function transito(l) {
 }
 const volta = a => Math.atan2(Math.sin(a), Math.cos(a)), emRua = s => ({ l: naRua(s.um(DO_CENTRO), s.inteiro(0, 50), s.u()) });
 async function noTransito(vezes, olha, cobra) { const t = { n: 0, mau: 0 }; tr = null; await paraTodo(vezes, emRua, noDele(({ l }) => { for (const c of transito(l)) olha(c, t); })); cobra(t, t.n ? t.mau / t.n : 0); }
-test('629026dd: o trânsito faz as esquinas sem subir na calçada nem raspar', () => noTransito(10, (c, t) => { for (const q of c) { t.n++; t.mau += q[5] < 1 || q[5] > 3; } }, (t, f) => {
+test('629026dd: o trânsito faz as esquinas sem subir na calçada nem raspar', () => noTransito(24, (c, t) => { for (const q of c) { t.n++; t.mau += q[5] < 1 || q[5] > 3; } }, (t, f) => {
   assert.ok(t.n > 8000, 'quase nenhum trânsito: o caso não prova nada'); assert.ok(f < .02, `${(f * 100).toFixed(1)}% do tempo fora da pista`);
 }));
 test('d8f98bb9: o trânsito termina a curva antes de acelerar', () => noTransito(30, (c, t) => {

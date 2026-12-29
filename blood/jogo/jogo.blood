@@ -18,10 +18,8 @@ pub const DIREITA: u64 = 3
 pub const CORRE: u64 = 4
 pub const PULA: u64 = 5
 pub const ENTRA: u64 = 6
-pub const HORA: u64 = 7
 pub const FAROL: u64 = 8
 pub const BUZINA: u64 = 9
-pub const CHOVE: u64 = 10
 pub const FOGO: u64 = 11
 pub const MIRA: u64 = 12
 pub const ARMA: u64 = 13
@@ -778,12 +776,7 @@ priv fn aperta(mut j: Jogo, k: u64, sim: bool) {
     let novo = sim && !j.e.teclas[k]
     j.e.teclas[k] = sim
     if !novo { return }
-    if k == HORA { j.hora = if j.hora > 23.0 { j.hora - 23.0 } else { j.hora + 1.0 } }
     if k == FAROL { j.farol = !j.farol }
-    if k == CHOVE {
-        j.tempo_.alvo = if j.tempo_.alvo > 0.1 { 0.0 } else { 1.0 }
-        j.tempo_.troca = 300.0
-    }
     if j.em() == .None && !j.drone.voando() {
         if k == ARMA && !j.treinando() { j.pol.arma = !j.pol.arma }
         if k == MAO_LIVRE { j.pol.arma = false }

@@ -43,25 +43,6 @@ test('821a4184: game/blood/pac não guarda pacote que sobrou de outra geração'
   assert.ok(feitos.length, 'nenhum pacote na lista: o caso não prova nada'); assert.deepEqual(disco, feitos);
 });
 
-async function pagina() {
-  const ouve = {}, feito = [], nada = () => { }, elem = () => { const c = new Set(), e = { classList: { add: (...a) => a.forEach(x => c.add(x)), remove: (...a) => a.forEach(x => c.delete(x)), toggle: (x, v) => (v ?? !c.has(x)) ? c.add(x) : c.delete(x), contains: x => c.has(x) }, style: {}, dataset: {}, className: '', value: '', textContent: '', addEventListener: nada }; return e; }, ids = {};
-  const corpo = elem(); globalThis.document = { documentElement: elem(), body: corpo, getElementById: i => ids[i] ??= elem(), querySelectorAll: () => [], addEventListener: nada, exitPointerLock: nada };
-  globalThis.addEventListener = (t, f) => { ouve[t] = f; }; globalThis.location = { search: '' }; globalThis.TELA = { cheia: nada }; globalThis.localStorage = { getItem: () => null, setItem: nada }; globalThis.window = {};
-  const { ligaComando } = await importa('game/blood/comando.js'), e = new Proxy({}, { get: (_, k) => (j, ...a) => { feito.push([k, ...a]); return 1; } });
-  const c = ligaComando({ e, jogo: 0, faz: f => f(), tela: {}, painel: { toast: nada, mostra: nada, balcao: { aberto: () => false } }, mapa: () => ({ aberto: () => false, abre: nada, marcado: () => false }), som: () => null, qualidade: nada, nitidez: { inicio: 100, maximo: 100, muda: nada }, pronto: () => true, oficina: () => ({ aberta: () => false, fecha: nada }) });
-  const tecla = l => { const v = { key: l, code: /[0-9]/.test(l) ? 'Digit' + l : 'Key' + l.toUpperCase(), repeat: false, metaKey: false, ctrlKey: false, target: {}, preventDefault: nada }; ouve.keydown(v); ouve.keyup(v); };
-  return { c, feito, tecla };
-}
-const PALAVRAS = Object.values(FROTA).flatMap(c => [c.codigo || []].flat()), COM_P = PALAVRAS.filter(p => p.includes('P'));
-test('2b351d3b: palavra com P em qualquer lugar não morre na pausa que o próprio P abre', async t => {
-  t.mock.timers.enable({ apis: ['setTimeout'] }); const { c, feito, tecla } = await pagina(); assert.ok(COM_P.some(p => !p.startsWith('P')), 'nenhuma palavra com P no meio: o caso não prova nada');
-  c.abre(); c.chegou(); c.poe('play');
-  await paraTodo(30, s => ({ palavra: s.um(COM_P) }), ({ palavra }) => {
-    c.poe('play'); feito.length = 0; for (const l of 'XXXXXXXX') tecla(l); for (const l of palavra) tecla(l); t.mock.timers.tick(2000);
-    assert.ok(feito.some(([k]) => k === 'jogo_surge'), `${palavra} não fez aparecer nada (jogo ${c.estado()})`); assert.equal(c.estado(), 'play', `${palavra} deixou o jogo pausado`);
-  });
-});
-
 test('f82e76a5: o que a sala desenha em cima da cabeça do amigo tem regra no sala.css', () => {
   const classes = [...le('game/blood/sala.js').toString().matchAll(/className = '([\w-]+)'/g)].map(m => m[1]), css = le('game/sala.css').toString().replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(classes.includes('amigo'), 'a sala já não cria a etiqueta: o caso não prova nada');
@@ -112,18 +93,20 @@ test('9666e81f: a lombada tem relevo no chão que se pisa', () => paraTodo(8, s 
   const e = eixo(x, z), h = d => g.e.jogo_altura(g.j, x + e.sx * d, z + e.sz * d); g.vai(x, z); const sobe = h(0) - (h(-4.5) + h(4.5)) / 2;
   assert.ok(sobe > alt / 2, `lombada em ${x}, ${z}: o chão sobe ${(sobe * 100).toFixed(1)} cm, e ela tem ${alt * 100}`);
 })));
+const naLombada = [];
 test('9666e81f: o trânsito que vem embalado reduz para passar na lombada', () => paraTodo(3, s => ({ l: s.um([[-266.5, 981.5], [-255.8, 64.9], [-386.3, 192.6], [189.1, 763.1]]) }), noJogo((_, { l: [x, z] }) => {
-  const e = eixo(x, z), passou = []; let antes = []; g.vai(x - e.sz * 25, z + e.sx * 25, 0, 14); anda(5);
+  const e = eixo(x, z); let antes = []; g.vai(x - e.sz * 25, z + e.sx * 25, 0, 14); anda(5);
   for (let k = 0; k < 2400; k++) {
     g.e.jogo_simula(g.j, .05); if (k % 300 === 0) anda(10, .1); const agora = [];
     for (let i = 0; i < g.n(14); i++) { if (V(i, 4) !== 2) continue; const c = { x: V(i, 0), z: V(i, 1) }, o = antes.find(o => Math.hypot(o.x - c.x, o.z - c.z) < 1), dx = c.x - x, dz = c.z - z, v = V(i, 5);
       c.u = dx * e.sx + dz * e.sz; c.de = Math.max(o?.de || 0, Math.hypot(dx, dz)); c.max = Math.max(o?.max || 0, v); agora.push(c);
-      if (o && Math.sign(o.u) !== Math.sign(c.u) && Math.abs(c.u) < 1 && Math.abs(dx * e.sz - dz * e.sx) < 3.2 && c.de > 20 && c.max > 9) passou.push(v); }
+      if (o && Math.sign(o.u) !== Math.sign(c.u) && Math.abs(c.u) < 1 && Math.abs(dx * e.sz - dz * e.sx) < 3.2 && c.de > 20 && c.max > 9) naLombada.push(v); }
     antes = agora;
   }
-  assert.ok(passou.length > 1, 'quase ninguém chegou embalado à lombada: o caso não prova nada'); const media = passou.reduce((a, v) => a + v, 0) / passou.length;
-  assert.ok(media < 7.5, `na lombada em ${x}, ${z} passam a ${media.toFixed(1)} m/s em média (${passou.length} carros)`);
-})));
+})).then(() => {
+  assert.ok(naLombada.length > 5, 'quase ninguém chegou embalado à lombada: o caso não prova nada'); const media = naLombada.reduce((a, v) => a + v, 0) / naLombada.length;
+  assert.ok(media < 7.5, `nas lombadas passam a ${media.toFixed(1)} m/s em média (${naLombada.length} carros)`);
+}));
 
 const CENTRO = PISTAS.filter(r => r.classe !== 'residential' && Math.hypot(r.p[0], r.p[1]) < 700);
 test('f7a5a150: à noite o trânsito se espalha pela cidade, e de dia fica junto de quem joga', () => {

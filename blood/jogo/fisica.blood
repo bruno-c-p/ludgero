@@ -1,6 +1,8 @@
 namespace jogo
 
 pub const G: f32 = 9.8
+pub const QUICA: f32 = 1.22
+const ENTROU_AGORA: f32 = 0.02
 const ATRITO: [f32; 9] = [0.56, 1.0, 0.88, 0.62, 0.95, 0.9, 0.3, 1.0, 0.9]
 const TREME: [f32; 9] = [0.9, 0.0, 0.3, 1.0, 0.06, 0.0, 0.3, 0.0, 0.12]
 pub const MARCHA: [f32; 5] = [1.22, 1.12, 1.0, 0.88, 0.8]
@@ -32,6 +34,7 @@ pub struct Carrinho {
     pub lata: u32 = 0, pub vista: u32 = NAO_VI, pub golpe: f32 = 0.0, pub voa: [f32; 2] = [0.0f32, 0.0]
     pub furos: u32 = 0
     pub guia: f32 = 0.0, pub pede: f32 = 0.0, pub encosto: f32 = -9.0, pub bambo: f32 = 0.0
+    pub firma: f32 = 0.0
 }
 
 @inline
@@ -155,6 +158,9 @@ priv fn Carrinho.rodar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, mut_: f32, 
         ff = ft * fi.puxa
         ft -= ff
     }
+    c.firma = if c.mao { 1.0 } else { std.f32.max(0.0, c.firma - dt) }
+    let retoma = eu && !mao && c.firma > 0.0
+    if mao && eu && frente { ff *= 0.3 }
     let mf = mu * fi.frente * nf
     let mt = mut_ * fi.tras * (1.0f32 - fi.alta * limita((f - 22.0) / 16.0, 0.0, 1.0)) * nt
     ff = limita(ff, 0.0f32 - mf, mf)
@@ -193,6 +199,7 @@ priv fn Carrinho.rodar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, mut_: f32, 
     l -= dl * G * dt
     if fora { f -= f * 0.13 / fi.piso * dt }
     if eu && f > 0.0 && modulo(desvio) > 0.75 && !c.mao { w += (desvio - sinal(desvio) * 0.75) * 7.0 * dt }
+    if retoma && f > 0.0 && modulo(desvio) > 0.1 { w += desvio * 14.0 * dt }
     w -= w * 0.9 * dt
     if (mao || (th == 0.0 && modulo(dh) < 0.035)) && hip(f, l) < 0.35 && modulo(w) < 0.3 {
         f = 0.0
@@ -309,7 +316,6 @@ priv fn Carrinho.passo(mut c: Carrinho, fi: Ficha, m: Mundo, p: Paredes, dt: f32
     }
     c.altura(fi, m, p, perto, dt)
     c.mola(fi, dt, piso, no_chao)
-    if fi.moto && forte > (if fi.pedala { 4.2f32 } else { 5.5f32 }) { c.cai() }
     if fi.pedala { c.pedala(dt) }
     if !c.mao { c.roda += c.vf * dt / fi.r }
     forte
@@ -333,7 +339,20 @@ pub fn Carrinho.toque(c: Carrinho, fi: Ficha, o: Solido) -> Toque {
         let cu = limita(u, 0.0f32 - fi.hz, fi.hz)
         let cl = limita(l, 0.0f32 - fi.hx, fi.hx)
         let d = hip(u - cu, l - cl)
-        if d > o.r || d < 0.0001 { return Toque {} }
+        if d > o.r { return Toque {} }
+        if d < 0.0001 {
+            let vu = c.vx * s + c.vz * co
+            let vl = c.vx * co - c.vz * s
+            let tu = (fi.hz - modulo(u)) / std.f32.max(modulo(vu), 0.001)
+            let tl = (fi.hx - modulo(l)) / std.f32.max(modulo(vl), 0.001)
+            if std.f32.min(tu, tl) > ENTROU_AGORA { return Toque {} }
+            if tu <= tl {
+                let g = 0.0f32 - sinal(u)
+                return Toque { nx: s * g, nz: co * g, fundo: o.r + fi.hz - modulo(u), x: o.x, z: o.z }
+            }
+            let g = 0.0f32 - sinal(l)
+            return Toque { nx: co * g, nz: 0.0f32 - s * g, fundo: o.r + fi.hx - modulo(l), x: o.x, z: o.z }
+        }
         let nu = (cu - u) / d
         let nl = (cl - l) / d
         nx = s * nu + co * nl
@@ -405,7 +424,10 @@ priv fn Carrinho.bate(mut c: Carrinho, fi: Ficha, o: Solido) -> f32 {
     if vn <= 0.0 { return 0.0 }
     c.amassa(px, pz, nx, nz, vn)
     let k = rz * nx - rx * nz
-    let j = (if vn > 1.5 { 1.16f32 } else { 1.0f32 }) * vn / (1.0f32 + k * k / k2)
+    let perde = vn / (1.0f32 + k * k / k2)
+    c.tranco(fi, perde)
+    c.freada(nx, nz, perde)
+    let j = (if vn > 1.5 { 1.16f32 } else { 1.0f32 }) * perde
     c.vx += nx * j
     c.vz += nz * j
     c.yr += k * j / k2
@@ -449,7 +471,8 @@ pub fn trombada(mut a: Carrinho, mut b: Carrinho) -> f32 {
     if vn <= 0.15 { return 0.0 }
     let qa = raz * t.nx - rax * t.nz
     let qb = rbz * t.nx - rbx * t.nz
-    let j = (if vn > 2.0 { 1.22f32 } else { 1.0f32 }) * vn / ((1.0f32 + qa * qa / fa.k2) / fa.massa + (1.0f32 + qb * qb / fb.k2) / fb.massa)
+    let troca = vn / ((1.0f32 + qa * qa / fa.k2) / fa.massa + (1.0f32 + qb * qb / fb.k2) / fb.massa)
+    let j = (if vn > 2.0 { QUICA } else { 1.0f32 }) * troca
     let tx = 0.0f32 - t.nz
     let tz = t.nx
     let wa = raz * tx - rax * tz
@@ -458,6 +481,8 @@ pub fn trombada(mut a: Carrinho, mut b: Carrinho) -> f32 {
     let jx = t.nx * j + tx * f
     let jz = t.nz * j + tz * f
     let d = 1.3f32 * vn / (fa.massa + fb.massa)
+    a.freada(t.nx, t.nz, troca / fa.massa)
+    b.freada(0.0f32 - t.nx, 0.0f32 - t.nz, troca / fb.massa)
     a.amassa(t.x, t.z, t.nx, t.nz, d * fb.massa)
     b.amassa(t.x, t.z, 0.0f32 - t.nx, 0.0f32 - t.nz, d * fa.massa)
     a.empurrao(fa, jx, jz, rax, raz)
@@ -466,8 +491,8 @@ pub fn trombada(mut a: Carrinho, mut b: Carrinho) -> f32 {
         a.pancada(d * fb.massa)
         b.pancada(d * fa.massa)
     }
-    if fa.moto && vn > 5.5 { a.cai() }
-    if fb.moto && vn > 5.5 { b.cai() }
+    a.tranco(fa, troca / fa.massa)
+    b.tranco(fb, troca / fb.massa)
     vn
 }
 
@@ -568,7 +593,7 @@ pub struct Pessoa {
     pub sobre: u64 = NAO, pub salto: u64 = NAO, pub junto: bool = false
 }
 
-priv fn Pessoa.guia(mut p: Pessoa, dx: f32, dz: f32, sp: f32, dt: f32) {
+pub fn Pessoa.guia(mut p: Pessoa, dx: f32, dz: f32, sp: f32, dt: f32) {
     let v = hip(p.vx, p.vz)
     if p.no_ar {
         p.vs = v

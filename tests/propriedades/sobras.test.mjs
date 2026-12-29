@@ -120,6 +120,12 @@ test('80e33e2b: página de antes dos caminhões (até a versão 5) é recusada c
 test('10090540: página de antes do mapa maior (até a versão 6) é recusada com aviso, e a de hoje entra', async () => {
   assert.equal((await paginaNaSala()).respostas[0]?.t, 'ola', 'a sala recusou a página publicada junto com ela'); await recusa(6);
 });
+test('código da sala: ditado, colado com sujeira ou dentro do link, dá sempre o mesmo código', async () => {
+  await paginaNaSala(); const { codigo } = await importa('game/blood/sala.js');
+  for (const s of ['fusca-4821', ' FUSCA-4821 ', 'fusca 4821', 'Fusca4821', 'f u s c a - 4 8 2 1', 'fusca – 4821.', 'https://x.dev/blood/?mudo&sala=fusca-4821', 'x.dev/blood/?sala=fusca-4821#a', 'Vem jogar: https://x.dev/blood/?sala=fusca-4821&fps bora']) assert.equal(codigo(s), 'fusca-4821', s);
+  assert.equal(codigo('Praça 1234'), 'praca-1234'); assert.equal(codigo('minha turma'), 'minha-turma'); assert.equal(codigo('turma2024'), 'turma2024');
+  for (const s of ['', '  ', 'ab', 'https://x.dev/blood/', 'https://x.dev/blood/?sala=', 'fusca/4821/x', 'a'.repeat(19)]) assert.equal(codigo(s), '', s);
+});
 
 let g; const com = f => noJogo((jogo, c) => { g = jogo; return f(c); });
 const passa = n => anda(n, 1 / 30);
@@ -139,7 +145,7 @@ const desce = () => { if (aPe(g)) return; anda(100); toca(ENTRA); for (let k = 0
 
 test('d83901fe: puxado num lugar apertado, o motorista cai para a frente e deixa a porta livre', () => {
   let puxados = 0;
-  return paraTodo(13, s => ({ ...assalto(s), vao: s.entre(1.1, 1.5) }), com(({ l, tipo, vao }) => {
+  return paraTodo(26, s => ({ ...assalto(s), vao: s.entre(1.1, 1.5) }), com(({ l, tipo, vao }) => {
     const r = naPorta(l, tipo, vao); if (!r) return;
     const [ol, of] = doCarro(g, r.num, ao(g, r.outro, 0, 0)), folga = ol - 2 * HX[tipo]; if (folga < 1.05 || folga > 1.5 || of < -1.3 || of > 2) return;
     let ultimo; const id = puxa(p => { if (p) ultimo = doCarro(g, r.num, onde(p)); });

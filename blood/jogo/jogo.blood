@@ -1581,6 +1581,8 @@ const PERTO_ABRINDO: [f32; 2] = [140.0, 240.0]
 // Startup only waits for what stands out from the square, in meters. The rest arrives while playing. Until then a near block shows its far version, and a far one its background mesh, which only `bairro` blocks have
 const STARTUP_NEAR: f32 = 140.0
 const STARTUP_FAR: f32 = 400.0
+// Traffic lives within 330 m and people within 190 m, so neither starts on ground that has not arrived
+const STARTUP_GROUND: f32 = 600.0
 
 const PEDACO: u32 = 300000
 
@@ -1614,6 +1616,8 @@ priv fn traz(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
                 let pc = if passo == 1 { q.longe } else { q.perto }
                 if passo == 1 && (q.perto.fase == .Pronta || !j.pronto && q.perto.fase != .Fora) && d < dispensa_longe(q.bairro) { continue }
                 if passo == 0 && pc.fase == .Fora && d < ate && !j.m.tem(q.x, q.z, q.r) { continue }
+                // Built before its ground arrives, a far block takes the coarse height and is downloaded again
+                if passo == 1 && pc.fase == .Fora && j.m.awaits(q.x, q.z, q.r) { continue }
                 if pc.fase == .Fora && d < ate && d / ate < melhor {
                     melhor = d / ate
                     qual = i
@@ -1804,8 +1808,8 @@ priv fn veste(mut j: Jogo) -> bool needs { placa.Gl, placa.Pagina } {
 
 priv fn assemble(mut j: Jogo) -> bool needs { placa.Gl, placa.Pagina } {
     traz_chao(mut j)
-    let chao = j.m.completo()
     let (x, z) = j.foco()
+    let chao = if j.ja_abriu { j.m.completo() } else { j.m.tem(x, z, STARTUP_GROUND) }
     j.piso.abrindo = true
     traz(mut j)
     let t0 = placa.Pagina.agora()

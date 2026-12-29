@@ -1,11 +1,11 @@
 import { THREE, std, U, solta, sobe, emFila, CRUA } from './core.js'; import { glb } from './veg_glb.js'; import { porte } from './porte.js'; import { maciça } from './corpo.js';
-let ARQ, MAT, LM; const VIVAS = [];
-export const carregaFachadas = async () => { ARQ = await glb(new URL('../arv/fachadas.bin', import.meta.url)); await emFila(mapas); };
-export const fechaFachadas = () => ARQ?.fecha();
-export const fachada = n => ARQ?.extras[n];
-async function mapas() {
-  const N = Object.keys(ARQ.extras), b0 = await createImageBitmap(ARQ.img[N[0]], CRUA), T = b0.width, d = new Uint8Array(T * T * 4 * N.length), c = new OffscreenCanvas(T, T).getContext('2d', { willReadFrequently: true });
-  for (let i = 0; i < N.length; i++) { const b = i ? await createImageBitmap(ARQ.img[N[i]], CRUA) : b0; c.drawImage(b, 0, 0); b.close(); d.set(c.getImageData(0, 0, T, T).data, i * T * T * 4); ARQ.extras[N[i]].camada = i; }
+let FILE, MAT, LM; const LIVE_ONES = [];
+export const carregaFachadas = async () => { FILE = await glb(new URL('../arv/fachadas.bin', import.meta.url)); await emFila(maps); };
+export const fechaFachadas = () => FILE?.fecha();
+export const fachada = n => FILE?.extras[n];
+async function maps() {
+  const N = Object.keys(FILE.extras), b0 = await createImageBitmap(FILE.img[N[0]], CRUA), T = b0.width, d = new Uint8Array(T * T * 4 * N.length), c = new OffscreenCanvas(T, T).getContext('2d', { willReadFrequently: true });
+  for (let i = 0; i < N.length; i++) { const b = i ? await createImageBitmap(FILE.img[N[i]], CRUA) : b0; c.drawImage(b, 0, 0); b.close(); d.set(c.getImageData(0, 0, T, T).data, i * T * T * 4); FILE.extras[N[i]].camada = i; }
   LM = new THREE.DataArrayTexture(d, T, T, N.length); LM.generateMipmaps = true; LM.minFilter = THREE.LinearMipmapLinearFilter; LM.magFilter = THREE.LinearFilter; LM.anisotropy = 4; LM.needsUpdate = true; solta(LM); sobe();
 }
 function material() {
@@ -38,10 +38,10 @@ diffuseColor.rgb=c*mo*mix(.30,1.,ao); if(!gl_FrontFacing) diffuseColor.rgb*=.35;
 }
 const V = new THREE.Vector3(), M4 = new THREE.Matrix4(), M5 = new THREE.Matrix4();
 function monta(e, nv, m, solo) {
-  const pedaços = []; for (const [k, cx] of Object.entries(nv.caixas)) { const p = ARQ.nos[nv.nome + '_' + k], a = p.attributes, g = { P: ARQ.ler(a.POSITION).array, N: ARQ.ler(a.NORMAL).array, U: ARQ.ler(a.TEXCOORD_0).array, L: ARQ.ler(a.TEXCOORD_1).array, C: ARQ.ler(a.COLOR_0).array, I: ARQ.ler(p.indices).array, cx }; for (const u of k === 'casca' ? [null] : nv.usos[k]) pedaços.push([g, u]); }
-  let nv_ = 0, ni = 0; for (const [g] of pedaços) { nv_ += g.P.length / 4; ni += g.I.length; }
+  const pieces = []; for (const [k, cx] of Object.entries(nv.caixas)) { const p = FILE.nos[nv.nome + '_' + k], a = p.attributes, g = { P: FILE.ler(a.POSITION).array, N: FILE.ler(a.NORMAL).array, U: FILE.ler(a.TEXCOORD_0).array, L: FILE.ler(a.TEXCOORD_1).array, C: FILE.ler(a.COLOR_0).array, I: FILE.ler(p.indices).array, cx }; for (const u of k === 'casca' ? [null] : nv.usos[k]) pieces.push([g, u]); }
+  let nv_ = 0, ni = 0; for (const [g] of pieces) { nv_ += g.P.length / 4; ni += g.I.length; }
   const P = new Float32Array(nv_ * 3), N = new Int8Array(nv_ * 4), T = new Float32Array(nv_ * 2), C = new Uint8Array(nv_ * 4), L = new Float32Array(nv_ * 4), I = new Uint32Array(ni); let o = 0, q = 0;
-  for (const [g, u] of pedaços) {
+  for (const [g, u] of pieces) {
     if (u) M4.set(u[0], u[3], u[6], u[9], u[1], u[4], u[7], u[10], u[2], u[5], u[8], u[11], 0, 0, 0, 1), solo && (M4.elements[13] += solo(u[9], u[11])), M5.multiplyMatrices(m, M4); else M5.copy(m); const n = g.P.length / 4, c = g.cx, E = M5.elements;
     for (let i = 0; i < n; i++) { const j = o + i; V.set(c[0] + g.P[i * 4] / 65535 * c[3], c[1] + g.P[i * 4 + 1] / 65535 * c[4], c[2] + g.P[i * 4 + 2] / 65535 * c[5]); if (solo && !u) V.y += solo(V.x, V.z, 1); V.applyMatrix4(M5); P[j * 3] = V.x; P[j * 3 + 1] = V.y; P[j * 3 + 2] = V.z; const x = g.N[i * 4], y = g.N[i * 4 + 1], z = g.N[i * 4 + 2]; N[j * 4] = E[0] * x + E[4] * y + E[8] * z; N[j * 4 + 1] = E[1] * x + E[5] * y + E[9] * z; N[j * 4 + 2] = E[2] * x + E[6] * y + E[10] * z; T[j * 2] = g.U[i * 2] / 512; T[j * 2 + 1] = g.U[i * 2 + 1] / 512; const a = g.L[i * 2], b = g.L[i * 2 + 1]; L[j * 4] = a / 65535; L[j * 4 + 1] = b / 65535; L[j * 4 + 2] = a || b ? e.camada : -1; L[j * 4 + 3] = g.N[i * 4 + 3]; }
     C.set(g.C, o * 4); for (let i = 0; i < g.I.length; i++) I[q + i] = g.I[i] + o; o += n; q += g.I.length;
@@ -49,8 +49,8 @@ function monta(e, nv, m, solo) {
   const g = new THREE.BufferGeometry(); for (const [k, a, n, z] of [['position', P, 3], ['normal', N, 4, 1], ['uv', T, 2], ['aC', C, 4, 1], ['aL', L, 4]]) g.setAttribute(k, new THREE.BufferAttribute(a, n, !!z)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingBox(); g.computeBoundingSphere(); return g;
 }
 export function poeFachada(scene, nome, m, solo) {
-  MAT ||= material(); const e = ARQ.extras[nome], v = { cx: null, ms: [] };
+  MAT ||= material(); const e = FILE.extras[nome], v = { cx: null, ms: [] };
   for (const q of [1, 0]) { const g = monta(e, { ...e.nivel[q], nome: nome + q }, m, solo), o = porte(new THREE.Mesh(g, MAT)); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.visible = !q; scene.add(o); v.ms.push(o); v.cx = g.boundingBox; }
-  maciça(v.ms[1]); VIVAS.push(v); return e;
+  maciça(v.ms[1]); LIVE_ONES.push(v); return e;
 }
-export function veFachadas(p, q) { for (const v of VIVAS) { const d = v.cx.distanceToPoint(p), a = d < [16, 34, 55][q] + (v.ms[0].visible ? 3 : 0); v.ms[0].visible = a; v.ms[1].visible = !a; } }
+export function veFachadas(p, q) { for (const v of LIVE_ONES) { const d = v.cx.distanceToPoint(p), a = d < [16, 34, 55][q] + (v.ms[0].visible ? 3 : 0); v.ms[0].visible = a; v.ms[1].visible = !a; } }

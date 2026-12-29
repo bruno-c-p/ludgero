@@ -43,6 +43,6 @@ const PATIOS = [
   ['donagertrudes13: frente estacionamento', [[1634.5, 485.25, 2.459], [1651.11, 498.74, 2.459], [1636.67, 487.01, 2.459], [1640.87, 490.42, -0.682], [1670.83, 514.75, 2.459], [1646.92, 495.33, 2.459], [1668.5, 512.86, -0.682]]],
 ];
 export const nPatio = toque ? [.25, .3, .3] : [.4, .7, 1], MODELOS = toque ? 4 : 8;
-export const patios = () => PATIOS.flatMap(([, L, tipo], p) => L.map(([x, z, yaw], i) => ({ x, z, yaw, tipo, p, i, k: `pt${p}_${i}`, n: i * .618 % 1 })));
+export const patios = () => PATIOS.flatMap(([, L, type], p) => L.map(([x, z, yaw], i) => ({ x, z, yaw, tipo: type, p, i, k: `pt${p}_${i}`, n: i * .618 % 1 })));
 export function modelo(v, t = 0) { if (v.tipo) return v.tipo; const L = elenco().carros, m = Math.min(MODELOS, L.length); return L[(v.i * 3 + v.p + t) % m].k; }
 export const RITMO = { longe: 4, perto: 1 };

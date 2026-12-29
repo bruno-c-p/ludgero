@@ -3,13 +3,13 @@ import path from 'node:path';
 import { readWasm } from './wasm.mjs';
 import { RAIZ } from './raiz.mjs';
 import { muta } from './muta.mjs';
+import { readouts } from '../../pipeline/blood/readouts.mjs';
 
 const args = process.argv.slice(2).filter(x => !x.startsWith('--'));
 const WASM = args[0] || path.join(RAIZ, 'game/blood/jogo.wasm');
 const BRIDGE = args[1] || path.join(RAIZ, 'game/blood/ponte.js');
 const GL = path.join(RAIZ, 'blood/placa/gl.blood');
 const GAME_JS = path.join(RAIZ, 'game/blood');
-const BLOOD = path.join(RAIZ, 'blood/jogo');
 
 const M = muta({
   A1: ['ponte.js', 'gl_u1f: (l, x) =>', 'gl_u1f_: (l, x) =>'],
@@ -94,13 +94,10 @@ for (const f of readdirSync(GAME_JS).filter(f => f.endsWith('.js'))) {
   const never = [...exp.keys()].filter(n => /^jogo_/.test(n) && calls.some(c => c.name === n) && calls.filter(c => c.name === n).every(c => c.commented));
   report('PROVED', 'A8', never.length ? 'REFUTED' : 'PROVED', `no export is called only from inside a comment (${never.join(', ') || 'none'})`, l); }
 
-{ const j = readFileSync(path.join(BLOOD, 'jogo.blood'), 'utf8'), m = j.slice(j.indexOf('priv fn mede('));
-  const measureBody = m.slice(0, m.indexOf('\n}\n'));
-  const arms = new Set([...measureBody.matchAll(/^\s{8}(\d+)\s*=>/gm)].map(x => +x[1]));
-  for (const x of measureBody.matchAll(/^\s{8}\w+ if \w+ >= (\d+) && \w+ <= (\d+)\s*=>/gm)) for (let k = +x[1]; k <= +x[2]; k++) arms.add(k);
-  const requested = new Set();
-  for (const c of calls.filter(c => c.name === 'jogo_numero' && /^\d+$/.test(c.args[1] ?? ''))) requested.add(+c.args[1]);
-  for (const f of ['ponte.js', 'medir.js', 'partes.js']) for (const x of (f === 'ponte.js' ? bridge : readFileSync(path.join(GAME_JS, f), 'utf8')).matchAll(/\bn\((\d+)\)/g)) requested.add(+x[1]);
+{ const { GAME: { names } } = readouts(f => readFileSync(path.join(RAIZ, f), 'utf8')), arms = new Set([...names.values()].map(x => x.k)), requested = new Set();
+  const ask = a => { const name = /^GAME\.(\w+)$/.exec(a ?? '')?.[1]; if (name) requested.add(names.get(name)?.k ?? name); else if (/^\d+$/.test(a ?? '')) requested.add(+a); };
+  for (const c of calls.filter(c => c.name === 'jogo_numero')) ask(c.args[1]);
+  for (const f of ['ponte.js', 'medir.js', 'partes.js']) for (const x of (f === 'ponte.js' ? bridge : readFileSync(path.join(GAME_JS, f), 'utf8')).matchAll(/\bn\(([\w.]+)\)/g)) ask(x[1]);
   const l = [...requested].filter(k => !arms.has(k)).map(k => `jogo_numero ${k} without an arm in mede()`);
   report('PROVED', 'A9', l.length ? 'REFUTED' : 'PROVED', `the ${requested.size} jogo_numero keys read by the .js files have an arm in mede()`, l); }
 

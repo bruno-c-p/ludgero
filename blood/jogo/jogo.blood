@@ -1817,7 +1817,9 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     j.largura = w.to_f32() / std.f32.max(1.0, h.to_f32())
     let agora = placa.Pagina.data()
     j.sinal = (agora - std.f64.floor(agora / 46.0) * 46.0).to_f32()
-    if dt0 >= 0.0 { j.vida.relogio -= dt }
+    // The world waits for the files, at startup and after a jump: what happens in it must not depend on how many frames they took. In a room it goes on, because the others do not wait
+    let moves = j.pronto || j.ja_abriu && j.sala.on
+    if dt0 >= 0.0 && moves { j.vida.relogio -= dt }
     if j.vida.relogio < 0.0 && j.pronto {
         j.vida.relogio = 0.22
         j.vida.escala(agora)
@@ -1829,7 +1831,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     }
     j.sala.agora = placa.Pagina.agora()
     let (ex, ez) = j.foco()
-    if dt0 >= 0.0 && (j.estado != PARADO_ || j.sala.on) && (j.m.tem(ex, ez, 40.0) || !j.pronto) && (j.pronto || j.ja_abriu) { mexe(mut j, dt) }
+    if dt0 >= 0.0 && (j.estado != PARADO_ || j.sala.on) && (j.m.tem(ex, ez, 40.0) || !j.pronto) && moves { mexe(mut j, dt) }
     traz_chao(mut j)
     let chao = j.m.completo()
     let (x, z) = j.foco()
@@ -1876,11 +1878,12 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
             if !j.ja_abriu {
                 j.ja_abriu = true
                 j.p.pede_inteira(0)
-                // O mundo só anda daqui em diante: o que acontece nele não pode depender de quantos quadros a abertura levou
-                j.quadro = 0
-                // A primeira pose usa até 0,1 s para se assentar; com menos, o corpo aparece enterrado
-                for _ in 0..3u64 { mexe(mut j, 0.04) }
             }
+            j.quadro = 0
+            j.arrumou = 0
+            j.bosque.enraiza(mut j.cid.paredes, x, z)
+            // A primeira pose usa até 0,1 s para se assentar; com menos, o corpo aparece enterrado
+            for _ in 0..3u64 { mexe(mut j, 0.04) }
             if j.aquece == 0 { placa.Pagina.texto(0, "") }
         } else { placa.Pagina.texto(0, "Montando as ruas") }
     }

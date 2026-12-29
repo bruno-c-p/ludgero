@@ -9,8 +9,8 @@ const TOQUE = { viewport: { width: 750, height: 342 }, hasTouch: true, isMobile:
 
 // Anota o que o jogo pede à placa: lado das sombras, amostras das bordas, alcance da sombra, passadas de tela inteira e quadros. Malha não é pintada, que aqui não faz falta
 const espia = () => {
-  const V = window.V = { lados: [], amostras: [], alcance: 0, telas: 0, quadros: 0, ganhos: [] }, G = WebGL2RenderingContext.prototype, olha = (k, f) => { const o = G[k]; G[k] = function (...a) { f(...a); return o.apply(this, a); }; };
-  olha('texStorage3D', (a, n, f, w) => f === 0x81A5 && V.lados.push(w)); olha('renderbufferStorageMultisample', (a, n, f, w) => w > 8 && V.amostras.push(n)); olha('fenceSync', () => V.quadros++);
+  const V = window.V = { lados: [], amostras: [], inteiros: 0, alcance: 0, telas: 0, quadros: 0, ganhos: [] }, G = WebGL2RenderingContext.prototype, olha = (k, f) => { const o = G[k]; G[k] = function (...a) { f(...a); return o.apply(this, a); }; };
+  olha('texStorage3D', (a, n, f, w) => f === 0x81A5 && V.lados.push(w)); olha('renderbufferStorageMultisample', (a, n, f, w) => w > 8 && V.amostras.push(n)); olha('fenceSync', () => V.quadros++); olha('blitFramebuffer', () => V.inteiros++);
   olha('uniform4fv', (l, d, o, n) => { if (n >= 264) V.alcance = Math.round(1 / Math.hypot(d[o + 72], d[o + 76], d[o + 80])); });
   const p = G.drawArrays; G.drawArrays = function (m, i, n) { if (n !== 3) return; V.telas++; return p.call(this, m, i, n); }; for (const k of ['drawElements', 'drawElementsInstanced', 'drawArraysInstanced']) G[k] = () => { };
   const x = G.getExtension; G.getExtension = function (n) { return n === 'WEBGL_multi_draw' ? null : x.call(this, n); };
@@ -29,8 +29,8 @@ const opcoes = async p => { if (!await p.locator('#menu.on').count()) await p.ke
 const grupo = async (p, g) => { await opcoes(p); await p.locator(`[data-grupo=g-${g}]`).click(); };
 const escolhe = async (p, op, v) => { await grupo(p, 'graficos'); await p.locator(`[data-op=${op}] [data-v="${v}"]`).click(); }, marcado = (p, op) => p.locator(`[data-op=${op}] .on`).getAttribute('data-v').then(Number);
 const chave = async (p, k) => { await grupo(p, 'graficos'); await p.locator(`[data-efeito=${k}]`).click(); };
-/** O que o jogo faz com as escolhas: o menor número de passadas de tela entre 30 quadros, girando a câmera e na chuva, já que céu e sombra entram só em alguns. */
-const ve = p => p.evaluate(async () => { T.e.jogo_estado(T.jogo, 1); T.e.jogo_tempo(T.jogo, 1, 15); let telas = 1e9; for (let i = 0; i < 90; i++) { T.e.jogo_olha(T.jogo, .06, 0); V.telas = 0; T.quadro(.03); if (i >= 60) telas = Math.min(telas, V.telas); if (i % 10 === 0) await new Promise(r => setTimeout(r)); } return { lado: V.lados.at(-1), amostras: V.amostras.at(-1), alcance: V.alcance, telas }; });
+/** O que o jogo faz com as escolhas: o menor número de passadas de tela entre 40 quadros, girando a câmera e na chuva, já que céu e sombra entram só em alguns. Antes espera a chuva encher: enquanto ela sobe, o céu é refeito e soma uma passada em todo quadro. */
+const ve = p => p.evaluate(async () => { T.e.jogo_estado(T.jogo, 1); T.e.jogo_tempo(T.jogo, 1, 15); let telas = 1e9; for (let i = 0; i < 440; i++) { T.e.jogo_olha(T.jogo, .06, 0); V.telas = 0; T.quadro(.03); if (i >= 400) telas = Math.min(telas, V.telas); if (i % 10 === 0) await new Promise(r => setTimeout(r)); } return { lado: V.lados.at(-1), amostras: V.amostras.at(-1), alcance: V.alcance, telas }; });
 const opt = p => p.evaluate(() => JSON.parse(localStorage.gtasl_opt || '{}')), PADRAO = { limite: 0, sombra: 1, longe: 2 };
 const menuNoPadrao = async p => { await opcoes(p); for (const [k, v] of Object.entries(PADRAO)) assert.equal(await marcado(p, k), v, k); assert.equal(await p.locator('#ops [data-q].on').getAttribute('data-q'), '1'); for (const c of await p.locator('[data-efeito]').all()) assert.equal(await c.isChecked(), true); assert.equal(await p.locator('#verfps').isChecked(), false); assert.equal(await p.locator('#volta').isHidden(), true); };
 
@@ -48,8 +48,11 @@ const CASOS = {
     const j = await jogador(TOQUE), { p } = j; await abre(p); const era = await ve(p); assert.deepEqual([era.lado, era.alcance, era.amostras], [1536, 380, 2]); await menuNoPadrao(p); assert.equal(await marcado(p, 'bordas'), 2);
     assert.deepEqual(await p.locator('[data-efeito]').evaluateAll(l => l.filter(x => x.offsetParent).map(x => x.dataset.efeito)), ['brilho']);
     await chave(p, 'brilho'); assert.equal((await ve(p)).telas, era.telas - 7); await escolhe(p, 'sombra', 2); assert.equal((await ve(p)).lado, 2048);
-    await escolhe(p, 'bordas', 4); assert.equal(await p.locator('#recarrega').isVisible(), true); assert.equal((await ve(p)).amostras, 2); await denovo(p); assert.equal((await ve(p)).amostras, 4); assert.equal(await marcado(p, 'bordas'), 4);
-    await escolhe(p, 'bordas', 0); await denovo(p); assert.equal((await ve(p)).amostras, 0); await abre(p, '&bordas=4'); assert.equal((await ve(p)).amostras, 4, 'o endereço vale mais que a escolha'); return j;
+    const aviso = () => p.locator('#recarrega').isVisible(), volta = () => p.locator('#volta').isVisible();
+    await p.locator('#volta button').click(); await escolhe(p, 'bordas', 2); assert.deepEqual([await aviso(), await volta()], [false, false], 'escolher o que já é o padrão não pede nada'); await escolhe(p, 'bordas', 4); assert.equal(await aviso(), true); assert.equal((await ve(p)).amostras, 2); await denovo(p); assert.equal((await ve(p)).amostras, 4); assert.equal(await marcado(p, 'bordas'), 4);
+    await grupo(p, 'graficos'); await p.locator('#volta button').click(); assert.equal(await marcado(p, 'bordas'), 2, 'voltar marca o padrão do aparelho, não o da abertura'); assert.equal(await aviso(), true); await escolhe(p, 'bordas', 4); assert.equal(await aviso(), false, 'voltou ao que está em uso');
+    await abre(p, '&bordas=0'); assert.equal((await ve(p)).amostras, 0, 'o endereço vale também quando é 0'); await escolhe(p, 'bordas', 2); assert.equal(await aviso(), false, 'com o endereço mandando, recarregar não muda nada');
+    await abre(p); await escolhe(p, 'bordas', 0); await denovo(p); assert.equal((await ve(p)).amostras, 0); await abre(p, '&bordas=4'); assert.equal((await ve(p)).amostras, 4, 'o endereço vale mais que a escolha'); return j;
   },
   async 'valor estragado cai no padrão, e queda tira as escolhas pesadas'() {
     const j = await jogador(TOQUE, { gtasl_opt: JSON.stringify({ q: 'x', esc: 'muito', sens: null, inv: 7, limite: 45, bordas: 16, sombra: 9, longe: '1', sem: -1, fps: {} }) }), { p } = j; await abre(p); const v = await ve(p); assert.deepEqual([v.lado, v.alcance, v.amostras], [1536, 380, 2]); await menuNoPadrao(p);
@@ -59,13 +62,23 @@ const CASOS = {
   async 'limite de quadros, FPS e volume, com o jogo correndo'() {
     const j = await jogador(), { p } = j; await p.addInitScript(() => { window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 7); });
     const joga = async () => { await p.locator('#play').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); await p.waitForTimeout(500); }, ritmo = () => p.evaluate(async () => { const a = V.quadros, t = performance.now(); await new Promise(r => setTimeout(r, 2000)); return (V.quadros - a) / (performance.now() - t) * 1000; });
-    await vai(p, ''); await p.waitForFunction('window.READY', null, { polling: 200 }); await joga(); const solto = await ritmo(); assert.equal(await p.locator('#fps').textContent(), '');
+    // Máquina cheia engasga um trecho; o limite é um teto, então só o piso ganha outra chance
+    const firme = async piso => { let r; for (let k = 0; k < 4 && !(r > piso); k++) r = await ritmo(); return r; };
+    await vai(p, ''); await p.waitForFunction('window.READY', null, { polling: 200 }); await joga(); const solto = await firme(45); assert.equal(await p.locator('#fps').textContent(), '');
     await escolhe(p, 'limite', 30); await p.locator('#verfps').click(); await grupo(p, 'som'); await p.locator('[data-som=geral]').fill('0.5'); assert.ok(await p.evaluate(() => V.ganhos.some(v => Math.abs(v - .5 ** 1.6) < 1e-6)), 'o volume chega à saída de som');
-    await joga(); const trinta = await ritmo(); assert.ok(trinta > 20 && trinta < 32, `limite de 30 deu ${trinta}`); assert.ok(solto > trinta * 1.5, `sem limite deu ${solto}`); assert.match(await p.locator('#fps').textContent(), /^[23]\d fps$/);
-    await p.reload(); await p.waitForFunction('window.READY', null, { polling: 200 }); await joga(); const ainda = await ritmo(); assert.ok(ainda > 20 && ainda < 32, `depois de recarregar deu ${ainda}`); await p.waitForFunction("/fps/.test(document.getElementById('fps').textContent)"); await grupo(p, 'som'); assert.equal(await p.locator('[data-som=geral]').inputValue(), '0.5');
-    await escolhe(p, 'limite', 60); await joga(); const sessenta = await ritmo(); assert.ok(sessenta > trinta && sessenta < 62, `limite de 60 deu ${sessenta}`);
+    await joga(); const trinta = await firme(20); assert.ok(trinta > 20 && trinta < 32, `limite de 30 deu ${trinta}`); assert.ok(solto > trinta * 1.5, `sem limite deu ${solto}`); assert.match(await p.locator('#fps').textContent(), /^[23]\d fps$/);
+    await p.reload(); await p.waitForFunction('window.READY', null, { polling: 200 }); await joga(); const ainda = await firme(20); assert.ok(ainda > 20 && ainda < 32, `depois de recarregar deu ${ainda}`); await p.waitForFunction("/fps/.test(document.getElementById('fps').textContent)"); await grupo(p, 'som'); assert.equal(await p.locator('[data-som=geral]').inputValue(), '0.5');
+    await escolhe(p, 'limite', 60); await joga(); const sessenta = await firme(trinta * 1.2); assert.ok(sessenta > trinta && sessenta < 62, `limite de 60 deu ${sessenta}`);
     const contas = await p.evaluate(async () => { const u = performance.getEntriesByType('resource').find(x => /ajustes\.js/.test(x.name)).name, { ritmoDaTela } = await import(u), r = {}; for (const [tela, limite] of [[60, 30], [60, 60], [75, 60], [90, 60], [120, 30], [120, 60], [144, 60], [60, 0]]) { const vez = ritmoDaTela(); let n = 0; for (let i = 0; i < tela * 20; i++) if (vez(1000 + i * 1000 / tela, limite)) n++; r[`${tela}/${limite}`] = Math.round(n / 20); } return r; });
     assert.deepEqual(contas, { '60/30': 30, '60/60': 60, '75/60': 60, '90/60': 60, '120/30': 30, '120/60': 60, '144/60': 60, '60/0': 60 }); return j;
+  },
+  async 'no celular fraco, limite de 30 pinta 30 quadros inteiros, e tirar o limite traz o quadro dobrado de volta'() {
+    const j = await jogador(TOQUE), { p } = j, dobrado = () => p.evaluate(() => !!document.body.dataset.dobra), joga = async () => { await p.locator('#play').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); };
+    const conta = () => p.evaluate(async () => { const q = V.quadros, i = V.inteiros, t = performance.now(); await new Promise(r => setTimeout(r, 3000)); const s = (performance.now() - t) / 1000; return { quadros: (V.quadros - q) / s, inteiros: (V.inteiros - i) / s }; });
+    const metade = async nome => { let c; for (let k = 0; k < 8; k++) { c = await conta(); if (c.inteiros < c.quadros * .7) return; } assert.fail(`${nome}: ${JSON.stringify(c)}`); }, todos = async nome => { await p.waitForTimeout(1000); let c; for (let k = 0; k < 4 && !(c?.quadros > 20); k++) c = await conta(); assert.ok(c.quadros > 20 && c.quadros < 32 && c.inteiros > c.quadros * .95, `${nome}: ${JSON.stringify(c)}`); assert.equal(await dobrado(), false, nome); };
+    await vai(p, '?mudo&fraco'); await p.waitForFunction('window.READY', null, { polling: 200 }); await joga(); await metade('sem limite, a placa fraca dobra');
+    await escolhe(p, 'limite', 30); await joga(); await todos('30 no meio do jogo'); await p.reload(); await p.waitForFunction('window.READY', null, { polling: 200 }); await joga(); await todos('30 desde a abertura');
+    await escolhe(p, 'limite', 0); await joga(); await metade('sem limite de novo'); return j;
   },
   async 'o menu cabe na tela em cada grupo, com alvo de toque grande'() {
     let j; for (const [n, tela] of [['computador', { viewport: { width: 1440, height: 810 } }], ['celular', TOQUE], ['celular-em-pe', { viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true }]]) {

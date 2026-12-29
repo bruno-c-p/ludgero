@@ -1,9 +1,9 @@
 import { liga as ligaSom } from './som.js?v=f61fd84bd20b';
 import { ligaMapa } from './mapa.js?v=5de81b283f7d';
 import { ligaPainel } from './painel.js?v=99c5f7669d65';
-import { ligaComando, guarda } from './comando.js?v=b4235c4160ab';
-import { coleta, ligaColeta } from './coleta.js?v=0976b5e471f9';
-import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=72ad04ea3949';
+import { ligaComando, guarda } from './comando.js?v=d069c2f05551';
+import { coleta, ligaColeta } from './coleta.js?v=668f7c4aaaa2';
+import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=f6d9bf693c29';
 import { ligaSala } from './sala.js?v=4aa33493c488';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=575e1934fdf2';
@@ -42,7 +42,7 @@ tela.addEventListener('webglcontextlost', v => { v.preventDefault(); perdeuPlaca
 const CENA = ANDROID ? formatoDaCena(gl) : { cor: gl.R11F_G11F_B10F, amostras: 2 }, corDe = f => f === gl.R11F_G11F_B10F ? CENA.cor : f;
 if (!CENA && !gl.isContextLost()) { falha_('A placa de vídeo deste aparelho não pinta as cores do jogo. Manda um print desta tela: ' + PLACA); throw new Error('sem cor'); }
 const opt = leOpcoes(), ACEITA = CENA ? bordasAceitas(gl, CENA.cor) : []; if (!ACEITA.includes(opt.bordas) || opt.bordas && !pinta(gl, CENA.cor, opt.bordas)) opt.bordas = undefined;
-const BORDAS = +qs.get('bordas') || (opt.bordas ?? CENA?.amostras);
+const PRESA = parseInt(qs.get('bordas')) >= 0, BORDAS = PRESA ? parseInt(qs.get('bordas')) : opt.bordas ?? CENA?.amostras;
 const FRACO = qs.has('fraco') ? qs.get('fraco') !== '0' : ANDROID && placaFraca(PLACA);
 window.PLACA = () => `${PLACA}${FRACO ? ' · luz curta' : ''} · cor ${CENA.cor === gl.R11F_G11F_B10F ? 'R11F' : 'RGBA16F'} ${BORDAS}x · compressão ${comprime()} · ${recusados.length ? recusados.length + ' desenhos recusados: ' + recusados[0] : 'nenhum desenho recusado'}`;
 // Valor "flat" sai do primeiro vértice do triângulo. O padrão do WebGL é o último, e aí o Safari copia os índices a cada pedaço desenhado: foi o que fechava a página no jogo normal. ?pv=0 deixa no padrão, para comparar
@@ -135,7 +135,7 @@ const prova = qs.has('prova') ? (await import('./provas.js')).provas(qs.get('pro
 const medido = guarda.get('blood_partes', null), interrompido = !!medido?.T && !medido.fim;
 const custo_ = qs.has('custo') && !interrompido ? await import('./custo.js?v=609ef6830a1a') : null;
 const comTabelas = new WeakMap();
-const pedePrograma = (v, f, n = poe(gl.createProgram())) => { if (prova) f = prova.troca(f); if (custo_) f = custo_.marca(f); if (corta) f = f.replace('\n', '\n' + corta); [v, f] = [v, f].map(s => s.replace('\n', `\n#define CONTRARIO ${recorta ? 1 : 0}\n${celular ? '#define CELULAR\n' : ''}${FRACO ? '#define FRACO\n' : ''}${celular && opt.bordas === 0 && !BORDAS ? '#define SEM_AMOSTRAS\n' : ''}`)); let tabelas = []; if (ANDROID || qs.has('tabelas')) [f, tabelas] = tiraTabelas(f); const p = O[n]; for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); if (tabelas.length) comTabelas.set(p, tabelas); custo_?.anota(p, v, f); if (qs.has('fps')) console.log('programa', n, f.length); return n; };
+const pedePrograma = (v, f, n = poe(gl.createProgram())) => { if (prova) f = prova.troca(f); if (custo_) f = custo_.marca(f); if (corta) f = f.replace('\n', '\n' + corta); [v, f] = [v, f].map(s => s.replace('\n', `\n#define CONTRARIO ${recorta ? 1 : 0}\n${celular ? '#define CELULAR\n' : ''}${FRACO ? '#define FRACO\n' : ''}${celular && !BORDAS && CENA.amostras ? '#define SEM_AMOSTRAS\n' : ''}`)); let tabelas = []; if (ANDROID || qs.has('tabelas')) [f, tabelas] = tiraTabelas(f); const p = O[n]; for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); if (tabelas.length) comTabelas.set(p, tabelas); custo_?.anota(p, v, f); if (qs.has('fps')) console.log('programa', n, f.length); return n; };
 // Depois de montado, o programa não precisa mais do texto nem das duas partes compiladas, que o navegador guardaria até o fim.
 const soltaTexto = p => { if (!qs.has('partes')) for (const h of gl.getAttachedShaders(p)) { gl.detachShader(p, h); gl.deleteShader(h); } };
 const confere = n => {
@@ -208,7 +208,7 @@ comando = ligaComando({ e, jogo, fraco: FRACO, tela, painel, faz: f => fila.push
 const ajusta = () => { e.jogo_sombra(jogo, ladoDaSombra(opt, celular), opt.longe); e.jogo_sem_efeitos(jogo, opt.sem); };
 if (opt.sombra !== 1 || opt.longe !== 2 || opt.sem) ajusta();
 let feito = `${opt.sombra} ${opt.longe} ${opt.sem}`;
-ligaAjustes({ opt, bordas: ACEITA, usada: BORDAS, celular, muda: () => { mostraFps(); const agora = `${opt.sombra} ${opt.longe} ${opt.sem}`; if (agora !== feito) { feito = agora; fila.push(ajusta); } } });
+ligaAjustes({ opt, bordas: ACEITA, amostras: CENA.amostras, presa: PRESA, celular, muda: () => { mostraFps(); const agora = `${opt.sombra} ${opt.longe} ${opt.sem}`; if (agora !== feito) { feito = agora; fila.push(ajusta); } } });
 if (TESTE || MEDE) comando.poe('play'); else { comando.abre(); e.jogo_estado(jogo, 0); }
 let posta = null, trazendo = false;
 const oficina = { aberta: () => !!posta?.aberta(), fecha: () => posta?.fecha(), async abre() {

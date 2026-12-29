@@ -1,4 +1,4 @@
-import { guarda } from './comando.js?v=b4235c4160ab';
+import { guarda } from './comando.js?v=d069c2f05551';
 // Um bit por efeito, na ordem de Sem.de em blood/jogo/pintor.blood. O celular só tem o brilho.
 export const EFEITOS = { brilho: 1, cantos: 2, ar: 4, borrao: 8, reflexo: 16 };
 const entre = (a, b) => v => typeof v === 'number' && v >= a && v <= b, um = (...l) => v => l.includes(v), LADOS = { true: [1024, 0, 2048], false: [1024, 0, 3072] };
@@ -25,14 +25,14 @@ export function ritmoDaTela() {
   return (t, limite) => { if (!limite) return true; if (t < vez - 2) return false; const passo = 1000 / limite; vez = Math.max(vez + passo, t + passo / 2); return true; };
 }
 
-export function ligaAjustes({ opt, bordas, usada, celular, muda }) {
-  const ops = document.getElementById('ops'), volta = document.getElementById('volta'), recarrega = document.getElementById('recarrega'), nasceu = opt.bordas;
+export function ligaAjustes({ opt, bordas, amostras, presa, celular, muda }) {
+  const ops = document.getElementById('ops'), volta = document.getElementById('volta'), recarrega = document.getElementById('recarrega');
   const segs = [...ops.querySelectorAll('[data-op]')], chaves = [...ops.querySelectorAll('[data-efeito]')], fps = document.getElementById('verfps');
-  const valor = k => k === 'bordas' ? opt.bordas ?? usada : opt[k];
+  const padrao = k => k === 'bordas' ? amostras : OPCOES[k][0], valor = k => opt[k] ?? padrao(k), nasceu = valor('bordas');
   const mostra = () => {
     for (const s of segs) for (const b of s.children) { const on = +b.dataset.v === valor(s.dataset.op); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
     for (const c of chaves) c.checked = !(opt.sem & EFEITOS[c.dataset.efeito]);
-    fps.checked = !!opt.fps; volta.hidden = FINOS.every(k => opt[k] === OPCOES[k][0]); recarrega.hidden = opt.bordas === nasceu;
+    fps.checked = !!opt.fps; volta.hidden = FINOS.every(k => valor(k) === padrao(k)); recarrega.hidden = presa || valor('bordas') === nasceu;
   };
   const poe = novo => { Object.assign(opt, novo); gravaOpcoes(opt); mostra(); muda(); };
   for (const s of segs) s.onclick = v => { const b = v.target.closest('button'); if (b) poe({ [s.dataset.op]: +b.dataset.v }); };

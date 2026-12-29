@@ -133,7 +133,7 @@ O menu tem quatro grupos: Gráficos, Controles, Som e Privacidade. `game/blood/a
 | Efeitos (`sem`) | um bit para cada efeito desligado, na ordem de `Sem.de`, em `jogo/pintor.blood`. O celular só tem o brilho | na hora |
 | Mostrar FPS (`fps`) | quadros por segundo no canto | na hora |
 
-`?q=`, `?bordas=`, `?escala=` e `?fps` valem mais que a escolha gravada. `?medir`, `?custo` e `?partes` ignoram o limite de quadros. Com limite, os quadros por segundo não entram na telemetria, porque diriam a escolha e não o aparelho. Se a página cai no celular, `game/blood/diario.js` apaga a escala, as bordas e a qualidade das sombras.
+`?q=`, `?bordas=`, `?escala=` e `?fps` valem mais que a escolha gravada. `?medir`, `?custo` e `?partes` ignoram o limite de quadros. Com limite de 30 o quadro dobrado fica desligado: ele deixaria só 15 quadros inteiros por segundo. Com limite, os quadros por segundo não entram na telemetria, porque diriam a escolha e não o aparelho. Se a página cai no celular, `game/blood/diario.js` apaga a escala, as bordas e a qualidade das sombras.
 
 `node tests/blood/opcoes.mjs` confere cada opção no jogo.
 

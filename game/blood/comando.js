@@ -53,7 +53,9 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt,
   const pode = !preso_ && !['teste', 'custo', 'partes', 'medir'].some(k => qs.has(k)); let sozinho = null;
   if (preso_ && qs.get('dobra') !== '0') dobra(true); let ultimo = 0;
   const olhaRitmo = () => { const t = performance.now(), ms = t - ultimo; ultimo = t; if (!pode || estado !== 'play' || !window.READY || document.hidden || !document.body.classList.contains('dedo')) return;
-    (sozinho ||= ritmo(fraco ? { ...guarda.get('ritmo', {}), liga: true } : guarda.get('ritmo', null), dobra, r => guarda.set('ritmo', r), fraco, n => faz(() => e.jogo_dobra_vezes(jogo, n)))); if (opt.limite !== 30) sozinho(ms);
+    // O limite de 30 já dá o tempo do quadro inteiro: dobrar deixaria só 15
+    if (opt.limite === 30) { if (sozinho) { sozinho = null; dobra(false); faz(() => e.jogo_dobra_vezes(jogo, 1)); } return; }
+    (sozinho ||= ritmo(fraco ? { ...guarda.get('ritmo', {}), liga: true } : guarda.get('ritmo', null), dobra, r => guarda.set('ritmo', r), fraco, n => faz(() => e.jogo_dobra_vezes(jogo, n))))(ms);
   };
 
   addEventListener('keydown', v => {

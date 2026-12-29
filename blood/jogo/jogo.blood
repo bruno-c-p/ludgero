@@ -382,6 +382,10 @@ pub fn empurra_de_fora(h: u64, i: u32, v: f32) {
     }
 }
 
+/// Só para os testes: ver Jogo.esvazia_rua, em vida.blood.
+@export("jogo_rua_vazia")
+pub fn rua_vazia(h: u64) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.esvazia_rua() } }
+
 /// Só para os testes: encosta o carro `k`, vazio, na porta do carro `i`: `lado` 1 é a esquerda e -1 a direita.
 @export("jogo_encosta")
 pub fn encosta(h: u64, i: u32, k: u32, lado: f32) {
@@ -1463,7 +1467,6 @@ priv fn guarda_fusca(mut j: Jogo) {
 priv fn dispensa_longe(bairro: bool) -> f32 { if bairro { 195.0 } else { 400.0 } }
 
 const PERTO_ABRINDO: [f32; 2] = [140.0, 240.0]
-// Quadra que a abertura deixa para depois é esperada pelo primeiro salto, e o mundo anda e gasta sorteio enquanto carrega: mudar estes raios muda o trânsito
 
 const PEDACO: u32 = 300000
 
@@ -1761,7 +1764,6 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
             let noite = Ceu.as(j.hora, 0.0).noite
             for _ in 0..90u64 { povoa(mut j, true, noite) }
             j.pronto = true
-            j.piso.primeira = false
             if !j.ja_abriu {
                 j.ja_abriu = true
                 j.p.pede_inteira(0)

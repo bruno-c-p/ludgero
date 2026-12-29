@@ -17,13 +17,15 @@ export const abriu = () => { try { if (ESTA && !falhou && !(localStorage[MARCA] 
 const URGE = 6;
 // Pedido que não anda: o fetch não desiste sozinho, e um só parado segurava a abertura para sempre. Desiste com 20 s sem chegar nada em pedido nenhum, ou quando este já tinha
 // começado e parou por 60 s enquanto os outros andam. O que ainda não começou espera: em rede lenta, o servidor pode estar mandando um arquivo de cada vez.
-const abertos = new Set(); let chegou = Date.now(), volta_ = chegou;
+const abertos = new Set(); let chegou = Date.now(), volta_ = chegou, bytes = 0;
+/** Bytes received so far, for the loading screen. */
+export const received = () => bytes;
 setInterval(() => { const t = Date.now(); if (t - volta_ > 9000) { chegou = t; for (const a of abertos) a.t = t; } volta_ = t; for (const a of abertos) if (a.veio && t - a.t > 60000 || t - a.t > 20000 && t - chegou > 20000) a.c.abort(Object.assign(new Error('parou no meio'), { fila: t - chegou <= 20000 })); }, 3000);
 async function vigia(u, o, usa) {
   const a = { c: new AbortController(), t: Date.now() }, anda = () => { a.t = chegou = Date.now(); }; abertos.add(a);
   try {
     const r = await fetch(u, { ...o, signal: a.c.signal }); anda(); const c = r.ok && usa ? r.clone() : r; if (c !== r) usa(r); const l = [], q = r.ok && c.body?.getReader();
-    if (q) for (; ;) { const { done, value } = await q.read(); if (done) break; anda(); a.veio = true; l.push(value); }
+    if (q) for (; ;) { const { done, value } = await q.read(); if (done) break; anda(); bytes += value.length; a.veio = true; l.push(value); }
     return [r, l];
   } finally { abertos.delete(a); }
 }

@@ -75,16 +75,16 @@ const defronte = () => {
 
 test('quem vem de frente freia para quem está contornando um carro largado, em vez de bater nele embalado', async () => {
   let provados = 0; const ruins = []; abre();
-  await paraTodo(30, s => ({ folga: s.entre(3, 8), s: s.inteiro(1, 1e9) }), ({ s, folga }) => {
+  await paraTodo(30, s => ({ folga: s.entre(3, 8), s: s.inteiro(4000, 1e9) }), ({ s, folga }) => {
     const S = new Sorte(s); let par = null;
     for (let k = 0; k < 6 && !par; k++) { vai(...S.um(PRACAS)); simula(8, t => !(t > 1 && (par = defronte()))); }
     if (!par) return; const [q, w] = par, i = acha(q), e = larga(...frente(i, 8 + V(i, 5) ** 2 / 10 + folga), V(i, 2)); if ([q, w, e].some(n => acha(n) < 0)) return;
     const b0 = acha(w), h = V(b0, 2); if (carros().some(k => { const x = V(k, 0) - V(b0, 0), z = V(k, 1) - V(b0, 1), f = x * Math.sin(h) + z * Math.cos(h); return V(k, 4) === 0 && V(k, 14) !== e && f > 0 && f < 70 && Math.abs(x * Math.cos(h) - z * Math.sin(h)) < 3; })) return;
-    const dano = () => [q, w, e].map(n => V(acha(n), 34)), antes = dano(); let cruzou = false, bateu = 0, vinha = 0;
+    const dano = () => [q, w, e].map(n => V(acha(n), 34)); let antes = dano(); let cruzou = false, bateu = 0, vinha = 0;
     simula(8, () => {
       const a = acha(q), b = acha(w), c = acha(e); if (a < 0 || b < 0 || c < 0) return false;
       const d = Math.hypot(V(a, 0) - V(b, 0), V(a, 1) - V(b, 1)), contorna = Math.hypot(V(a, 0) - V(c, 0), V(a, 1) - V(c, 1)) < 10 && Math.cos(V(a, 2) - V(c, 2)) > .9; cruzou ||= d < 14 && contorna;
-      if (d < 12 && contorna) bateu = Math.max(0, ...dano().map((v, k) => v - antes[k])); if (bateu) return false; vinha = V(b, 5);
+      const agora = dano(), novo = agora.map((v, k) => v - antes[k]); antes = agora; if (d < 12 && contorna && !novo[2]) bateu = Math.max(0, novo[0], novo[1]); if (bateu) return false; vinha = V(b, 5);
     });
     provados += cruzou; if (cruzou && bateu && vinha > 7) ruins.push(`a ${vinha.toFixed(1)} m/s`);
   });

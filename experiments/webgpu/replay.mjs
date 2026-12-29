@@ -1,6 +1,7 @@
 // Draws one real frame of the game with WebGL 2 and WebGPU and compares pictures and times. Run build-wgsl.mjs first.
-//   node experiments/webgpu/replay.mjs [--save=folder] [--rounds=6] [--frames=48] [--size=1280x720] [--scene="bairro à noite"] [--profile] [--cpu] [--backend=file] [--dawn=toggle,toggle] [--software]
+//   node experiments/webgpu/replay.mjs [--save=folder] [--rounds=6] [--frames=48] [--size=1280x720] [--scene="bairro à noite"] [--profile] [--cpu] [--route] [--backend=file] [--dawn=toggle,toggle] [--software]
 // --profile measures each WebGPU pass. --cpu lists the functions that take the JavaScript time of the WebGPU side.
+// --route plays a stretch of the game on both at once (walking, driving, night, rain) and compares pictures along the way.
 // --backend plays another version of replay/backend.mjs, to compare the two. --dawn turns on Dawn debug toggles, such as disable_robustness, to explain a result: never compare backends with it.
 // The game is the one in this checkout. Only the copy of ponte.js that this server hands out is changed.
 import fs from 'node:fs';
@@ -11,7 +12,7 @@ import { HARDWARE, SOFTWARE, chromium, serve } from './browser.mjs';
 import { patchBridge } from './replay/bridge.mjs';
 import { PROFILES } from './shaders/capture.mjs';
 
-const HERE = import.meta.dirname, GAME = path.join(HERE, '../../game'), { values: o } = parseArgs({ options: { out: { type: 'string', default: path.join(HERE, 'out') }, save: { type: 'string', default: path.join(HERE, 'out/replay') }, rounds: { type: 'string', default: '6' }, frames: { type: 'string', default: '48' }, size: { type: 'string', default: '1280x720' }, scene: { type: 'string', default: 'bairro à noite' }, profile: { type: 'boolean' }, cpu: { type: 'boolean' }, backend: { type: 'string' }, dawn: { type: 'string' }, software: { type: 'boolean' } } });
+const HERE = import.meta.dirname, GAME = path.join(HERE, '../../game'), { values: o } = parseArgs({ options: { out: { type: 'string', default: path.join(HERE, 'out') }, save: { type: 'string', default: path.join(HERE, 'out/replay') }, rounds: { type: 'string', default: '6' }, frames: { type: 'string', default: '48' }, size: { type: 'string', default: '1280x720' }, scene: { type: 'string', default: 'bairro à noite' }, profile: { type: 'boolean' }, cpu: { type: 'boolean' }, route: { type: 'boolean' }, backend: { type: 'string' }, dawn: { type: 'string' }, software: { type: 'boolean' } } });
 // the same places as tests/quadros
 const SCENES = [{ nome: 'bairro à noite', x: -123.1, z: -429.7, yaw: .88, hora: 22 }, { nome: 'praça de dia', x: 41, z: -28, yaw: 1.4, hora: 15 }, { nome: 'avenida à noite', x: 60, z: -85, yaw: 2, hora: 22 }, { nome: 'praça na chuva', x: 41, z: -28, yaw: 1.4, hora: 15, rain: true }];
 const SCENE = SCENES.find(s => s.nome === o.scene); if (!SCENE) throw new Error(`unknown scene. There are: ${SCENES.map(s => s.nome).join(', ')}`);
@@ -35,7 +36,10 @@ try {
   fs.mkdirSync(o.save, { recursive: true }); const report = { scene: SCENE, chromium: browser.version(), machine: `${os.cpus()[0].model}, ${os.release()}`, load: os.loadavg(), arrived };
   if (stop(arrived)) process.exitCode = 1;
   if (arrived.lost) process.exitCode = 1;
-  else {
+  else if (o.route) {
+    const { found, ...s } = await call('route'); for (const { worst, ...f } of found) { console.log(`${f.name.padEnd(20)} ${f.metres.toFixed(0).padStart(3)} m, at worst ${(f.off * 100).toFixed(2)}% of pixels off by more than 8/255, mean ${(f.mean * 100).toFixed(2)}%${f.bad ? `, ${f.bad} not finite` : ''}`); for (const k of ['webgl', 'webgpu', 'heat']) fs.writeFileSync(path.join(o.save, `${f.name}-${k}.png`), Buffer.from(worst[k].split(',')[1], 'base64')); }
+    if (stop(s)) process.exitCode = 1; if (found.some(f => f.off > .02 || f.bad)) { console.error('the pictures differ by more than 2% of the pixels'); process.exitCode = 1; }
+  } else {
     const say = d => `mean ${(d.mean * 100).toFixed(3)}%, ${(d.off * 100).toFixed(2)}% of pixels off by more than 8/255, worst ${(d.worst * 100).toFixed(0)}%${d.bad ? `, ${d.bad} not finite` : ''}`;
     report.recorded = await call('record'); console.log(`recorded ${report.recorded.calls} calls, ${Math.round(report.recorded.bytes / 1000)} kB. While the game ran: ${say(report.recorded.live)}`);
     report.passes = await call('passes'); if (report.passes.mismatch) console.log('passes do not line up', report.passes.mismatch); else for (const p of report.passes) console.log(`  target ${p.slot}${p.layer ? ` layer ${p.layer}` : ''}${p.level ? ` level ${p.level}` : ''} ${p.format} ${p.full}: ${say(p)}`);

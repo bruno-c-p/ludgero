@@ -13,15 +13,16 @@ export function chromium() {
 export const HARDWARE = [], SOFTWARE = ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 
 const TYPES = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', jpg: 'image/jpeg', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
-/** `mounts` maps a URL prefix to a folder. The longest prefix that matches wins. */
-export async function serve(mounts) {
+/** `mounts` maps a URL prefix to a folder. The longest prefix that matches wins. `changed` maps a whole path to the text to send instead. */
+export async function serve(mounts, { port = 0, changed = {} } = {}) {
   const prefixes = Object.keys(mounts).sort((a, b) => b.length - a.length);
   const server = http.createServer((request, response) => {
     let url = decodeURIComponent(request.url.split('?')[0]); if (url.endsWith('/')) url += 'index.html';
+    if (changed[url]) { response.writeHead(200, { 'content-type': TYPES[url.split('.').pop()], 'cache-control': 'no-store' }); return response.end(changed[url]); }
     const prefix = prefixes.find(p => url.startsWith(p)), root = prefix && path.resolve(mounts[prefix]), file = root && path.join(root, url.slice(prefix.length));
     if (!file || !file.startsWith(root + path.sep) || !fs.existsSync(file)) { response.writeHead(404); return response.end(); }
     response.writeHead(200, { 'content-type': TYPES[file.split('.').pop()] || 'application/octet-stream', 'content-length': fs.statSync(file).size }); fs.createReadStream(file).pipe(response);
-  }).listen(0, '127.0.0.1');
-  await new Promise(ready => server.on('listening', ready));
+  }).listen(port, '127.0.0.1');
+  await new Promise(ready => server.on('listening', ready).on('error', x => { throw x; }));
   return { url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };
 }

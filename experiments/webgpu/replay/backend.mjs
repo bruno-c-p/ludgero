@@ -18,13 +18,16 @@ const QUAD = 'struct V{@builtin(position) p:vec4f,@location(0) u:vec2f}@vertex f
 const MIP = `${QUAD}@group(0)@binding(0) var t:texture_2d<f32>;@group(0)@binding(1) var s:sampler;@fragment fn f(i:V)->@location(0) vec4f{return textureSampleLevel(t,s,i.u,0.);}`;
 const PRESENT = `${QUAD}@group(0)@binding(0) var t:texture_2d<f32>;@fragment fn f(i:V)->@location(0) vec4f{let n=vec2i(textureDimensions(t));let p=vec2i(i.p.xy);return textureLoad(t,vec2i(p.x,n.y-1-p.y),0);}`;
 
-export async function openBackend(canvas, manifest, defines) {
+/** Never touches a canvas, so a caller that gets an error can still open WebGL 2 on it. `software` accepts a GPU simulated on the processor. */
+export async function openDevice({ software = true } = {}) {
   const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }); if (!adapter) throw new Error('no WebGPU adapter');
+  if (!software && adapter.info?.isFallbackAdapter) throw new Error('only a simulated GPU');
   if (!adapter.features.has('rg11b10ufloat-renderable')) throw new Error('rg11b10ufloat-renderable is missing');
   const requiredFeatures = ['rg11b10ufloat-renderable', 'float32-filterable', 'timestamp-query'].filter(f => adapter.features.has(f));
   const device = await adapter.requestDevice({ requiredFeatures, requiredLimits: { maxBufferSize: adapter.limits.maxBufferSize } });
-  return new Backend(canvas, device, adapter, manifest, defines);
+  return { device, adapter };
 }
+export async function openBackend(canvas, manifest, defines) { const { device, adapter } = await openDevice(); return new Backend(canvas, device, adapter, manifest, defines); }
 
 export class Backend {
   constructor(canvas, device, adapter, manifest, defines) {
@@ -69,7 +72,7 @@ export class Backend {
     const z = depth && attach(depth, 0x100), label = draw.screen ? 'screen' : [...colors, depth].filter(Boolean).map(a => `${a.texture.format} ${a.texture.w >> a.level}x${a.texture.h >> a.level}`).join(' + ');
     this.pass = this.commands().beginRenderPass({ label, colorAttachments, ...this.timestamps(label), ...z ? { depthStencilAttachment: { view: z.view, depthLoadOp: z.load, depthStoreOp: 'store', depthClearValue: draw.clearDepth ?? 1 } } : {} });
     for (const a of [...colors, depth]) if (a) a.texture.written = true;
-    const first = colors[0] || depth; this.size = [Math.max(1, first.texture.w >> first.level), Math.max(1, first.texture.h >> first.level)];
+    if (draw.screen) this.shown = false; const first = colors[0] || depth; this.size = [Math.max(1, first.texture.w >> first.level), Math.max(1, first.texture.h >> first.level)];
     this.targets = { colors: colors.map(c => c.texture.format), depth: depth?.texture.format || '' }; this.targets.key = `${this.targets.colors}|${this.targets.depth}`;
     this.count.passes++; this.bound = { slots: [] }; this.setViewport();
   }
@@ -80,6 +83,8 @@ export class Backend {
     if (!t || t.w !== w || t.h !== h) { if (t) this.garbage.push(t.gpu); t = this.screen.texture = { w, h, layers: 1, levels: 1, format: 'rgba8unorm', params: {}, views: new Map(), id: ++this.serial }; this.allocate(t); }
     return t;
   }
+  /** Sends what is recorded, and shows the picture only when something was drawn on the canvas since the last time. */
+  flush() { this.applyClear(); if (this.shown === false) { this.shown = true; this.present(); } else this.submit(); }
   /** Ends the frame: flips the picture onto the canvas and submits. */
   present() {
     this.applyClear(); this.endPass(); const pipeline = this.helper(PRESENT, this.canvasFormat), picture = this.screenTexture(); // it may resize the canvas, so it comes before getCurrentTexture

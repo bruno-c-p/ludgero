@@ -55,3 +55,24 @@ export async function profile(frames) {
   for (let i = 0; i < frames; i++) { b.startTiming(); M().play('webgpu'); const passes = await b.readTiming(); passes.forEach(({ label, ms }, k) => { const key = `${String(k).padStart(2)} ${label}`; total.set(key, (total.get(key) || 0) + ms / frames); }); wall.push(passes.reduce((n, p) => n + p.ms, 0)); }
   return { passes: [...total], sum: wall.reduce((x, y) => x + y, 0) / frames };
 }
+
+const ROUTE = [['on foot', 60], ['running and turning', 60], ['driving', 90], ['night falls', 40], ['driving at night', 90], ['rain', 60]];
+/** Plays a stretch of the game on both backends at once and compares the picture at several points. Unlike one frame played again, this includes everything a match uploads, creates and deletes on the way. */
+export async function route(every = 15) {
+  const { e, jogo, quadro, GAME, n } = T(), key = (k, on) => e.jogo_tecla(jogo, k, on), step = async () => { quadro(1 / 60); const picture = screenGl(); await rest(0); return picture; }, found = [], b = M().backend; b.count = b.newCount();
+  for (const [name, frames] of ROUTE) {
+    if (name === 'on foot') key(0, 1);
+    if (name === 'running and turning') key(4, 1);
+    if (name === 'driving') { key(0, 0); key(4, 0); e.jogo_vai(jogo, n(GAME.nearestCarX ?? 11) + 1.5, n(GAME.nearestCarZ ?? 12), 0, 15); for (let i = 0; i < 400 && n(GAME.placeReady) !== 1; i++) await step(); key(6, 1); await step(); key(6, 0); for (let i = 0; i < 120 && n(GAME.onFoot); i++) await step(); if (n(GAME.onFoot)) throw new Error('did not get into the car'); key(0, 1); }
+    if (name === 'night falls') e.jogo_tempo(jogo, -1, 22);
+    if (name === 'rain') e.jogo_tempo(jogo, 1, -1);
+    const from = [n(GAME.x), n(GAME.z)], off = []; let worst = null;
+    for (let i = 1; i <= frames; i++) {
+      if (name === 'running and turning') e.jogo_olha(jogo, .05, 0);
+      const gl = await step(); if (i % every) continue;
+      const read = readGpu(b, { texture: b.screenTexture() }); b.submit(); const gpu = await read(), d = difference(gl, gpu); off.push(d); if (!worst || d.off > worst.off) worst = { ...d, webgl: picture(gl), webgpu: picture(gpu), heat: heat(gl, gpu) };
+    }
+    found.push({ name, metres: Math.hypot(n(GAME.x) - from[0], n(GAME.z) - from[1]), mean: Math.max(...off.map(d => d.mean)), off: Math.max(...off.map(d => d.off)), bad: Math.max(...off.map(d => d.bad)), worst });
+  }
+  return { found, ...state(), count: b.count };
+}

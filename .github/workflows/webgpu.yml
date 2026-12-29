@@ -33,6 +33,28 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.66.1
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
           NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/check-browser.mjs --software --modules
+  match:
+    name: The WebGPU match plays and falls back to WebGL 2
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - uses: actions/cache@v4
+        id: naga
+        with: { path: ~/.cargo/bin/naga, key: 'naga-${{ env.NAGA_VERSION }}-ubuntu-24.04' }
+      - if: steps.naga.outputs.cache-hit != 'true'
+        run: cargo install naga-cli --version "$NAGA_VERSION" --locked
+      - uses: ./.github/actions/wasm
+      - run: pipx install uv==0.14.0 # the headless session opens one photo with Pillow through uv
+      - run: node experiments/webgpu/build-wgsl.mjs --profile=desktop
+      - name: Play, lose the device and refuse WebGPU, on a software GPU
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.66.1
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/check-play.mjs --software --size=320x180 --seconds=30
   culling:
     name: GPU culling loses nothing that the engine draws
     runs-on: ubuntu-24.04

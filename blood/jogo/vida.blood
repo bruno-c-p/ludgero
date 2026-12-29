@@ -8,7 +8,7 @@ const VAGA_VARIADA: u64 = 15
 const DA_PRACA: u32 = 0x40000000
 
 pub struct Vida {
-    pub so: Sorte, pub q: u64, pub relogio: f32
+    pub so: Sorte, pub q: u64, pub relogio: f32, pub ninguem: bool = false
     pub ruas: Vec<u64>, pub urbanas: Vec<u64>, pub x: f32, pub z: f32
     pub elenco: Vec<u64>, pub minuto: u64
     pub motos: Vec<u64>
@@ -198,7 +198,16 @@ pub fn Jogo.entra_carro(mut j: Jogo, c: Carrinho, m: Motorista) {
     j.mots.push(m)
 }
 
+/// Só para os testes: tira todo carro, menos o do jogador, e toda pessoa, e não deixa vir mais ninguém.
+pub fn Jogo.esvazia_rua(mut j: Jogo) {
+    j.vida.ninguem = true
+    let i: u64 = 0
+    while i < j.carros.len() { if i == j.meu { i += 1 } else { j.some(i) } }
+    j.tira_todos()
+}
+
 pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
+    if j.vida.ninguem { return }
     let (x, _, z) = j.onde_esta()
     if hip(j.vida.x - x, j.vida.z - z) > 40.0 {
         j.vida.x = x
@@ -431,14 +440,19 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
     let n = j.carros.len()
     for i in 0..n { if j.carros[i].longe <= 1 { j.carros[i].entrando = j.embarque.tem && j.embarque.i == i } }
     let vs: Vec<Vulto> = Vec.with_capacity(n)
-    for i in 0..n { vs.push(vulto_de(j.carros[i], j.mots[i].re > 0.0)) }
-    for i in 0..n { if j.mots[i].morto(j.carros[i]) && !j.carros[i].entrando { vs[i].dono = .Ninguem } }
+    for i in 0..n { vs.push(vulto_de(j.carros[i], j.mots[i])) }
+    for i in 0..n { if (j.mots[i].morto(j.carros[i]) && !j.carros[i].entrando) || (vs[i].dono == .Morador && vs[i].v < 0.5) { vs[i].dono = .Ninguem } }
     let gente: Vec<f32> = []
     if j.em() == .None {
         for v in [x, z, y] { gente.push(v) }
     }
     for p in j.povo.l {
         if p.faz == .Caido && p.t < 0.0 { continue }
+        if p.faz == .Caido && p.vida <= 0.0 {
+            let (s, c) = std.f32.sin_cos(p.yaw)
+            vs.push(Vulto { x: p.x, z: p.z, s, c, hx: 0.35, hz: 0.9, v: 0.0, re: false, fora: false, freia: 4.4, dono: .Ninguem })
+            continue
+        }
         for v in [p.x, p.z, p.y] { gente.push(v) }
     }
     let forte: f32 = 0.0

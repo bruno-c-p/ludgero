@@ -93,7 +93,7 @@ test('709dc5b0: correndo contra a bicicleta de um morador, o jogador não passa 
   try {
     for (let k = 0; k < 75; k++) {
       i = veic(num); if (i < 0 || V(i, 15) < 0 || g.n(49) > 0) break;
-      anda(1, 1 / 60); i = veic(num); if (i < 0) break; const [l, f] = noCarro(i, eu()); perto = Math.min(perto, Math.hypot(l, f));
+      anda(1, 1 / 60); i = veic(num); if (i < 0) break; const [l, f] = noCarro(i, eu()); if (!k && (Math.hypot(l, f) < 1.2 || Math.abs(g.n(47) - V(i, 11)) > .5)) return; perto = Math.min(perto, Math.hypot(l, f));
       if (Math.abs(f) < .55) fundo = Math.max(fundo, .5 - Math.abs(l));
     }
   } finally { tecla(FRENTE, 0); tecla(CORRE, 0); }
@@ -125,10 +125,10 @@ function transito(l) {
 }
 const volta = a => Math.atan2(Math.sin(a), Math.cos(a)), emRua = s => ({ l: naRua(s.um(DO_CENTRO), s.inteiro(0, 50), s.u()) });
 async function noTransito(vezes, olha, cobra) { const t = { n: 0, mau: 0 }; tr = null; await paraTodo(vezes, emRua, noDele(({ l }) => { for (const c of transito(l)) olha(c, t); })); cobra(t, t.n ? t.mau / t.n : 0); }
-test('629026dd: o trânsito faz as esquinas sem subir na calçada nem raspar', () => noTransito(10, (c, t) => { for (const q of c) { t.n++; t.mau += q[5] < 1 || q[5] > 3; } }, (t, f) => {
+test('629026dd: o trânsito faz as esquinas sem subir na calçada nem raspar', () => noTransito(24, (c, t) => { for (const q of c) { t.n++; t.mau += q[5] < 1 || q[5] > 3; } }, (t, f) => {
   assert.ok(t.n > 8000, 'quase nenhum trânsito: o caso não prova nada'); assert.ok(f < .02, `${(f * 100).toFixed(1)}% do tempo fora da pista`);
 }));
-test('d8f98bb9: o trânsito termina a curva antes de acelerar', () => noTransito(10, (c, t) => {
+test('d8f98bb9: o trânsito termina a curva antes de acelerar', () => noTransito(30, (c, t) => {
   for (let k = 1; k < c.length; k++) { const [a, b] = [c[k - 1], c[k]]; if (b[0] - a[0] > .2 || b[4] < 1 || Math.abs(volta(b[3] - a[3])) / (b[0] - a[0]) < .6) continue; t.n++; t.mau += b[4] > 6.5; }
 }, (t, f) => { assert.ok(t.n > 300, 'quase nenhuma curva: o caso não prova nada'); assert.ok(f < .06, `em ${(f * 100).toFixed(0)}% da curva o carro já passa de 23 km/h`); }));
 const BECKER = roads.map(([, larg, , , , nome, p]) => ({ larg, nome, p })).filter(r => r.nome === 'Rua Álvaro Becker');

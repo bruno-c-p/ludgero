@@ -3,6 +3,6 @@ const ficha = { nome: 'Corcel II', L: 4.47, w: .83, wb: 2.435, zf: 1.325, eixo: 
   jeito: { peso: .61, mola: 47, amort: 3.7, curso: .125, mergulho: 1.35, rola: 1.35, treme: .75, cg: .51, freio: .76, volante: .84, inercia: 1.02, vao: .165, piso: 1.10, resiste: .92, marchas: [3.60, 2.05, 1.32, .92], torque: [.98, 1, .92, .78, .58], folga: 1.12, cambio: .22 },
   gl: [-1.60, .90], sg: [-.98, .32], hx: .83, idade: .5, cols: Object.values(CORES), metal: ['bronze', 'marrom', 'verde', 'prata', 'azul'].map(k => CORES[k]) };
 const frente = x => ({ em: [x, 0, -.12], quadril: .412, costas: .40, curva: .32, pe: [.10, .315, .57, .35] }), tras = x => ({ em: [x, 0, -.83], quadril: .37, costas: .44, curva: .74, pe: [.10, .315, -.42, 0] });
-export default { ficha, lugares: [{ ...frente(.345), volante: [.345, .880, .345, .20] }, frente(-.345), tras(.31), tras(-.31)], rua: .07, codigo: 'CORCEL', letra: 'C',
+export default { ficha, lugares: [{ ...frente(.345), volante: [.345, .880, .345, .20] }, frente(-.345), tras(.31), tras(-.31)], rua: .07, letra: 'C',
   motor: { cil: 4, amp: [1, .95, .99, .92], desl: [0, .003, -.004, .002], cano: [7.6, 8.4], larg: .115, corte: [360, 900, .15], tique: [.085, 2300], sopro: .03, ronco: [84, 7], bico: [390, 3], rasga: .60 }, giro: [780, 5200, .88],
   mostrador: { fundo: '#1a1613', tinta: '#eae2cf', luz: 0xffc27a, pont: 0xf2ead8, fonte: '600 %px Arial,sans-serif' } };

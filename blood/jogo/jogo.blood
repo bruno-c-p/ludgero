@@ -18,10 +18,8 @@ pub const DIREITA: u64 = 3
 pub const CORRE: u64 = 4
 pub const PULA: u64 = 5
 pub const ENTRA: u64 = 6
-pub const HORA: u64 = 7
 pub const FAROL: u64 = 8
 pub const BUZINA: u64 = 9
-pub const CHOVE: u64 = 10
 pub const FOGO: u64 = 11
 pub const MIRA: u64 = 12
 pub const ARMA: u64 = 13
@@ -57,7 +55,7 @@ pub struct Jogo {
     modelos: Vec<Modelo>, frota: Vec<Carro>, de_perto: Vec<Carro>, lendo: Vec<Lendo>, capacete: Peca, miudos: Carro, relogio: u32
     modo: u32, modo_carro: u32, largura: f32, pub estado: u32, gira_menu: f32, pub some_eu: bool
     olhava: f32, cabeca: [f32; 3], cabeca_v: [f32; 3], vf_antes: f32, pub ponteiros: [f32; 4], nave: (u32, u32), cabe_nave: Caixa, montes: u32, gomos: Vec<Gomo>, malha_rodas: u32, onde_rodas: [[u32; 2]; 6], malha_asas: u32, pub malha_barra: (u32, u32), pub treino: Treino, pub forma: f32, onde_asas: [[u32; 2]; 5], pub oficina: bool, pub ofi_lado: f32, pub ofi_quer: f32, capim: Capim, pub beira: Beira, pub pombos: Pombos, pub vacas: Vacas, pub soltos: Soltos, pub turnos: Turnos, tem: Vec<bool>, gente: Gente, povo: Povo, corpo: Corpo, copias_gente: Vec<f32>, buf_gente: u32, lotes_gente: Vec<LoteGente>
-    fase: u32, abertos: u64, escala: f32, pronto: bool
+    fase: u32, abertos: u64, escala: f32, pronto: bool, ja_abriu: bool = false
     pub sem_longe: bool, pub sem_perto: bool, pub sem_guarda: bool
     /// quadros desenhados por trás do aviso de abertura: a placa termina de montar cada shader na primeira vez que ele desenha
     aquece: u32
@@ -87,7 +85,7 @@ pub struct Jogo {
     lamp_x: f32, lamp_z: f32
     pub ent: Entrega
     tabela: Vec<f32>
-    sombras: Vec<[f32; 16]>, guardadas: Vec<Guardada>, sombreando: Sombreando
+    sombras: Vec<[f32; 16]>, guardadas: Vec<Guardada>, sombreando: Sombreando, pub raio: [f32; 3] = RAIO, pub sem: Sem = Sem {}
     chao_n: Vec<f32>, chao_buf: u32
     chamadas: u32, tris: u64
     pub pontos: Vec<Ponto>, pub balcao: Balcao, pub grana: i32, pub porre: Porre
@@ -169,7 +167,11 @@ pub fn baixou(h: u64, n: u32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.baixa
 @export("jogo_foto")
 pub fn foto(h: u64, id: u32, ok: u32) needs { placa.Gl, placa.Pagina } {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
-        if id >= 500 && id < 531 { j.p.guarda_material((id - 500).to_u64()) }
+        if id >= 500 && id < 531 { j.p.guarda_material((id - 500).to_u64(), false) }
+        if id >= MATERIAL_INTEIRO && id < MATERIAL_INTEIRO + 31 {
+            j.p.guarda_material((id - MATERIAL_INTEIRO).to_u64(), true)
+            j.p.pede_inteira((id - MATERIAL_INTEIRO).to_u64() + 1)
+        }
         if id >= 160 && id < 190 { j.p.guarda_corpo((id - 160).to_u64(), j.vida.q == 2 && !j.p.rapido) }
         if id == FOTO_RUA { j.ceu_visto = -999.0 }
     }
@@ -254,6 +256,9 @@ pub fn qualidade(h: u64, q: u32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.vi
 /// Lado da cena sobre o lado da tela. A imagem final e o mapinha saem sempre do tamanho da tela.
 @export("jogo_escala")
 pub fn encolhe(h: u64, e: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.escala = limita(e, 0.1, 1.0) } }
+
+@export("jogo_sem_efeitos")
+pub fn tira_efeitos(h: u64, b: u32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.sem = Sem.de(b) } }
 
 @export("jogo_sem_longe")
 pub fn tira_longe(h: u64) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.sem_longe = true } }
@@ -379,6 +384,10 @@ pub fn empurra_de_fora(h: u64, i: u32, v: f32) {
         j.carros[i.to_u64()].vf = v
     }
 }
+
+/// Só para os testes: ver Jogo.esvazia_rua, em vida.blood.
+@export("jogo_rua_vazia")
+pub fn rua_vazia(h: u64) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.esvazia_rua() } }
 
 /// Só para os testes: encosta o carro `k`, vazio, na porta do carro `i`: `lado` 1 é a esquerda e -1 a direita.
 @export("jogo_encosta")
@@ -700,12 +709,7 @@ priv fn aperta(mut j: Jogo, k: u64, sim: bool) {
     let novo = sim && !j.e.teclas[k]
     j.e.teclas[k] = sim
     if !novo { return }
-    if k == HORA { j.hora = if j.hora > 23.0 { j.hora - 23.0 } else { j.hora + 1.0 } }
     if k == FAROL { j.farol = !j.farol }
-    if k == CHOVE {
-        j.tempo_.alvo = if j.tempo_.alvo > 0.1 { 0.0 } else { 1.0 }
-        j.tempo_.troca = 300.0
-    }
     if j.em() == .None && !j.drone.voando() {
         if k == ARMA && !j.treinando() { j.pol.arma = !j.pol.arma }
         if k == MAO_LIVRE { j.pol.arma = false }
@@ -1719,7 +1723,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     }
     j.sala.agora = placa.Pagina.agora()
     let (ex, ez) = j.foco()
-    if dt0 >= 0.0 && (j.estado != PARADO_ || j.sala.on) && (j.m.tem(ex, ez, 40.0) || !j.pronto) { mexe(mut j, dt) }
+    if dt0 >= 0.0 && (j.estado != PARADO_ || j.sala.on) && (j.m.tem(ex, ez, 40.0) || !j.pronto) && (j.pronto || j.ja_abriu) { mexe(mut j, dt) }
     traz_chao(mut j)
     let chao = j.m.completo()
     let (x, z) = j.foco()
@@ -1763,6 +1767,14 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
             let noite = Ceu.as(j.hora, 0.0).noite
             for _ in 0..90u64 { povoa(mut j, true, noite) }
             j.pronto = true
+            if !j.ja_abriu {
+                j.ja_abriu = true
+                j.p.pede_inteira(0)
+                // O mundo só anda daqui em diante: o que acontece nele não pode depender de quantos quadros a abertura levou
+                j.quadro = 0
+                // A primeira pose usa até 0,1 s para se assentar; com menos, o corpo aparece enterrado
+                for _ in 0..3u64 { mexe(mut j, 0.04) }
+            }
             if j.aquece == 0 { placa.Pagina.texto(0, "") }
         } else { placa.Pagina.texto(0, "Montando as ruas") }
     }
@@ -1771,6 +1783,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     let lw = std.num.max(2, (w.to_f32() * j.escala + 0.5).to_i32())
     let lh = std.num.max(2, (h.to_f32() * j.escala + 0.5).to_i32())
     if j.p.rapido { j.p.tamanho(lw, lh) }
+    if j.p.rapido && j.peso <= 2.5 && j.p.longe.len() == 0 { j.p.longe.push(de_dia(T_LONGE)) }
     let na_hora = j.vira_turno(Ceu.as(j.hora, j.tempo_.chuva).noite > 0.02, j.aquece > 0 || j.turnos.ja)
     desenha(mut j, lw, lh, w, h)
     if j.aquece > 1 || (j.aquece == 1 && na_hora) {
@@ -1944,6 +1957,7 @@ priv fn mexe(mut j: Jogo, dt: f32) {
             let caindo = if j.eu.no_ar { j.eu.vy } else { 0.0f32 }
             if j.pol.fim > 0.0 && j.pol.motivo != PRESO && j.quedas.de(0) == NAO { j.tomba_eu(Tombo { v: [j.eu.vx, 0.0, j.eu.vz] }) }
             let mole = j.quedas.de(0) != NAO
+            j.repensa(mx, mz)
             if j.embarque.tem { j.embarcando(dt) } else if j.treinando() { j.treina(hip(mx, mz) > 0.5, dt) } else if !mole { j.eu.anda(j.m, j.cid.paredes, j.carros, px / l, pz / l, if j.apontando() { 1.9 } else if j.e.teclas[DEVAGAR_] { 1.5 } else if corre { 7.4 } else { 3.1 }, j.apontando(), pula, dt, mut j.perto) }
             if !mole && j.apontando() { j.eu.yaw = volta(j.eu.yaw + volta(j.e.yaw - j.eu.yaw) * (1.0f32 - std.f32.exp(-22.0f32 * dt))) }
             if j.dirige != .None { j.eu.no_ar = false }

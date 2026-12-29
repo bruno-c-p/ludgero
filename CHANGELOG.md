@@ -2,8 +2,17 @@
 
 ## Próxima versão
 
+**Sem trapaças**
+- As palavras digitadas no meio do jogo (nome de veículo, CHUVA, SOL, NOITE, SANTO e ENCRENCA) não fazem mais nada, e a lista delas saiu dos Controles.
+
+**Entrar na sala pelo código**
+- Em Com amigos dá para digitar o código da sala e entrar dali mesmo, sem abrir o link. Quem cria a sala vê o código grande, com botão de copiar. Código errado, sala cheia e versão antiga têm aviso.
+
+**Oficina**
+- As faixas de rodas, cores e peças arrastam para o lado com o mouse, como já faziam com o dedo, e a roda do mouse também rola. Arrastar não escolhe nada; só o clique parado.
+
 **Caminhões**
-- Vinte caminhões brasileiros: MB L-1113 (MB1113), MB L 608 D (MB608), MB 710 (MB710), MB L-1620 (MB1620), MB Accelo 1117 (ACCELO), MB Atego 2429 (ATEGO), MB Actros 2651 (ACTROS), VW Delivery 11.180 (DELIVERY), VW Worker 26.220 (WORKER), VW Constellation 24.280 (CONSTEL), Ford F-4000 (F4000), Ford Cargo 2629 (CARGO), Volvo FH 540 (FH540), Volvo VM 290 (VM290), Scania 113 H (SC113), Scania 111 S (JACARE), Scania R 450 (R450), Iveco Daily (DAILY), DAF XF 530 (XF530), Hyundai HR (HYUNDAIHR). A palavra entre parênteses faz o caminhão aparecer.
+- Vinte caminhões brasileiros: MB L-1113, MB L 608 D, MB 710, MB L-1620, MB Accelo 1117, MB Atego 2429, MB Actros 2651, VW Delivery 11.180, VW Worker 26.220, VW Constellation 24.280, Ford F-4000, Ford Cargo 2629, Volvo FH 540, Volvo VM 290, Scania 113 H, Scania 111 S, Scania R 450, Iveco Daily, DAF XF 530, Hyundai HR.
 - Todos têm cabine por dentro, porta que abre, painel, som e peso próprios, com rodas duplas atrás e, nos trucados, o terceiro eixo. Cada um vem com uma carroceria: madeira, graneleiro, baú, caçamba basculante, tanque, gaiola boiadeira, prancha, coletor de lixo, betoneira ou só o cavalo.
 - Eles rodam no trânsito, uns dois ou três em volta de quem joga, e a cada poucos segundos um que ninguém está vendo dá lugar a outro modelo: em poucos minutos passam quase todos. No celular fraco ficam doze modelos na memória, e um deles muda a cada minuto.
 - Tem um de cada parado em lugar fixo, para achar e dirigir: nos postos, nos mercados, na fábrica, na casa de ferragens, no prédio em obra, na prefeitura e nos pátios e galpões da cidade.
@@ -16,6 +25,8 @@
 
 **Versão em Blood**
 - Buzina nova: o carro toca duas cornetas juntas, o Fusca é mais agudo e fraco, a moto tem uma nota só e o caminhão tem corneta a ar grave. Toca enquanto a tecla está apertada, e a dos outros carros é a do veículo deles, no lugar em que eles estão.
+- Opções agora vem em quatro grupos e tem mais ajustes: limite de quadros, FPS na tela, qualidade e distância das sombras, efeitos de imagem um por um e, no celular, suavização de bordas. Quem não mexer vê o jogo como antes.
+- No computador o jogo abre baixando quase 7 MB a menos: o relevo mais fino das paredes e do chão chega logo depois de abrir.
 - O mapa carrega em pedaços em volta de quem joga: relevo, piso, mata, grama, muros e fios de longe entram e saem da memória conforme a pessoa anda. O jogo ocupa menos memória, e o mapa pode crescer sem pesar.
 - O mapa cresceu 2 km para o sul, com as ruas, as casas e o relevo de verdade. O Morro da Cruz saiu do morro errado e está no lugar dele, com a escadaria, a capela e a vista.
 - Em `/blood/` tem uma versão experimental do jogo reescrita na linguagem Blood e compilada para WebAssembly. Usa o mesmo mapa e dá para andar, nadar, dirigir os carros e as motos do jogo no meio do trânsito e de pessoas, de dia, de noite e na chuva, com som, mapinha, polícia, soco, pistola e drone. Dá para dirigir com a câmera de dentro (C), com painel e volante que funcionam, abrir o mapa (M) e traçar o caminho até um lugar, entrar na Igreja Matriz e jogar em sala com até 5 amigos, ir de carona no carro ou na garupa da moto de um deles, com o mesmo trânsito e as mesmas pessoas para todos; as salas dela são separadas das do jogo normal. O jogo normal não muda. No celular abre sozinha na versão leve, com botões de toque, e a resolução sobe e desce para segurar os 60 quadros. `/blood/?medir` mede sozinho e mostra o resultado num quadro. Quem cai agora cai de corpo mole, com as mesmas contas do jogo: rola, bate em muro, poste e lataria, e levanta de onde parou. Pátios, garagens e revendas têm os mesmos carros do jogo, que dá para dirigir, e pé e roda apoiam no piso do pátio. As pessoas têm os mesmos fios de cabelo e barba, olhos, pele, expressões, bonés, chapéus e óculos do jogo. Paredes, telhados e vitrines têm o material do jogo, e de noite cada poste e cada farol ilumina de verdade. Os cantos têm sombra e o chão molhado reflete poste, gente e carro. Tem montanha em volta, capim e tufos que balançam, e folhas caídas no meio-fio e debaixo das árvores. Na praça tem pombos, que voam quando alguém corre perto. Pelo vidro das lojas dá para ver os móveis e as prateleiras, e as palavras pintadas no asfalto são as do jogo. Batida, tiro e água estragam o carro: a pintura risca, o motor solta fumaça, apaga e o carro explode. A abertura não trava mais quando um arquivo demora mais que os outros. Em tela grande, como a de 5K, a cena sai com menos pontos e a resolução se ajusta sozinha para segurar 60 quadros, como no jogo normal. O jogador anda, dispara, pula, nada, mira e briga com os movimentos do jogo normal. O rio, a vitrine e a lataria refletem a rua, e os buracos e as tampas de poço do asfalto aparecem. Os carros têm pintura metálica, sujeira conforme a idade, 32 placas diferentes, luz de ré e lanterna que só brilha quando acende.
@@ -23,6 +34,7 @@
 - Os carros se destroem: a lataria amassa onde a batida pegou, para-choque, capô e porta caem e ficam no chão, vidro trinca e estoura, farol quebrado não acende, e o carro que explode vira carcaça. Na sala todos veem o mesmo estrago. Na oficina, o botão Consertar deixa inteiro.
 - As avenidas com canteiro voltam a ter um sentido em cada pista, e as ruas comuns, os dois. Desde que o mapa cresceu, 54 pistas estavam trocadas.
 - Do alto do morro ou do drone, as casas de bairro sem oitão, quase um terço delas, aparecem também a mais de 800 m.
+- O trânsito não trava mais com o tempo: a bicicleta que passa na praça não empurra mais as motos estacionadas para o meio da avenida, e os carros contornam quem ficou caído na pista e a bicicleta parada, saem do lado de um veículo estacionado em vez de esperar por ele, e o caminhão encostado num poste ou muro dá ré reta e segue.
 - Na sala, quem está no volante continua nele quando todos escondem a aba. Antes o carro sumia ou voltava vazio para a vaga, e quem chegava podia levar.
 - Tiro também estraga o carro: fica o furo na lata, o vidro da porta e o de trás estouram, e o para-brisa trinca e cai no terceiro. Os da polícia também.
 - Batida violenta de frente joga quem dirige pelo para-brisa: contra muro ou poste, a uns 60 km/h para cima; contra outro carro parado, que cede, a uns 90. Vale também para o trânsito e para quem vai de carona.

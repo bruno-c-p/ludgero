@@ -1,4 +1,4 @@
-import { guarda } from './comando.js?v=9d3ef4aa3fa0';
+import { guarda } from './comando.js?v=d069c2f05551';
 const $ = i => document.getElementById(i), ESCOLHA = 'telemetria', FILA = 'ludgero_tel_';
 // Quem não escolheu segue o pedido geral do navegador. Navegador comandado por programa (webdriver) é teste nosso, e a conferência depois de publicar abre o jogo que está no ar
 const recusa = () => navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true || navigator.webdriver === true;

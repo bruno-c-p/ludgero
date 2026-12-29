@@ -140,6 +140,7 @@ node tests/blood/benchmark.mjs    # o botão Benchmark de Opções, do começo a
 node tests/blood/academia.mjs     # dois jogadores: um treina e o outro vê o músculo (com `npm run dev` em servidor/)
 node tests/blood/destroi.mjs      # carro amassa, quem dirige voa e a sala vê igual (com `npm run dev` em servidor/)
 node tests/blood/roubo_sala.mjs   # dois jogadores roubam o mesmo carro (com `npm run dev` em servidor/)
+node tests/blood/codigo_sala.mjs  # um cria a sala, o outro entra digitando o código; código errado, sala cheia, versão antiga e teclado do celular (com `npm run dev` em servidor/)
 node tests/blood/coleta.mjs       # telemetria ligada para todos: aviso da primeira visita, desligar em Opções e convite que não leva a escolha
 node tests/blood/telemetria.mjs --jogo   # telemetria do começo ao fim: abas que caem, sem internet, e no jogo nada com a coleta desligada (com `npm ci` em servidor/)
 node --test tests/roda.teste.mjs  # o próprio roda.mjs: o que ele repete, o que aproveita e o que esquece (sem navegador)
@@ -165,6 +166,8 @@ LUDGERO_REV=3db907d9^ node --test tests/propriedades/arquivos.test.mjs     # com
 ```
 
 `VEZES=<n>` multiplica os casos. `LUDGERO_WASM=<arquivo>` usa outro `jogo.wasm`, para conferir com um defeito posto de volta à mão. `PONTE=hoje`, junto com `LUDGERO_REV`, entrega os arquivos do jogo pela regra de hoje: sem isso, commit de antes do `9c194c7c` para em todo lugar, e a falha não é a que se procura.
+
+O GitHub roda todos em cada PR, em três partes ao mesmo tempo (`.github/workflows/propriedades.yml`). Teste que falha não é repetido: um caso que oscila deixa o PR vermelho.
 
 `tests/propriedades/defeitos.tsv` diz, conserto por conserto, qual propriedade o cobre, o que falta ou por que não dá.
 

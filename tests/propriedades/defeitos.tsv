@@ -137,10 +137,10 @@ ab008af7	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, 
 012b6a2f	sem propriedade	o código saiu com game/js; frestas pretas na beira das ruas de terra, só na imagem da malha antiga		Fecha as frestas que o PR 237 abriu nas ruas de terra
 5f47c259	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, linha preta, faixa, esconder atrás de parede)		Blood: mão fechada na manopla e luz dos postes que não estoura no molhado
 8b512244	propriedade	corpo.test.mjs	tirando o conserto do código de hoje	Blood: mãos no volante, carros estacionados de perto e o carro de quem joga pintado antes
-72670fb1	propriedade	entrega.test.mjs, pagina.test.mjs	com 72670fb1^	Blood: números do painel já ao sentar, e palavras com P no meio não ficam na pausa
+72670fb1	propriedade	entrega.test.mjs	com 72670fb1^	Blood: números do painel já ao sentar, e palavras com P no meio não ficam na pausa
 24ae67db	sem propriedade	imagem das texturas e malhas de gente, só na foto		Etapa 16 do visual: mão fechada na manopla, nuvem sem furo claro, poste sem estourar, dracena com folha arqueada
 77ba3920	sem propriedade	o código saiu com game/js; frestas pretas na beira das ruas de terra, só na imagem da malha antiga		Beira da estrada de terra sem degrau preto nos cruzamentos
-2b351d3b	propriedade	dados.test.mjs	com o commit anterior ou tirando o conserto	Código com P no meio (OPALA) não morre mais na pausa
+2b351d3b	sem propriedade	o código saiu com as palavras de trapaça		Código com P no meio (OPALA) não morre mais na pausa
 6ad94810	sem propriedade	o código saiu com game/js; textura e sombreado do gramado, do morro, do capim e da mata, só na foto		Tufos do gramado sem risco reto: leitura girada e torcida
 7c44afab	propriedade	rua.test.mjs	tirando o conserto do código de hoje	Blood: a contagem de viaturas inclui as que estão na rua sem serviço
 c58eb9a9	sem propriedade	o código saiu com game/js; reflexo, brilho ou onda na água do rio, só na foto		Sol no rio volta a ser caco de luz: só o céu refletido fica áspero
@@ -278,7 +278,7 @@ a7b3e859	sem propriedade	arte: malha refeita a partir de foto		Sandero: lanterna
 f82b9855	propriedade	dados.test.mjs	com o commit anterior ou tirando o conserto	Boca de ponte sem poste no caminho
 65655762	sem propriedade	título repetido nas notas da versão: texto, não é regra do jogo		Notas da versão: tira título repetido
 f131e81a	sem propriedade	dado de duas ruas conferido na rua (pedra, sem faixa central): não há regra além do próprio dado		Bernardo Phillippi calçada de pedra e Padre Auling sem faixa central, como na rua
-0404cc44	modelo	pagina.test.mjs: toda palavra faz o que promete, tenha P onde tiver		Junta o main; código PEUGEOT funciona apesar da tecla da pausa; vaga do 307 com folga
+0404cc44	sem propriedade	o código saiu com as palavras de trapaça		Junta o main; código PEUGEOT funciona apesar da tecla da pausa; vaga do 307 com folga
 663c922f	sem propriedade	o código saiu com game/js; marcas de conflito na física das motos: erro de sintaxe, que hoje não compila		Tira o conflito que sobrou na física das motos
 9bf140dc	propriedade	varredura.test.mjs	com o commit anterior ou tirando o conserto	Vagas da praça: motos lado a lado, de frente para a rua, e Gol com folga para sair
 f82e76a5	propriedade	dados.test.mjs	com o commit anterior ou tirando o conserto	Etiqueta do amigo de volta: regras .amigo e o seletor do #social que o HUD Limpo cortou do sala.css

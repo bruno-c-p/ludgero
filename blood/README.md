@@ -8,7 +8,7 @@ Abre em `/blood/`. `?medir` passa sozinho por sete cenas e mostra o resultado nu
 
 O navegador só deixa o WebAssembly chegar na placa de vídeo, na rede e no teclado por meio do JavaScript. Por isso existe `game/blood/ponte.js`, que só repassa: chama o WebGL2, busca arquivos, abre imagens e entrega as teclas. Mapa, malhas, física, câmera, céu, sombras, o que desenhar e os shaders ficam em Blood.
 
-Quem baixa é `game/blood/rede.js`. Todo endereço leva a soma do arquivo (`game/blood/somas.js`), e por isso `game/_headers` manda o aparelho guardar os dados por um ano: a segunda abertura só pergunta pela página e pelos `.js` e `.css`. `pipeline/blood/versao.mjs` refaz as somas e tem que rodar sempre que um arquivo de `game/` mudar; em conflito de `somas.js` ou de `?v=`, basta rodar de novo. O que a abertura pede é pedido logo que o jogo.wasm chega, pela lista de `pipeline/blood/cedo.json`, que `pipeline/blood/cedo.mjs` refaz, em três turnos: o mundo, depois ruas e quadras, depois fotos e veículos. O mundo é montado enquanto o último turno chega; ruas e quadras, só depois dele, para não somar com as fotos no pico de memória. As fotos que o jogo usa menores já são baixadas menores: `pipeline/blood/reduzidas.py` (materiais, roupas, mato e mapas do chão) e `pipeline/blood/modelos.py` (árvores, igreja e objetos) fazem as cópias, e têm que rodar quando o original mudar. Depois de `detalhe.mjs` ou de `pele.mjs`, rode `pipeline/blood/reparte.py`, que separa o que a abertura usa do que só aparece longe da praça. `world.json`, `roads.bin` e `arv/q/lista.json` são da versão em JavaScript: `pipeline/blood/mundo.mjs` tira deles só o que esta usa (`mundo.json`, `guias.bin` e `quadras.json`). Por último, `pipeline/blood/espreme.py` comprime melhor todo `.bin` que mudou, sem mexer no conteúdo.
+Quem baixa é `game/blood/rede.js`. Todo endereço leva a soma do arquivo (`game/blood/somas.js`), e por isso `game/_headers` manda o aparelho guardar os dados por um ano: a segunda abertura só pergunta pela página e pelos `.js` e `.css`. `pipeline/blood/versao.mjs` refaz as somas e tem que rodar sempre que um arquivo de `game/` mudar; em conflito de `somas.js` ou de `?v=`, basta rodar de novo. O que a abertura pede é pedido logo que o jogo.wasm chega, pela lista de `pipeline/blood/cedo.json`, que `pipeline/blood/cedo.mjs` refaz, em três turnos: o mundo, depois ruas e quadras, depois fotos e veículos. O mundo é montado enquanto o último turno chega; ruas e quadras, só depois dele, para não somar com as fotos no pico de memória. O mundo anda e gasta sorteio enquanto carrega: quadra ou piso que a abertura deixa para depois muda quantos quadros o primeiro salto espera, e com isso o trânsito. Todo aparelho abre com os materiais de `mat/c`, e no computador os de `mat/m` entram no lugar, um por vez, depois de abrir. As fotos que o jogo usa menores já são baixadas menores: `pipeline/blood/reduzidas.py` (materiais, roupas, mato e mapas do chão) e `pipeline/blood/modelos.py` (árvores, igreja e objetos) fazem as cópias, e têm que rodar quando o original mudar. Depois de `detalhe.mjs` ou de `pele.mjs`, rode `pipeline/blood/reparte.py`, que separa o que a abertura usa do que só aparece longe da praça. `world.json`, `roads.bin` e `arv/q/lista.json` são da versão em JavaScript: `pipeline/blood/mundo.mjs` tira deles só o que esta usa (`mundo.json`, `guias.bin` e `quadras.json`). Por último, `pipeline/blood/espreme.py` comprime melhor todo `.bin` que mudou, sem mexer no conteúdo.
 
 Num PR, o CI roda `node pipeline/blood/origens.mjs <base>`: se o PR muda algo que um gerador de `pipeline/blood` lê e não muda a saída que vem dali, falha e diz o comando que refaz (a tabela é `pipeline/blood/origens.json`). Se a mudança não muda a saída, ponha num commit do PR a linha `Gerado-ok: <gerador>: <por quê>`. Não é visto o que muda só num módulo do jogo antigo que o gerador não nomeia na tabela, nem um arquivo que esses módulos baixam e a tabela não lista.
 
@@ -22,7 +22,7 @@ Os arquivos pequenos da abertura vêm juntos em pacotes (`game/blood/pac`), e no
 
 `game/blood/aparelho.js` prova, no Android, em que formato de cor a placa pinta, e `game/blood/tabelas.js` tira dos shaders, no Android, as tabelas `const vec3 T[31]=vec3[31](...)`, que a placa Mali recusa: elas viram uniformes. Escreve a tabela sempre só com números, para ele saber ler; `?tabelas` liga isso em qualquer aparelho.
 
-Placa fraca (Mali-G57 e parecidas; `placaFraca`, em `game/blood/aparelho.js`) recebe `#define FRACO` em todo shader e malha de peso 4. Shader novo que cobre muita tela ganha ali um caminho curto. `?fraco` liga em qualquer aparelho, `?fraco=0` desliga, `?peso=1` volta a malha inteira.
+Placa fraca (Mali-G57 e parecidas; `placaFraca`, em `game/blood/aparelho.js`) recebe `#define FRACO` em todo shader e malha de peso 4. Shader novo que cobre muita tela ganha ali um caminho curto. No celular comum, a parede a mais de 45 m usa o material curto dela com a luz inteira (`T_LONGE`, em `turnos.blood`). `?fraco` liga em qualquer aparelho, `?fraco=0` desliga, `?peso=1` volta a malha inteira.
 
 | Arquivo | O que faz |
 | --- | --- |
@@ -75,6 +75,8 @@ O `jogo.wasm` fica no repositório para o jogo publicar sem etapa de build. O `c
 
 Até 6 amigos na mesma cidade, no mesmo servidor do jogo em JavaScript (`servidor/src/sala.js`, sem mudança). `game/blood/sala.js` cuida da conexão, do painel e dos nomes; `blood/jogo/rede.blood` escreve e lê os recados. Cada carro e cada pessoa da rua é simulado por um jogador só, os outros adivinham o caminho entre dois avisos, e a sala entrega para outro quando o dono se afasta ou sai. Falta nelas: o drone dos amigos.
 
+Entra-se pelo link do convite (`?sala=fusca-4821`) ou digitando o código em "Com amigos", sem recarregar; os dois passam pela mesma `vai()`. A sala nasce no servidor para qualquer nome, então quem digita um código e não acha ninguém é tirado na hora e avisado. O link continua abrindo a sala mesmo vazia. `node tests/roda.mjs "código da sala"` confere.
+
 ## Oficina
 
 Tab, o botão de chave na tela de toque ou "Oficina" na pausa, com o carro parado. As peças são dois números de 32 bits por carro (`ka` e `kb`), que vão no estado da sala junto com a cor. O carro original tem os dois em zero e não passa por nenhuma conta a mais no desenho. Os bits:
@@ -92,9 +94,9 @@ O aerofólio e as rodas novas só viram malha quando aparece o primeiro carro qu
 
 A lataria amassa onde a pancada pegou, e com ela mais forte caem para-choque, capô e porta, os vidros trincam ou estouram e o farol apaga. Tudo cabe num número de 32 bits por carro, `lata`: oito partes de 3 bits, de 0 a 7 (frente esquerda, meio e direita; trás esquerda, meio e direita; lado esquerdo e direito), e do bit 24 em diante as peças que caíram e os vidros, nas constantes do começo de `jogo/destroco.blood`. Ele vai na sala junto com as peças da oficina, e por isso o servidor precisa ser publicado junto com a página: o antigo recusa o carro amassado.
 
-Quem entorta os pontos é o programa dos carros (`AMASSA`, em `jogo/sombreado.blood`), com as medidas da `FROTA` e o pé do para-brisa tirado da malha. Modelo novo não precisa de nada a mais; só a porta que cai depende do recorte de `game/blood/portas`. A peça solta é a própria malha do carro com só aquele pedaço à vista. Moto não amassa: quem está nela já cai.
+Quem entorta os pontos é o programa dos carros (`AMASSA`, em `jogo/sombreado.blood`), com as medidas da `FROTA` e o pé do para-brisa tirado da malha. Modelo novo não precisa de nada a mais; só a porta que cai depende do recorte de `game/blood/portas`. A peça solta é a própria malha do carro com só aquele pedaço à vista. Moto não amassa: quem está nela cai quando a batida tira mais de 30 km/h dela, ou 20 km/h na bicicleta (`Carrinho.tranco`, em `jogo/motos.blood`). Vale para poste, muro, árvore e outro veículo. Placa, lixeira e cone que se soltam só tiram uma parte pequena da velocidade, e não derrubam.
 
-Pancada de frente de 16 m/s (58 km/h) ou mais joga quem dirige pelo para-brisa: `VOA`, no mesmo arquivo. Conta o tranco que o carro leva, não a velocidade dele: contra um muro dá no mesmo, contra outro carro do mesmo peso é 0,65 da velocidade, e aí precisa de uns 89 km/h. Vale para quem joga, para o trânsito e para quem vai de carona. Consertar é na oficina.
+Batida que tira mais de 100 km/h do carro, na direção em que ele anda, joga quem dirige pelo para-brisa: `VOA`, no mesmo arquivo. Conta a velocidade perdida até parar (`Carrinho.freada`), sem o que ele quica para trás, e não o velocímetro: raspar num muro a 130 não joga ninguém. Contra outro carro parado do mesmo peso cada um fica com metade, e só de frente um para o outro, os dois a mais de 100, é que alguém voa. Vale para quem joga, para o trânsito e para quem vai de carona. Consertar é na oficina.
 
 Tiro entra por `Jogo.fura_em`, com o ponto e a direção no mundo: acha por onde a bala entra e se ali é vidro. O da porta e o de trás estouram no primeiro, o para-brisa trinca e cai no terceiro. O furo é desenhado pelo programa dos carros (`uF`, até dez por veículo) e cada tela guarda os seus: na sala, a mensagem de tiro (`s`) já traz o ponto, e a de estrago (`d`) leva o vidro que quebrou para quem simula o carro. Quem chega depois vê os vidros, não os furos.
 
@@ -116,6 +118,24 @@ O mundo é cortado em pedaços de 512 m, e o jogo só tem na memória os que est
 | `game/blood/piso/N.bin` | asfalto e calçada | `pele.mjs` e `reparte.py` |
 
 Nada que dependa da altura do chão pode ser montado antes de `Mundo.tem` dizer que o pedaço está ali. Continuam inteiros na memória: as listas de prédios e ruas, as paredes que seguram quem bate, a lista das plantas postas à mão, a foto aérea e a máscara de mata.
+
+## Opções
+
+O menu tem quatro grupos: Gráficos, Controles, Som e Privacidade. `game/blood/ajustes.js` lê, confere e grava as escolhas em `gtasl_opt`. O que falta, vem estragado ou o aparelho não aceita vira o padrão, que é o jogo de quem nunca abriu Opções.
+
+| Opção | O que muda | Quando vale |
+| --- | --- | --- |
+| Leve, Médio, Bonito (`q`) | quanta gente e quantos carros, e a nitidez das roupas. Não mexe nas outras opções | na hora; roupas, ao recarregar |
+| Limite de quadros (`limite`) | pula quadros da tela para dar 30 ou 60 por segundo em média | na hora |
+| Suavização de bordas (`bordas`), só no celular | 0, 2 ou 4 amostras. O computador junta quadros no tempo e não usa amostras | ao recarregar |
+| Qualidade das sombras (`sombra`) | lado do mapa: 1024, 2048 e 3072 no computador, 1024, 1536 e 2048 no celular | na hora |
+| Distância das sombras (`longe`) | raio da última faixa: 120, 220 ou 380 m | na hora |
+| Efeitos (`sem`) | um bit para cada efeito desligado, na ordem de `Sem.de`, em `jogo/pintor.blood`. O celular só tem o brilho | na hora |
+| Mostrar FPS (`fps`) | quadros por segundo no canto | na hora |
+
+`?q=`, `?bordas=`, `?escala=` e `?fps` valem mais que a escolha gravada. `?medir`, `?custo` e `?partes` ignoram o limite de quadros. Com limite de 30 o quadro dobrado fica desligado: ele deixaria só 15 quadros inteiros por segundo. Com limite, os quadros por segundo não entram na telemetria, porque diriam a escolha e não o aparelho. Se a página cai no celular, `game/blood/diario.js` apaga a escala, as bordas e a qualidade das sombras.
+
+`node tests/blood/opcoes.mjs` confere cada opção no jogo.
 
 ## Teste longo
 

@@ -1,0 +1,133 @@
+# Contributing
+
+Read [README.md](README.md) to run and test the game, [blood/README.md](blood/README.md) for how it works, and [PADRAO.md](PADRAO.md) for the finish and asset conventions.
+
+## Language policy
+
+Everything contributors read is in English. Everything players read or hear in the game is in Brazilian Portuguese.
+
+**English:** identifiers, new file and folder names, comments, documentation, test names, assertion messages, script and CI output, commit messages and pull requests. This applies to every language in the repository, shaders included.
+
+**Brazilian Portuguese:** text the player sees or hears, wherever it lives in the code:
+
+- menus, hints, notices, errors shown in the game, dialogue and voice lines
+- accessibility text: `aria-label`, `alt`, `title`, the `lang` attribute, and text for screen readers
+- signs and lettering in the 3D world, and the page title and description
+- `CHANGELOG.md`, which is written for players
+
+Some characters speak Spanish or a regional dialect on purpose. That is player text too: leave it as written.
+
+**Keep exactly as they are:**
+
+- proper names: Ludgero, Igreja Matriz, Avenida Mons. Frederico Tombrock, vehicle models, shops, people
+- legal text: licenses, copyright notices and attributions, including the license and credits sections of `README.md`
+- vendored code and third-party data
+- external contracts, listed in [docs/english-migration.md](docs/english-migration.md#contracts), until a batch migrates them deliberately
+- current paths, commands and identifiers quoted in documentation. Quote what exists today, not the name it will get later
+
+### While the migration is in progress
+
+Much of the code still has Portuguese names. [docs/english-migration.md](docs/english-migration.md) has the inventory and the batches.
+
+- Write new code in English, using the glossary below.
+- Do not rename neighboring code in an unrelated change. Renames belong to their batch, so they can be checked on their own.
+- A rename batch changes no behavior.
+- In documentation, quote a Portuguese menu label as it appears on screen and add the English in parentheses: Opções (Options).
+
+## Glossary
+
+One English term per concept. Use these names when writing new code or renaming old code. If a concept is missing, add it here in the same pull request.
+
+### World
+
+| Portuguese in the code | English | Meaning |
+|---|---|---|
+| `mundo` | world | the whole map and its state |
+| `pedaco` | chunk | a 512 m square of the world, loaded around the player |
+| `quadra` | block | a city block |
+| `rua`, `calcada`, `guia` | street, sidewalk, curb | |
+| `canteiro` | median, flower bed | median on an avenue, flower bed in the square |
+| `chao` | ground | terrain height and type |
+| `piso` | pavement | the drawn asphalt and sidewalk surface |
+| `planta` | footprint, plant | footprint of a building, plant in vegetation. Check which one |
+| `praca` | square | the town square |
+| `lugar`, `marco` | place, landmark | |
+| `mato`, `capim`, `bosque` | undergrowth, grass, woods | |
+| `beira` | edge | edge of a sidewalk, street or river |
+| `serra` | mountains | the ring of mountains around the map |
+
+### Vehicles
+
+| Portuguese in the code | English | Meaning |
+|---|---|---|
+| `veiculo`, `carro`, `moto`, `bici` | vehicle, car, motorcycle, bicycle | |
+| `frota` | fleet | all vehicle models |
+| `ficha` | spec | a model's dimensions and physics. In `game/blood/diario.js`, a session record |
+| `jeito` | handling | what differs from the default physics |
+| `lataria`, `estrago` | bodywork, damage | |
+| `peca` | part | |
+| `roda`, `volante`, `espelho` | wheel, steering wheel, mirror | |
+| `mostrador` | gauge | |
+| `cacamba` | truck bed | |
+| `oficina` | workshop | where cars are modified and repaired |
+| `carona` | passenger, ride | |
+| `grau` | wheelie | |
+| `tranco` | jolt | speed lost in a crash |
+
+### People and gameplay
+
+| Portuguese in the code | English | Meaning |
+|---|---|---|
+| `gente`, `povo` | people, crowd | |
+| `pedestre` | pedestrian | |
+| `transito` | traffic | |
+| `policia`, `viatura` | police, patrol car | |
+| `entrega` | delivery | |
+| `comercio`, `balcao` | shop, counter | |
+| `grana` | money | |
+| `academia`, `treino` | gym, workout | |
+| `mira`, `alvo`, `marca` | aim, target, hit marker | `mira` drawn on screen is the crosshair |
+
+### Rooms
+
+| Portuguese in the code | English | Meaning |
+|---|---|---|
+| `sala` | room | one multiplayer session |
+| `dono`, `posse` | owner, ownership | the player whose device simulates an entity |
+| `vivo` | live entity | a simulated car or person shared in a room. In a vehicle file, the moving parts of the interior |
+| `recado` | message | between players and server, or shown on screen |
+| `convite` | invite | |
+
+### Rendering and loading
+
+| Portuguese in the code | English | Meaning |
+|---|---|---|
+| `quadro` | frame | |
+| `malha` | mesh | |
+| `placa` | GPU, sign, license plate | three different things. Check which one |
+| `ponte` | bridge | the JavaScript that connects WebAssembly to the browser. Also a real bridge on the map |
+| `sombreado` | shader | |
+| `turno` | shift | the day and night sets of shader programs |
+| `tapado`, `oculto` | occluded | hidden behind something, so not drawn |
+| `abertura` | startup | from opening the page to playable |
+| `soma` | hash | of a file. In calculations, a sum |
+| `pacote` | pack | small startup files sent together |
+| `folha` | page | in `folhas.blood`, a pair of GPU buffers shared by many meshes. Elsewhere, a leaf of a plant |
+| `tampa` | occluder | a solid that hides what is behind it |
+| `ajudante` | helper | a worker that unpacks files |
+
+### Tools and tests
+
+| Portuguese in the code | English | Meaning |
+|---|---|---|
+| `prova` | proof | a checked invariant in `provas/`. In browser code, a trial |
+| `veredito` | verdict | |
+| `propriedade` | property | a rule checked on random cases |
+| `semente`, `vezes` | seed, runs | |
+| `muta`, `mutante` | mutate, mutant | |
+| `confere` | check | |
+| `refaz` | rebuild | |
+| `assa` | bake | generate final vehicle data |
+| `aperta`, `espreme` | compress | |
+
+Words with more than one meaning cannot be renamed by search and replace.

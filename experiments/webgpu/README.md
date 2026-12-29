@@ -28,6 +28,10 @@ Any program that does not translate fails the build. Any GLSL that the rewriter 
 - naga accepts shaders that browsers refuse. That is why `check-browser.mjs` exists, and it only covers Chromium.
 - Phones without a render format for multisampling (`SEM_AMOSTRAS`) and the debug switches of `ponte.js` (`?sem=`, `?prova=`, `?custo`) are not covered.
 
+## Cull on the GPU
+
+[culling/README.md](culling/README.md) moves the choice of city meshes to a compute shader and checks it against the engine.
+
 ## Replay a real frame on both backends
 
 ```sh

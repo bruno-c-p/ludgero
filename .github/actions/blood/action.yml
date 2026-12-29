@@ -1,19 +1,19 @@
-name: Blood e LLVM 20
-description: Instala a Blood e o LLVM nas versões que geram o jogo.wasm do repositório
+name: Blood and LLVM 20
+description: Installs Blood and LLVM at the versions that build the jogo.wasm in the repository
 runs:
   using: composite
   steps:
     - uses: actions/cache@v4
-      id: guardado
+      id: cached
       with: { path: ~/.blood/toolchains, key: blood-0.0.20-linux-x86_64 }
-    - if: steps.guardado.outputs.cache-hit != 'true'
+    - if: steps.cached.outputs.cache-hit != 'true'
       shell: bash
       run: |
         a=blood-0.0.20-linux-x86_64.tar.gz
         curl -fsSL --retry 3 -o "$RUNNER_TEMP/$a" "https://github.com/anomalyco/blood/releases/download/v0.0.20/$a"
         curl -fsSL --retry 3 -o "$RUNNER_TEMP/install.sh" https://github.com/anomalyco/blood/raw/v0.0.20/tools/install/install.sh
-        echo "84c56ebaf9043debfb346ecb1e1463bfe58f95ad533884f2b26b890d7d7d91c7  $a" > "$RUNNER_TEMP/somas.txt"
-        sh "$RUNNER_TEMP/install.sh" --version 0.0.20 --archive "$RUNNER_TEMP/$a" --checksums "$RUNNER_TEMP/somas.txt" --no-default
+        echo "84c56ebaf9043debfb346ecb1e1463bfe58f95ad533884f2b26b890d7d7d91c7  $a" > "$RUNNER_TEMP/checksums.txt"
+        sh "$RUNNER_TEMP/install.sh" --version 0.0.20 --archive "$RUNNER_TEMP/$a" --checksums "$RUNNER_TEMP/checksums.txt" --no-default
     - shell: bash
       run: |
         sudo apt-get update -qq

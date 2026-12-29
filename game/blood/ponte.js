@@ -2,9 +2,9 @@ import { GAME, VEHICLE, PERSON } from '../js/readouts.js';
 import { liga as ligaSom } from './som.js?v=28e077fc0f17';
 import { ligaMapa } from './mapa.js?v=63e927b9d463';
 import { ligaPainel } from './painel.js?v=047c304ddaea';
-import { ligaComando, guarda } from './comando.js?v=464a023ec938';
-import { coleta, ligaColeta } from './coleta.js?v=f22ef0d6555a';
-import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=facf645d4cb2';
+import { ligaComando, guarda } from './comando.js?v=c9afb3528d88';
+import { coleta, ligaColeta } from './coleta.js?v=f5fbe27b29b3';
+import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=ad966bdd433f';
 import { ligaSala } from './sala.js?v=7c4ee0002b97';
 import { abre as abreApertado } from '../js/aperto.js';
 import { pergunta } from '../js/dialogo.js';
@@ -329,8 +329,12 @@ function descansa(dt) {
   const v = `${TELA.w} ${TELA.h} ${devicePixelRatio} ${escala()}`; if (comando.estado() !== 'pause' || naSala || dt > .5 || v !== vista_ || fila.length || esperam.length || faltam) { iguais = 0; vista_ = v; return false; }
   return ++iguais > ASSENTA;
 }
+let padRead = 0;
 function gira(t) {
-  requestAnimationFrame(gira); if (window.PARADO || morreu || cheia() || window.READY && !livre_ && !vez_(t, opt.limite)) return; const dt = (t - antes) / 1000; antes = t; const c0 = custo; comando.passo(Math.min(.05, dt)); if (descansa(dt)) return void som?.segue(dt); quadro(Math.max(0, dt)); const js = custo - c0; medida?.(dt * 1000, js); cerca(); soma += dt; conta++;
+  requestAnimationFrame(gira); if (window.PARADO || morreu) return;
+  // Before the wait for the GPU: the browser queues keys, but a gamepad button pressed and released while nobody looks is lost.
+  comando.readGamepad(Math.min(.05, (t - padRead) / 1000)); padRead = t;
+  if (cheia() || window.READY && !livre_ && !vez_(t, opt.limite)) return; const dt = (t - antes) / 1000; antes = t; const c0 = custo; comando.passo(); if (descansa(dt)) return void som?.segue(dt); quadro(Math.max(0, dt)); const js = custo - c0; medida?.(dt * 1000, js); cerca(); soma += dt; conta++;
   if (soma > .5) { alivia(conta / soma); followFrameRate(conta / soma); anotaFps(soma, conta); if (!mede) mostraFps(conta / soma); else diga(4, `${Math.round(conta / soma)} fps · ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, GAME.drawCalls)} desenhos · ${(e.jogo_numero(jogo, GAME.triangles) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = 0; }
 }
 const comPartes = f => import('./partes.js?v=6ad50301f7f4').then(f).catch(x => { console.warn('sem benchmark', x); painel.toast('O benchmark não carregou. Tenta de novo.'); });

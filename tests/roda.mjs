@@ -2,7 +2,7 @@ import { spawn, execFileSync } from 'child_process'; import { createHash } from 
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), PORTA = 8799, MINUTO = 60000;
 const args = process.argv.slice(2), tem = o => args.includes(o), filtros = args.filter(a => !a.startsWith('--'));
-const estranha = args.find(a => a.startsWith('--') && !['--tudo', '--de-novo', '--lista'].includes(a));
+const estranha = args.find(a => a.startsWith('--') && !['--tudo', '--de-novo', '--lista', '--exato', '--json'].includes(a));
 if (estranha) sai(2, 'Opção desconhecida: ' + estranha);
 
 function sai(codigo, recado) { if (recado) console.log(recado); process.exit(codigo); }
@@ -22,9 +22,11 @@ const FIXOS = [
   T('android', 'android.mjs', [], { vagas: 2, gb: 4 }), T('árvores de perto', 'arvores.mjs', [], { vagas: 2, gb: 4 }), T('programas dos carros', 'trajes.mjs', [], { vagas: 2, gb: 4, minutos: 25 }), T('detalhe de longe', 'detalhe.mjs', [], { gb: 3 }), T('oficina no toque', 'oficina_toque.mjs', [], { gb: 3 }), T('pacotes', 'pacotes.mjs', [], { gb: 0.5 }),
   T('opções', 'opcoes.mjs', [], { vagas: 2, gb: 4 }), T('menu', 'menu.mjs', [], { vagas: 2, gb: 4 }), T('coleta', 'coleta.mjs', [], { vagas: 2, gb: 4 }), T('sessões no navegador', 'telemetria_sessoes.mjs', [], { portas: [8794] }), N('sessões no servidor', 'servidor/teste-telemetria-sessoes.mjs'), N('ambiente do navegador', 'tests/blood/ambiente.mjs'),
   T('telemetria', 'telemetria.mjs', ['--jogo'], { portas: [8795], gb: 4 }), N('servidor', 'servidor/teste.mjs', { sala: true }), N('telemetria no servidor', 'servidor/teste-telemetria.mjs', { pasta: 'servidor', portas: [8796, 8797], usa: ['servidor/telemetria.mjs'] }),
+  N('executor: affected tests', 'tests/affected.test.mjs', { usa: ['tests', 'game/blood', 'game/js', 'servidor/src'] }),
   N('comparação de quadros', 'tests/quadros/teste.mjs', { usa: ['tests/quadros'] }), N('executor', 'tests/roda.teste.mjs', { vagas: 2, usa: ['tests/roda.mjs', 'tests/blood'] }),
-  ...fs.readdirSync(path.join(RAIZ, 'tests/propriedades')).filter(f => f.endsWith('.test.mjs')).map(f => N('propriedades: ' + f.slice(0, -9), 'tests/propriedades/' + f, { gb: 1, minutos: 10, usa: ['tests/propriedades', 'blood/jogo', 'pipeline/blood', 'pipeline/frota'] })),
+  ...fs.readdirSync(path.join(RAIZ, 'tests/propriedades')).filter(f => f.endsWith('.test.mjs')).map(f => N('propriedades: ' + f.slice(0, -9), 'tests/propriedades/' + f, { gb: 1, minutos: 10, usa: ['tests/propriedades', 'blood/jogo', 'pipeline/blood', 'pipeline/frota', 'pipeline/aperta.mjs'] })),
 ];
+if (tem('--json')) { console.log(JSON.stringify([...COMPLETA, ...RAPIDA, ...FIXOS])); process.exit(0); }
 
 function carregamento() {
   const js = ['game/blood/index.html', 'game/blood/ponte.js', 'game/blood/rede.js', 'game/blood/ajudantes.js', 'game/blood/aperta.js', 'game/js/aperto.js', 'blood/jogo/aperto.blood'].map(f => le(f).replace(/\?v=[0-9a-f]+/g, ''));
@@ -43,7 +45,9 @@ const GLOBAIS = execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim()
 const modulo = f => { const r = createRequire('/usr/lib/node_modules/'); return r(r.resolve(f, { paths: ['/usr/lib/node_modules', ...(process.env.NODE_PATH || '').split(path.delimiter).filter(Boolean), GLOBAIS] })); };
 const playwright = () => { try { return modulo('playwright/package.json').version; } catch { return ''; } };
 const MAQUINA = [process.platform, os.release(), process.arch, process.version, playwright()].join();
-const chave = t => soma([CONTEUDO, MAQUINA, t.soma, ...t.argumentos].join('|'));
+// Any of these changes what a test checks, so its result says nothing about an ordinary run.
+const EXPERIMENT = ['LUDGERO_REV', 'LUDGERO_WASM', 'PONTE', 'SEMENTE', 'VEZES', 'RAIZ', 'PORTA', 'REDE', 'URL_', 'CHROME', 'PLAYWRIGHT'].filter(v => process.env[v]);
+const BLOOD = arvore('blood'), chave = t => soma([CONTEUDO, BLOOD, MAQUINA, t.soma, ...t.argumentos].join('|'));
 const ficha = k => path.join(PASTA, k + '.json');
 const lido = k => { try { return JSON.parse(fs.readFileSync(ficha(k), 'utf8')); } catch { return null; } };
 function anota(k, dados) {
@@ -51,12 +55,12 @@ function anota(k, dados) {
 }
 
 const CARGA = 'carregamento-' + soma(MAQUINA + carregamento()), carga = lido(CARGA), completa = tem('--tudo') || !carga;
-const todos = [...(completa ? COMPLETA : RAPIDA), ...FIXOS], escolhidos = todos.filter(t => !filtros.length || filtros.some(f => t.nome.includes(f)));
+const todos = [...(completa ? COMPLETA : RAPIDA), ...FIXOS], escolhidos = todos.filter(t => !filtros.length || filtros.some(f => tem('--exato') ? t.nome === f || f === 'abertura' && t.nome.startsWith(f) : t.nome.includes(f)));
 if (!escolhidos.length) sai(2, 'Nenhum teste com esse nome. Há: ' + todos.map(t => t.nome).join(', '));
 const feitos = [], fila = []; for (const t of todos) t.soma = limpo ? arvore(...usados(t)) : '';
-for (const t of escolhidos) { const r = limpo && !tem('--de-novo') && lido(chave(t)); if (r) feitos.push([t, r]); else fila.push(t); }
+for (const t of escolhidos) { const r = limpo && !EXPERIMENT.length && !tem('--de-novo') && lido(chave(t)); if (r) feitos.push([t, r]); else fila.push(t); }
 
-console.log(`Commit ${COMMIT}${limpo ? '' : ', com mudanças fora do commit: nada é aproveitado nem anotado'}`);
+console.log(`Commit ${COMMIT}${limpo ? '' : ', com mudanças fora do commit: nada é aproveitado nem anotado'}${EXPERIMENT.length ? `. ${EXPERIMENT.join(', ')} set: nothing is reused or recorded` : ''}`);
 console.log(completa ? `Abertura completa: ${tem('--tudo') ? 'foi pedida' : 'o carregamento mudou, ou ainda não passou inteiro'}.` : `Abertura curta: o carregamento é igual ao do ${carga.commit}, que passou na completa.`);
 for (const [t, r] of feitos) console.log(`já passou  ${t.nome} (no ${r.commit}, em ${r.quando.slice(0, 16).replace('T', ' ')} UTC)`);
 if (tem('--lista')) { for (const t of fila) console.log('rodaria    ' + t.nome); sai(0); }
@@ -105,6 +109,7 @@ async function ligaSala() {
 
 let mudou = false;
 function guarda(t, r) {
+  if (EXPERIMENT.length) return;
   if (!r.ok) { fs.rmSync(ficha(chave(t)), { force: true }); if (COMPLETA.includes(t)) fs.rmSync(ficha(CARGA), { force: true }); return; }
   if (!limpo || mudou) return;
   if (!semMudanca() || retrato() !== RETRATO) { mudou = true; return console.log('Os arquivos mudaram durante a rodada: daqui em diante nada é anotado.'); }

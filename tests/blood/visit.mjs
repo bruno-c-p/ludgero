@@ -5,8 +5,11 @@ import { createPace } from '../../game/blood/pace.js'; import { gpuModel } from 
 const HTML = fs.readFileSync(new URL('../../game/blood/index.html', import.meta.url), 'utf8'), SCRIPT = /<script id="visit">(.*?)<\/script>/s.exec(HTML)[1], WIN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:143.0) Gecko/20100101 Firefox/143.0';
 const LOADING = ['pagina', 'compilado', 'nascido', 'mundo', 'fotos', 'cidade', 'aberto'];
 
-function open({ nav = {}, choice = null, keepalive = true, status = 204 } = {}) {
-  let t = 40, stuck = false; const sent = [], heard = {}, stored = { gtasl_telemetria: choice }, timers = [], channels = [], inbox = []; let worker = null;
+const SEEN = '"visto"', newDevice = () => Object.defineProperties({}, { getItem: { value(k) { return this[k] ?? null; } }, setItem: { value(k, v) { this[k] = v; } }, removeItem: { value(k) { delete this[k]; } } });
+/** `choice` undefined is a device that never saw the notice. `stored` is the device, to open a second visit on it. */
+function open({ nav = {}, choice = SEEN, keepalive = true, status = 204, stored = newDevice() } = {}) {
+  if (choice !== undefined && choice !== null) stored.gtasl_telemetria = choice;
+  let t = 40, stuck = false; const sent = [], heard = {}, timers = [], channels = [], inbox = []; let worker = null;
   const post = via => (url, o) => { sent.push({ via, url, ...JSON.parse(o.body) }); return Promise.resolve({ status }); };
   class Channel { constructor() { channels.push(this); } postMessage(data) { for (const c of channels) if (c !== this) c.onmessage?.({ data }); } }
   class Request { } if (keepalive) Object.defineProperty(Request.prototype, 'keepalive', { get() { return false; } });
@@ -16,8 +19,8 @@ function open({ nav = {}, choice = null, keepalive = true, status = 204 } = {}) 
     constructor(blob) { const self = this; this.live = true; this.inner = vm.createContext({ performance, BroadcastChannel: Channel, fetch: post('worker'), close: () => { self.live = false; }, setInterval: (f, ms) => timers.push({ f, ms, at: t + ms }), postMessage: data => inbox.push(() => self.live && self.onmessage({ data: structuredClone(data) })) }); vm.runInContext(blob.text, this.inner); worker = this; }
     postMessage(data) { if (this.live) this.inner.onmessage({ data: structuredClone(data) }); } terminate() { this.live = false; }
   }
-  const window = { Worker }, navigator = { maxTouchPoints: 0, deviceMemory: 8, webdriver: false, sendBeacon: (url, b) => post('beacon')(url, { body: b.text }), ...nav };
-  vm.runInNewContext(SCRIPT, { window, document, navigator, performance, Request, Blob, Worker, URL: { createObjectURL: b => b }, BroadcastChannel: Channel, crypto, location: { origin: 'https://jogo.test' }, fetch: post('page'), localStorage: { getItem: k => stored[k] ?? null }, addEventListener: (n, f) => { heard[n] = f; } });
+  const window = { Worker }, navigator = { maxTouchPoints: 0, deviceMemory: 8, webdriver: false, sendBeacon: (url, b) => post('beacon')(url, { body: b.text }) && true, ...nav };
+  vm.runInNewContext(SCRIPT, { window, document, navigator, performance, Request, Blob, Worker, URL: { createObjectURL: b => b }, BroadcastChannel: Channel, crypto, location: { origin: 'https://jogo.test' }, fetch: post('page'), localStorage: stored, addEventListener: (n, f) => { heard[n] = f; } });
   const deliver = () => { while (!stuck && inbox.length) inbox.shift()(); };
   const wait = ms => { for (const end = t + ms; t < end;) { t += 50; for (const x of timers) if (t >= x.at) { x.at += x.ms; if (worker.live) x.f(); } deliver(); } };
   return { visit: window.VISIT, sent, stored, wait, last: () => sent.at(-1), alive: () => !!worker?.live, freeze(ms) { stuck = true; wait(ms); stuck = false; deliver(); }, lock: ms => { stuck = true; wait(ms); }, sleep(ms) { t += ms; }, fire: n => heard[n]?.({}), hide(v) { document.hidden = v; heard.visibilitychange(); } };
@@ -37,6 +40,27 @@ test('an abandoned load reports where it stopped and after how long, once per go
     const [g] = summarizeVisits([read(p.last()).data]); assert.equal(g.playable, 0); assert.deepEqual(g.stopped, { page: { visits: 1, after: 5 } }); assert.equal(g.gpu, 'unknown');
   }
 });
+const waiting = p => Object.keys(p.stored).filter(k => k.startsWith('ludgero_tel_visit_'));
+test('a first visit sends nothing until the notice is on screen, then everything at once', () => {
+  for (const keepalive of [true, false]) {
+    const p = open({ choice: null, keepalive }); p.wait(1000); p.visit.mark('pagina'); p.wait(12000); p.freeze(30000); p.wait(1000); p.visit.mark('compilado'); p.hide(true); p.hide(false); assert.deepEqual(p.sent, []); assert.equal(waiting(p).length, 1);
+    p.visit.noticed(); assert.equal(p.sent.length, 1); const d = p.last(); assert.deepEqual(d.stages.slice(0, 2), [40, 1040]); assert.equal(d.late, 0); assert.equal(d.freezes[0], 1); assert.ok(read(d)); assert.deepEqual(waiting(p), []);
+  }
+});
+test('a first visit that dies on the logo is told by the next one, after its notice, as a late one', () => {
+  const a = open({ choice: null }); a.wait(3000); a.lock(9000); const b = open({ choice: null, stored: a.stored }); b.wait(2000); assert.deepEqual([...a.sent, ...b.sent], []); assert.equal(waiting(b).length, 2);
+  b.visit.noticed(); assert.deepEqual(b.sent.map(d => [d.late, d.stages[1]]), [[1, null], [0, null]]); assert.notEqual(b.sent[0].id, b.sent[1].id); assert.ok(b.sent[0].ms >= 2500 && b.sent[0].ms <= 3100, `${b.sent[0].ms}`);
+  const [g] = summarizeVisits(b.sent.map(d => read(d).data)); assert.equal(g.late, 1); assert.equal(g.stopped.start.visits, 2);
+});
+test('what waited goes out at once on a visit that already has a choice, and once only', async () => {
+  const a = open({ choice: null }); a.wait(1000); const b = open({ stored: a.stored }); assert.deepEqual(b.sent.map(d => d.late), [0, 1]); await null; await null; assert.deepEqual(waiting(b), []); assert.deepEqual(open({ stored: a.stored }).sent.map(d => d.late), [0]);
+});
+test('opting out sends nothing ever and clears what waited', () => {
+  const a = open({ choice: null }); a.wait(1000); const b = open({ choice: null, stored: a.stored }); b.wait(1000); b.stored.gtasl_telemetria = '0'; b.visit.stop(); load(b); b.wait(20000); b.fire('pagehide'); assert.deepEqual(waiting(b), []);
+  const c = open({ choice: null, stored: a.stored }); load(c); c.visit.noticed(); c.fire('pagehide'); assert.deepEqual([...a.sent, ...b.sent, ...c.sent], []); assert.deepEqual(waiting(c), []);
+  const d = open({ choice: null }); d.wait(1000); assert.equal(waiting(d).length, 1); const e = open({ choice: null, nav: { doNotTrack: '1' }, stored: d.stored }); assert.deepEqual(e.sent, []); assert.deepEqual(waiting(e), [], 'cleared before any module loads');
+});
+test('at most five visits wait on the device', () => { const { stored } = open({ choice: null }); for (let i = 0; i < 8; i++) open({ choice: null, stored }); assert.equal(waiting({ stored }).length, 5); });
 test('with collection off nothing is sent, not even the early report', () => {
   for (const o of [{ choice: '0' }, { nav: { doNotTrack: '1' } }, { nav: { globalPrivacyControl: true } }, { nav: { webdriver: true } }]) { const p = open(o); load(p); p.wait(20000); p.visit.lost(false); p.hide(true); p.fire('pagehide'); assert.deepEqual(p.sent, [], JSON.stringify(o)); assert.equal(p.alive(), false); }
   assert.equal(open({ choice: '1', nav: { doNotTrack: '1' } }).sent.length, 1);
@@ -76,6 +100,6 @@ test('the GPU model keeps only family and generation', () => {
 });
 test('the server refuses anything outside the list of fields', () => {
   const p = open(); load(p); const { via, url, ...good } = p.last(), play = { q: 0, scale: 50, auto: 100, limit: 0, eased: 0, fold: 0, seconds: 9, fps: 6, low: 3 }; assert.ok(readVisit({ ...good, play }, WIN));
-  for (const bad of [{ v: 2 }, { id: 'x' }, { ms: -1 }, { ms: 1.5 }, { extra: 1 }, { gpu: 'ANGLE' }, { gpu: 'fulano' }, { model: 'Intel(R)' }, { memory: 7 }, { stages: [] }, { stages: [null, 1, 2, 3, 4, 5, 6, 7] }, { stages: [9, 1, null, null, null, null, null, null] }, { frozen: 2 }, { freezes: [1, 2] }, { lost: 3 }, { play: {} }, { play: { ...play, q: 3 } }, { play: { ...play, fps: '6' } }, { play: { ...play, room: 'x' } }]) assert.equal(readVisit({ ...good, ...bad }, WIN), null, JSON.stringify(bad));
+  for (const bad of [{ v: 2 }, { id: 'x' }, { ms: -1 }, { ms: 1.5 }, { extra: 1 }, { gpu: 'ANGLE' }, { gpu: 'fulano' }, { model: 'Intel(R)' }, { memory: 7 }, { stages: [] }, { stages: [null, 1, 2, 3, 4, 5, 6, 7] }, { stages: [9, 1, null, null, null, null, null, null] }, { frozen: 2 }, { freezes: [1, 2] }, { lost: 3 }, { late: 2 }, { play: {} }, { play: { ...play, q: 3 } }, { play: { ...play, fps: '6' } }, { play: { ...play, room: 'x' } }]) assert.equal(readVisit({ ...good, ...bad }, WIN), null, JSON.stringify(bad));
   for (const x of [null, [], 'x', 1, undefined]) assert.equal(readVisit(x, WIN), null); const { data } = readVisit(good, WIN + ' fulano@exemplo.test'); assert.doesNotMatch(JSON.stringify(data), /Mozilla|fulano/); assert.equal('id' in data, false);
 });

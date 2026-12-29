@@ -2,7 +2,7 @@ import { liga as ligaSom } from './som.js?v=28e077fc0f17';
 import { ligaMapa } from './mapa.js?v=9257d50ebb55';
 import { ligaPainel } from './painel.js?v=d3be0f069a24';
 import { ligaComando, guarda } from './comando.js?v=88c5adf16be9';
-import { coleta, ligaColeta } from './coleta.js?v=fe427107437a';
+import { coleta, ligaColeta, maySend } from './coleta.js?v=42782112eacc';
 import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=b13c296ad4d3';
 import { ligaSala } from './sala.js?v=2b770d8c0130';
 import { abre as abreApertado } from '../js/aperto.js';
@@ -30,7 +30,7 @@ for (const n of ['error', 'unhandledrejection']) addEventListener(n, v => tel.er
 const situacao = () => ({ etapa: window.READY ? { play: 'jogando', pause: 'pausa' }[comando.estado()] || 'menu' : e ? 'montando' : 'baixando', fase, aparelho: ANDROID ? 'android' : DEDO ? 'toque' : 'computador', q: Q, fps: rendeu.quadros / rendeu.seg, baixo: rendeu.baixo, wasm: e?.memory.buffer.byteLength / 1048576, placa: placar?.s.malhas + placar?.s.fotos + placar?.s.alvos, pico: placar?.s.pico });
  if (DEDO) await confereDiario(SAIU);
 const gl = tela.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
-let coletor = null; ligaColeta(() => coletor ||= Promise.all([import('./telemetria.js?v=6f2ede5d6012'), import('./ambiente.js?v=4a4f0962da4f')]).then(([m, a]) => { const renderer = gl ? nomeDaPlaca(gl) : '', around = a.ambiente(renderer); Object.assign(tel, m.liga({ versao: SAIU, diz: situacao, pode: coleta, ambiente: around })); visit?.gpu(around.gpu, a.gpuModel(renderer)); for (const [n, a] of cedo) tel[n](...a); }).catch(() => {}));
+let coletor = null; ligaColeta(() => coletor ||= Promise.all([import('./telemetria.js?v=c49cbfa6e98b'), import('./ambiente.js?v=4a4f0962da4f')]).then(([m, a]) => { const renderer = gl ? nomeDaPlaca(gl) : '', around = a.ambiente(renderer); Object.assign(tel, m.liga({ versao: SAIU, diz: situacao, pode: coleta, maySend, ambiente: around })); visit?.gpu(around.gpu, a.gpuModel(renderer)); for (const [n, a] of cedo) tel[n](...a); }).catch(() => {}));
 if (!gl) { falha_(DEDO ? 'Este navegador não liberou a placa de vídeo (WebGL 2). Atualiza o Chrome na loja de aplicativos e abre o jogo por ele, fora do WhatsApp ou do Instagram.' : 'Teu navegador não liberou WebGL 2. Tenta no Chrome ou no Edge com aceleração de hardware ligada.'); throw new Error('sem WebGL2'); }
 gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear'); const aniso = gl.getExtension('EXT_texture_filter_anisotropic'), anisoMax = aniso ? gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) : 1;
 const PLACA = nomeDaPlaca(gl), ANDROID = /Android/i.test(navigator.userAgent) || /Mali|Adreno|PowerVR|Xclipse/i.test(PLACA), recusados = [];
@@ -95,7 +95,7 @@ const vez = () => { while (espera.length && abertas < 8 && (!abertas || abertos_
 const pontos = async b => { const d = new DataView(await b.slice(0, 32).arrayBuffer()), q = d.byteLength < 30 || d.getUint32(8) !== 0x57454250 ? 0 : d.getUint32(12), u = k => d.getUint16(k, true); if (q === 0x56503820) return (u(26) & 16383) * (u(28) & 16383); if (q === 0x5650384C) { const v = d.getUint32(21, true); return ((v & 16383) + 1) * ((v >> 14 & 16383) + 1); } if (q === 0x56503858) return (u(24) + d.getUint8(26) * 65536 + 1) * (u(27) + d.getUint8(29) * 65536 + 1); return 2048 * 2048; };
 const naVez = async (b, f) => { const n = await pontos(b); await new Promise(ok => { espera.push({ n, f: ok }); vez(); }); let foi = false; const solta = () => { if (foi) return; foi = true; abertas--; abertos_ -= n; vez(); }; try { const i = await f(b); i.solta = solta; return i; } catch (x) { solta(); throw x; } };
 async function foto(u) { for (let k = 0; ; k++) { const b = await busca(u, k); try { return await naVez(b, abre); } catch (x) { if (k > 3) throw x; console.warn('de novo', u, String(x)); await new Promise(ok => setTimeout(ok, 700 * 1.6 ** k)); } } }
-let faltam = 0; const subiu = id => { if (!--faltam && baixados >= 20) { dispensa(); if (T) T.quando.placa ??= performance.now(); } e.jogo_foto(jogo, id, 1); };
+let faltam = 0; const subiu = id => { if (!--faltam && T && !window.READY) T.quando.placa = performance.now(); e.jogo_foto(jogo, id, 1); };
 // Troca o céu recém-pintado, que está no alvo aberto, por um com metade do tamanho: três cores de 9 bits e um expoente. A placa não sabe pintar nesse formato:
 // um programa monta os números, quatro pontos em cada, e eles vão de textura a textura por um buffer, sem passar pelo processador
 const CEU = `#version 300 es

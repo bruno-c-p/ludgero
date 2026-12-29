@@ -6,7 +6,7 @@ export function visitLines(groups) {
   const out = ['', `Visits: ${groups.reduce((n, g) => n + g.visits, 0)}, ${groups.reduce((n, g) => n + g.playable, 0)} reached playable.`];
   const frozen = f => f.visits ? `${f.visits} visits, typically ${f.count} each, longest ${f.longest} s` : 'none';
   for (const g of groups) {
-    out.push('', `${g.navegador}, ${g.sistema}, GPU ${g.gpu}: ${g.visits} visits, ${g.playable} playable${g.load ? `, median ${g.load.median} s to playable (worst ${g.load.worst} s)` : ''}${g.away ? `, ${g.away} spent part of loading in the background` : ''}`);
+    out.push('', `${g.navegador}, ${g.sistema}, GPU ${g.gpu}: ${g.visits} visits, ${g.playable} playable${g.load ? `, median ${g.load.median} s to playable (worst ${g.load.worst} s)` : ''}${g.away ? `, ${g.away} spent part of loading in the background` : ''}${g.late ? `, ${g.late} ended before the first notice and were told by the next visit` : ''}`);
     out.push(`   stages, median (worst): ${Object.entries(g.stages).map(([k, s]) => `${k} ${s.median} s (${s.worst})`).join(' · ')}`);
     for (const [k, s] of Object.entries(g.stopped)) out.push(`   STOPPED after "${k}": ${s.visits} visits, last heard ${s.after} s after opening`);
     for (const p of g.play) out.push(`   playing on ${QUALITY[p.q]} at ${p.scale}%${p.auto < 100 ? `, lowered to ${p.auto}% of that automatically` : ''}${p.eased ? ', quality lowered automatically' : ''}${p.fold ? ', frame doubling' : ''}${p.limit ? `, limit ${p.limit}` : ''}: ${p.fps} fps, slowest tenth ${p.low} fps (${p.visits} visits)`);

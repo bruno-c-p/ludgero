@@ -2,7 +2,7 @@
 
 The game, written in [Blood](https://blood-lang.org/) (0.0.20) and compiled to WebAssembly. It reads the data in `game/data` and `game/arv`, and the page uses some modules from `game/js` (sounds, menus, dialogue and vehicle specs).
 
-It opens at `/blood/`. `?medir` runs through seven scenes by itself and shows the result in a panel you can screenshot (`game/blood/medir.js`), `?tempos` shows how long each startup step took (`game/blood/tempos.js`), `?fps` shows frames per second and processor time, `?escala=0.7` fixes the resolution (the automatic quality lowers it and brings it back by itself, in `game/blood/resolution.js`; `?auto=0` turns that off), `?leve` uses the smaller photos that go to phones, `?solta` leaves the photos uncompressed on the GPU.
+It opens at `/blood/`. `?medir` runs through seven scenes by itself and shows the result in a panel you can screenshot (`game/blood/medir.js`), `?medir=trancos` does the same with where the time of a frame goes and with the worst moments: a fast drive and the approach to the concrete mixer (`game/blood/bottleneck.js`), `?tempos` shows how long each startup step took (`game/blood/tempos.js`), `?fps` shows frames per second and processor time, `?escala=0.7` fixes the resolution (the automatic quality lowers it and brings it back by itself, in `game/blood/resolution.js`; `?auto=0` turns that off), `?leve` uses the smaller photos that go to phones, `?solta` leaves the photos uncompressed on the GPU.
 
 ## What is Blood and what is JavaScript
 

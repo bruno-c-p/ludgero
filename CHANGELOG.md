@@ -7,6 +7,10 @@
 - Dá para usar o menu inteiro sem mouse. Setas ou WASD andam também dentro dos painéis, Q e E trocam de aba, Esc volta uma coluna e depois pro jogo, e P volta direto. No controle: direcional, LB e RB, B e Start. As dicas do rodapé mudam para o aparelho usado por último.
 - Sair da sala e rodar o benchmark pedem confirmação. No celular, os botões da pausa têm pelo menos 44 px.
 
+**Tela de início**
+- A primeira tela agora tem a cara da pausa: Jogar é o botão verde, e o resto da lista fica sobre um fundo escuro, fácil de ler em cima dos telhados e da praça. No celular, todo botão tem pelo menos 44 px.
+- O aviso sobre os dados que o jogo envia ficou com letra maior e botões do mesmo tipo dos outros. Com teclado ou controle, a seta para a direita vai até ele e a da esquerda volta para a lista.
+
 **Oficina, garagem e balcão**
 - A oficina tem a cara da pausa: a lista de partes de um lado, os ajustes do outro, as opções em cartas embaixo e o carro inteiro no meio, em qualquer tamanho de janela. Antes a câmera podia abrir perto demais, com Rodas e Neon na borda.
 - Dá para usar tudo com teclado ou controle, do começo ao fim, e sair com Esc ou B. Antes o controle abria a oficina e não conseguia mais nada.

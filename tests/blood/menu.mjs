@@ -184,6 +184,37 @@ const CASOS = {
     const j = await jogador(), { p } = j; await assenta(p); assert.equal(await foco(p), 'play'); await p.locator('nav [data-tab=ops]').click(); assert.equal(await aba(p), 'ops'); assert.equal(await p.locator('.abas [data-tab=jog]').isVisible(), false); await aperta(p, 'ArrowRight', 'Escape', 'Escape');
     assert.equal(await aba(p), undefined); assert.equal(await p.evaluate('document.activeElement.dataset.tab'), 'ops'); await p.locator('nav [data-ir=a-creditos]').click(); assert.equal(await p.locator('#a-creditos').isVisible(), true); await aperta(p, 'Escape'); assert.equal(await p.evaluate('document.activeElement.dataset.ir'), 'a-creditos', 'dos Créditos volta para Créditos'); assert.equal(await p.locator('#play').isVisible(), true); return j;
   },
+  async 'cover, keyboard: one focus from the notice to every screen and into the game'() {
+    const j = await jogador({}, '', true), { p } = j, hints = () => p.locator('.pe .so-tecla').innerText().then(t => t.replace(/\s+/g, ' ')); await assenta(p); assert.equal(await foco(p), 'play'); assert.match(await hints(), /Aviso/);
+    await aperta(p, 'ArrowDown'); assert.equal(await foco(p), 'amg'); await aperta(p, 'ArrowRight'); assert.equal(await foco(p), 'avisook'); await aperta(p, 'ArrowRight'); assert.equal(await foco(p), 'avisonao'); await aperta(p, 'ArrowLeft', 'ArrowLeft'); assert.equal(await foco(p), 'amg', 'back to the item it left');
+    await aperta(p, 'ArrowUp', 'KeyD', 'Enter'); assert.deepEqual([await p.locator('#aviso').isVisible(), await foco(p)], [false, 'play'], 'answering the notice returns to Jogar'); assert.doesNotMatch(await hints(), /Aviso/);
+    for (const [n, screen, sub] of [[1, 'sla'], [2, 'aju', 'a-pe'], [3, 'ops'], [4, 'aju', 'a-creditos']]) { for (let i = 0; i < n; i++) await aperta(p, 'KeyS'); await aperta(p, 'Enter'); assert.equal(await aba(p), screen); if (sub) assert.equal(await p.locator('#' + sub).isVisible(), true); for (let i = 0; i < 3 && await aba(p); i++) await aperta(p, 'Escape'); assert.equal(await aba(p), undefined); for (let i = 0; i < n; i++) await aperta(p, 'KeyW'); assert.equal(await foco(p), 'play'); }
+    await aperta(p, 'Enter'); await p.waitForFunction("document.body.classList.contains('jogando')"); return j;
+  },
+  async 'cover, controller: notice, a screen and back, then into the game'() {
+    const j = await jogador({}, '', true), { p } = j, press = async (...l) => { for (const i of l) await p.evaluate(i => aperta(i), i); }; await assenta(p); await press(15); assert.equal(await foco(p), 'avisook'); await press(14); assert.equal(await foco(p), 'play'); await press(15, 15, 0); assert.deepEqual([await p.locator('#aviso').isVisible(), await foco(p)], [false, 'play']);
+    await press(13, 13, 13, 0); assert.equal(await aba(p), 'ops'); await press(1); assert.equal(await aba(p), undefined); assert.equal(await p.evaluate('document.activeElement.dataset.tab'), 'ops'); await press(12, 12, 12); assert.equal(await foco(p), 'play'); await press(0); await p.waitForFunction("document.body.classList.contains('jogando')"); return j;
+  },
+  async 'cover, touch: nothing is focused, and the tap opens the screen without choosing anything in it'() {
+    const j = await jogador(TOQUE, '', true), { p } = j; await assenta(p); assert.equal(await foco(p), ''); await p.evaluate(() => { window.CLICKS = []; document.addEventListener('click', e => CLICKS.push(e.target.closest('button')?.textContent), true); });
+    for (const [l, screen, chosen] of [['#amg', 'sla'], ['nav [data-ir=a-pe]', 'aju', 'a-pe'], ['nav [data-tab=ops]', 'ops', 'g-graficos'], ['nav [data-ir=a-creditos]', 'aju', 'a-creditos']]) {
+      await p.evaluate('CLICKS.length=0'); await p.locator(l).tap(); await assenta(p); assert.equal(await p.evaluate('CLICKS.length'), 1, l); assert.equal(await aba(p), screen); if (chosen) assert.equal(await p.locator('#' + chosen).isVisible(), true); assert.equal(await foco(p), ''); await p.locator('#sai').tap(); await assenta(p); assert.equal(await aba(p), undefined, 'the cover stays open');
+    }
+    await p.locator('#avisook').tap(); assert.equal(await p.locator('#aviso').isVisible(), false); await p.locator('#play').tap(); await p.waitForFunction("document.body.classList.contains('jogando')"); return j;
+  },
+  async 'cover fits any window: whole, 44 px targets, legible text and nothing on top of anything'() {
+    const bad = []; let last;
+    for (const touch of [false, true]) { if (last) await last.cx.close(); const j = last = await jogador(touch ? TOQUE : {}, '', true), { p } = j;
+      for (const [width, height] of touch ? [[844, 390], [667, 375], [568, 320]] : [[1280, 720], [960, 1080], [1024, 768], [1280, 1024], [2560, 1080], [844, 390], [667, 375], [700, 900], [600, 1000], [900, 600]]) for (const notice of [true, false]) {
+        await p.setViewportSize({ width, height }); await p.evaluate(on => { document.getElementById('aviso').hidden = !on; }, notice); await p.waitForTimeout(80);
+        const r = await p.evaluate(() => { const q = e => e.getBoundingClientRect(), l = [], name = e => e.id || e.textContent.trim().slice(0, 20) || e.getAttribute('class'), nav = document.querySelector('.mn nav');
+          const parts = [...document.querySelectorAll('.mn .logo,.mn .estado,.mn nav button,#aviso,.pe>span:not(:empty)')].filter(e => q(e).width && getComputedStyle(e).visibility === 'visible'), hit = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+          for (const e of [...parts, ...document.querySelectorAll('#aviso :is(p,button)')]) { const x = q(e); if (!x.width) continue; if (x.left < 0 || x.top < 0 || x.right > innerWidth + .5 || x.bottom > innerHeight + .5) l.push(`${name(e)} cut off`); for (const o of parts) if (o !== e && !o.contains(e) && hit(x, q(o))) l.push(`${name(e)} over ${name(o)}`); if (e.matches('button') && (x.height < 43.9 || x.width < 43.9)) l.push(`${name(e)}: ${x.width.toFixed(1)}×${x.height.toFixed(1)}`); if (e.matches('button,#aviso p') && parseFloat(getComputedStyle(e).fontSize) < 14) l.push(`${name(e)}: small text`); }
+          if (nav.scrollHeight > nav.clientHeight + 1) l.push('the list scrolls'); return [...new Set(l)]; });
+        if (r.length) bad.push(`${width}×${height}${touch ? ' touch' : ''}${notice ? ' with notice' : ''}: ${r.join(', ')}`);
+      }
+    } assert.deepEqual(bad, []); return last;
+  },
 };
 setTimeout(() => { console.log('RUIM: passou de 5 minutos'); process.exit(1); }, 300e3).unref(); let ruins = 0; const so = process.argv[2], fila = Object.entries(CASOS).filter(([n]) => !so || n.includes(so));
 await Promise.all([0, 1, 2].map(async () => { for (let c; c = fila.shift();) { const [nome, f] = c, t = Date.now(); try { const j = await f(); assert.deepEqual(j.quebras, []); await j.cx.close(); console.log('ok  ', nome, ((Date.now() - t) / 1000).toFixed(1) + ' s'); } catch (x) { ruins++; console.log('RUIM', nome, x.stack.slice(0, 900)); } } }));

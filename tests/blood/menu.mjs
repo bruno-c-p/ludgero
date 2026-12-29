@@ -160,8 +160,15 @@ const CASOS = {
   },
   async 'dois toques rápidos em Voltar não pausam de novo'() {
     const j = await jogador(TOQUE), { p } = j; await p.locator('#play').tap(); await p.waitForFunction("document.body.classList.contains('jogando')"); await p.waitForTimeout(600); await p.locator('.b .pausa').tap(); await p.locator('#jog').waitFor(); await assenta(p);
-    const [x, y] = await p.evaluate(() => { const r = document.querySelector('#sai').getBoundingClientRect(); return [r.right - 25, r.top + r.height / 2]; }); await p.touchscreen.tap(x, y); await p.waitForTimeout(80); await p.touchscreen.tap(x, y); await p.waitForTimeout(500); assert.equal(await jogando(p), true);
-    await p.locator('.b .pausa').tap(); await p.locator('#jog').waitFor(); return j;
+    // Os toques vão com a hora marcada, para o intervalo não depender da carga da máquina. O atraso é quanto o segundo demora a ser atendido, como num celular lento em que voltar pro jogo trava a página
+    const cdp = await j.cx.newCDPSession(p), [x, y] = await p.evaluate(() => { const r = document.querySelector('#sai').getBoundingClientRect(); return [r.right - 25, r.top + r.height / 2]; });
+    await p.evaluate(() => { window.TOQUES = []; addEventListener('pointerdown', e => TOQUES.push([e.target.closest('button')?.id || e.target.closest('button')?.dataset.k, e.timeStamp]), true); });
+    const doisToques = async (intervalo, atraso) => { await p.evaluate('TOQUES.length=0'); const t = Date.now() / 1000, toca = async s => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }], timestamp: t + s }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: t + s }); };
+      await toca(0); await p.waitForFunction("document.body.classList.contains('jogando')"); await p.waitForTimeout(atraso); await toca(intervalo / 1000); await p.waitForFunction('TOQUES.length===2'); const l = await p.evaluate('TOQUES'); assert.deepEqual(l.map(q => q[0]), ['sai', 'KeyP'], 'o segundo toque tem de cair na Pausa'); assert.ok(Math.abs(l[1][1] - l[0][1] - intervalo) < 5, `intervalo de ${l[1][1] - l[0][1]} ms`); await p.waitForTimeout(100); };
+    for (const [intervalo, atraso] of [[80, 0], [80, 700], [390, 700]]) { await doisToques(intervalo, atraso); assert.equal(await jogando(p), true, `toques com ${intervalo} ms, o segundo atendido ${atraso} ms depois`); await p.keyboard.press('KeyP'); await p.locator('#jog').waitFor(); await assenta(p); }
+    await doisToques(450, 500); assert.equal(await jogando(p), false, 'passada a proteção, o botão Pausa pausa');
+    // o relógio do navegador anda aos saltos: com ele parado, o dedo desce e o menu abre no mesmo instante, e o clique desse dedo não pode cair em Voltar
+    await p.locator('#sai').tap(); await p.waitForTimeout(600); await p.evaluate(() => { const agora = performance.now(); performance.now = () => agora; }); await p.locator('.b .pausa').tap(); await p.waitForTimeout(300); assert.equal(await jogando(p), false, 'a pausa abriu e fechou sozinha'); return j;
   },
   async 'sala: o Esc larga o campo antes de voltar, e no link o P e as setas funcionam'() {
     const j = await jogador(), { p } = j; await entraNoJogo(p); await pausa(p); await aperta(p, 'KeyE'); for (const c of ['sln', 'slc']) { await p.locator('#' + c).focus(); await aperta(p, 'Escape'); assert.equal(await jogando(p), false, c); assert.notEqual(await foco(p), c); } await aperta(p, 'Escape'); assert.equal(await jogando(p), true);

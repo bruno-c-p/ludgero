@@ -6,6 +6,7 @@ const NIVEIS: u64 = 6
 
 pub const NITIDO: str = r"
 #define uSor uC[33].w
+#define txr_ textureGrad
 #ifdef CELULAR
 #define fw_ fwidth
 #define tx_ texture

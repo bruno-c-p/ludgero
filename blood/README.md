@@ -124,7 +124,7 @@ The spoiler and the new wheels only become meshes when the first car that uses t
 
 ## Character
 
-The Personagem (Character) tab in the pause menu shows the player's whole body, with the light and the ground of wherever they are. Dragging turns it; two fingers or the wheel zoom. `game/blood/character.js` runs the screen and saves the choice in `gtasl_av`; `currentBody()` is the only place that reads it, alone or in a room.
+The Personagem (Character) tab in the pause menu shows the player's whole body, with the light and the ground of wherever they are. Dragging turns it; two fingers or the wheel zoom. `game/blood/character.js` runs the screen and saves the choice in `gtasl_av`; `currentBody()`, in `game/blood/body.js`, is the only place that reads it, alone or in a room.
 
 In the engine it is `jogo/character.blood`. `Jogo.draw_character` swaps the camera and the player only while the frame is drawn and puts everything back, so opening the screen does not touch the car, a fall or the position. The body has its own clock: when a solo player pauses, the world stays frozen and only the body breathes. The page paints again while the tab is open and rests when it closes (`descansa`, in `ponte.js`). If the player is not standing, the body appears on the nearest free ground.
 

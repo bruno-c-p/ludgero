@@ -1,13 +1,11 @@
 import { guarda } from './comando.js?v=30646addc8f6';
+import { BODIES, currentBody } from './body.js?v=ac1392da9db7';
 import { SCREENS } from '../js/menu.js';
 import { dragStrips } from '../js/strip.js';
-const BODIES = [6, 7, 8, 9, 10, 11, 12, 13, 14, 0, 1, 2, 3, 4, 5];
-/** The player's body, from 0 to 14, the same alone and in a room. */
-export const currentBody = () => { const a = guarda.get('av', 6); return BODIES.includes(a) ? a : 6; };
 
 // What can be changed, in list order: name, options, which one is chosen and how to change it. Another part of the look is another line here
 const PARTS = {
-  person: { name: 'Pessoa', options: BODIES.map((v, k) => ({ v, name: `Pessoa ${k + 1}`, label: k + 1, face: v / 14 })), current: currentBody, choose: (v, wear) => { guarda.set('av', v); wear(v); } },
+  person: { name: 'Pessoa', options: BODIES.map((v, k) => ({ v, name: `Pessoa ${k + 1}`, label: k + 1, face: v / 14 })), current: () => currentBody(guarda), choose: (v, wear) => { guarda.set('av', v); wear(v); } },
 };
 const RADIANS_PER_PIXEL = .01, RELEASE_MS = 60;
 
@@ -22,7 +20,7 @@ export function startCharacter({ e, jogo, enqueue, onLeave }) {
   function refresh() {
     const { options, current } = PARTS[part], v = current(), k = options.findIndex(o => o.v === v);
     for (const b of strip.children) b.setAttribute('aria-pressed', +b.dataset.v === v);
-    $('who').children[0].textContent = options[k].name; $('who').children[1].textContent = `${k + 1} de ${options.length}`; $('slp').style.setProperty('--p', currentBody() / 14);
+    $('who').children[0].textContent = options[k].name; $('who').children[1].textContent = `${k + 1} de ${options.length}`; $('slp').style.setProperty('--p', currentBody(guarda) / 14);
   }
   function build() {
     const { name, options } = PARTS[part]; strip.setAttribute('aria-label', name);
@@ -54,7 +52,7 @@ export function startCharacter({ e, jogo, enqueue, onLeave }) {
   return {
     isOpen: () => open,
     /** The city is ready: the chosen body enters the game and the tab shows up. */
-    ready() { e.jogo_wear(jogo, currentBody()); for (const b of document.querySelectorAll('[data-tab=character]')) b.hidden = false; },
+    ready() { e.jogo_wear(jogo, currentBody(guarda)); for (const b of document.querySelectorAll('[data-tab=character]')) b.hidden = false; },
     // the right stick turns sideways and zooms in when pushed up
     frame(dt) { const g = open && navigator.getGamepads?.()?.[0]; if (!g) return; const d = v => Math.abs(v) < .16 ? 0 : v || 0, x = d(g.axes[2]), y = d(g.axes[3]); if (x) spin(x * 3 * dt); if (y) zoomTo(zoom - y * 1.6 * dt); },
   };

@@ -1,5 +1,5 @@
-import * as M from './molde.js'; import { suave, mix } from './geo.js';
-export const EIXO = { zd: 1.115, zt: -1.246, r: .278, xd: .668, xt: .671 };
+import * as M from './molde.js'; import { smoothstep, mix } from './geo.js';
+export const AXLE = { zd: 1.115, zt: -1.246, r: .278, xd: .668, xt: .671 };
 export const PAR = {
   W: [[0.2, 0.725], [0.34, 0.757], [0.5, 0.775], [0.62, 0.779], [0.76, 0.776], [0.88, 0.746], [1, 0.706], [1.15, 0.643], [1.3, 0.582], [1.42, 0.545]],
   Pb: [[-1.9, -0.144], [-1.6, -0.082], [-1.2, -0.027], [-0.6, -0.002], [0, -0.006], [0.6, 0.029], [1.1, 0.024], [1.4, 0.007], [1.75, -0.015]],
@@ -13,15 +13,15 @@ export const PAR = {
   teto: [[-1.5, 1.416], [-1.1, 1.442], [-0.7, 1.455], [-0.3, 1.466], [0, 1.451], [0.2, 1.427]],
   brisa: [[0.88, 0.735], [1, 0.615], [1.14, 0.468], [1.28, 0.31], [1.42, 0.162]],
   k: { c2: -0.003, c4: 0.238, f2: 0.097, f4: 0.057, b2: 0.064, t2: 0.06, t4: -0.006, r2: 0.062, r4: -0.108, v2: -0.014, v4: -0.218, cf: 0.03, tb: 0.04, tv: 0.051, un: 0.03, rv: 0.05, r0: 0.045, cl: 0.04, fl: 0.05, rl: 0.05, bl: 0.05, tl: 0.07, vl: 0.06 },
-  cinta: [.86, .98], zc: [.70, -1.50], arcos: { d: { z: 1.085, y: .330, r: .345 }, t: { z: -1.275, y: .312, r: .338 } }, labio: { h: .010, l: .032 },
+  beltline: [.86, .98], zc: [.70, -1.50], arches: { d: { z: 1.085, y: .330, r: .345 }, t: { z: -1.275, y: .312, r: .338 } }, lipEdge: { h: .010, l: .032 },
 };
-export const PRESO = ['tb', 'un', 'r0', 'cl', 'fl', 'rl', 'bl', 'tl', 'vl'];
-export const CORTES = { choque: p => Math.max(p[1] - (p[2] > 0 ? .589 : mix(.600, .620, suave(.5, .7, Math.abs(p[0])))), Math.min(PAR.arcos.d.z - p[2], p[2] - PAR.arcos.t.z)) };
+export const FIXED = ['tb', 'un', 'r0', 'cl', 'fl', 'rl', 'bl', 'tl', 'vl'];
+export const CUTS = { bumper: p => Math.max(p[1] - (p[2] > 0 ? .589 : mix(.600, .620, smoothstep(.5, .7, Math.abs(p[0])))), Math.min(PAR.arches.d.z - p[2], p[2] - PAR.arches.t.z)) };
 export const YV = .590;
-export const relevo = (x, y, z, choque) => {
-  if (choque) return z > 1.5 ? -.007 * suave(.008, 0, Math.abs(y - .452)) : 0; let o = 0;
-  if (x > .6) { const fora = suave(.34, .40, Math.min(Math.hypot(z - PAR.arcos.d.z, y - .33), Math.hypot(z - PAR.arcos.t.z, y - .312))); o += (y > YV ? M.crista(y - YV, .0075, .050, .010) : .0065 * suave(-.018, .004, y - YV) - .003) * suave(.62, .70, x) * fora; }
-  if (z > .6 && y > .7) o += .006 * suave(.462, .430, x - (1.70 - z) * .02) * suave(1.72, 1.45, z) * suave(.62, .80, z);
-  if (z < -1.5 && y > .6 && y < .9 && x < .47) o -= .006 * suave(.838, .826, y) * suave(.47, .455, x);
+export const relief = (x, y, z, bumper) => {
+  if (bumper) return z > 1.5 ? -.007 * smoothstep(.008, 0, Math.abs(y - .452)) : 0; let o = 0;
+  if (x > .6) { const outside = smoothstep(.34, .40, Math.min(Math.hypot(z - PAR.arches.d.z, y - .33), Math.hypot(z - PAR.arches.t.z, y - .312))); o += (y > YV ? M.crease(y - YV, .0075, .050, .010) : .0065 * smoothstep(-.018, .004, y - YV) - .003) * smoothstep(.62, .70, x) * outside; }
+  if (z > .6 && y > .7) o += .006 * smoothstep(.462, .430, x - (1.70 - z) * .02) * smoothstep(1.72, 1.45, z) * smoothstep(.62, .80, z);
+  if (z < -1.5 && y > .6 && y < .9 && x < .47) o -= .006 * smoothstep(.838, .826, y) * smoothstep(.47, .455, x);
   return o; };
-export const cria = P => M.forma(P, relevo); export default cria(PAR);
+export const create = P => M.shape(P, relief); export default create(PAR);

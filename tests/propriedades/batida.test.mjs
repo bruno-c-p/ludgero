@@ -18,8 +18,8 @@ function monta(tipo, [x, z]) {
 }
 
 // Bate de frente em `alvo` a `kmh` e diz se quem dirige caiu e quanto o veículo perdeu no pior quadro.
-function bate(tipo, alvo, kmh, { yaw = .7, gas = false } = {}) {
-  const num = monta(tipo, alvo), r = METADE[tipo] + .6, x = alvo[0] - Math.sin(yaw) * r, z = alvo[1] - Math.cos(yaw) * r;
+function bate(tipo, alvo, kmh, { yaw = .7, gas = false, lado = 0 } = {}) {
+  const num = monta(tipo, alvo), r = METADE[tipo] + .6, x = alvo[0] - Math.sin(yaw) * r + Math.cos(yaw) * lado, z = alvo[1] - Math.cos(yaw) * r - Math.sin(yaw) * lado;
   for (let k = 0; k < 8; k++) { g.e.jogo_poe(g.j, x, z, yaw); g.e.jogo_empurra(g.j, acha(num), 0); simula(8); }
   assert.ok(!caiu(), 'caiu parado, antes de bater: o caso não prova nada'); g.e.jogo_poe(g.j, x, z, yaw); g.e.jogo_empurra(g.j, acha(num), kmh / 3.6); if (gas) g.e.jogo_tecla(g.j, FRENTE, 1);
   let antes = kmh, perdeu = 0; for (let k = 0; k < 150 && !caiu(); k++) { simula(1); const v = V(acha(num), 5) * 3.6; perdeu = Math.max(perdeu, antes - v); antes = v; }
@@ -48,4 +48,12 @@ for (const [tipo, nome, fraca, forte] of DUAS_RODAS) {
 test('moto: placa de rua que se solta quase não freia, e não derruba', com(() => {
   let soltas = 0; for (const alvo of placas().slice(0, 12)) { const antes = g.n(44), r = bate(CG, alvo, 34); if (g.n(44) > antes && r.perdeu < 8) { assert.ok(!r.caiu, `caiu perdendo ${r.perdeu.toFixed(1)} km/h`); if (++soltas === 2) break; } }
   assert.ok(soltas, 'nenhuma placa se soltou: o caso não prova nada');
+}));
+
+for (const [tipo, nome] of [[FUSCA, 'Fusca'], [HILUX, 'Hilux']]) test(`${nome}: só voa quem perde mais de 100 km/h na batida`, com(() => {
+  for (const kmh of [1, 60, 95]) { const r = bate(tipo, POSTE, kmh); assert.ok(!r.caiu, `voou a ${kmh} km/h`); assert.ok(r.perdeu > kmh * .5, `a ${kmh} km/h não encostou no poste: o caso não prova nada`); }
+  for (const kmh of [105, 110, 115, 120, 125]) assert.ok(bate(tipo, POSTE, kmh).caiu, `não voou a ${kmh} km/h`);
+}));
+test('carro: raspar no poste a 125 km/h não joga ninguém', com(() => {
+  const r = bate(FUSCA, POSTE, 125, { lado: -.88 }); assert.ok(!r.caiu, `voou perdendo ${r.perdeu.toFixed(1)} km/h`); assert.ok(r.perdeu > 1, 'não encostou no poste: o caso não prova nada');
 }));

@@ -14,7 +14,7 @@ On a PR, CI runs `node pipeline/blood/origens.mjs <base>`: if the PR changes som
 
 A file that stops halfway, arrives wrong or never arrives is requested again, and if that fails the screen says so; `node tests/blood/rede_ruim.mjs` checks each case.
 
-The small startup files come together in packs (`game/blood/pac`), and in Safari, which has opened Brotli by itself since 18.4, the data comes in a smaller twin, `x.b.bin`. `versao.mjs` rebuilds both when a file changes (`pipeline/blood/pacotes.mjs`; if a lot changes, it takes about 3 minutes). If one of them fails, the usual file is used. On computers, three helpers outside the page (`game/blood/ajudantes.js`) open the photos and unpack the data, and one remains after startup. Phones have no helpers, because they raised Safari's memory peak; `?ajudantes=1` or `?ajudantes=1d` (data only) turns them on, for measuring. To compare: `?sem=pacotes`, `?sem=brotli`, `?sem=ajudantes`.
+The small startup files come together in packs (`game/blood/pac`), and in Safari, which has opened Brotli by itself since 18.4, the data comes in a smaller twin, `x.b.bin`. `versao.mjs` rebuilds both when a file changes (`pipeline/blood/pacotes.mjs`; if a lot changes, it takes about 3 minutes). If one of them fails, the usual file is used. On computers, three helpers outside the page (`game/blood/ajudantes.js`) open the photos and unpack the data, and one remains after startup. Phones have one, for data only: three that also opened photos raised Safari's memory peak. A file is unpacked only when the game is ready to take it, so at most four unpacked files wait at a time, and it comes back as a moved buffer. The helpers also find what hides behind the walls of each city block (`jogo/caps.blood`), in a second copy of `jogo.wasm` that shares nothing with the game: the block goes on screen first, and the result, which only saves drawing, arrives later. If a helper crashes or stays silent for 20 s, or 8 MB of these jobs already wait, the page does the work itself. `?ajudantes=0` turns them off and `?ajudantes=3d` asks for three, data only, for measuring. To compare: `?sem=pacotes`, `?sem=brotli`, `?sem=ajudantes`.
 
 `game/blood/aperta.js` is the exception: it compresses each photo on the GPU itself when it arrives (BC7 and BC5 on computers, ASTC and EAC on phones), so it takes a quarter of the memory. It runs a trial first; if the GPU gets it wrong, the photos stay uncompressed.
 
@@ -29,6 +29,7 @@ A weak GPU (Mali-G57 and similar; `placaFraca`, in `game/blood/aparelho.js`) get
 | `placa/gl.blood` | the functions the bridge offers |
 | `jogo/jogo.blood` | state, block loading, input and camera |
 | `jogo/quadro.blood`, `pintor.blood`, `sombreado.blood` | drawing each frame, and the shaders |
+| `jogo/caps.blood` | the job a helper of the page runs to find what hides behind the walls of a block |
 | `jogo/mundo.blood`, `cidade.blood`, `ruas.blood`, `avulsas.blood`, `bosque.blood` | terrain, buildings, streets, trees |
 | `jogo/fisica.blood`, `frota.blood` | vehicles and the person on foot |
 | `jogo/efeitos.blood` | rain, wet ground, lightning, smoke, dust, sparks and tire marks |

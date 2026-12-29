@@ -202,7 +202,7 @@ pub fn Jogo.entra_carro(mut j: Jogo, c: Carrinho, m: Motorista) {
 pub fn Jogo.esvazia_rua(mut j: Jogo) {
     j.vida.ninguem = true
     let i: u64 = 0
-    while i < j.carros.len() { if i == j.meu { i += 1 } else { j.some(i) } }
+    while i < j.carros.len() { if i == j.meu || j.carros[i].dono == .Jogador { i += 1 } else { j.some(i) } }
     j.tira_todos()
 }
 

@@ -85,8 +85,8 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt,
 
   // o botão que fechou o menu só vale no jogo depois de solto: sem isso o A que confirma pula, e o Start pausa de novo
   const antes = {}, presos = new Set(), fechaMapa = () => { mapa().abre(false); prende(); }; let andava = false, voltou = -1e3; const prendeBotoes = () => navigator.getGamepads?.()?.[0]?.buttons.forEach((b, i) => { if (b.value > .1) presos.add(i); }); const segura = {};
-  function passo(dt) {
-    olhaRitmo(); if (estado === 'pause') agora();
+  const passo = () => { olhaRitmo(); if (estado === 'pause') agora(); };
+  function readGamepad(dt) {
     const g = estado === 'play' && !naOficina() && navigator.getGamepads?.()?.[0]; if (!g) return; if (g.buttons.some(b => b.pressed)) raiz.dataset.modo = 'pad'; const d = v => Math.abs(v) < .16 ? 0 : v, b = i => { const v = g.buttons[i]?.value || 0; if (presos.has(i)) { if (v > .1) return 0; presos.delete(i); } return v; }, novo = i => { const v = b(i) > .5, o = antes[i]; antes[i] = v; return v && !o; }, m = document.body.dataset.m45, carro = m === 'carro' || m === 'moto', voa = m === 'voo';
     const x = d(g.axes[0]), z = carro ? b(7) - b(6) : -d(g.axes[1]); if (x || z || andava) faz(() => e.jogo_anda(jogo, x, z)); andava = !!(x || z); const lx = d(g.axes[2]), ly = d(g.axes[3]); if (lx || ly) faz(() => e.jogo_olha(jogo, lx * 2.7 * dt, ly * 1.8 * dt));
     const toca = c => { tecla(c, 1); setTimeout(() => tecla(c, 0), 60); }, fica = (c, on) => { if (!!segura[c] !== !!on) { segura[c] = on; tecla(c, on ? 1 : 0); } };
@@ -95,7 +95,7 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt,
     if (novo(12)) toca('KeyZ'); if (novo(3)) toca('KeyF'); if (novo(2)) toca('KeyE'); if (novo(4)) toca('KeyQ'); if (novo(8)) toca('KeyC'); if (novo(9)) if (mapa().aberto()) fechaMapa(); else pausa();
   }
   marca(opt.q);
-  return { tecla, solta, prendeBotoes, olha, dedo: arrastaDedo, prende, passo, pausa, joga, vai, opt, estado: () => estado, voltou: () => voltou, poe,
+  return { tecla, solta, prendeBotoes, olha, dedo: arrastaDedo, prende, passo, readGamepad, pausa, joga, vai, opt, estado: () => estado, voltou: () => voltou, poe,
     abre() { $('loading').style.display = 'none'; $('menu').className = 'on carrega'; },
     chegou() { estado = 'menu'; $('ver').textContent = 'versão ' + VERSAO; raiz.classList.add('cidade'); $('loading').style.display = 'none'; if (quer) joga(); else $('menu').className = 'on'; } };
 }

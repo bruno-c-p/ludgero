@@ -17,18 +17,18 @@ Fatia `simulacao`: o estado e as contas do próprio jogo. O que a simulação su
 | SIM08 | toda linha de FROTA tem 1 a 11 cores e 1 a 4 lugares | vida.blood:116 (`cores[so.ate(nc)]`), alvo.blood:68 (`caronas[n - 1]`), povo.blood:467 | PROVED | domínio finito: as 75 linhas | `prova_simulacao_tests.blood` |
 | SIM09 | o sorteio do elenco sempre acha candidato (`notas[k]` com k = 0 em vida.blood:60-61) e Vida.modelo divide por positivo | vida.blood:42-104 | PROVED | os candidatos não dependem do minuto; divisores calculados da tabela | `prova_simulacao_tests.blood` |
 | SIM10 | `Sorte.ate(n)` fica em `[0, n - 1]` para `n >= 1` | transito.blood:20 | PROVED | `(h & 0xFFFFFF)` cabe exato em f32, dividido por 2^24 fica abaixo de 1; o `min` fecha. Amostra de 3000 sementes | `prova_simulacao_tests.blood` |
-| SIM10b | toda chamada de `Sorte.ate` recebe `n >= 1` (`ate(0)` para o jogo com integer_overflow) | 32 chamadas na fatia | LATENT | guarda de cada chamada | `sorteio.mjs`; o estouro foi visto no VM (`mutantes.mjs`) |
-| SIM11 | quem tira `pil` de um Motorista solta ou passa a linha da tabela de ossos | 10 lugares; policia.blood:436 sem razão | REFUTED | todos os lugares, e o esgotamento com a `Povo` real | `linhas.mjs`, `prova_simulacao_tests.blood` |
+| SIM10b | toda chamada de `Sorte.ate` recebe `n >= 1` (`ate(0)` para o jogo com integer_overflow) | 32 chamadas na fatia | LATENT | guarda de cada chamada | `draws.mjs`; o estouro foi visto no VM (`mutants.mjs`) |
+| SIM11 | quem tira `pil` de um Motorista solta ou passa a linha da tabela de ossos | 10 lugares; policia.blood:436 sem razão | REFUTED | todos os lugares, e o esgotamento com a `Povo` real | `lines.mjs`, `prova_simulacao_tests.blood` |
 | SIM12 | o `dt` do quadro é finito | jogo.blood:1765 (`limita`), 1786 (`vida.relogio -= dt`), 1787 (`relogio < 0.0`) | LATENT | função real com NaN | `prova_simulacao_tests.blood`; ponte.js:334 só manda número finito |
 | SIM13 | dinheiro fica em `[0, 9999999]` e sem estouro de i32 | comercio.blood:97-111, entrega.blood:301-316 | PROVED | conta: `resta <= prazo` (entrega.blood:136, 222), `cuidado` em [0, 1], gorjeta no máximo 17; grade conferida | `prova_simulacao_tests.blood` |
 | SIM14 | `dirige` e `carona` nunca são Some juntas | carona só em jogo.blood:879, dirige só em jogo.blood:797 | PROVED | quem chama embarca e toma, e em que ramo | `indices.mjs` |
 | SIM00 | conversão de float para inteiro satura no Blood (NaN vira 0, infinito vira o máximo) | base de SIM12 e SIM13 | TESTED | valores escolhidos no VM | `prova_simulacao_tests.blood` |
 
-Cada verificação foi quebrada de propósito numa cópia e caiu: `mutantes.mjs` muda 13 trechos de uma cópia de `blood/jogo` e 7 contas de uma cópia do teste Blood, e os 21 casos são pegos.
+Cada verificação foi quebrada de propósito numa cópia e caiu: `mutants.mjs` muda 13 trechos de uma cópia de `blood/jogo` e 7 contas de uma cópia do teste Blood, e os 21 casos são pegos.
 
 ## REFUTED e LATENT
 
-**SIM11, linha de osso perdida pela viatura (REFUTED).** Com estrelas, a viatura com policial dentro a menos de 32 m ganha uma linha da tabela de ossos para o motorista (motos.blood:500-502). O jogador digita `SANTO` (comando.js:84 chama `jogo_perdoa`), as estrelas vão a zero, e no próximo povoamento `chama_policia` põe a viatura a menos de 90 m para rodar como trânsito com `j.mots[i] = Motorista { rua, d, dir, vmax, gy, dentro }` (policia.blood:436): `pil` volta ao padrão e a linha fica marcada como ocupada para sempre. Cada vez são até 6 viaturas; depois de 111 linhas perdidas (`LINHAS = 112`, gente.blood:8), `ocupa_linha` só devolve NAO: ninguém novo ganha corpo, e quem é tirado de um carro some (`expulsa` volta cedo, povo.blood:675). Pelo caminho natural não acontece: as estrelas só caem sem viatura a 105 m (policia.blood:383), e a essa distância pilotos já soltou a linha (passa de 40 m). Repetição: a `Povo` e o `Motorista` são os do jogo, a troca da linha 436 está copiada campo por campo e `linhas.mjs` amarra a cópia ao fonte; `chama_policia` inteira não rodou, porque precisa de um `Jogo` com ruas. Conserto menor: soltar antes de trocar, `if j.mots[i].pil.tem { j.povo.larga_linha(j.mots[i].pil.lin) }`, ou manter `pil: j.mots[i].pil` na troca.
+**SIM11, linha de osso perdida pela viatura (REFUTED).** Com estrelas, a viatura com policial dentro a menos de 32 m ganha uma linha da tabela de ossos para o motorista (motos.blood:500-502). O jogador digita `SANTO` (comando.js:84 chama `jogo_perdoa`), as estrelas vão a zero, e no próximo povoamento `chama_policia` põe a viatura a menos de 90 m para rodar como trânsito com `j.mots[i] = Motorista { rua, d, dir, vmax, gy, dentro }` (policia.blood:436): `pil` volta ao padrão e a linha fica marcada como ocupada para sempre. Cada vez são até 6 viaturas; depois de 111 linhas perdidas (`LINHAS = 112`, gente.blood:8), `ocupa_linha` só devolve NAO: ninguém novo ganha corpo, e quem é tirado de um carro some (`expulsa` volta cedo, povo.blood:675). Pelo caminho natural não acontece: as estrelas só caem sem viatura a 105 m (policia.blood:383), e a essa distância pilotos já soltou a linha (passa de 40 m). Repetição: a `Povo` e o `Motorista` são os do jogo, a troca da linha 436 está copiada campo por campo e `lines.mjs` amarra a cópia ao fonte; `chama_policia` inteira não rodou, porque precisa de um `Jogo` com ruas. Conserto menor: soltar antes de trocar, `if j.mots[i].pil.tem { j.povo.larga_linha(j.mots[i].pil.lin) }`, ou manter `pil: j.mots[i].pil` na troca.
 
 **SIM06, o corpo ignora o veículo errado (REFUTED).** Quem pula de um carro a mais de 9 m/s cai com `Tombo { solta: i }` (jogo.blood:790), e da moto com `solta: c` por 0,9 s (queda.blood:497). Enquanto `solta_t > 0`, a física do corpo pula o veículo de índice `solta.0` (queda.blood:327). O povoamento roda a cada 0,22 s e tira carros longe; se um deles tem índice menor, o veículo de onde se saiu passa a `i - 1` e bate no corpo, e um outro carro qualquer fica sem colisão nesse tempo. Dá para chegar jogando, o dano é pequeno (um tranco no corpo por menos de um segundo). Não foi repetido no código real: montar `Quedas` precisa da tabela de gente carregada. Conserto menor: comparar pelo número, que já está guardado em `solta.1` (queda.blood:514), `c.solta.1 == v.num`.
 
@@ -54,10 +54,10 @@ Não li: passo.blood, equilibrio.blood, atleta.blood, relogios.blood, treino.blo
 
 ```
 node provas/simulacao/indices.mjs
-node provas/simulacao/linhas.mjs
-node provas/simulacao/sorteio.mjs
+node provas/simulacao/lines.mjs
+node provas/simulacao/draws.mjs
 node provas/simulacao/blood.mjs
-node provas/simulacao/mutantes.mjs
+node provas/simulacao/mutants.mjs
 ```
 
-`blood.mjs` e `mutantes.mjs` chamam `blood test --engine vm` com `BLOOD_CC=/opt/homebrew/opt/llvm@20/bin/clang` e o toolchain v0.0.20. O pacote `jogo` não liga nativo fora do navegador (`--allow-undefined` do FFI da placa), por isso o VM.
+`blood.mjs` e `mutants.mjs` chamam `blood test --engine vm` com `BLOOD_CC=/opt/homebrew/opt/llvm@20/bin/clang` e o toolchain v0.0.20. O pacote `jogo` não liga nativo fora do navegador (`--allow-undefined` do FFI da placa), por isso o VM.

@@ -2,19 +2,19 @@
 
 Meta: achar os invariantes do fio entre o jogo (Blood), a página e a sala (`servidor/src/sala.js`) que ninguém declara nem confere, e fechar cada um com prova ou contraexemplo. Nenhum arquivo do produto mudou.
 
-Os scripts leem as constantes direto dos arquivos-fonte. As provas de `servidor.mjs` e `bits.mjs` rodam a `sala.js` de verdade dentro do node (`_sala.mjs` troca só `cloudflare:workers` e o banco). As de Blood rodam o código de verdade na VM.
+Os scripts leem as constantes direto dos arquivos-fonte. As provas de `server.mjs` e `bits.mjs` rodam a `sala.js` de verdade dentro do node (`_room.mjs` troca só `cloudflare:workers` e o banco). As de Blood rodam o código de verdade na VM.
 
 ## Tabela
 
 | ID | Invariante | Onde | Veredito | Método | Evidência |
 |---|---|---|---|---|---|
-| T1 | Todo nome de veículo que o jogo escreve (NOMES até BICIS, `bici`, `pm`) a sala aceita | rede.blood 1094, 1658; sala.js 13, 35, 44 | PROVED | os 74 casos na leCarro e leVivo de verdade | tabelas.mjs |
-| T2 | Nenhum veículo se chama `p` ou `v` (a sala testa carro primeiro, o jogo testa `v` e `p` primeiro) | sala.js 44; rede.blood 796, 812 | PROVED | todos os nomes | tabelas.mjs |
-| T3 | NOMES de frota.blood tem a mesma ordem das chaves de FROTA em catalogo.js | frota.blood 32; catalogo.js 32 | PROVED | os 72 | tabelas.mjs |
-| T4 | As poses do jogo e da sala são as mesmas | rede.blood 33, 1626; sala.js 14, 23 | PROVED | as 9, na lePessoa de verdade | tabelas.mjs |
-| T5 | PROTO da página igual ao da sala | game/blood/sala.js 7; sala.js 9 | PROVED | leitura das duas | tabelas.mjs |
-| T6 | Os corpos da página passam pela sala sem corte e cabem em CORPOS | game/blood/sala.js 7; sala.js 118; rede.blood 412, 449 | PROVED | os 15, pela sala de verdade | tabelas.mjs |
-| T7 | Todo código de sala da página casa com a rota do servidor | game/blood/sala.js 9; index.js 8 | PROVED | mesma classe, {3,18} dentro de {3,24} | tabelas.mjs |
+| T1 | Todo nome de veículo que o jogo escreve (NOMES até BICIS, `bici`, `pm`) a sala aceita | rede.blood 1094, 1658; sala.js 13, 35, 44 | PROVED | os 74 casos na leCarro e leVivo de verdade | tables.mjs |
+| T2 | Nenhum veículo se chama `p` ou `v` (a sala testa carro primeiro, o jogo testa `v` e `p` primeiro) | sala.js 44; rede.blood 796, 812 | PROVED | todos os nomes | tables.mjs |
+| T3 | NOMES de frota.blood tem a mesma ordem das chaves de FROTA em catalogo.js | frota.blood 32; catalogo.js 32 | PROVED | os 72 | tables.mjs |
+| T4 | As poses do jogo e da sala são as mesmas | rede.blood 33, 1626; sala.js 14, 23 | PROVED | as 9, na lePessoa de verdade | tables.mjs |
+| T5 | PROTO da página igual ao da sala | game/blood/sala.js 7; sala.js 9 | PROVED | leitura das duas | tables.mjs |
+| T6 | Os corpos da página passam pela sala sem corte e cabem em CORPOS | game/blood/sala.js 7; sala.js 118; rede.blood 412, 449 | PROVED | os 15, pela sala de verdade | tables.mjs |
+| T7 | Todo código de sala da página casa com a rota do servidor | game/blood/sala.js 9; index.js 8 | PROVED | mesma classe, {3,18} dentro de {3,24} | tables.mjs |
 | B1 | A máscara de vidro da sala é VIDROS | destroco.blood 8-17; sala.js 98; rede.blood 629 | PROVED | os 32 bits pela sala de verdade | bits.mjs |
 | B2 | As casas de ka e kb da página não se sobrepõem e cada leitura de oficina.blood é uma casa | oficina.js 5; oficina.blood 21-78 | PROVED | 16 casas, 13 leituras | bits.mjs |
 | B3a, B3b, B3d | As máscaras à mão (`ka & 0x3FF`, `ka & 0x7FFFF`, `kb & 0xFFF`) cobrem só as casas certas | oficina.blood 30, 40, 92, 401 | PROVED | união das casas | bits.mjs |
@@ -26,24 +26,24 @@ Os scripts leem as constantes direto dos arquivos-fonte. As provas de `servidor.
 | N2 | O contador de nomes de uma sessão cabe em 32 bits | rede.blood 302, 1078, 1115 | **LATENT** | `(sess << 32) \| n` com n = 2^32 + 5 vira o nome 5 | teste "nid: o contador" |
 | D1 | O número 11 (modelo + estrago) volta com o mesmo modelo, a 2 e 3 casas | rede.blood 1442, 331, 241 | TESTED | 75 modelos x 122 estragos x 2 | teste "modelo e estrago" |
 | J1 | O leitor de JSON lê o que a sala escreve (nome com aspas, barra e meio emoji; expoente; ola aninhado) | json.blood; sala.js 18, 121 | TESTED | casos escolhidos | teste "leitor de JSON" |
-| S1 | Todo nid do jogo passa pela gramática da sala, e sessão >= 9 não colide com f-, v-, p-, c- | rede.blood 411; sala.js 19 | PROVED | o maior tem 20 letras | servidor.mjs |
-| S2 | A pessoa do jogo passa sem corte (cantos do mapa, lugar até cabem - 1, marcas até 4071) | sala.js 22-28; rede.blood 1624-1638; treino.blood 354; jogo.blood 865 | PROVED | bordas na lePessoa de verdade | servidor.mjs |
-| S3 | Carro, pessoa e vaca da rua passam inteiros por leVivo | sala.js 43-46; rede.blood 1093-1188 | PROVED | o extra mais comprido de cada | servidor.mjs |
-| S4 | As 4 formas do carro do jogador passam por leCarro | sala.js 34-38; rede.blood 1657-1665, 1451 | PROVED | 21, 24, 25 itens | servidor.mjs |
-| S5 | O corte de `h` (60, 6) não muda soco nem tiro em amigo | sala.js 96; policia.blood 169, 323 | PROVED | maior valor de cada fonte | servidor.mjs |
-| S6 | O corte de `d` (0.2) não muda tiro na lata | sala.js 98; jogo.blood 363; alvo.blood 5; policia.blood 580 | PROVED | os três valores | servidor.mjs |
-| S7 | O corte de `bt` (60) não muda a força da batida | sala.js 99; fisica.blood 470-520; vida.blood 492 | **REFUTED** | sala de verdade corta 100 em 60; trombada de verdade dá vn > 60 | servidor.mjs; teste "batida de frente" |
-| S8 | O corte de `pf` (100, 30) não muda quem cai | sala.js 100; estrago.blood 51, 90; rede.blood 829 | PROVED | maior estrago fixo 90 e vida máxima 90 | servidor.mjs |
-| S9 | A hora arredondada a 24 passa pela sala | rede.blood 1511, 680; sala.js 105 | PROVED | h = 24 pela sala | servidor.mjs |
-| S10 | Todo acontecimento junto de um aviso chega | rede.blood 1327; sala.js 89 | **LATENT** | sala repassa 40 de 41; o jogo junta até 223 | servidor.mjs |
-| S11 | Os vivos de um aviso cabem no que a sala lê | rede.blood 1075, 1112, 1177; sala.js 141 | PROVED | 396 <= 400 | servidor.mjs |
-| S12 | Todo vivo que o dono tirou sai da sala | rede.blood 736, 1207-1215, 1539; vacas.blood 134; sala.js 142 | **LATENT** | sala de verdade: 401 tirados, 1 fica | servidor.mjs |
-| S13 | O aviso do jogo cabe nas 200000 letras da sala, sem a lista `r` | sala.js 85; rede.blood 1601-1698 | PROVED | teto de 111356, com cada número de |x| < 1e6 | servidor.mjs |
-| S14 | Duas páginas numa sala nunca têm a mesma sessão | rede.blood 411; ponte.js 276 | **LATENT** | sorte 0 e 16777200 dão sessão 9 | servidor.mjs |
+| S1 | Todo nid do jogo passa pela gramática da sala, e sessão >= 9 não colide com f-, v-, p-, c- | rede.blood 411; sala.js 19 | PROVED | o maior tem 20 letras | server.mjs |
+| S2 | A pessoa do jogo passa sem corte (cantos do mapa, lugar até cabem - 1, marcas até 4071) | sala.js 22-28; rede.blood 1624-1638; treino.blood 354; jogo.blood 865 | PROVED | bordas na lePessoa de verdade | server.mjs |
+| S3 | Carro, pessoa e vaca da rua passam inteiros por leVivo | sala.js 43-46; rede.blood 1093-1188 | PROVED | o extra mais comprido de cada | server.mjs |
+| S4 | As 4 formas do carro do jogador passam por leCarro | sala.js 34-38; rede.blood 1657-1665, 1451 | PROVED | 21, 24, 25 itens | server.mjs |
+| S5 | O corte de `h` (60, 6) não muda soco nem tiro em amigo | sala.js 96; policia.blood 169, 323 | PROVED | maior valor de cada fonte | server.mjs |
+| S6 | O corte de `d` (0.2) não muda tiro na lata | sala.js 98; jogo.blood 363; alvo.blood 5; policia.blood 580 | PROVED | os três valores | server.mjs |
+| S7 | O corte de `bt` (60) não muda a força da batida | sala.js 99; fisica.blood 470-520; vida.blood 492 | **REFUTED** | sala de verdade corta 100 em 60; trombada de verdade dá vn > 60 | server.mjs; teste "batida de frente" |
+| S8 | O corte de `pf` (100, 30) não muda quem cai | sala.js 100; estrago.blood 51, 90; rede.blood 829 | PROVED | maior estrago fixo 90 e vida máxima 90 | server.mjs |
+| S9 | A hora arredondada a 24 passa pela sala | rede.blood 1511, 680; sala.js 105 | PROVED | h = 24 pela sala | server.mjs |
+| S10 | Todo acontecimento junto de um aviso chega | rede.blood 1327; sala.js 89 | **LATENT** | sala repassa 40 de 41; o jogo junta até 223 | server.mjs |
+| S11 | Os vivos de um aviso cabem no que a sala lê | rede.blood 1075, 1112, 1177; sala.js 141 | PROVED | 396 <= 400 | server.mjs |
+| S12 | Todo vivo que o dono tirou sai da sala | rede.blood 736, 1207-1215, 1539; vacas.blood 134; sala.js 142 | **LATENT** | sala de verdade: 401 tirados, 1 fica | server.mjs |
+| S13 | O aviso do jogo cabe nas 200000 letras da sala, sem a lista `r` | sala.js 85; rede.blood 1601-1698 | PROVED | teto de 111356, com cada número de |x| < 1e6 | server.mjs |
+| S14 | Duas páginas numa sala nunca têm a mesma sessão | rede.blood 411; ponte.js 276 | **LATENT** | sorte 0 e 16777200 dão sessão 9 | server.mjs |
 | M1 | `na_sala` do modelo responde como `estado` da sala | roubo_tests.blood 143-168; sala.js 125-151 | PROVED | 1081 passos da sala de verdade contra o modelo Blood | pipeline/blood/sala_tabela.mjs e blood/prova/sala_tests.blood |
 | M2 | `Nota` do modelo faz o que `sai` faz | roubo_tests.blood 276-290; sala.js 186-190 | PROVED | 1081 passos da sala de verdade contra o modelo Blood | pipeline/blood/sala_tabela.mjs e blood/prova/sala_tests.blood |
 | M3 | `Volta` do modelo manda o mesmo ola que `entra` | roubo_tests.blood 291-296; sala.js 109-123 | PROVED | 1081 passos da sala de verdade contra o modelo Blood | pipeline/blood/sala_tabela.mjs e blood/prova/sala_tests.blood |
-| M1b | A sala repassa o carro como o dono mandou | sala.js 134, 139, 140 | **LATENT** | um carro com dirige de quem está fora dele, que `manda` não gera | servidor.mjs |
+| M1b | A sala repassa o carro como o dono mandou | sala.js 134, 139, 140 | **LATENT** | um carro com dirige de quem está fora dele, que `manda` não gera | server.mjs |
 
 M1, M2 e M3 saem de uma tabela: `sala_tabela.mjs` roda a sala de verdade em cada estado com cada mensagem, e `sala_tests.blood` exige que o modelo Blood faça igual. Nas colunas, com p quem age e q o outro: antes (existe, dono, mot, entrando, p1 e p2 na sala, p1 e p2 disseram que estão no volante), ação (0 estado, 1 sai, 2 volta; p, tem, toma, dirige, entrando, pessoa), depois (como antes), recado para p e recado para q (tipo na ordem de `Tipo`, tem, dirige, entrando, pessoa, dono). Fica de fora o segundo jogador que volta para uma sala vazia, porque ele vira o primeiro.
 
@@ -75,12 +75,12 @@ Uma observação sem veredito: `texto(m.n, 16)` na sala corta em unidades de UTF
 ## Como rodar
 
 ```
-node provas/protocolo/tabelas.mjs
+node provas/protocolo/tables.mjs
 node provas/protocolo/bits.mjs
-node provas/protocolo/servidor.mjs
+node provas/protocolo/server.mjs
 node pipeline/blood/sala_tabela.mjs --confere && (cd blood && blood test prova)
-node provas/protocolo/muta.mjs          # quebra cada prova dos scripts uma vez (34 mutações)
-node provas/protocolo/muta_blood.mjs    # quebra cada teste de Blood uma vez (7)
+node provas/protocolo/mutate.mjs          # quebra cada prova dos scripts uma vez (34 mutações)
+node provas/protocolo/mutate_blood.mjs    # quebra cada teste de Blood uma vez (7)
 export BLOOD_CC=/opt/homebrew/opt/llvm@20/bin/clang PATH=$HOME/.blood/toolchains/v0.0.20:$PATH
 cd blood && blood test jogo/prova_protocolo_tests.blood --engine vm
 ```

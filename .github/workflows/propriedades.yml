@@ -1,4 +1,4 @@
-name: Testes de propriedade
+name: Property tests
 on:
   pull_request:
 permissions:
@@ -6,19 +6,19 @@ permissions:
 concurrency: { group: 'propriedades-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   partes:
-    name: Parte ${{ matrix.parte }} de 3
+    name: Part ${{ matrix.part }} of 3
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: { parte: [1, 2, 3] }
+      matrix: { part: [1, 2, 3] }
     steps:
       - uses: actions/checkout@v6
         with: { persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: 22 }
-      - run: node --test --test-shard=${{ matrix.parte }}/3 tests/propriedades/*.test.mjs
-  propriedades: # nome fixo para a proteção do branch; com always() porque job pulado conta como aprovado
+      - run: node --test --test-shard=${{ matrix.part }}/3 tests/propriedades/*.test.mjs
+  propriedades: # fixed name for branch protection; always() because a skipped job counts as passed
     needs: partes
     if: always()
     runs-on: ubuntu-24.04

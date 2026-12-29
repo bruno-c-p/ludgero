@@ -10,8 +10,8 @@ export default {
     const m = url.pathname.match(/^\/sala\/([a-z0-9-]{3,24})$/);
     if (!m) return new Response('Sala inválida', { status: 404 });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Aqui só entra o jogo', { status: 426 });
-    const origem = req.headers.get('Origin');
-    if (origem && URL.parse(origem)?.host !== url.host) return new Response('Origem não permitida', { status: 403 });
+    const origin = req.headers.get('Origin');
+    if (origin && URL.parse(origin)?.host !== url.host) return new Response('Origem não permitida', { status: 403 });
     return env.SALAS.get(env.SALAS.idFromName(m[1])).fetch(req);
   },
 };

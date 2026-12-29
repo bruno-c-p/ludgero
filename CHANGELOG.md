@@ -7,6 +7,11 @@
 - Dá para usar o menu inteiro sem mouse. Setas ou WASD andam também dentro dos painéis, Q e E trocam de aba, Esc volta uma coluna e depois pro jogo, e P volta direto. No controle: direcional, LB e RB, B e Start. As dicas do rodapé mudam para o aparelho usado por último.
 - Sair da sala e rodar o benchmark pedem confirmação. No celular, os botões da pausa têm pelo menos 44 px.
 
+**Personagem**
+- A pausa ganhou a aba Personagem: tu vê o corpo inteiro no jogo e gira arrastando com o mouse ou o dedo, com , e . no teclado ou com a alavanca direita. Ver o rosto, a roda do mouse e dois dedos aproximam.
+- As 15 pessoas agora valem também para quem joga sozinho. Antes só dava para escolher ao entrar numa sala.
+- Na sala dá para trocar sem sair dela. Os amigos veem o corpo novo quando tu sai da aba.
+
 **Oficina, garagem e balcão**
 - A oficina tem a cara da pausa: a lista de partes de um lado, os ajustes do outro, as opções em cartas embaixo e o carro inteiro no meio, em qualquer tamanho de janela. Antes a câmera podia abrir perto demais, com Rodas e Neon na borda.
 - Dá para usar tudo com teclado ou controle, do começo ao fim, e sair com Esc ou B. Antes o controle abria a oficina e não conseguia mais nada.

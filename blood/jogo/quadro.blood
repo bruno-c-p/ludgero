@@ -507,7 +507,7 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
     j.copias_gente.clear()
     j.lotes_gente.clear()
     if j.em() == .None {
-        j.posa_eu(luz)
+        if j.character.open { j.pose_character(luz) } else { j.posa_eu(luz) }
         for v in [j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 1.0, 0.0, 0.0] { j.copias_gente.push(v) }
     } else {
         j.gente.com_pronta = false

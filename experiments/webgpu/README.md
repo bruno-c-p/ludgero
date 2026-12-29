@@ -40,7 +40,7 @@ The test server hands out a changed copy of `ponte.js` (`replay/bridge.mjs`). Ev
 
 - `one` waits for the GPU after each frame. `batch` waits once every 8 frames and is closer to playing.
 - `cpu` is JavaScript only. `process` is the processor time of Chromium's GPU process.
-- Compare backends only inside one run. WebGL alone changed by more between two runs than the backends differ, so look at the round-by-round ratio.
+- Compare backends only inside one run. WebGL alone changed by more between two runs than the backends differ, so use the ratio of each run, and several runs.
 - `--profile` shows how much later the frame ends because of each WebGPU pass. Passes overlap on Apple GPUs, so their own durations do not add up.
 - `--dawn=disable_robustness` removes the bounds checks that Chrome adds to shaders. It explains a result, and no player can have it.
 
@@ -53,7 +53,14 @@ The test server hands out a changed copy of `ponte.js` (`replay/bridge.mjs`). Ev
 | praça de dia | 0.19% | 0.07% |
 | praça na chuva | 0.47% | 0.26% |
 
-WebGPU took 11% longer than WebGL in "bairro à noite" (median of 16 paired rounds over 5 browser launches, slower in 15). Without the shader bounds checks it was 5% longer (8 rounds, noisier). JavaScript took about 1.5 ms a frame against 0.3 ms. Other work was running on the machine.
+Times are inconclusive on this machine, which was running other work. This is WebGPU time over WebGL in "bairro à noite", one value per browser launch:
+
+| | Launches | Middle |
+|---|---|---|
+| `batch` | 1.10, 1.08, 1.13, 1.01, 1.07, 0.93 | 1.07 |
+| `one` | 1.08, 1.10, 1.00, 1.13, 1.01, 1.10 | 1.09 |
+
+Rounds inside one launch agree with each other and launches do not, so count launches, not rounds. No launch reached the 10% gain that gate A asks for. JavaScript took about 1.5 ms a frame against 0.3 ms in every launch.
 
 ### What the replay does not cover
 

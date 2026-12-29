@@ -88,6 +88,20 @@ export function ligaOficina({ e, jogo, guarda, tela, faz, comando, toast }) {
   caixa.addEventListener('pointerdown', v => { if (!v.target.classList.contains('ofv')) return; dedos.set(v.pointerId, [TELA.x(v), TELA.y(v)]); vao = 0; if (dedos.size === 1) andou = 0; else andou = 99; try { v.target.setPointerCapture(v.pointerId); } catch { } });
   caixa.addEventListener('pointermove', v => { const a = dedos.get(v.pointerId); if (!a) return; const x = TELA.x(v), y = TELA.y(v); dedos.set(v.pointerId, [x, y]); andou += Math.abs(x - a[0]) + Math.abs(y - a[1]); if (dedos.size === 1) { faz(() => e.jogo_olha(jogo, (x - a[0]) * .006, (y - a[1]) * .004)); return; } const [p, q] = [...dedos.values()], l = Math.hypot(p[0] - q[0], p[1] - q[1]), k = vao; if (k) faz(() => e.jogo_aproxima(jogo, -Math.log(l / k))); vao = l; });
   for (const n of ['pointerup', 'pointercancel']) caixa.addEventListener(n, v => { if (!dedos.delete(v.pointerId)) return; vao = 0; if (n === 'pointerup' && !dedos.size && andou < 8 && parte && dela) abreParte(null); });
+  // as faixas rolam sozinhas com o dedo; com o mouse, só com isto
+  let puxa = null, arrastou = false;
+  const faixaDe = v => { const f = v.target.closest('.ofs'); return f && f.scrollWidth > f.clientWidth ? f : null; };
+  const desliza = p => { let x = p.f.scrollLeft, antes = 0; const passo = t => { if (puxa !== p) return; const dt = antes ? t - antes : 0; antes = t; p.f.scrollLeft = x += p.vel * dt; p.vel *= Math.exp(-dt / 120); if (Math.abs(p.vel) > .02) requestAnimationFrame(passo); }; requestAnimationFrame(passo); };
+  caixa.addEventListener('pointerdown', v => { if (v.pointerType !== 'mouse') return; puxa = null; const f = v.button ? null : faixaDe(v), x = TELA.x(v); if (f) puxa = { f, x, de: x, rolou: f.scrollLeft, t: v.timeStamp, vel: 0, preso: true }; });
+  caixa.addEventListener('pointermove', v => {
+    const p = puxa; if (!p?.preso || v.pointerType !== 'mouse') return; if (!v.buttons) { puxa = null; return; }
+    const x = TELA.x(v), dt = v.timeStamp - p.t; if (!arrastou) { if (Math.abs(x - p.de) < 6) return; arrastou = true; p.f.setPointerCapture(v.pointerId); }
+    p.f.scrollLeft = p.rolou + p.de - x; if (dt > 0) { p.vel = p.vel * .4 + (p.x - x) / dt * .6; p.x = x; p.t = v.timeStamp; }
+  });
+  for (const n of ['pointerup', 'pointercancel']) caixa.addEventListener(n, v => { const p = puxa; if (!p?.preso || v.pointerType !== 'mouse') return; p.preso = false; if (arrastou && v.timeStamp - p.t < 60) desliza(p); setTimeout(() => arrastou = false); });
+  caixa.addEventListener('click', v => { if (arrastou) { v.preventDefault(); v.stopPropagation(); } }, true);
+  // em cima da faixa a roda não aproxima a câmera; na ponta, sobra para o painel
+  caixa.addEventListener('wheel', v => { const f = faixaDe(v); if (!f) return; v.stopPropagation(); if (Math.abs(v.deltaX) >= Math.abs(v.deltaY)) return; const x = f.scrollLeft; f.scrollLeft += v.deltaY * (v.deltaMode ? 30 : 1); if (f.scrollLeft !== x) v.preventDefault(); }, { passive: false });
   addEventListener('resize', () => { if (kit) lado(); });
 
   function traz(c) { fecha(); let n = 0; const tenta = () => faz(() => { if (e.jogo_traz(jogo, c.tipo, c.ka, c.kb, c.cor)) return toast(nomeDe(c.tipo) + ' da garagem, na tua frente.'); if (!n) toast('Já vem...'); if (++n < 150) setTimeout(tenta, 100); }); tenta(); }
@@ -102,7 +116,7 @@ export function ligaOficina({ e, jogo, guarda, tela, faz, comando, toast }) {
       mostra();
     });
   }
-  function fecha() { if (!kit) return; kit = null; parte = null; dedos.clear(); caixa.hidden = true; caixa.innerHTML = ''; caixa.classList.remove('balao', 'alto'); document.body.classList.remove('oficina'); faz(() => e.jogo_oficina(jogo, 0)); if (comando().estado() === 'play') comando().prende(); }
+  function fecha() { if (!kit) return; kit = null; parte = null; dedos.clear(); puxa = null; arrastou = false; caixa.hidden = true; caixa.innerHTML = ''; caixa.classList.remove('balao', 'alto'); document.body.classList.remove('oficina'); faz(() => e.jogo_oficina(jogo, 0)); if (comando().estado() === 'play') comando().prende(); }
   setInterval(() => { if (kit && dela && numero(5) !== 1) faz(() => { if (kit && dela && numero(5) !== 1) fecha(); }); }, 500);
   return { abre, fecha, aberta, quadro: () => { if (kit) poePontos(); } };
 }

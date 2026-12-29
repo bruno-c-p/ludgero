@@ -1,5 +1,8 @@
 namespace jogo
 
+const TOMBA_MOTO: f32 = 30.0 / 3.6
+const TOMBA_BICI: f32 = 20.0 / 3.6
+
 @derive(Copy)
 pub struct Piloto {
     pub tem: bool = false, pub lin: u64 = 0, pub av: u64 = 6, pub s: f32 = 1.0, pub capacete: u32 = 0
@@ -51,6 +54,8 @@ pub fn Carrinho.pilotar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, fora: bool
             c.marcha = m
             f += fi.acc * (0.8f32 + MARCHA[m.to_u64()] * 0.25) * th * peso * (if fora { 0.8f32 } else { 1.0f32 }) * (if c.corte > 0.0 { 0.15f32 } else { 1.0f32 }) * puxa * dt
         }
+    } else if th > 0.0 {
+        f += std.f32.min(0.0f32 - f, (if fi.pedala { 6.0f32 } else { 9.6f32 }) * fi.freio * mu * th * dt)
     } else if th < 0.0 && f < 0.5 {
         f = std.f32.max(-2.2, f - 2.5 * dt)
     } else if th < 0.0 {
@@ -131,6 +136,10 @@ pub fn Carrinho.larga_grau(mut c: Carrinho, dt: f32) {
     c.emp *= std.f32.exp(0.0f32 - dt * (if c.tomb != 0.0 { 5.0f32 } else { 0.5f32 }))
     if c.emp < 0.02 { c.emp = 0.0 }
     c.empv = 0.0
+}
+
+pub fn Carrinho.tranco(mut c: Carrinho, fi: Ficha, perde: f32) {
+    if fi.moto && perde > (if fi.pedala { TOMBA_BICI } else { TOMBA_MOTO }) { c.cai() }
 }
 
 pub fn Carrinho.cai(mut c: Carrinho) {

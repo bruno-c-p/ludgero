@@ -8,7 +8,7 @@ const VAGA_VARIADA: u64 = 15
 const DA_PRACA: u32 = 0x40000000
 
 pub struct Vida {
-    pub so: Sorte, pub q: u64, pub relogio: f32
+    pub so: Sorte, pub q: u64, pub relogio: f32, pub ninguem: bool = false
     pub ruas: Vec<u64>, pub urbanas: Vec<u64>, pub x: f32, pub z: f32
     pub elenco: Vec<u64>, pub minuto: u64
     pub motos: Vec<u64>
@@ -198,7 +198,16 @@ pub fn Jogo.entra_carro(mut j: Jogo, c: Carrinho, m: Motorista) {
     j.mots.push(m)
 }
 
+/// Só para os testes: tira todo carro, menos o do jogador, e toda pessoa, e não deixa vir mais ninguém.
+pub fn Jogo.esvazia_rua(mut j: Jogo) {
+    j.vida.ninguem = true
+    let i: u64 = 0
+    while i < j.carros.len() { if i == j.meu { i += 1 } else { j.some(i) } }
+    j.tira_todos()
+}
+
 pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
+    if j.vida.ninguem { return }
     let (x, _, z) = j.onde_esta()
     if hip(j.vida.x - x, j.vida.z - z) > 40.0 {
         j.vida.x = x

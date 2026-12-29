@@ -1,4 +1,4 @@
-import { selo, marca_ } from './mapa.js?v=c78cb60d3748';
+import { selo, marca_ } from './mapa.js?v=a9d834d5d46b';
 
 const $ = i => document.getElementById(i), corta = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const guarda = new Map(), muda = (e, k, v, f) => { let m = guarda.get(e); if (!m) guarda.set(e, m = {}); if (m[k] !== v) { m[k] = v; f(v); } };

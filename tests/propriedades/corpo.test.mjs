@@ -111,7 +111,7 @@ test('3e563762: a rabeta só raspa no asfalto com a moto bem empinada', () => pa
   g.e.jogo_tecla(g.j, FRENTE, 1); g.e.jogo_tecla(g.j, CORRE, 1);
   try {
     for (let q = 0; q < 180 && !aPe(); q++) {
-      anda(1, 1 / 60); const i = acha(num), r = g.relatos[0], emp = V(i, 8); if (V(i, 9) || emp >= 1.08 || V(i, 5) < 1.6) continue;
+      anda(1, 1 / 60); const i = acha(num), r = g.relatos[0], emp = V(i, 8); if (V(i, 9) || V(i, 99) || emp >= 1.08 || V(i, 5) < 1.6) continue;
       const p = r.findIndex((v, n) => v === num && r[n + 1] === tipo && Math.abs(r[n + 2] - V(i, 0)) < .01); assert.ok(p >= 0, 'a moto sumiu do relato'); empinou += emp > .95;
       assert.equal(r[p + 13], 0, `raspa empinada a ${(emp * 57.3).toFixed(0)} graus`);
     }
@@ -127,12 +127,16 @@ test('8b512244: dirigindo qualquer carro e virando para qualquer lado, as duas m
   desce();
 })).then(() => assert.ok(guiando > 2, 'quase não dirigiu: o caso não prova nada')));
 
-let desceu = 0;
-test('89f25a7a: descendo da moto, o primeiro quadro a pé não adianta a pose de quem estava montado', () => paraTodo(5, moto, com(({ l, tipo }) => {
-  const num = poe(l, tipo, 1.3); if (g.n(48) !== acha(num)) return; toca(ENTRA); anda(200); if (!noVeiculo(num)) return; anda(60);
-  toca(ENTRA); const passos = []; let a; for (let q = 0; q < 200 && passos.length < 8; q++) { const o = [MAO_E, MAO_D].map(osso); anda(1, 1 / 60); if (!aPe()) continue; a = o; passos.push(Math.max(...[MAO_E, MAO_D].map((b, k) => dist(osso(b), a[k])))); }
-  assert.ok(aPe(), 'não desceu da moto'); desceu++; assert.ok(passos[0] < .05, `no primeiro quadro a pé a mão saltou ${(passos[0] * 100).toFixed(0)} cm`);
-})).then(() => assert.ok(desceu, 'não desceu de nenhuma: o caso não prova nada')));
+let desceu = 0, desceuAndando = 0;
+test('89f25a7a: descendo da moto, o primeiro quadro a pé não adianta a pose de quem estava montado', () => paraTodo(5, s => ({ ...moto(s), v: s.um([0, 4]) }), com(({ l, tipo, v }) => {
+  const num = poe(l, tipo, 1.3); if (g.n(48) !== acha(num)) return; toca(ENTRA); anda(200); if (!noVeiculo(num)) return; anda(60); if (!noVeiculo(num)) return;
+  if (v) g.e.jogo_empurra(g.j, acha(num), v);
+  // Andando, a tecla já põe o corpo ao lado da moto, com a pose ainda do quadro anterior: a mão que vale é a do último quadro desenhado, lida antes da tecla.
+  const maos = () => [MAO_E, MAO_D].map(osso); let antes = maos(), salto; toca(ENTRA);
+  for (let q = 0; q < 200 && salto === undefined; q++) { anda(1, 1 / 60); const agora = maos(); if (aPe()) salto = Math.max(...agora.map((o, k) => dist(o, antes[k]))); antes = agora; }
+  if (g.n(49) > 0) return; // um carro o derrubou da moto antes de ele descer
+  assert.ok(aPe(), 'não desceu da moto'); if (v) desceuAndando++; else desceu++; assert.ok(salto < .05, `no primeiro quadro a pé a mão saltou ${(salto * 100).toFixed(0)} cm`);
+})).then(() => assert.ok(desceu && desceuAndando, `desceu de ${desceu} paradas e de ${desceuAndando} andando: o caso não prova nada`)));
 
 let acordou = 0;
 test('f6033157: quem é preso acorda em chão firme, sem nada em volta segurando os passos', () => paraTodo(2, s => s.um([[41, -28], [60, -85]]), com(l => {

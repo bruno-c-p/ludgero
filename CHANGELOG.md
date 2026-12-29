@@ -7,6 +7,9 @@
 - Dá para usar o menu inteiro sem mouse. Setas ou WASD andam também dentro dos painéis, Q e E trocam de aba, Esc volta uma coluna e depois pro jogo, e P volta direto. No controle: direcional, LB e RB, B e Start. As dicas do rodapé mudam para o aparelho usado por último.
 - Sair da sala e rodar o benchmark pedem confirmação. No celular, os botões da pausa têm pelo menos 44 px.
 
+**Corpo**
+- O boneco não corre mais na ponta dos pés: na corrida a toda o pé pousa inteiro e só levanta o calcanhar na impulsão. Antes ficava em pé, com a ponta 7 cm dentro do asfalto. O mesmo erro deixava o pé esticado no pulo, no salto da mureta e caído no chão.
+
 **Tiro**
 - Quando o tiro pega em alguém, aparece um anel em volta da mira e toca um som curto: branco no corpo, duplo e amarelo na cabeça, vermelho quando derruba de vez.
 - O lugar do acerto conta. A cabeça derruba na hora pedestre e policial, o tronco tira o mesmo de antes, e perna e braço tiram menos. Tiro que passa rente não pega mais.

@@ -233,10 +233,6 @@ pub fn Jogo.anda_de_longe(mut j: Jogo, mut c: Carrinho, i: u64, dt: f32) {
         c.encosta(dt)
     }
     c.mola(fi, dt, j.m.piso_de(c.x, c.z, c.y), true)
-    if !fi.moto {
-        c.no_plano(fi)
-        c.suspende(fi, dt, true)
-    }
 }
 
 pub fn Sala.fio(s: Sala, nid: u64) -> u64 {

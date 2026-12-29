@@ -639,9 +639,9 @@ pub fn Carrinho.suspende(mut c: Carrinho, fi: Ficha, dt: f32, no: bool) {
         c.chao[i] = c.q[i]
         d[i] = c.canto[i] - c.plano(fi, i)
     }
-    c.bh += (d[0] + d[1] + d[2] + d[3]) / 4.0
-    c.bp += (d[0] + d[1] - d[2] - d[3]) / 2.0 / fi.wb
-    c.br += (d[0] + d[2] - d[1] - d[3]) / 2.0 / (fi.hx * 1.7)
+    c.bh = c.ph + (d[0] + d[1] + d[2] + d[3]) / 4.0
+    c.bp = c.pp + (d[0] + d[1] - d[2] - d[3]) / 2.0 / fi.wb
+    c.br = c.pr + (d[0] + d[2] - d[1] - d[3]) / 2.0 / (fi.hx * 1.7)
 }
 
 /// Quanto a roda `i` sai do plano em que o carro é desenhado: ela fica no chão até onde a mola alcança, e daí para baixo pende.

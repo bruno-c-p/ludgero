@@ -1878,10 +1878,8 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
             if !j.ja_abriu {
                 j.ja_abriu = true
                 j.p.pede_inteira(0)
+                j.quadro = 0
             }
-            j.quadro = 0
-            j.arrumou = 0
-            j.bosque.enraiza(mut j.cid.paredes, x, z)
             // A primeira pose usa até 0,1 s para se assentar; com menos, o corpo aparece enterrado
             for _ in 0..3u64 { mexe(mut j, 0.04) }
             if j.aquece == 0 { placa.Pagina.texto(0, "") }

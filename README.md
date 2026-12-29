@@ -116,7 +116,9 @@ The browser tests only run on a Mac: they render on the GPU, through Metal. They
 node tests/roda.mjs               # all of them together, with a single result at the end
 ```
 
-It starts the room server, runs as many tests at once as the processor and memory allow, and does not repeat what already passed with the same files, the same Node, the same Playwright and the same system version. Before the first browser test, it checks on an empty page that Chromium renders through Metal. If it fell back to SwiftShader, which renders on the processor, the run stops there. Each passing test is recorded immediately, in `~/.cache/ludgero-testes` or in the folder set by `LUDGERO_TESTES`, so an interrupted run continues where it stopped. With uncommitted changes, nothing is reused or recorded. The full startup test, which holds back one file at a time and takes far longer than the rest, only runs when there is a change to the code that downloads or opens files, their list, Node, Playwright or the system.
+It starts the room server, runs as many tests at once as the processor and memory allow, and does not repeat what already passed with the same files, Blood code included, the same Node, the same Playwright and the same system version. Before the first browser test, it checks on an empty page that Chromium renders through Metal. If it fell back to SwiftShader, which renders on the processor, the run stops there. Each passing test is recorded immediately, in `~/.cache/ludgero-testes` or in the folder set by `LUDGERO_TESTES`, so an interrupted run continues where it stopped. With uncommitted changes, or with a variable that changes what a test checks, such as `SEMENTE`, nothing is reused or recorded. The full startup test, which holds back one file at a time and takes far longer than the rest, only runs when there is a change to the code that downloads or opens files, their list, Node, Playwright or the system.
+
+To run only what a change can affect, use `node tests/affected.mjs --changed`. [CONTRIBUTING.md](CONTRIBUTING.md#which-tests-to-run) explains it.
 
 Pass part of a test's name to run only the matching tests. Options:
 
@@ -125,6 +127,8 @@ Pass part of a test's name to run only the matching tests. Options:
 | `--tudo` | runs the full startup test even without a change to loading |
 | `--de-novo` | repeats even what already passed with these same files |
 | `--lista` | only shows what would run |
+| `--exato` | takes the names as whole names, so `roubo` does not also run `roubo em sala`. `abertura` still means every startup test |
+| `--json` | prints the table of tests and runs nothing |
 
 To run a single one:
 
@@ -135,6 +139,7 @@ node tests/blood/roubo.mjs        # stealing a car
 node tests/blood/tiro.mjs         # shooting the driver of each model, a car that stops, burns and explodes; tiro_sala.mjs is the same with two players
 node tests/blood/bebida.mjs       # buying drinks and getting drunk, by keyboard and touch, and reaching every shop on foot
 node tests/blood/buzina.mjs       # the horn of each vehicle type: notes, start and end with the key, volume and ?mudo
+node tests/blood/animal_sounds.mjs  # no bird, cricket, frog or idle cow in the background, day or night, and the other sounds still play
 node tests/blood/android.mjs      # opens as on an Android with a limited GPU, and compares with an ordinary phone
 node tests/blood/arvores.mjs      # the light phone mesh must not remove a tree, shrub or nearby part
 node tests/blood/trajes.mjs       # intact, damaged and complete car: the three programs render the same as the earlier single program

@@ -13,7 +13,7 @@ let nv = 0;
 async function cenario(prepara) {
   const v = (++nv).toString(16).padStart(12, '0'), cx = await b.newContext({ viewport: { width: 160, height: 90 } }), pedidos = [], todos = [], quebras = []; cx.setDefaultTimeout(10e3);
   await cx.route(u => u.pathname === '/blood/leve.html', r => r.fulfill({ contentType: 'text/html', body: PAGINA })); await prepara?.(cx);
-  cx.on('request', q => { if (!q.url().includes('/telemetria/')) return; todos.push(q); if (JSON.parse(q.postData()).eventos.length) pedidos.push(q); });
+  cx.on('request', q => { if (!q.url().includes('/telemetria/')) return; todos.push(q); if (JSON.parse(q.postData()).eventos?.length) pedidos.push(q); });
   const abre = async () => { const p = await cx.newPage(); p.on('pageerror', x => quebras.push(String(x))); await p.goto(`${BASE}/blood/leve.html?v=${v}&sala=sala-secreta`); await p.waitForFunction('window.PRONTA'); return p; };
   const cai = async p => { const caiu = new Promise(ok => p.on('crash', ok)); p.goto('chrome://crash').catch(() => { }); await caiu; await p.close().catch(() => { }); };
   const chegaram = async () => (await (await fetch(BASE + '/telemetria/resumo?dias=14', { headers: { Authorization: 'Bearer local' } })).json()).grupos.filter(g => g.versao === v);

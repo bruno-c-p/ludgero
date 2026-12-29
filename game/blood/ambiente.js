@@ -11,11 +11,19 @@ const PLACAS = [
 const acha = (lista, texto) => lista.find(([, r]) => r.test(texto))?.[0] || 'outro';
 
 /** Só devolve nomes das listas acima. `renderer` é o `nomeDaPlaca(gl)` que o jogo já leu; sem ele, a placa é 'outro'. */
-export function ambiente(renderer = '') {
-  const { userAgent, maxTouchPoints, standalone } = navigator, sistema = acha(SISTEMAS, userAgent);
+export function ambiente(renderer = '', { userAgent, maxTouchPoints, standalone } = navigator) {
+  const sistema = acha(SISTEMAS, userAgent);
   return {
     navegador: standalone ? 'safari' : acha(NAVEGADORES, userAgent), // aberto pela tela de início, o iPhone tira o Safari do nome
     sistema: sistema === 'macos' && maxTouchPoints > 1 ? 'ios' : sistema, // o iPad diz que é Macintosh
     gpu: acha(PLACAS, renderer),
   };
+}
+
+const MODELS = /\b(Intel|GeForce|Radeon|Adreno|Mali|Immortalis|PowerVR|Xclipse|Apple)\b(?: (UHD|HD|Iris|Arc|GTX|RTX|GT|MX|RX|Pro|Vega|Rogue|M))?[a-zA-Z -]*(\d+)?/i;
+/** Family and generation only, such as "intel uhd 6xx" or "geforce gtx 16xx": the exact model would help tell one computer from another. */
+export function gpuModel(renderer) {
+  const name = renderer.replace(/\((R|TM)\)/gi, '').replace(/^ANGLE \([^,]*, /, '').split(/[,(]| Direct3D| OpenGL/)[0].replace(/\s+/g, ' '), m = MODELS.exec(name); if (!m) return null;
+  const [, maker, line, n] = m, digits = n?.slice(0, 4), kept = digits?.length < 4 ? 1 : 2;
+  return [maker, line, digits && digits.slice(0, kept) + 'x'.repeat(digits.length - kept)].filter(Boolean).join(' ').toLowerCase().replace(/ m (?=\d)/, ' m');
 }

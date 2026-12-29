@@ -1,6 +1,6 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { abre, anda, g, V } from './cidade.mjs';
 
-const FRENTE = 0, DIREITA = 3, MAO = 5, DT = 1 / 60, RUA = [-274.155, -565.515, -2.299], VEICULOS = { fusca: 2, opala: 3, gol: 1, onix: 11 };
+const FRENTE = 0, DIREITA = 3, MAO = 5, DT = 1 / 60, RUA = [-274.155, -565.515, -2.299], VEICULOS = { fusca: 2, opala: 3, gol: 1, onix: 11 }, MOTOS = { xre: 5, cg160: 13, eletrica: 7 };
 const tecla = (k, sim) => g.e.jogo_tecla(g.j, k, sim), num = i => V(i, 14), lista = () => Array.from({ length: g.n(14) }, (_, i) => i), meu = () => lista().find(i => V(i, 4) === 1) ?? -1;
 function monta(t, [x, z, yaw]) {
   abre(); g.vai(x, z, yaw); anda(3); const antes = new Set(lista().map(num));
@@ -25,3 +25,6 @@ for (const [nome, t] of Object.entries(VEICULOS)) {
     tecla(MAO, 0); tecla(DIREITA, 0); tecla(FRENTE, w); l.push('| solta'); const firme = roteiro(1.5, l).find(m => m.graus < 10), s = conta(l); assert.ok(firme && firme.t < .7, `levou ${firme ? firme.t.toFixed(2) + ' s' : 'mais de 1,5 s'}. ${s}`);
   });
 }
+for (const [nome, t] of Object.entries(MOTOS)) for (const [como, curva] of [['reto', 0], ['de lado', 1]]) test(`${nome}: ${como}, com o freio de mão e W presos, a moto para em 2,5 s`, () => {
+  embala(t); tecla(DIREITA, curva); const l = [], v = roteiro(2.5, l).at(-1).v, s = conta(l); assert.ok(v < 3, `ainda a ${v.toFixed(0)} km/h. ${s}`);
+});

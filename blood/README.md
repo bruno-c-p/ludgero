@@ -73,9 +73,13 @@ O `jogo.wasm` fica no repositório para o jogo publicar sem etapa de build. O `c
 
 ## Salas
 
-Até 6 amigos na mesma cidade, no mesmo servidor do jogo em JavaScript (`servidor/src/sala.js`, sem mudança). `game/blood/sala.js` cuida da conexão, do painel e dos nomes; `blood/jogo/rede.blood` escreve e lê os recados. Cada carro e cada pessoa da rua é simulado por um jogador só, os outros adivinham o caminho entre dois avisos, e a sala entrega para outro quando o dono se afasta ou sai. Falta nelas: o drone dos amigos.
+Até 6 amigos na mesma cidade, no servidor `servidor/src/sala.js`. `game/blood/sala.js` cuida da conexão, do painel e dos nomes; `blood/jogo/rede.blood` escreve e lê os recados. Cada carro e cada pessoa da rua é simulado por um jogador só, os outros adivinham o caminho entre dois avisos, e a sala entrega para outro quando o dono se afasta ou sai. Falta nelas: o drone dos amigos.
 
 Entra-se pelo link do convite (`?sala=fusca-4821`) ou digitando o código em "Com amigos", sem recarregar; os dois passam pela mesma `vai()`. A sala nasce no servidor para qualquer nome, então quem digita um código e não acha ninguém é tirado na hora e avisado. O link continua abrindo a sala mesmo vazia. `node tests/roda.mjs "código da sala"` confere.
+
+A sala nasce privada. Se quem criou a torna pública, ela entra em "Salas abertas", que vem de `GET /salas`: `{ salas: [{ sala, n, cheia, ha }] }`, com `ha` em segundos e no máximo 50 salas. Quem guarda a lista é um objeto só, `servidor/src/indice.js`. A sala pública avisa quando muda de lotação, abre ou fecha, renova a cada 2 minutos e some depois de 5 sem renovar. Cada endereço IP pode pedir a lista 60 vezes por minuto, e a página pede a cada 10 segundos, só com o painel à vista.
+
+Quem criou cuida da sala: muda entre pública e privada e tira gente. Se sai, passa para quem tem o número mais baixo, e volta para quem criou se essa pessoa retornar pela mesma página. Quem é tirado não volta sem recarregar a página; recarregando, volta. O filtro de apelido é `servidor/src/apelido.js`. `node tests/roda.mjs "salas abertas"` confere.
 
 ## Oficina
 

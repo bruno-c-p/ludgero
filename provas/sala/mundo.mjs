@@ -37,14 +37,14 @@ export class Mundo {
     this.ctx = { getWebSockets: () => S, setWebSocketAutoResponse() { }, getWebSocketAutoResponseTimestamp: () => new Date(agora), storage: { sql: { exec: (q, ...v) => this.exec(q, v) } } };
   }
   exec(q, v) {
-    if (q.startsWith('CREATE')) return []; if (q === 'SELECT id, estado FROM carros') return [...this.sql].map(([id, estado]) => ({ id, estado }));
+    if (q.startsWith('CREATE') || / lista\b/.test(q)) return []; if (q === 'SELECT id, estado FROM carros') return [...this.sql].map(([id, estado]) => ({ id, estado }));
     if (q === 'INSERT OR REPLACE INTO carros VALUES (?, ?)') return this.sql.set(...v), []; if (q === 'DELETE FROM carros WHERE id = ?') return this.sql.delete(v[0]), []; if (q === 'DELETE FROM carros') return this.sql.clear(), [];
     if (q === 'INSERT OR REPLACE INTO mundo VALUES (1, ?, ?, ?)') return this.hora = v, []; if (q.startsWith('SELECT hora')) return { one: () => { if (!this.hora) throw new Error('mundo sem linha'); return { hora: this.hora[0], chuva: this.hora[1], em: this.hora[2] }; } };
     throw new Error('a sala usa um comando novo do banco: ' + q);
   }
   copia() {
     const m = Object.create(Mundo.prototype), s = this.sala, z = Object.create(this.Sala.prototype); m.Sala = this.Sala; m.semRua = this.semRua; m.soq = this.soq.map(q => ({ ...q })); m.cli = this.cli.map(c => c && { i: c.i, viv: new Map(c.viv), car: new Map(c.car) }); m.sql = new Map(this.sql); m.hora = this.hora; m.t = this.t; m.erro = ''; m.saida = []; m.liga();
-    z.ctx = m.ctx; z.sql = m.ctx.storage.sql; z.rev = s.rev; z.vista = s.vista; z.visto = new Map(s.visto); z.olho = new Map(s.olho);
+    z.ctx = m.ctx; z.sql = m.ctx.storage.sql; z.rev = s.rev; z.lista = structuredClone(s.lista); z.vista = s.vista; z.visto = new Map(s.visto); z.olho = new Map(s.olho);
     z.carros = new Map([...s.carros].map(([i, k]) => [i, { ...k, c: k.c.slice() }])); z.vivos = new Map([...s.vivos].map(([i, k]) => [i, { ...k, sabe: new Set(k.sabe) }])); m.sala = z; return m;
   }
   chave() {

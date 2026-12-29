@@ -3,7 +3,7 @@ import { ligaMapa } from './mapa.js?v=ee0437f2653f';
 import { ligaPainel } from './painel.js?v=69066e6a67d7';
 import { ligaComando, guarda } from './comando.js?v=d0a041f95275';
 import { coleta, ligaColeta } from './coleta.js?v=fced92a194d0';
-import { ligaSala } from './sala.js?v=eef445945d43';
+import { ligaSala } from './sala.js?v=aed6ca47c2f7';
 import { abre as abreApertado } from '../js/aperto.js';
 import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=8b604f788e55';
 import { nomeDaPlaca, formatoDaCena, placaFraca } from './aparelho.js?v=23f6ec9e591e';

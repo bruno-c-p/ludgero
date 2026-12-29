@@ -2,6 +2,11 @@
 
 ## Próxima versão
 
+**Salas abertas**
+- Em Com amigos há uma lista das salas públicas, com o código, quantas pessoas têm e há quanto tempo existem. Um toque entra.
+- Quem cria a sala escolhe se ela é pública, e pode mudar depois. Ela nasce privada, e sala privada não aparece na lista.
+- Quem criou a sala pode tirar alguém dela. Apelido com palavrão aparece como Visitante.
+
 **Sem trapaças**
 - As palavras digitadas no meio do jogo (nome de veículo, CHUVA, SOL, NOITE, SANTO e ENCRENCA) não fazem mais nada, e a lista delas saiu dos Controles.
 

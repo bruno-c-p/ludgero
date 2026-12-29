@@ -21,7 +21,7 @@ Abre http://localhost:8000 no computador, com teclado e mouse ou controle, ou no
 
 ## Jogar com amigos
 
-Na versão publicada, o menu tem a aba **Com amigos**: escolhe apelido e pessoa, cria a sala e manda o link. Cabem 6 por sala. Todos se veem a pé, e em qualquer veículo; dá para pegar carona (F no carro do amigo) e a hora e o clima são os mesmos. Na sala, abrir o menu de pausa não para o mundo. Trânsito, carros parados, pedestres, vacas e polícia são os mesmos para todos; a polícia só persegue quem aprontou.
+Na versão publicada, o menu tem a aba **Com amigos**: escolhe apelido e pessoa, cria a sala e manda o link, ou entra numa das salas abertas. Cabem 6 por sala. Todos se veem a pé, e em qualquer veículo; dá para pegar carona (F no carro do amigo) e a hora e o clima são os mesmos. Na sala, abrir o menu de pausa não para o mundo. Trânsito, carros parados, pedestres, vacas e polícia são os mesmos para todos; a polícia só persegue quem aprontou.
 
 O servidor fica em `servidor/`: um Worker da Cloudflare que serve a pasta `game/` e um Durable Object por sala. Para rodar no computador, com node 22:
 
@@ -140,6 +140,7 @@ node tests/blood/academia.mjs     # dois jogadores: um treina e o outro vê o m�
 node tests/blood/destroi.mjs      # carro amassa, quem dirige voa e a sala vê igual (com `npm run dev` em servidor/)
 node tests/blood/roubo_sala.mjs   # dois jogadores roubam o mesmo carro (com `npm run dev` em servidor/)
 node tests/blood/codigo_sala.mjs  # um cria a sala, o outro entra digitando o código; código errado, sala cheia, versão antiga e teclado do celular (com `npm run dev` em servidor/)
+node tests/blood/salas_abertas.mjs # um cria sala pública, o outro acha na lista e entra; a privada não aparece; quem criou tira alguém (com `npm run dev` em servidor/)
 node tests/blood/coleta.mjs       # telemetria ligada para todos: aviso da primeira visita, desligar em Opções e convite que não leva a escolha
 node tests/blood/telemetria.mjs --jogo   # telemetria do começo ao fim: abas que caem, sem internet, e no jogo nada com a coleta desligada (com `npm ci` em servidor/)
 node --test tests/roda.teste.mjs  # o próprio roda.mjs: o que ele repete, o que aproveita e o que esquece (sem navegador)

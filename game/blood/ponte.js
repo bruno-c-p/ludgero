@@ -174,12 +174,12 @@ const confere = n => {
   console.error('programa', qs.has('teste') && log.match(/0:(\d+)/g)?.slice(0, 3).map(x => linhas[x.slice(2) - 1].slice(0, 700)).join('\n'), gl.getShaderInfoLog(v), log, gl.getProgramInfoLog(p));
   recusados.push((gl.getShaderInfoLog(v) || log || gl.getProgramInfoLog(p) || 'sem motivo').trim().slice(0, 160));
 };
-let using = 0;
+let using = 0, pace = 1; // seconds between two images, on average
 // The first image's programs are built before the city is loaded, with the menu already there. Doing both at once made some Windows computers lose the GPU in Firefox, and stopped the page for 20 s in Chrome
 let mostLeft = 0; const buildingFirst = () => { const left = programs.left(1); if (window.READY || !left) return false; mostLeft = Math.max(mostLeft, left); stage('programs', 1 - left / mostLeft, `programa ${mostLeft - left + 1} de ${mostLeft}`); return true; };
 const programs = programQueue({ link: (n, v, f) => pedePrograma(v, f, n), built: n => gl.isContextLost() || built(O[n]), wide: paralelo && !celular && !ANDROID ? 3 : 1, patience: GIVE_UP,
-  // Without the extension, as in Firefox, the image stops while a program is built. There, what nobody asked to draw waits for the menu or the pause, with some rest in between
-  rested: paralelo ? 0 : 2, calm: () => !!paralelo || TESTE || comando.estado() !== 'play', settle(n, { uniforms, ints }) {
+  // The image stops while a program is built in Firefox, which lacks the extension, and on any slow computer. There, what nobody asked to draw waits for the menu or the pause, with some rest in between
+  rested: paralelo ? 0 : 2, calm: () => TESTE || comando.estado() !== 'play' || !!paralelo && pace < 1 / 30, settle(n, { uniforms, ints }) {
   const p = O[n], known = {}; confere(n); gl.useProgram(p); for (const [name, slot] of uniforms) { O[slot] = gl.getUniformLocation(p, name); known[name] = O[slot] ? slot : -1; }
   lugares.set(p, known); for (const [slot, x] of ints) gl.uniform1i(O[slot], x);
 } });
@@ -369,7 +369,7 @@ function gira(t) {
   requestAnimationFrame(gira); if (window.PARADO || morreu) return;
   // Before the wait for the GPU: the browser queues keys, but a gamepad button pressed and released while nobody looks is lost.
   comando.readGamepad(Math.min(.05, (t - padRead) / 1000)); padRead = t;
-  if (cheia() || window.READY && !livre_ && !vez_(t, opt.limite)) return; const dt = (t - antes) / 1000; antes = t; const c0 = custo; comando.passo(); if (descansa(dt)) return void som?.segue(dt); quadro(Math.max(0, dt)); const js = custo - c0; medida?.(dt * 1000, js); cerca(); soma += dt; conta++;
+  if (cheia() || window.READY && !livre_ && !vez_(t, opt.limite)) return; const dt = (t - antes) / 1000; antes = t; pace += (dt - pace) * .05; const c0 = custo; comando.passo(); if (descansa(dt)) return void som?.segue(dt); quadro(Math.max(0, dt)); const js = custo - c0; medida?.(dt * 1000, js); cerca(); soma += dt; conta++;
   if (soma > .5) { alivia(conta / soma); followFrameRate(conta / soma); anotaFps(soma, conta); if (!mede) mostraFps(conta / soma); else diga(4, `${Math.round(conta / soma)} fps · ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, 1)} desenhos · ${(e.jogo_numero(jogo, 2) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = 0; }
 }
 const comPartes = f => import('./partes.js?v=').then(f).catch(x => { console.warn('sem benchmark', x); painel.toast('O benchmark não carregou. Tenta de novo.'); });

@@ -240,7 +240,7 @@ export class Backend {
 const refuse = name => () => { throw new Error(`${name} is not part of the desktop path`); };
 /** One entry per gl_* function: (backend, result that ponte.js returned, ...arguments). Lists arrive as typed arrays. */
 export const CALLS = {
-  gl_programa: (b, r, v, f) => b.addProgram(r, v, f), gl_pede_programa: (b, r, v, f) => b.addProgram(r, v, f), gl_programa_pronto: () => {},
+  gl_programa: (b, r, v, f) => b.addProgram(r, v, f), gl_pede_programa: (b, r, v, f) => b.addProgram(r, v, f), gl_programa_pronto: () => {}, gl_programa_usable: () => {},
   gl_usa: (b, _, p) => { b.program = b.objects[p]; },
   gl_uniforme: (b, r, p, name) => { if (r > 0) { const o = b.objects[p]; b.put(r, { place: o.places.get(name), program: o, name }); } },
   gl_u1i: (b, _, l, x) => { const u = l > 0 && b.objects[l]; if (!u) return; if (u.place) b.uniform(l, (k, at) => { k.ints[at] = x; }); else if (u.program.units[u.name] !== x) { u.program.units[u.name] = x; u.program.textureState = 0; } },

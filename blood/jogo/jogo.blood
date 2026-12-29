@@ -285,6 +285,9 @@ pub fn vai(h: u64, x: f32, z: f32, yaw: f32, hora: f32) {
         j.dirige = .None
         j.carona = .None
         j.embarque.tem = false
+        let q = j.quedas.de(0)
+        if q != NAO { j.quedas.tira(q) }
+        j.caido = 0.0
         j.larga_treino(true)
         j.eu = Pessoa { x, z, yaw, y: j.pisa_em(x, z, ALTO) }
         j.e.yaw = yaw
@@ -1707,7 +1710,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     j.largura = w.to_f32() / std.f32.max(1.0, h.to_f32())
     let agora = placa.Pagina.data()
     j.sinal = (agora - std.f64.floor(agora / 46.0) * 46.0).to_f32()
-    j.vida.relogio -= dt
+    if dt0 >= 0.0 { j.vida.relogio -= dt }
     if j.vida.relogio < 0.0 && j.pronto {
         j.vida.relogio = 0.22
         j.vida.escala(agora)

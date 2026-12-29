@@ -27,25 +27,25 @@ async function abre(q) { const p = await b.newPage({ viewport: { width: 320, hei
 
 // longe da cidade, onde nenhum outro carro passa nem buzina
 const entra = (p, tipo) => p.evaluate(async tipo => {
-  const V = (i, k) => T.e.jogo_veiculo(T.jogo, i, k), meu = () => { for (let i = 0; i < T.n(14); i++) if (V(i, 4) === 1) return V(i, 3); return -1; };
+  const V = (i, k) => T.e.jogo_veiculo(T.jogo, i, k), meu = () => { for (let i = 0; i < T.n(T.GAME.vehicleCount); i++) if (V(i, T.VEHICLE.driver) === 1) return V(i, T.VEHICLE.model); return -1; };
   for (let vez = 0; vez < 12; vez++) {
-    if (T.n(7) === 0) { T.e.jogo_carro(T.jogo); await ate(3, () => T.n(7) !== 0); }
+    if (T.n(T.GAME.onFoot) === 0) { T.e.jogo_carro(T.jogo); await ate(3, () => T.n(T.GAME.onFoot) !== 0); }
     T.e.jogo_vai(T.jogo, 900 + vez * 9, 900, 0, 15); await T.pronto(); await passa(.5);
     for (let i = 0; i < 80 && !T.e.jogo_surge(T.jogo, tipo); i++) await passa(.1);
-    let i = T.n(14) - 1; while (i > 0 && V(i, 3) !== tipo) i--;
-    for (const lado of [1, -1]) { const y = V(i, 2), a = 2 * lado; T.e.jogo_vai(T.jogo, V(i, 0) + a * Math.cos(y), V(i, 1) - a * Math.sin(y), 0, 15); await passa(.2); T.e.jogo_carro(T.jogo); await ate(4, () => T.n(7) === 0); if (T.n(7) === 0) break; }
-    if (T.n(7) === 0 && meu() === tipo) { await passa(1); return true; }
+    let i = T.n(T.GAME.vehicleCount) - 1; while (i > 0 && V(i, T.VEHICLE.model) !== tipo) i--;
+    for (const lado of [1, -1]) { const y = V(i, T.VEHICLE.heading), a = 2 * lado; T.e.jogo_vai(T.jogo, V(i, T.VEHICLE.x) + a * Math.cos(y), V(i, T.VEHICLE.z) - a * Math.sin(y), 0, 15); await passa(.2); T.e.jogo_carro(T.jogo); await ate(4, () => T.n(T.GAME.onFoot) === 0); if (T.n(T.GAME.onFoot) === 0) break; }
+    if (T.n(T.GAME.onFoot) === 0 && meu() === tipo) { await passa(1); return true; }
   }
   return false;
 }, tipo);
 // quem dirige morre no segundo tiro e cai na buzina por 4 s
 const BALEIA = async tipo => {
-  const V = (i, k) => T.e.jogo_veiculo(T.jogo, i, k), j = T.jogo; if (T.n(7) === 0) { T.e.jogo_carro(j); await ate(3, () => T.n(7) !== 0); }
+  const V = (i, k) => T.e.jogo_veiculo(T.jogo, i, k), j = T.jogo; if (T.n(T.GAME.onFoot) === 0) { T.e.jogo_carro(j); await ate(3, () => T.n(T.GAME.onFoot) !== 0); }
   T.e.jogo_vai(j, 900, 960, 0, 15); await T.pronto(); await passa(.5); for (let i = 0; i < 80 && !T.e.jogo_surge(j, tipo + 256); i++) await passa(.1);
-  let n = 0; for (let i = 0; i < T.n(14); i++) if (V(i, 3) === tipo && V(i, 4) === 2) n = V(i, 14); const eu = () => { for (let i = 0; i < T.n(14); i++) if (V(i, 14) === n) return i; return -1; };
+  let n = 0; for (let i = 0; i < T.n(T.GAME.vehicleCount); i++) if (V(i, T.VEHICLE.model) === tipo && V(i, T.VEHICLE.driver) === 2) n = V(i, T.VEHICLE.id); const eu = () => { for (let i = 0; i < T.n(T.GAME.vehicleCount); i++) if (V(i, T.VEHICLE.id) === n) return i; return -1; };
   T.e.jogo_tecla(j, 20, 1); T.quadro(.01); T.e.jogo_tecla(j, 20, 0);
-  for (let t = 0; t < 8 && n && eu() >= 0 && V(eu(), 35) !== 99; t++) { for (let k = 0; k < 20; k++) { T.e.jogo_empurra(j, eu(), 0); T.e.jogo_mira(j, eu(), 0, -1, 0); T.quadro(1 / 60); } T.e.jogo_tecla(j, 11, 1); await passa(.03); T.e.jogo_tecla(j, 11, 0); await passa(.03); }
-  return n && eu() >= 0 && V(eu(), 35) === 99 ? [V(eu(), 0), V(eu(), 1)] : null;
+  for (let t = 0; t < 8 && n && eu() >= 0 && V(eu(), T.VEHICLE.driverWound) !== 99; t++) { for (let k = 0; k < 20; k++) { T.e.jogo_empurra(j, eu(), 0); T.e.jogo_mira(j, eu(), 0, -1, 0); T.quadro(1 / 60); } T.e.jogo_tecla(j, 11, 1); await passa(.03); T.e.jogo_tecla(j, 11, 0); await passa(.03); }
+  return n && eu() >= 0 && V(eu(), T.VEHICLE.driverWound) === 99 ? [V(eu(), T.VEHICLE.x), V(eu(), T.VEHICLE.z)] : null;
 };
 async function escuta(p, faz) {
   await p.evaluate('OUVIDO.length=0;passa(.3)'); const de = await p.evaluate('CTX.currentTime'), ate = await faz();

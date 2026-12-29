@@ -9,6 +9,7 @@
   "excluded": {
     "sala_tabela.mjs": "does not write a game file but the table in blood/prova, which --confere rebuilds and compares in CI",
     "contrato.mjs": "does not write: versao.mjs calls it and writes game/js/proto.js, and tests/gerados.mjs rebuilds and compares",
+    "readouts.mjs": "does not write: versao.mjs calls it and writes game/js/readouts.js, and tests/gerados.mjs rebuilds and compares",
     "canteiro.mjs": "counts which roads are carriageways of an avenue with a median; mundo.mjs is the one that writes",
     "origens.mjs": "this check",
     "versao.mjs": "hashes and the page's ?v=; handled in PR #295",

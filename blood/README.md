@@ -73,6 +73,18 @@ pipeline/blood/compila.sh   # compiles and ties the page to this jogo.wasm
 
 `jogo.wasm` stays in the repository so the game can be published without a build step. `compila.sh` always starts from an empty database, because with another build's database the same code gives a different binary; this lets GitHub rebuild it and compare byte by byte on every PR. With `--symbols`, a fault shows the function name in the console.
 
+## Readouts
+
+The page and the tests read the state of the engine by number: `jogo_numero(j, k)`, `jogo_veiculo(j, i, k)` and `jogo_alguem(j, i, k)`. Each number is declared once, by the comment on its arm in `mede`, `veiculo` or `alguem` (`jogo/jogo.blood`) or `mede_entrega` (`jogo/entrega.blood`):
+
+```
+        48 => { // nearVehicle: the vehicle the player can enter, -1 for none
+```
+
+`pipeline/blood/versao.mjs` turns them into `game/js/readouts.js`, with `GAME`, `VEHICLE` and `PERSON`, so JavaScript writes `g.n(GAME.nearVehicle)`. In a browser test the names are in `window.T`: `T.n(T.GAME.nearVehicle)`.
+
+To add a readout, write the arm with a free number and its comment, and run `pipeline/blood/compila.sh`. An arm without a name, a number or a name used twice, and a name in JavaScript that Blood does not declare all fail in CI. `node tests/name_readouts.mjs` replaces the numbers that a branch still has with the names.
+
 ## Rooms
 
 Up to 6 friends in the same city, on the same server as the JavaScript game (`servidor/src/sala.js`, unchanged). `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.

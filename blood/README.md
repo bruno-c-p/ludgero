@@ -41,7 +41,7 @@ A weak GPU (Mali-G57 and similar; `placaFraca`, in `game/blood/aparelho.js`) get
 | `jogo/drone.blood` | launching, flying, returning to the hand, and the arm poses |
 | `jogo/relato.blood` | what the page needs to know to play sound (`game/blood/som.js` uses the current game's sounds) |
 | `jogo/equilibrio.blood`, `motos.blood` | leaning, wheelies, falling and the rider's body |
-| `jogo/transito.blood`, `vida.blood`, `povo.blood`, `gente.blood` | traffic, parked cars and people |
+| `jogo/transito.blood`, `maneuver.blood`, `vida.blood`, `povo.blood`, `gente.blood` | traffic, parked cars and people |
 | `jogo/piso.blood`, `pele.blood` | asphalt, sidewalk, curb, road markings, river and grass with the game's mesh and shaders, recorded by `pipeline/blood/pele.mjs`. The street uses the fine mesh, which in the game only exists near the viewer |
 | `jogo/noite.blood` | light from each street lamp and headlight, glow around the lamps, and eyes adapting to the dark |
 | `jogo/turnos.blood` | daytime programs, without the street lamp calculation, and night ones, compiled with the game open and swapped one per frame |

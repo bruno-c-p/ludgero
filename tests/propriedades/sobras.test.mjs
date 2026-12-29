@@ -72,12 +72,32 @@ test('25472cd8: o corpo se levanta de onde caiu na tela do amigo, mesmo que quem
     const s = await junta(l, m => { const o = JSON.parse(m); if (o.t !== 'e') return m; if (o.p[4] === 'down') caiu = true; else if (caiu) { ergue = true; o.p[0] += dx; o.p[2] += dz; } return JSON.stringify(o); }), { a, b, quadro } = s;
     const bia = () => { for (let i = 0; i < b.n(18); i++) if (A(b, i, 9) === 1) return [A(b, i, 0), A(b, i, 1)]; };
     a.e.jogo_tomba(a.j, ...v); assert.ok(a.n(49) > 0, 'não caiu: o caso não prova nada'); let chao;
-    for (let q = 0; q < 400 && t < 18; q++) { quadro(); const p = bia();
+    for (let q = 0; q < 400 && t < 23; q++) { quadro(); const p = bia();
       if (ergue) { if (++t === 2) chao = p; else if (t > 2) andou = Math.max(andou, dist(p, chao)); } }
-    if (t < 18) return; levantou++; assert.ok(andou < .25, `no começo de se levantar, o corpo escorregou ${andou.toFixed(2)} m na tela do amigo`);
+    if (t < 23) return; levantou++; assert.ok(andou < .25, `no começo de se levantar, o corpo escorregou ${andou.toFixed(2)} m na tela do amigo`);
   });
   assert.ok(levantou, 'ninguém se levantou: o caso não prova nada');
 });
+
+test('quem cai de novo logo depois de se levantar também se levanta de onde caiu na tela do amigo', async () => {
+  let levantou = 0;
+  await paraTodo(3, s => ({ l: lugar(s), v: [s.entre(-4, 4), s.entre(2, 4), s.entre(-4, 4)], dx: s.um([-1.6, 1.6]), dz: s.um([-1.6, 1.6]) }), async ({ l, v, dx, dz }) => {
+    let quedas = 0, era = '', ergue = false, andou = 0, t = 0;
+    const s = await junta(l, m => { const o = JSON.parse(m); if (o.t !== 'e') return m; if (o.p[4] === 'down' && era !== 'down') quedas++; era = o.p[4]; if (quedas === 2 && era !== 'down') { ergue = true; o.p[0] += dx; o.p[2] += dz; } return JSON.stringify(o); }), { a, b, quadro } = s;
+    const bia = () => { for (let i = 0; i < b.n(18); i++) if (A(b, i, 9) === 1) return [A(b, i, 0), A(b, i, 1)]; };
+    a.e.jogo_tomba(a.j, ...v); assert.ok(a.n(49) > 0, 'não caiu: o caso não prova nada'); let chao, q = 0;
+    for (; q < 400 && a.n(49) > 0; q++) quadro();
+    a.e.jogo_tomba(a.j, ...v);
+    for (q = 0; q < 400 && t < 23; q++) { quadro(); const p = bia(); if (ergue) { if (++t === 2) chao = p; else if (t > 2) andou = Math.max(andou, dist(p, chao)); } }
+    if (t < 23) return; levantou++; assert.ok(andou < .25, `no começo de se levantar da segunda queda, o corpo escorregou ${andou.toFixed(2)} m na tela do amigo`);
+  });
+  assert.ok(levantou, 'ninguém se levantou da segunda queda: o caso não prova nada');
+});
+
+test('quem entra na sala ainda caído aparece ao lado do amigo', () => paraTodo(2, s => ({ l: lugar(s), v: [s.entre(-4, 4), s.entre(2, 4), s.entre(-4, 4)] }), async ({ l, v }) => {
+  dois ??= (await junta(l), dois); const b = dois[1]; b.vai(l[0] + 200, l[1], 0, 15); b.e.jogo_tomba(b.j, ...v); assert.ok(b.n(49) > 0, 'não caiu: o caso não prova nada');
+  const { a } = await junta(l), d = dist(eu(a), eu(b)); assert.ok(d < 15, `apareceu a ${d.toFixed(0)} m do amigo`);
+}));
 
 test('970206d7: enquanto um jogador entra num carro, outro não consegue entrar nele', async () => {
   let tentou = 0;

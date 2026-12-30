@@ -36,7 +36,7 @@ struct Forma { vao: u32, n: u32, ini: u32 }
 struct Solta { leve: u64, alcance: f32, rente: f32, sombra: bool, luz: bool, obj: u64, perto: Forma, longe: Forma, copias: Vec<f32>, montes: Vec<Monte> }
 
 @derive(Copy)
-pub struct LoteSolto { pub vao: u32, pub ini: u32, pub tris: u32, pub off: i32, pub n: i32, pub sombra: bool, pub obj: u64, pub luz: bool }
+pub struct LoteSolto { pub vao: u32, pub ini: u32, pub tris: u32, pub off: i32, pub n: i32, pub sombra: bool, pub obj: u64, pub luz: bool, pub moving: bool = false }
 
 pub struct Detalhe {
     d: Vec<u8>, base: u64, pub j: Json
@@ -308,7 +308,10 @@ priv fn Detalhe.anda_bloco(mut t: Detalhe, mut folhas: Folhas, m: Mundo, mede: u
             q.fatias = fa
             q.partes = pd
         } else { q.fatias = q.f.ordena() }
-    } else if q.passo > 5 {
+    } else if q.passo == 6 {
+        let i = std.mem.take(mut q.f.i)
+        q.f = q.f.so_com(move i, q.fatias.cuts(FAIXAS))
+    } else if q.passo > 6 {
         t.partes[q.qual] = q.partes.clone()
         for s in q.tampas { t.tampas.push((q.qual, s)) }
         t.blocos[q.qual].peca = Peca { fase: .Pronta, vaga: folhas.poe(q.f.v, q.f.i), fatias: q.fatias, caixa: b.peca.caixa, ..Peca.vazia() }
@@ -317,9 +320,16 @@ priv fn Detalhe.anda_bloco(mut t: Detalhe, mut folhas: Folhas, m: Mundo, mede: u
     t.fazendo.push(q)
 }
 
-pub fn Detalhe.escolhe(mut t: Detalhe, tapa: Oculto, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
+/// Does the gym machine at this spot have someone moving it? Same test as the vertex shader's (`uV`, sombreado.blood).
+pub fn machine_in_use(gym: [f32; 20], x: f32, z: f32) -> bool {
+    for i in 0..5u64 { if gym[i * 4 + 3] > 0.5 && hip(gym[i * 4] - x, gym[i * 4 + 1] - z) < 0.3 { return true } }
+    false
+}
+
+pub fn Detalhe.escolhe(mut t: Detalhe, tapa: Oculto, pl: [f32; 24], x: f32, z: f32, gym: [f32; 20]) needs { placa.Gl } {
     t.copias.clear()
     t.lotes.clear()
+    let moved: Vec<f32> = []
     for i in 0..t.tipos.len() {
         for nivel in 0..3u64 {
             let ini = t.copias.len()
@@ -339,15 +349,33 @@ pub fn Detalhe.escolhe(mut t: Detalhe, tapa: Oculto, pl: [f32; 24], x: f32, z: f
                     if d < de || d >= ate { continue }
                     let py = t.tipos[i].copias[k * 8 + 1]
                     if nivel < 2 && (!ve_bola(pl, px, py + 1.5, pz, 5.0) || !tapa.ve_bola(px, py + 1.5, pz, 5.0)) { continue }
-                    for w in 0..8u64 { t.copias.push(t.tipos[i].copias[k * 8 + w]) }
+                    let moving = nivel == 2 && !da_rua && machine_in_use(gym, px, pz)
+                    for w in 0..8u64 { if moving { moved.push(t.tipos[i].copias[k * 8 + w]) } else { t.copias.push(t.tipos[i].copias[k * 8 + w]) } }
                 }
             }
             let n = (t.copias.len() - ini) / 8
-            if n == 0 { continue }
             let f = if nivel == 0 || (nivel == 2 && da_rua) { t.tipos[i].perto } else { t.tipos[i].longe }
-            t.lotes.push(LoteSolto { vao: f.vao, ini: f.ini, tris: f.n, off: (ini * 4).to_i32(), n: n.to_i32(), sombra: nivel == 2, obj: t.tipos[i].obj, luz: t.tipos[i].luz })
+            let l = LoteSolto { vao: f.vao, ini: f.ini, tris: f.n, off: (ini * 4).to_i32(), n: n.to_i32(), sombra: nivel == 2, obj: t.tipos[i].obj, luz: t.tipos[i].luz }
+            if n > 0 { t.lotes.push(l) }
+            if moved.len() > 0 {
+                l.off = (t.copias.len() * 4).to_i32()
+                l.n = (moved.len() / 8).to_i32()
+                l.moving = true
+                t.lotes.push(l)
+                t.copias.append_copy(moved)
+                moved.clear()
+            }
         }
     }
     placa.Gl.liga_buffer(placa.VBO, t.buf)
     placa.Gl.dados_f(placa.VBO, t.copias, placa.MUDA)
+}
+
+test "only the gym machine with someone on it counts as moving" {
+    let gym = [0.0f32; 20]
+    gym[4] = 10.0
+    gym[5] = -4.0
+    assert !machine_in_use(gym, 10.0, -4.0)
+    gym[7] = 1.0
+    assert machine_in_use(gym, 10.1, -4.0) && !machine_in_use(gym, 11.0, -4.0) && !machine_in_use(gym, 0.0, 0.0)
 }

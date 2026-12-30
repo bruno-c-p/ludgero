@@ -1,0 +1,187 @@
+namespace jogo
+
+struct Leg { cargo: str, place: str, at: [f32; 3], thanks: [str; 2] }
+
+const TITLE: str = "A Cuca e o Sino"
+const GIVER: str = "Quiosque da praça"
+const START: u32 = 400
+const QUIT: u32 = 401
+const REWARD: i32 = 150
+const LEG_SLACK: f32 = 60.0
+const BANNER_TIME: f32 = 1.0
+
+const INTRO: [str; 3] = [
+    "Dona Zélia: A festa é hoje e a cuca nem foi pro forno!",
+    "Dona Zélia: A forma boa tá no Museu. Leva este café pro seu Arno.",
+    "Dona Zélia: Sem café, ele conta a imigração inteira. Navio por navio.",
+]
+
+const LEGS: [Leg; 3] = [
+    Leg { cargo: "Café do seu Arno", place: "Museu da Colonização", at: [-455.5, -321.5, 2.45], thanks: [
+        "Seu Arno: Café? Então eu resumo: a forma veio de navio. Fim.",
+        "Seu Arno: Leva pra Tia Cida, no Reinaldão. E não lava com sabão!",
+    ] },
+    Leg { cargo: "Forma da bisavó", place: "Estádio Reinaldão", at: [-426.4, 124.7, 2.3], thanks: [
+        "Tia Cida: O forno do estádio já tava quente. Cuca de banana, pronta!",
+        "Tia Cida: Corre pra Matriz! Quando o sino bate, o povo avança.",
+    ] },
+    Leg { cargo: "Cuca de banana", place: "Igreja Matriz", at: [34.2, 25.6, 0.64], thanks: [
+        "Dona Zélia: Ouviu o sino? Chegou junto com a cuca!",
+        "Dona Zélia: Guardei um pedaço pra ti. O maior, mas não espalha.",
+    ] },
+]
+
+pub struct Mission {
+    leg: Option<u64> = .None
+    failed: bool = false, done: bool = false, pub rewarded: bool = false
+    lines: Vec<str> = [], said: u64 = 0
+    title: str = "", title_t: f32 = 0.0
+}
+
+priv fn Mission.say(mut m: Mission, lines: [str]) { for l in lines { m.lines.push(l.clone()) } }
+
+priv fn Mission.hush(mut m: Mission) {
+    m.lines.clear()
+    m.said = 0
+}
+
+priv fn Mission.show(mut m: Mission, title: str) {
+    m.title = title.clone()
+    m.title_t = BANNER_TIME
+}
+
+pub fn Mission.banner(m: Mission) -> str { if m.title_t > 0.0 { m.title.clone() } else { "" } }
+
+priv fn reward(rewarded: bool, in_room: bool) -> i32 { if rewarded || in_room { 0 } else { REWARD } }
+
+priv fn verdict(care: f32) -> str {
+    if care >= 0.7 { "Padre: Inteirinha! Isso aí já é meio milagre." } else if care >= 0.3 { "Padre: Amassou um pouco. Na fila ninguém repara." } else { "Padre: Isso era uma cuca? Bom... Deus vê a intenção." }
+}
+
+pub fn Jogo.on_mission(j: Jogo) -> bool { j.mission.leg != .None }
+
+pub fn Jogo.mission_stop(j: Jogo) -> str {
+    match j.mission.leg {
+        .Some(k) => "Parada ${k + 1} de ${LEGS.len()}"
+        .None => ""
+    }
+}
+
+pub fn Jogo.mark_mission(j: Jogo, mut l: Vec<f32>) { for p in j.pontos { if p.nome == GIVER { for v in [p.x, p.z, 92.0] { l.push(v) } } } }
+
+pub fn Jogo.offer_mission(j: Jogo, mut l: Vec<Opcao>, p: Ponto) {
+    if p.nome != GIVER { return }
+    if j.on_mission() {
+        l.push(Opcao { codigo: QUIT, nome: "Desistir da missão" })
+        return
+    }
+    let verb = if j.mission.failed { "Tentar de novo" } else if j.mission.done || j.mission.rewarded { "Repetir a missão" } else { "Missão" }
+    l.push(Opcao { codigo: START, nome: "$verb: $TITLE" })
+}
+
+pub fn Jogo.choose_mission(mut j: Jogo, i: u64, code: u32) {
+    j.fecha_balcao()
+    if code == QUIT && j.on_mission() {
+        j.close_mission()
+        j.avisa("Dona Zélia: Tudo bem. A cuca espera, o sino é que não.")
+    }
+    if code != START || j.on_mission() { return }
+    if j.ent.on {
+        j.avisa("Dona Zélia: Termina essa entrega primeiro. Comida fria é pecado.")
+        return
+    }
+    let (x, z) = (j.pontos[i].x, j.pontos[i].z)
+    j.mission.failed = false
+    j.mission.hush()
+    j.mission.say(INTRO)
+    j.mission.show("ok|$TITLE|Leva o café até o Museu da Colonização")
+    let _ = j.moto_do_restaurante(x, z)
+    j.start_leg(0, x, z)
+}
+
+priv fn Jogo.start_leg(mut j: Jogo, k: u64, x: f32, z: f32) {
+    let l = LEGS[k]
+    j.mission.leg = .Some(k)
+    j.start_fixed_order(l.cargo, l.place, l.at, j.road_length(x, z, l.at[0], l.at[1]) / RITMO + LEG_SLACK)
+}
+
+pub fn Jogo.finish_leg(mut j: Jogo) {
+    let k = match j.mission.leg {
+        .Some(k) => k
+        .None => { return }
+    }
+    let l = LEGS[k]
+    let care = j.ent.cuidado
+    j.end_order()
+    j.mission.hush()
+    if k + 1 < LEGS.len() {
+        j.mission.say(l.thanks)
+        j.start_leg(k + 1, l.at[0], l.at[1])
+        return
+    }
+    j.mission.leg = .None
+    let pay = reward(j.mission.rewarded, j.sala.on)
+    j.mission.done = true
+    if pay > 0 {
+        j.mission.rewarded = true
+        j.ganha(pay)
+    }
+    j.mission.say([verdict(care)])
+    j.mission.say(l.thanks)
+    j.mission.show(if pay > 0 { "ok|MISSÃO CUMPRIDA|R$ $pay e um pedaço de cuca" } else if j.sala.on && !j.mission.rewarded { "Na sala é só pela cuca. O pagamento é jogando sozinho" } else { "ok|MISSÃO CUMPRIDA|Desta vez o pagamento é em cuca" })
+    j.eco(SINO, 0.0, 0.0, 0.0, 0.0)
+}
+
+priv fn Jogo.close_mission(mut j: Jogo) {
+    j.mission.leg = .None
+    j.mission.hush()
+    j.end_order()
+}
+
+pub fn Jogo.fail_mission(mut j: Jogo, why: LostOrder) {
+    j.close_mission()
+    j.mission.failed = true
+    j.avisa(match why {
+        .Caught => "A encomenda ficou pelo caminho."
+        .Late => "O sino bateu e a mesa ficou sem cuca."
+        .NoCustomer => "Não sobrou ninguém pra receber a encomenda."
+    })
+    j.mission.say(["Dona Zélia: Volta no quiosque da praça. A gente tenta de novo."])
+    match why {
+        .Caught => {}
+        _ => j.mission.show("bad|MISSÃO PERDIDA|Volta no quiosque da praça pra tentar de novo")
+    }
+    for p in j.pontos {
+        if p.nome != GIVER { continue }
+        j.destino = [p.x, p.z]
+        j.tem_destino = true
+        j.refaz = 0.0
+    }
+}
+
+pub fn Jogo.step_mission(mut j: Jogo, dt: f32) {
+    if j.estado != JOGANDO { return }
+    j.mission.title_t = std.f32.max(0.0, j.mission.title_t - dt)
+    if j.mission.said >= j.mission.lines.len() || j.pol.aviso_t > 0.0 { return }
+    let line = j.mission.lines[j.mission.said].clone()
+    j.mission.said += 1
+    if j.mission.said >= j.mission.lines.len() { j.mission.hush() }
+    j.avisa(line)
+}
+
+@export("jogo_mission_rewarded")
+pub fn mission_rewarded(h: u64) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.mission.rewarded = true } }
+
+test "only the first solo completion pays" {
+    assert reward(false, false) == REWARD && reward(true, false) == 0 && reward(false, true) == 0 && reward(true, true) == 0
+}
+
+test "one shop gives the mission" {
+    let n: u32 = 0
+    for p in pontos_da_cidade() { if p.nome == GIVER { n += 1 } }
+    assert n == 1
+}
+
+test "the ending depends on how the cake arrives" {
+    assert verdict(1.0) != verdict(0.5) && verdict(0.5) != verdict(0.1)
+}

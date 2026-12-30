@@ -218,7 +218,7 @@ priv fn Jogo.um_espelho(mut j: Jogo, c: Ceu, e: Espelho, n: u64, m: [f32; 16], a
     j.bosque.escolhe(j.m, j.oculto, pl, x, z, j.sombras, [false; 3], false, [3, 0, 1])
     placa.Gl.liga_buffer(placa.VBO, j.p.copias)
     placa.Gl.dados_f(placa.VBO, j.bosque.copias, placa.MUDA)
-    j.det.escolhe(j.oculto, pl, x, z)
+    j.det.escolhe(j.oculto, pl, x, z, j.povo.gin)
     j.esp.desenhando = true
     placa.Gl.liga_alvo(placa.ALVO, j.esp.a[n])
     placa.Gl.janela(0, 0, j.esp.lados[n].0, j.esp.lados[n].1)

@@ -92,7 +92,7 @@ pub struct Jogo {
     pub destino: [f32; 2], pub tem_destino: bool, pub caminho: Vec<f32>, refaz: f32, mandar: bool, passada: f32, sino: u32, numero_carro: u32
     pub mapinha: [f32; 4]
     lamp_x: f32, lamp_z: f32
-    pub ent: Entrega
+    pub ent: Entrega, pub mission: Mission
     pub character: CharacterView
     tabela: Vec<f32>
     sombras: Vec<[f32; 16]>, guardadas: Vec<Guardada>, sombreando: Sombreando, pub raio: [f32; 3] = RAIO, pub sem: Sem = Sem {}
@@ -112,7 +112,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
         chegadas: [], vindo: Chegada {}, baixados: 0, obra: [], cap_jobs: CapJobs {}, pedidos: 0, chao_pedido: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), folhas: Folhas.nova(DA_CIDADE), montes: 0, gomos: [], malha_rodas: 0, onde_rodas: [[0u32; 2]; 6], malha_asas: 0, malha_barra: (0, 0), treino: Treino {}, forma: 0.0, onde_asas: [[0u32; 2]; 5], oficina: false, ofi_vao: [0.0f32; 4], ofi_quer: [0.0f32; 4], ofi_gira: 1.0, ofi_dist: 0.0, capim: Capim.novo(), beira: Beira.nova(), pombos: Pombos.novos(), vacas: Vacas.novas(), soltos: Soltos.novos(), turnos: Turnos.novo(), det: Detalhe.novo(), tons: Tons.novos(), noite: Noite.nova(), piso: Piso.novo(),
         e: Entrada { teclas: Vec.filled(TECLAS, false) }, quedas: Quedas.novas(), eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, fixos: [], fixos_lata: [], pedacos: Destrocos.novos(), dirige: .None, carona: .None, esp: Espelhos.nenhum(), embarque: Embarque {}, em_cima: EmCima {}, sobe: 1.0, descendo: false, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
         cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, oculto: Oculto.novo(), novidades: 0, arrumando: 0, arrumou: 0, malhas_antes: 0, relevo: Relevo.vazio(), hora: 19.05, tempo: 0.0, posou: 0.0, posou_eu: 0.0, foco: 0.0, foco_em: [0.0f32; 3], quadro: 0, trouxe: 0, farol: false, tranco: 0.0, orbita: Orbita {}, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, ceu_passo: 0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], mapinha: [0.0f32; 4], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
-        lamp_x: 1.0e9, lamp_z: 0.0, ent: Entrega.nova(), character: CharacterView.new(), tabela: Vec.filled(264, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), guardadas: Vec.filled(3, Guardada {}), sombreando: Sombreando {}, chao_n: [], chao_buf: placa.Gl.buffer(),
+        lamp_x: 1.0e9, lamp_z: 0.0, ent: Entrega.nova(), mission: Mission {}, character: CharacterView.new(), tabela: Vec.filled(264, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), guardadas: Vec.filled(3, Guardada {}), sombreando: Sombreando {}, chao_n: [], chao_buf: placa.Gl.buffer(),
         chamadas: 0, tris: 0, pontos: pontos_da_cidade(), balcao: Balcao {}, grana: 200, porre: Porre {},
     }
     for _ in 0..7u64 { j.modelos.push(Modelo.vazio()) }
@@ -1114,7 +1114,12 @@ priv fn monta(mut j: Jogo) needs { placa.Gl } {
         4 => if !b.ordem.anda(mut b.malha, b.cortes) {
             b.fatias = b.ordem.fatias
             b.partes = std.mem.take(mut b.ordem.partes)
-            b.passo = if b.longe { 7 } else { 5 }
+            b.passo = if b.longe { 11 } else { 5 }
+        }
+        11 => {
+            let i = std.mem.take(mut b.malha.i)
+            b.malha = b.malha.so_com(move i, b.fatias.cuts(FAIXAS))
+            b.passo = 7
         }
         5 => {
             let (f, l) = (b.fatias, std.mem.take(mut b.partes))
@@ -1127,8 +1132,8 @@ priv fn monta(mut j: Jogo) needs { placa.Gl } {
         }
         6 => {
             let q = b.repartida.len()
-            b.repartida.push(b.malha.so_com(b.soltos[q]))
-            b.soltos[q] = []
+            let i = std.mem.take(mut b.soltos[q])
+            b.repartida.push(b.malha.so_com(move i, if q == 0 { b.fatias.cuts(GROSSAS) } else { b.ini_miudos[q - 1].to_vec() }))
             if q == 2 {
                 b.malha = Malha.nova()
                 b.passo = 7
@@ -1207,10 +1212,19 @@ priv fn Jogo.poe_quadra(mut j: Jogo, b: Obrando, pc: Peca) {
 const PEDE_MIUDO: [f32; 2] = [240.0, 120.0]
 const LARGA_MIUDO: [f32; 2] = [265.0, 150.0]
 
+// `faixa_de` stops drawing small triangles closer as `peso` grows, and past that point the near mesh looks like the far one. A weak phone keeps it only that near, plus about three seconds of driving
+priv fn Jogo.near_scale(j: Jogo) -> f32 { if j.peso > 2.5 { 0.56 } else if j.peso > 1.5 { 0.78 } else { 1.0 } }
+
+// The smallest triangles are drawn only from very near, so they need more of a head start
+priv fn Jogo.small_scale(j: Jogo, q: u64) -> f32 { if q == 1 { (1.0f32 + j.near_scale()) / 2.0 } else { j.near_scale() } }
+
+// How near the far mesh of a `bairro` block arrives, and how far it leaves. Beyond that the block is its plain boxes
+priv fn Jogo.far_reach(j: Jogo) -> (f32, f32) { if j.peso > 2.5 { (520.0, 620.0) } else { (800.0, 950.0) } }
+
 priv fn Jogo.falta_miuda(j: Jogo, k: u64) -> bool {
     let (x, z) = j.foco()
     let q = j.cid.quadras[k].tem
-    q < 2 && j.cid.quadras[k].perto.caixa.longe(x, z) < LARGA_MIUDO[q]
+    q < 2 && j.cid.quadras[k].perto.caixa.longe(x, z) < LARGA_MIUDO[q] * j.small_scale(q)
 }
 
 priv fn Jogo.larga_miudos(mut j: Jogo, k: u64, n: u64) needs { placa.Gl } {
@@ -1586,6 +1600,7 @@ priv fn assenta_mundo(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     j.p.relevo(j.m, inclina)
     j.p.mata(j.m, mut j.mascara)
     j.mascara = []
+    j.folhas.gap = range_gap()
     let cobertos = j.cid.lista(mut j.tons, std.mem.take(mut j.lista))
     j.fundo = Peca { vaga: j.folhas.poe(j.cid.fundo.v, j.cid.fundo.i), fase: .Pronta, ..Peca.vazia() }
     j.cid.fundo = Malha.nova()
@@ -1616,7 +1631,7 @@ priv fn assenta_mundo(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
         }
     }
     guarda_fusca(mut j)
-    for b in 0..CZ.to_u64() * 2 { for a in 0..CX.to_u64() * 2 { j.ruas3d.push(Rua3d { peca: Peca.vazia(), b: Bloco { ini: 0, fim: 0, agua_ini: 0, agua_fim: 0, caixa: Caixa.vazia() }, i: a, j: b }) } }
+    for b in 0..CZ.to_u64() * 2 { for a in 0..CX.to_u64() * 2 { j.ruas3d.push(Rua3d { peca: Peca.vazia(), b: Bloco { poles: [], caixa: Caixa.vazia() }, i: a, j: b }) } }
 }
 
 pub fn Jogo.pisa_em(mut j: Jogo, x: f32, z: f32, de: f32) -> f32 {
@@ -1685,6 +1700,8 @@ priv fn traz_chao(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
 priv fn traz(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     let (x, z) = j.foco()
     let max: u32 = if j.pronto { 4 } else { 16 }
+    let near = j.near_scale()
+    let (arrives, leaves) = j.far_reach()
     for passo in 0..2u64 {
         loop {
             if j.pedidos >= max { return }
@@ -1693,9 +1710,9 @@ priv fn traz(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
             for i in 0..j.cid.quadras.len() {
                 let q = j.cid.quadras[i]
                 let d = std.f32.max(0.0, hip(q.x - x, q.z - z) - q.r)
-                let ate: f32 = if passo == 1 { if !q.bairro { 9000.0 } else if j.ja_abriu { 800.0 } else { STARTUP_FAR } } else if !j.ja_abriu { STARTUP_NEAR } else if !j.pronto { if q.bairro { PERTO_ABRINDO[0] } else { PERTO_ABRINDO[1] } } else if q.bairro { 230.0 } else { 460.0 }
+                let ate: f32 = if passo == 1 { if !q.bairro { 9000.0 } else if j.ja_abriu { arrives } else { STARTUP_FAR } } else if !j.ja_abriu { STARTUP_NEAR } else if !j.pronto { std.f32.min(if q.bairro { PERTO_ABRINDO[0] } else { PERTO_ABRINDO[1] }, (if q.bairro { 230.0 } else { 460.0 }) * near) } else { (if q.bairro { 230.0 } else { 460.0 }) * near }
                 let pc = if passo == 1 { q.longe } else { q.perto }
-                if passo == 1 && (q.perto.fase == .Pronta || !j.pronto && q.perto.fase != .Fora) && d < dispensa_longe(q.bairro) { continue }
+                if passo == 1 && (q.perto.fase == .Pronta || !j.pronto && q.perto.fase != .Fora) && d < dispensa_longe(q.bairro) * near { continue }
                 if passo == 0 && pc.fase == .Fora && d < ate && !j.m.tem(q.x, q.z, q.r) { continue }
                 // Built before its ground arrives, a far block takes the coarse height and is downloaded again
                 if passo == 1 && pc.fase == .Fora && j.m.awaits(q.x, q.z, q.r) { continue }
@@ -1708,7 +1725,7 @@ priv fn traz(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
                 for i in 0..j.cid.quadras.len() {
                     let q = j.cid.quadras[i]
                     if q.perto.fase != .Pronta || q.perto.vaga.ni == 0 || q.pedindo || q.tem == 2 { continue }
-                    let d = q.perto.caixa.longe(x, z) / PEDE_MIUDO[q.tem]
+                    let d = q.perto.caixa.longe(x, z) / (PEDE_MIUDO[q.tem] * j.small_scale(q.tem))
                     if d < 1.0 && d < melhor {
                         melhor = d
                         qual = i
@@ -1736,17 +1753,17 @@ priv fn traz(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     if j.quadro % 30 != 0 { return }
     for i in 0..j.cid.quadras.len() {
         let d = hip(j.cid.quadras[i].x - x, j.cid.quadras[i].z - z) - j.cid.quadras[i].r
-        if d > (if j.cid.quadras[i].bairro { 290.0f32 } else { 520.0f32 }) && j.cid.quadras[i].perto.fase == .Pronta && j.cid.quadras[i].longe.fase == .Pronta {
+        if d > (if j.cid.quadras[i].bairro { 290.0f32 } else { 520.0f32 }) * near && j.cid.quadras[i].perto.fase == .Pronta && j.cid.quadras[i].longe.fase == .Pronta {
             j.larga_miudos(i, 0)
             j.folhas.tira(j.cid.quadras[i].perto.vaga)
             j.cid.put_piece(i, false, Peca.vazia())
             j.cid.quadras[i].partes = Partes.vazias()
         }
         let tem = j.cid.quadras[i].tem
-        if tem > 0 && j.cid.quadras[i].perto.caixa.longe(x, z) > LARGA_MIUDO[tem - 1] { j.larga_miudos(i, tem - 1) }
-        let sobra = j.cid.quadras[i].perto.fase == .Pronta && d < dispensa_longe(j.cid.quadras[i].bairro) - 25.0
+        if tem > 0 && j.cid.quadras[i].perto.caixa.longe(x, z) > LARGA_MIUDO[tem - 1] * j.small_scale(tem - 1) { j.larga_miudos(i, tem - 1) }
+        let sobra = j.cid.quadras[i].perto.fase == .Pronta && d < (dispensa_longe(j.cid.quadras[i].bairro) - 25.0) * near
         let refaz = j.cid.quadras[i].grossa && j.m.tem(j.cid.quadras[i].x, j.cid.quadras[i].z, j.cid.quadras[i].r)
-        if (sobra || refaz || d > 950.0 && j.cid.quadras[i].bairro) && j.cid.quadras[i].longe.fase == .Pronta {
+        if (sobra || refaz || d > leaves && j.cid.quadras[i].bairro) && j.cid.quadras[i].longe.fase == .Pronta {
             j.folhas.tira(j.cid.quadras[i].longe.vaga)
             j.cid.put_piece(i, true, Peca.vazia())
             j.cid.quadras[i].partes_longe = Partes.vazias()
@@ -1938,7 +1955,8 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
             for k in j.vida.elenco { j.pede_carro(k) }
             for k in j.vida.motos { j.pede_carro(k) }
         }
-        j.escolhe_caminhoes(agora)
+        let (x, _, z) = j.onde_esta()
+        j.vida.escolhe_caminhoes(x, z, j.peso > 2.5, agora)
         for k in j.vida.caminhoes { if !j.frota[k].pedido && j.caminhoes_vindo() < 2 { j.pede_carro(k) } }
         povoa(mut j, false, Ceu.as(j.hora, 0.0).noite)
     }
@@ -2073,8 +2091,10 @@ priv fn painel(mut j: Jogo) needs { placa.Pagina } {
         if j.treinando() { 1.0 } else { 0.0 }, j.treino.feitas.to_f32(), j.treino.ritmo, j.forma,
         if l.marca_t < DURA_MARCA { l.marca.to_f32() } else { 0.0 }, l.marca_t / DURA_MARCA,
     ] { q.push(x) }
+    placa.Pagina.texto(16, if j.mission.rewarded { "1" } else { "" })
     placa.Pagina.relato(4, q)
     placa.Pagina.texto(14, j.ent.ficha)
+    placa.Pagina.texto(15, j.mission.banner())
     placa.Pagina.texto(2, frase)
     j.mostra_balcao()
     match j.em() {
@@ -2250,6 +2270,7 @@ priv fn mexe(mut j: Jogo, dt: f32) {
     }
     j.anda_sala(dt)
     j.anda_entrega(dt)
+    j.step_mission(dt)
     j.guia_ate(dt)
     j.some_eu = false
     if j.estado == NA_CAPA { gira_na_capa(mut j, dt) } else { camera(mut j, dt) }

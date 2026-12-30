@@ -70,28 +70,35 @@ pub fn Vida.modelo(v: Vida, u: f32, tem: [bool]) -> u64 {
 
 const CAMINHOES: f32 = 0.17
 const CAMINHAO_PARADO: f32 = 0.05
-const RONDA_FRACA: u64 = 12
+/// Truck models a weak phone keeps in memory, parked ones included.
+const WEAK_TRUCKS: u64 = 13
 const RONDA: f64 = 60.0
 const DESCE_CAMINHAO: f32 = 12.0
 const CARGA_VEM: f32 = 280.0
 
-pub fn Jogo.escolhe_caminhoes(mut j: Jogo, segundos: f64) {
-    let (x, _, z) = j.onde_esta()
-    j.vida.caminhoes.clear()
-    let (perto, qual) = (CARGA_VEM, NAO)
-    for k in 0..CARGAS.len() {
-        let d = hip(CARGAS[k].0 - x, CARGAS[k].1 - z)
-        if d >= perto { continue }
-        perto = d
-        qual = k
+/// Every truck parked within reach, nearest first, then the ones that take turns in traffic. All of the parked ones, because a truck whose
+/// model arrives when the player is already looking at its spot can no longer appear there.
+pub fn Vida.escolhe_caminhoes(mut v: Vida, x: f32, z: f32, weak: bool, segundos: f64) {
+    v.caminhoes.clear()
+    let reached: f32 = -1.0
+    while reached < CARGA_VEM {
+        let (nearest, spot) = (CARGA_VEM, NAO)
+        for k in 0..CARGAS.len() {
+            let d = hip(CARGAS[k].0 - x, CARGAS[k].1 - z)
+            if d <= reached || d >= nearest { continue }
+            nearest = d
+            spot = k
+        }
+        if spot != NAO { v.caminhoes.push(qual_veiculo(CARGAS[spot].3)) }
+        reached = nearest
     }
-    if qual != NAO { j.vida.caminhoes.push(qual_veiculo(CARGAS[qual].3)) }
     let todos: Vec<u64> = []
     for i in 0..VEICULOS { if FROTA[i].caminhao { todos.push(i) } }
     let vez = (segundos / RONDA).to_u64()
-    for k in 0..(if j.peso > 2.5 { RONDA_FRACA } else { todos.len() }) {
+    for k in 0..todos.len() {
+        if weak && v.caminhoes.len() >= WEAK_TRUCKS { break }
         let t = todos[(vez + k) * 7 % todos.len()]
-        if !j.vida.caminhoes.contains(t) { j.vida.caminhoes.push(t) }
+        if !v.caminhoes.contains(t) { v.caminhoes.push(t) }
     }
 }
 

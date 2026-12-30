@@ -107,8 +107,8 @@ const CASOS = {
   },
   async 'automatic quality on a computer: goes down when it misses the limit of 30, never past half the resolution, and comes back'() {
     const j = await jogador({}, { gtasl_opt: JSON.stringify({ limite: 30, esc: 80 }) }), { p } = j;
-    // The scene shrinks inside a canvas that keeps its size, so the slow clock reads the size that ?fps shows
-    await p.addInitScript(() => { window.PIXEL_MS = 45; window.PAINTED = () => +(/ (\d+)×/.exec(document.body.textContent.match(/fps · \d+×/)?.[0] || '')?.[1] || 800); window.requestAnimationFrame = f => setTimeout(() => V.tique(f), Math.max(4, 3 + PIXEL_MS * (PAINTED() / 800) ** 2)); });
+    // The scene shrinks inside a canvas that keeps its size, so the slow clock reads the size that ?fps shows. It counts simulated time, so a busy machine does not look like a slow game
+    await p.addInitScript(() => { window.PIXEL_MS = 45; window.PAINTED = () => +(/ (\d+)×/.exec(document.body.textContent.match(/fps · \d+×/)?.[0] || '')?.[1] || 800); let clock = performance.now(); window.requestAnimationFrame = f => setTimeout(() => { clock += Math.max(4, 3 + PIXEL_MS * (PAINTED() / 800) ** 2); V.tique(() => f(clock)); }, 2); });
     const play = async () => { await p.locator('#play:visible,#menu.pause #sai').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); }, reaches = (w, what) => p.waitForFunction(w => PAINTED() === w, w, { polling: 100, timeout: 40e3 }).catch(async () => assert.fail(`${what}: expected ${w}, painted ${await p.evaluate(() => PAINTED())}`));
     const open = async () => { await vai(p, '?mudo&fps'); await p.waitForFunction('window.READY', null, { polling: 200 }); await play(); };
     await open(); await reaches(576, '72% of 80%'); await p.evaluate(() => { PIXEL_MS = 2; }); await reaches(800, 'back to the choice of the player');

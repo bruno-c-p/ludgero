@@ -1918,7 +1918,9 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     j.largura = w.to_f32() / std.f32.max(1.0, h.to_f32())
     let agora = placa.Pagina.data()
     j.sinal = (agora - std.f64.floor(agora / 46.0) * 46.0).to_f32()
-    if dt0 >= 0.0 && !j.character_freezes_world() { j.vida.relogio -= dt }
+    // The world waits for the files, at startup and after a jump: what happens in it must not depend on how many frames they took. In a room it goes on, because the others do not wait
+    let moves = j.pronto || j.ja_abriu && j.sala.on
+    if dt0 >= 0.0 && moves && !j.character_freezes_world() { j.vida.relogio -= dt }
     if j.vida.relogio < 0.0 && j.pronto {
         j.vida.relogio = 0.22
         j.vida.escala(agora)
@@ -1930,7 +1932,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     }
     j.sala.agora = placa.Pagina.agora()
     let (ex, ez) = j.foco()
-    if dt0 >= 0.0 && (j.estado != PARADO_ || j.sala.on) && (j.m.tem(ex, ez, 40.0) || !j.pronto) && (j.pronto || j.ja_abriu) { mexe(mut j, dt) } else if j.estado == PARADO_ && j.pronto { j.guia_ate(dt) } // a rota marcada no mapa da pausa
+    if dt0 >= 0.0 && (j.estado != PARADO_ || j.sala.on) && (j.m.tem(ex, ez, 40.0) || !j.pronto) && moves { mexe(mut j, dt) } else if j.estado == PARADO_ && j.pronto { j.guia_ate(dt) } // a rota marcada no mapa da pausa
     let (x, z) = j.foco()
     if j.pronto {
         traz_chao(mut j)
@@ -1970,11 +1972,10 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
             if !j.ja_abriu {
                 j.ja_abriu = true
                 refine(mut j)
-                // O mundo só anda daqui em diante: o que acontece nele não pode depender de quantos quadros a abertura levou
                 j.quadro = 0
                 // A primeira pose usa até 0,1 s para se assentar; com menos, o corpo aparece enterrado
                 for _ in 0..3u64 { mexe(mut j, 0.04) }
-            }
+            } else if j.estado == NA_CAPA { gira_na_capa(mut j, 0.0) } else { camera(mut j, 1.0) } // the first frame must not show the place it left
             if j.aquece == 0 { placa.Pagina.texto(0, "") }
         } else { placa.Pagina.texto(0, "Montando as ruas") }
     }

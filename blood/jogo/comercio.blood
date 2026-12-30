@@ -109,10 +109,8 @@ pub fn Jogo.opcoes_do_ponto(j: Jogo, i: u64) -> Vec<Opcao> {
     let l: Vec<Opcao> = []
     let p = j.pontos[i]
     if p.ramo == .Academia { j.poe_treino(mut l, p) } else {
-        j.offer_mission(mut l, p)
         poe_bebidas(mut l, p.ramo)
-        if !j.on_mission() { poe_entregas(mut l, p.ramo, j.ent.on) }
-        j.offer_repeats(mut l, p)
+        poe_entregas(mut l, p.ramo, j.ent.on)
     }
     l
 }
@@ -121,7 +119,6 @@ priv fn Jogo.escolhe(mut j: Jogo, i: u64, codigo: u32) {
     if codigo >= 100 && codigo < 200 { j.compra_bebida(j.pontos[i].ramo, codigo) }
     if codigo >= 200 && codigo < 300 { j.atende_entrega(i, codigo) }
     if codigo >= 300 && codigo < 400 { j.comeca_treino((codigo - 300).to_u64()) }
-    if codigo >= 400 && codigo < 500 { j.choose_mission(i, codigo) }
 }
 
 @export("jogo_escolhe")

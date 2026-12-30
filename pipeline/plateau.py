@@ -2,8 +2,8 @@ import json, subprocess, os, numpy as np
 from shapely import STRtree
 from shapely.geometry import Point, Polygon
 from scipy.ndimage import distance_transform_edt, grey_opening
-from perfil_ruas import read_world, save_heights, river_mask, D
-from barranco import distances, EDGE
+from street_profiles import read_world, save_heights, river_mask, D
+from embankments import distances, EDGE
 BURIED, MARGIN, SLOPE, REACH, TOLERANCE, NEAR_DISTANCE = 1., 3., .6, 44., .12, 12.
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -80,4 +80,4 @@ if __name__ == '__main__':
     before, after = np.array(before), np.array(after)
     print('flattened:', M, ' corner buried by more than 1.5 / 2.5 / 4 m:', [int((before > k).sum()) for k in (1.5, 2.5, 4)], '->', [int((after > k).sum()) for k in (1.5, 2.5, 4)])
     print('ground changed by more than 10 cm:', int((abs(d) > .1).sum()), 'points; max rise/drop', round(d.max(), 1), round(d.min(), 1), '; floor adjusted in', sum(map(len, changes.values())), 'buildings of', len(changes), 'city blocks')
-    if not os.environ.get('SO_VER'): save_heights(B); subprocess.run(['node', os.path.join(HERE, 'piso_quadras.mjs')], input=json.dumps(changes), text=True, check=True)
+    if not os.environ.get('SO_VER'): save_heights(B); subprocess.run(['node', os.path.join(HERE, 'block_floor.mjs')], input=json.dumps(changes), text=True, check=True)

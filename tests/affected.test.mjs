@@ -12,7 +12,7 @@ test('the selector, the runner, CI and the shared property helpers select everyt
   for (const f of ['tests/affected.mjs', 'tests/roda.mjs', '.github/workflows/testes.yml', 'tests/propriedades/base.mjs', 'tests/propriedades/new_helper.mjs']) assert.deepEqual(names('README.md', f), everything, f);
 });
 
-test('documentation, proofs and experiments select nothing', () => assert.deepEqual(names('README.md', 'blood/README.md', 'docs/english-migration.md', 'provas/run.mjs', 'experiments/webgpu/replay.mjs', 'pipeline/atos.py'), []));
+test('documentation, proofs and experiments select nothing', () => assert.deepEqual(names('README.md', 'blood/README.md', 'docs/english-migration.md', 'provas/run.mjs', 'experiments/webgpu/replay.mjs', 'pipeline/actions.py'), []));
 
 test('any Blood change selects every test that runs the engine', () => {
   const picked = names('blood/jogo/queda.blood'), left = TESTS.filter(t => !picked.includes(t.nome) && !t.nome.startsWith('executor'));

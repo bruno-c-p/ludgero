@@ -150,7 +150,10 @@ html.toque .casca :is(.item,.botao,.stepper button,.cx),html.toque .botao{min-he
 
 /* cover on a phone on its side: less margin, and the footer goes under the notice, away from the list */
 @container (max-height:500px){
-#menu .mn{top:max(10px,var(--st),calc(9cqh - 18px));bottom:max(10px,var(--sb),calc(9cqh - 18px))}.mn .estado{margin-top:1em}.mn nav{margin-bottom:0}.mn #play{font-size:1.5em;padding:0 .67em}.pe{left:calc(var(--px) + 41cqw)}.vaga{bottom:max(46px,calc(var(--sb) + 40px))}html:not(.toque) .vaga{bottom:5.4em}
+#menu .mn{top:max(10px,var(--st),calc(9cqh - 18px));bottom:max(10px,var(--sb),calc(9cqh - 18px))}.mn .estado{margin-top:1em}.mn nav{margin-bottom:0}.mn #play{font-size:1.5em;padding:0 .67em}
+/* no height left for the loading note inside the list: it goes beside the logo, clear of the notice */
+#menu.carrega .ainda{position:absolute;top:0;left:calc(100% + 1em);width:max-content;max-width:min(25em,100cqw - 2*var(--px) - 100% - 1em);font-size:1em;background:rgba(13,15,17,.8)}
+.pe{left:calc(var(--px) + 41cqw)}.vaga{bottom:max(46px,calc(var(--sb) + 40px))}html:not(.toque) .vaga{bottom:5.4em}
 }
 /* cover in a tall window: logo, list and notice stacked, so none can land on another */
 @container (max-aspect-ratio:6/5){

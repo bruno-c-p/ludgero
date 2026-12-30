@@ -1,8 +1,8 @@
 // Two players in one room, one on WebGPU and the other on WebGL 2. Each has to see the other move, and the one on WebGPU has to come back
 // to the room on WebGL 2 after losing the device. Run `npm ci` in servidor/ and build-wgsl.mjs first.
-//   node experiments/webgpu/check-rooms.mjs [--rooms=8791] [--software] [--together] [--out=folder] [--save=folder]
+//   node experiments/webgpu/check-rooms.mjs [--rooms=8791] [--software] [--out=folder] [--save=folder]
 // Each player has their own browser, as on two computers. Pages of one browser share its GPU process, and there every small step of an
-// opening waits for the frames of the other page. --together puts both in one browser, to measure that.
+// opening waits for the frames of the other page.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -11,16 +11,18 @@ import { parseArgs } from 'node:util';
 import { HARDWARE, SOFTWARE, chromium } from './browser.mjs';
 import { servePlay } from './play.mjs';
 
-const { values: o } = parseArgs({ options: { rooms: { type: 'string', default: '8791' }, software: { type: 'boolean' }, together: { type: 'boolean' }, out: { type: 'string' }, save: { type: 'string', default: path.join(import.meta.dirname, 'out/rooms') } } });
+const { values: o } = parseArgs({ options: { rooms: { type: 'string', default: '8791' }, software: { type: 'boolean' }, out: { type: 'string' }, save: { type: 'string', default: path.join(import.meta.dirname, 'out/rooms') } } });
 const state = fs.mkdtempSync(path.join(os.tmpdir(), 'ludgero-rooms-')), slow = o.software ? 5 : 1, rest = ms => new Promise(r => setTimeout(r, ms)); let bad = 0; const check = (ok, name, more = '') => { console.log(ok ? 'ok  ' : 'FAIL', name, more); if (!ok) bad++; };
 const server = spawn(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'dev', '--port', o.rooms, '--persist-to', state], { cwd: path.join(import.meta.dirname, '../../servidor'), stdio: 'ignore', detached: true, env: { ...process.env, WRANGLER_SEND_METRICS: 'false' } });
 process.on('exit', () => { try { process.kill(-server.pid); } catch { /* it is already gone */ } fs.rmSync(state, { recursive: true, force: true }); }); fs.mkdirSync(o.save, { recursive: true });
 for (let i = 0; !await fetch(`http://localhost:${o.rooms}/sala/`).then(r => r.ok, () => false); i++) { if (i > 160) throw new Error('the room server did not open: run npm ci in servidor/'); await rest(250); }
 const site = await servePlay({ out: o.out, rooms: +o.rooms }), launch = () => chromium().launch({ channel: 'chromium', args: o.software ? SOFTWARE : HARDWARE }), browsers = [await launch()], room = `gpu-${Date.now() % 1e7}`;
 async function player(nick, query) {
-  if (!o.together && nick !== 'Ana') browsers.push(await launch()); const page = await (await browsers.at(-1).newContext({ viewport: o.software ? { width: 640, height: 360 } : { width: 800, height: 450 } })).newPage(); page.on('pageerror', x => check(false, `${nick}: page error`, String(x).slice(0, 300)));
+  if (nick !== 'Ana') browsers.push(await launch()); const page = await (await browsers.at(-1).newContext({ viewport: o.software ? { width: 640, height: 360 } : { width: 800, height: 450 } })).newPage(); page.on('pageerror', x => check(false, `${nick}: page error`, String(x).slice(0, 300)));
   await page.addInitScript(nick => {
     localStorage.gtasl_telemetria = '0'; localStorage.gtasl_nome = JSON.stringify(nick); const real = WebAssembly.instantiate; WebAssembly.instantiate = async (...a) => { const { exports } = await real.apply(WebAssembly, a); const mine = { ...exports, jogo_novo() { window.E = mine; return window.J = exports.jogo_novo(); }, jogo_passo(...a) { window.FRAMES++; const t = performance.now(); try { return exports.jogo_passo(...a); } finally { window.LAST = performance.now(); window.BUSY += LAST - t; } } }; return { exports: mine }; }; window.FRAMES = window.BUSY = window.LAST = 0; window.N = k => E.jogo_numero(J, k);
+    // How often the page itself gets to draw: a click needs the button to stand still for two of these
+    window.SEEN = window.GAP = 0; let seen = performance.now(); const beat = t => { SEEN++; const now = performance.now(); GAP = Math.max(GAP, now - seen); seen = now; requestAnimationFrame(beat); }; requestAnimationFrame(beat);
     // The opening, stage by stage. The time inside the game's step is the page's own work, and the rest is waiting for the GPU or for files
     window.STAGES = []; const look = () => { const text = document.getElementById('load')?.textContent.replace(/ ·.*|\d+/g, '').trim(), name = window.READY ? 'open' : text; if (name && name !== STAGES.at(-1)?.name) STAGES.push({ name, at: performance.now(), frames: FRAMES, busy: BUSY, files: performance.getEntriesByType('resource').length }); if (window.READY) clearInterval(timer); }, timer = setInterval(look, 250);
     window.story = () => { const now = { at: performance.now(), frames: FRAMES, busy: BUSY, files: performance.getEntriesByType('resource').length }; return STAGES.filter(s => s.name !== 'open').map((s, i) => { const to = STAGES[i + 1] || now; return `${s.name} ${((to.at - s.at) / 1000).toFixed(0)} s (${to.frames - s.frames} steps, ${((to.busy - s.busy) / 1000).toFixed(0)} s inside them, ${to.files - s.files} files)`; }).join('; ') + (window.READY ? '' : `. Last step ${((now.at - LAST) / 1000).toFixed(0)} s ago`); };
@@ -40,8 +42,21 @@ async function reopened(p, limit) {
   }
   await p.waitForTimeout(300); console.log(`     opened again: ${await p.evaluate('story()')}`); return took.join(', ');
 }
+/** A real click. The browser waits for a button that is visible, enabled, still and on top. The limit is 30 s and 120 frames of the page, or 90 s
+ * without any, because a simulated GPU can hold the page for longer than 30 s. When it runs out, the error says what the button looked like. */
+async function press(p, button) {
+  const start = Date.now(), from = await p.evaluate(() => { GAP = 0; return SEEN; }); let done = false, seen = from, moved = start, last = null;
+  const click = p.locator(button).click({ timeout: 0 }).then(() => { done = true; }), told = () => `${button}: ${seen - from} frames of the page in ${((Date.now() - start) / 1000).toFixed(1)} s, ${JSON.stringify(last)}`; click.catch(() => {});
+  while (!done) {
+    await Promise.race([click, rest(1000)]); if (done) break;
+    const now = await Promise.race([p.evaluate(button => { const b = document.querySelector(button), r = b.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { seen: SEEN, gap: Math.round(GAP), game: FRAMES, box: [r.x, r.y, r.width, r.height].map(Math.round), disabled: b.disabled, onTop: b.contains(top), top: top?.id || top?.tagName }; }, button), rest(5000)]);
+    if (now) { last = now; if (now.seen !== seen) { seen = now.seen; moved = Date.now(); } }
+    if (Date.now() - moved > 90000) throw new Error(`the page drew nothing for 90 s. ${told()}`); if (Date.now() - start > 30000 && seen - from > 120) throw new Error(`could not be clicked. ${told()}`);
+  }
+  const { frames, gap } = await p.evaluate(from => ({ frames: SEEN - from, gap: GAP }), from); console.log(`     clicked ${button} after ${frames} frames of the page, ${((Date.now() - start) / 1000).toFixed(1)} s, the longest ${(gap / 1000).toFixed(1)} s`);
+}
 const inRoom = p => p.waitForFunction("document.getElementById('social').classList.contains('on')", null, { timeout: 20000 * slow }), friends = (p, n) => p.waitForFunction(n => document.querySelectorAll('.amigo').length === n, n, { timeout: 20000 * slow }).then(() => true, () => false);
-const join = async p => { await p.locator('#slv').click(); await inRoom(p); await rest(900); if (!await p.evaluate("document.body.classList.contains('jogando')")) await p.locator('#sai').click(); if (!await p.evaluate("document.body.classList.contains('jogando')")) await p.locator('#play').click(); }, place = p => p.evaluate(() => [N(3), N(4)]);
+const join = async p => { await press(p, '#slv'); await inRoom(p); await rest(900); if (!await p.evaluate("document.body.classList.contains('jogando')")) await press(p, '#sai'); if (!await p.evaluate("document.body.classList.contains('jogando')")) await press(p, '#play'); }, place = p => p.evaluate(() => [N(3), N(4)]);
 try {
   const ana = await player('Ana', ''), beto = await player('Beto', '&render=webgl'); check(await ana.evaluate('RENDER.name') === 'webgpu' && await beto.evaluate('RENDER.name') === 'webgl2', 'one player on each backend');
   await join(ana); await join(beto); check(await friends(ana, 1) && await friends(beto, 1), 'both see one friend in the room'); await ana.evaluate('RENDER.backend.mostAhead = 0');

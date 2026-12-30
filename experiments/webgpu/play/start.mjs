@@ -28,7 +28,8 @@ async function paints(device) {
 const badge = text => { const d = document.createElement('div'); d.id = 'render'; d.textContent = text; d.style.cssText = 'position:fixed;right:8px;bottom:6px;z-index:5;font:11px system-ui,sans-serif;color:#fff;opacity:.6;pointer-events:none;text-shadow:0 1px 2px #000'; document.body.append(d); };
 
 export async function start(tela, { defines, manifest }) {
-  const query = new URLSearchParams(location.search), refuse = why => { console.warn('WebGPU not used:', why); badge('WebGL 2'); window.RENDER = { name: 'webgl2', why }; return null; };
+  const query = new URLSearchParams(location.search); window.SIMULATED = query.has('software'); // bridge.mjs then keeps one frame on the GPU at a time, on either backend
+  const refuse = why => { console.warn('WebGPU not used:', why); badge('WebGL 2'); window.RENDER = { name: 'webgl2', why }; return null; };
   const why = whyNot(query, { touch: matchMedia('(pointer:coarse)').matches, userAgent: navigator.userAgent, refused: remembered() }); if (why) return refuse(why);
   const marks = { asked: performance.now() }, mark = name => { marks[name] = performance.now(); }; let device, adapter, programs, recipes;
   // both files are asked for before the GPU answers, and thrown away if it says no

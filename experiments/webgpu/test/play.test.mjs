@@ -23,8 +23,9 @@ test('the game waits for a slow GPU however long, and one that never answers cou
 });
 test('ponte.js gives up waiting on WebGL only', () => {
   const t = patchForPlay(fs.readFileSync(new URL('../../../game/blood/ponte.js', import.meta.url), 'utf8'), { defines: [] }), body = /function cheia\(\) \{.*\}/.exec(t)[0];
-  const run = webgpu => { const SIGNALED = 1, cercas = [0, 0, 0], gl = { getSyncParameter: () => 0, SIGNALED, deleteSync() {} }; return Function('webgpu', 'cercas', 'gl', 'window', 'pesa', `let esperou = 0, esperas = 0; const semFila = false, LEVA = 1; ${body}; let drawn = 0; for (let i = 0; i < 1000; i++) if (!cheia()) { drawn++; cercas.push(0, 0, 0); } return drawn;`)(webgpu, cercas, gl, { READY: true }, () => 0); };
+  const run = (webgpu, SIMULATED, waiting = 3) => { const SIGNALED = 1, cercas = Array(waiting).fill(0), gl = { getSyncParameter: () => 0, SIGNALED, deleteSync() {} }; return Function('webgpu', 'cercas', 'gl', 'window', 'pesa', `let esperou = 0, esperas = 0; const semFila = false, LEVA = 1; ${body}; let drawn = 0; for (let i = 0; i < 1000; i++) if (!cheia()) { drawn++; cercas.push(0, 0, 0); } return drawn;`)(webgpu, cercas, gl, { READY: true, SIMULATED }, () => 0); };
   assert.equal(run({}), 0, 'WebGPU never draws ahead'); assert.ok(run(null) > 5, 'WebGL keeps its escape');
+  assert.equal(run(null, false, 2) > 5, true); for (const side of [{}, null]) { assert.equal(run(side, true, 1), 0, 'one frame at a time on a simulated GPU'); assert.equal(run(side, true, 0), 1); }
 });
 
 test('photos wait for the GPU only when asked to, in order, and never after a loss', () => {

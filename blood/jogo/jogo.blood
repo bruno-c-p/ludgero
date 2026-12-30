@@ -883,7 +883,7 @@ priv fn aperta(mut j: Jogo, k: u64, sim: bool) {
     }
 }
 
-priv fn Jogo.apeia_eu(mut j: Jogo, i: u64, calma: bool) {
+pub fn Jogo.apeia_eu(mut j: Jogo, i: u64, calma: bool) {
     let v = j.carros[i]
     let fi = FROTA[v.tipo]
     j.carros[i].pe = 0.0

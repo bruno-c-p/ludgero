@@ -1,7 +1,7 @@
 import { GAME, VEHICLE, PERSON } from '../../game/js/readouts.js';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import zlib from 'node:zlib';
 import { abreJogo, abreSala, importa, le, paraTodo } from './base.mjs'; import { anda, lugar, noJogo, toca } from './cidade.mjs';
-import { le as malha } from '../../pipeline/frota/arquivo.mjs'; import { desaperta } from '../../pipeline/aperta.mjs'; 
+import { readVehicle } from '../../pipeline/frota/arquivo.mjs'; import { unpack } from '../../pipeline/pack.mjs'; 
 
 const ENTRA = 6, CARROS = [0, 1, 2, 3, 4], HX = [.9, .82, .77, .88, .915];
 const V = (g, i, k) => g.e.jogo_veiculo(g.j, i, k), A = (g, i, k) => g.e.jogo_alguem(g.j, i, k), carros = g => Array.from({ length: g.n(GAME.vehicleCount) }, (_, i) => i);
@@ -197,13 +197,13 @@ test('a5fdc89e: quem puxa o motorista acompanha o carro que anda um palmo, sem p
 const { FROTA } = await importa('game/js/frota/catalogo.js'), CAMINHOES = Object.keys(FROTA).filter(k => FROTA[k].caminhao);
 function frota(nome) {
   const b = le(`game/data/frota/${nome}`), t = path.join(os.tmpdir(), `sobras-${process.pid}-${nome}`); fs.writeFileSync(t, b);
-  try { return malha(new URL('file://' + t)); } finally { fs.rmSync(t); }
+  try { return readVehicle(new URL('file://' + t)); } finally { fs.rmSync(t); }
 }
 test('f8078c25: o branco do baú, da betoneira e do para-choque não pega a cor da cabine', () => {
   const BRANCO = [233, 233, 228]; let brancos = 0;
   for (const nome of CAMINHOES.flatMap(n => [n + '.bin', n + '.perto.bin'])) {
     const m = frota(nome); let pintados = 0;
-    for (const q of m.J.pecas) for (let i = 0; i < q.n; i++) if (BRANCO.every((v, k) => m.corpo[q.c + i * 4 + k] === v)) { brancos++; pintados += m.corpo[q.a + i * 4 + 3] & 1; }
+    for (const q of m.J.pecas) for (let i = 0; i < q.n; i++) if (BRANCO.every((v, k) => m.body[q.c + i * 4 + k] === v)) { brancos++; pintados += m.body[q.a + i * 4 + 3] & 1; }
     assert.equal(pintados, 0, `${nome}: ${pintados} pontos brancos pegam a cor da cabine`);
   }
   assert.ok(brancos > 100, 'nenhum caminhão com branco: o caso não prova nada');
@@ -292,7 +292,7 @@ function paredes([x0, x1, z0, z1, y0, y1]) {
   const b = le('game/blood/detalhe.bin'), n = b.readUInt32LE(0), abre = d => d[0] === 31 && d[1] === 139 ? zlib.gunzipSync(d) : d, T = [];
   for (const q of JSON.parse(abre(b.subarray(4, 4 + n))).blocos) {
     if (q.c[1] < x0 || q.c[0] > x1 || q.c[5] < z0 || q.c[4] > z1) continue;
-    const de = q.parte === undefined ? b.subarray(4 + n + q.at) : le(`game/blood/detalhe/${q.parte}.bin`).subarray(q.at); let d = abre(de.subarray(0, q.t)); if (d.toString('latin1', 0, 4) === 'PLN1') d = desaperta(d);
+    const de = q.parte === undefined ? b.subarray(4 + n + q.at) : le(`game/blood/detalhe/${q.parte}.bin`).subarray(q.at); let d = abre(de.subarray(0, q.t)); if (d.toString('latin1', 0, 4) === 'PLN1') d = unpack(d);
     const u = new Uint32Array(Uint8Array.from(d).buffer);
     for (let t = q.nv * 7; t < q.nv * 7 + q.ni; t += 3) {
       const i = [0, 1, 2].map(e => u[t + e] * 7), v = i.map(o => [0, 1, 2].map(k => (u[o + k] | 0) / 1024)), c = [0, 1, 2].map(k => (v[0][k] + v[1][k] + v[2][k]) / 3); if (c[0] < x0 || c[0] > x1 || c[2] < z0 || c[2] > z1 || c[1] < y0 || c[1] > y1) continue;

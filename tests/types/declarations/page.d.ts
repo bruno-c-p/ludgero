@@ -8,7 +8,7 @@ interface Window {
   RENDEU: () => string;
   /** Test hooks, only with `?teste`. */
   T?: any;
-  TEMPOS?: any; PARTES_?: any; CUSTO_?: any;
+  TEMPOS?: any; PARTES_?: any; CUSTO_?: any; BOTTLENECK?: any;
   TELA: typeof TELA;
   /** The visit report: the inline script at the top of index.html. */
   VISIT: {

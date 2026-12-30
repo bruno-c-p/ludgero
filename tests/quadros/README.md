@@ -46,6 +46,10 @@ What each thing saved, in % of the frame, on a Mac mini M4 shared with other tes
 
 The last line, the draw distance and the grass needed knobs in the engine that did not pay and are gone. They are in commit `fe17004b`. The simpler materials of Leve need a reload, so they are not an automatic step.
 
+## The worst moments
+
+`node tests/quadros/stalls.mjs` opens `?medir=trancos` with the settings of a weak laptop, the old Leve against the new one, alternating, and shows p50, p95, p99 and the worst frames with what each one sent to the GPU. The same address, opened by a player, shows the panel to screenshot. It divides a frame by taking away the painting, then the triangles, then the calls. A frame here is the interval between two frames on the screen, so nothing shows under 16.7 ms on a 60 Hz screen.
+
 ## The numbers
 
 **Startup.** Milliseconds from the start of the page to each step of `?tempos`. The verdict uses only `aberto`, shown as startup. The files come from the computer itself, so a player's network time does not appear.

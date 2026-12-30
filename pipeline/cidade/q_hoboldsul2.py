@@ -16,7 +16,7 @@ def crooked_(l, nome, x, z, L, g, D, fn, **k):
     a = np.array(l.w(x, z)); c, s = math.cos(math.radians(g)), math.sin(math.radians(g)); b = a + (l.d * c + l.n * s) * L; WORKS.append(dict(nome=nome, a=[float(v) for v in a], b=[float(v) for v in b], L=L, D=D, fn=fn, **k))
 def solid(p, x0, x1, z0, z1, y0, y1):
     k = p.M[:3, :3]; t = abs(math.atan2(k[2, 0], k[0, 0])) % (math.pi / 2); t = min(t, math.pi / 2 - t); dx, dz = x1 - x0, z1 - z0; n = max(1, math.ceil(max(dx, dz) * math.sin(t) / .3)) if min(dx, dz) < .8 else 1
-    for i in range(n): a, b = i / n, (i + 1) / n; casas.solid(p, *((x0 + dx * a, x0 + dx * b, z0, z1) if dx >= dz else (x0, x1, z0 + dz * a, z0 + dz * b)), y0, y1)
+    for i in range(n): a, b = i / n, (i + 1) / n; houses.solid(p, *((x0 + dx * a, x0 + dx * b, z0, z1) if dx >= dz else (x0, x1, z0 + dz * a, z0 + dz * b)), y0, y1)
 def wood_m(p, H, h, c, f, d=(), e=(), y=.3, x0=0, x1=None, D=None, b=.6, tel=0x7d675a, mt='telha', emp=None, bei=0xdedbd2, frente=1, bf=.6, diag=0, behind=1):
     x1 = p.L if x1 is None else x1; D = D or p.D; w = x1 - x0
     with p.at(mv(x0, 0, 0)): feet(p, w, D, y)

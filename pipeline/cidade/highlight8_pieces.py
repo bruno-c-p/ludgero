@@ -1,8 +1,8 @@
-from dest4_pecas import *
-from bairro import world_, segment_distance
-from bairro_destaque import awnings
-from bairro_frente import post_fence
-casas.telha, casas.ridge = telha, ridge
+from highlight4_pieces import *
+from district import world_, segment_distance
+from district_highlights import awnings
+from district_fronts import post_fence
+houses.telha, houses.ridge = telha, ridge
 CR8, BG8, VE8, AZ8 = 0xe6dfcb, 0xb39d7b, 0x2f5f48, 0x44536a
 def not_far(f):
     def g(*a, **k):

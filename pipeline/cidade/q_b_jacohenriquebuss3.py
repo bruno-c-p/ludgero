@@ -1,5 +1,5 @@
-from bairro import *
-from dest5_pecas import *
+from district import *
+from highlight5_pieces import *
 def parties(p, l, c):
     W, D = c['w'], c['d']; H = 3.5; m = 0x7a563c; box_(p, (0, W, -D, 0, H), 0x8f7a66, dict(a=[dict(k='W', x=3.3, y=.02, w=W - 6.6, h=2.6, c=0x2c2f31)]), suj=.6); platform(p, 0, W, -D, 0, H, .5, 0x8f7a66, forro=0); solid(p, 0, W, -D, 0, -1, H + .1)
     p.mat('ladrilho', 0xd2ccc0); p.cx(.4, W - .4, -.9, .0, 0, 1.7, 0, 'tb')

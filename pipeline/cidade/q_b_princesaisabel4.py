@@ -1,6 +1,6 @@
-from bairro import *
-from dest2_pecas import *
-from marcos_pecas import shop_
+from district import *
+from highlight2_pieces import *
+from landmark_pieces import shop_
 PT_ = 0x222426
 def bistro(p):
     L, D = p.L, p.D; h = 3.5; n = 4; e = L / n; F = [dict(k='O', x=i * e + .25, y=.12, w=round(e - .5, 2), h=2.6, rc=PT_) for i in range(n)]

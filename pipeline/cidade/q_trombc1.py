@@ -1,4 +1,4 @@
-from leve import *
+from lightweight import *
 R = Street((-55, -148), (200, 64)); REMOVED = [[13.1, -139.9], [71.4, -89.8], [82.6, -69.1]]
 AZ, CP, PB = 0x6f7888, 0x8f9298, 0xf2f2f0
 def net_(p, x0, x1, y0, y1, z=0, mod=2.4, c=0x8d9490):

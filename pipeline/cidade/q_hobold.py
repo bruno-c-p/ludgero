@@ -1,13 +1,13 @@
-from leve import *
+from lightweight import *
 REMOVED = [[-142.8, 156.9], [-149.4, 152.3], [-128.6, 156.9], [-115.7, 163.6], [-100.4, 168.6], [-89.2, 179.2], [-77.6, 192.3], [-66.2, 203.7], [-54.4, 213.4], [-44.5, 217.4], [-121.7, 135.1], [-110.8, 140.9], [-136.3, 129.8], [-127.5, 119.7]]
 BC = 0xe4e4e0; TB = 'liso'; WORKS = []
 J = lambda x, y, w, h, **k: dict(dict(t='j', x=x, y=y, w=w, h=h, n=2, cq=0xd9d8d2, fino=1), **k)
 esc = lambda c, k: sum(min(255, int((c >> s & 255) * k)) << s for s in (16, 8, 0))
 def clay(c): l = lambda v: ((v / 255 + .055) / 1.055) ** 2.4; g = lambda v: round(255 * (1.055 * min(1, v) ** (1 / 2.4) - .055)); a, b, d = (l(c >> s & 255) for s in (16, 8, 0)); return g(a * .7) << 16 | g(b * 2.5) << 8 | g(d * 4.6)
-_tile, _ridge = casas.telha, casas.ridge
+_tile, _ridge = houses.telha, houses.ridge
 def telha(p, a, b, c, d, cor=0xffffff, mt='telha'): _tile(p, a, b, c, d, clay(cor) if mt == 'telha' else cor, mt)
 def ridge(p, a, b, cor=0xffffff): _ridge(p, a, b, clay(cor))
-casas.telha, casas.ridge = telha, ridge
+houses.telha, houses.ridge = telha, ridge
 def pole(p, a, b, w, z, t=.08):
     d = math.dist(a, b)
     with p.at(mv(a[0], a[1], z) @ turn(math.atan2(b[1] - a[1], b[0] - a[0]))): p.cx(0, d, -w / 2, w / 2, -t, 0)

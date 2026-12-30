@@ -1,5 +1,5 @@
-from bairro import *
-from dest3_pecas import *
+from district import *
+from highlight3_pieces import *
 B = District(__name__, ficha='dona_gertrudes', limits=(1730, 1850), seed=849, skip_list=['frente e39'], specials={'e38': gym38}, overrides={'e38': {'muro': 'nenhum', 'portao': 'nenhum'}, 'e39': {'muro': 'nenhum', 'portao': 'nenhum'}})
 REMOVED, WORKS = B.build(); P1, P2 = np.array([1735.5, 615.2]), np.array([1776.4, 642.0]); U = (P2 - P1) / np.linalg.norm(P2 - P1); N = np.array([U[1], -U[0]])
 WORKS.append(on_ground(on_lot(B, 'e38', 'arrimo associacao', 1, lambda p: retaining_wall(p, 0, p.L, 1.8, 1.2), 1.6, .5, cola=1)))

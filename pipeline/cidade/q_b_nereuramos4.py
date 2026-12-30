@@ -1,5 +1,5 @@
-from bairro import *
-from dest6_pecas import *
+from district import *
+from highlight6_pieces import *
 B = District(__name__, ficha='nereu_ramos', limits=(374, 412.6), seed=223, skip_list=['frente e15', 'frente e16'])
 REMOVED, WORKS = B.build()
 WORKS.append(on_ground(on_map('campo de futebol', (-670.2, 759.0), (-622.4, 758.7), 50, field, cola=1))); WORKS.append(on_ground(on_map('quadra de areia', (-622.2, 758.7), (-605.3, 758.6), 17.3, areia, cola=1)))

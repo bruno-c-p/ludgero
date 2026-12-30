@@ -1,4 +1,4 @@
-from dest4_pecas import *
+from highlight4_pieces import *
 from kit import MT
 MT['verniz'] = 35
 def blocky(p, s, xc, y, h, z, c, w=.66, t=.21, opening=.2):

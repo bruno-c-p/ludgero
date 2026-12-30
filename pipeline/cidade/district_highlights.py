@@ -1,6 +1,6 @@
-from bairro_pecas import *
-from bairro import world_
-from casas import ground_mat, plan, solid, four_slopes, two_slopes, slab
+from district_pieces import *
+from district import world_
+from houses import ground_mat, plan, solid, four_slopes, two_slopes, slab
 VM, AMA, VDE = 0xb53a30, 0xd9b135, 0x48624f
 def on_map(nome, a, b, D, fn, cola=0, **k):
     return dict(nome=nome, a=[round(float(v), 3) for v in a], b=[round(float(v), 3) for v in b], L=math.dist(a, b), D=D, fn=fn, cola=cola, fonte='ficha', **k)

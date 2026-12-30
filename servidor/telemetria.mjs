@@ -1,3 +1,4 @@
+import { visitLines } from './visit-lines.mjs';
 const [days = '7', base = 'http://localhost:8787'] = process.argv.slice(2), key = process.env.TELEMETRIA_CHAVE || 'local';
 const r = await fetch(`${base.replace(/\/$/, '')}/telemetria/resumo?dias=${encodeURIComponent(days)}`, { headers: { Authorization: `Bearer ${key}` } }).catch(x => { console.error(`Could not reach ${base}: ${x.cause?.code || x.message}`); process.exit(1); });
 if (!r.ok) { console.error({ 400: 'Days must be from 1 to 14.', 401: 'The key is wrong (TELEMETRIA_CHAVE).', 404: 'Telemetry is off on this server.' }[r.status] || `The server answered ${r.status}.`); process.exit(1); }
@@ -16,3 +17,4 @@ for (const g of m.grupos) {
   console.log(`   median: ${[`open for ${d.seg} s`, ifPresent(d.fps, `${d.fps} fps`), ifPresent(d.baixo, `${d.baixo} fps at worst`), ifPresent(d.wasm, `wasm ${d.wasm} MB`), ifPresent(d.heap, `JS ${d.heap} MB`), ifPresent(d.placa, `GPU ~${d.placa} MB`), ifPresent(d.pico, `peak ~${d.pico} MB`)].filter(Boolean).join(' · ')}`);
 }
 if (m.outros) console.log(`\n${m.outros} smaller groups were left out.`);
+for (const l of visitLines(m.visits)) console.log(l);

@@ -54,7 +54,7 @@ test('refuses a generated file and a filled-in hash in git', t => {
 test('servidor/published.txt names every file the build runs or imports', () => {
   const listed = fs.readFileSync(path.join(ROOT, 'servidor/published.txt'), 'utf8').trim().split('\n'), seen = new Set(), dir = path.join(ROOT, 'pipeline/blood');
   const visit = f => { if (seen.has(f)) return; seen.add(f); for (const m of fs.readFileSync(path.join(dir, f), 'utf8').matchAll(/(?:from\s|new URL\()'(?:\.\/)?([\w.]+\.(?:mjs|json))'/g)) visit(m[1]); };
-  visit('versao.mjs'); visit('built.mjs'); assert.ok(seen.has('pacotes.json') && seen.has('contract.mjs'));
+  visit('versao.mjs'); visit('built.mjs'); assert.ok(seen.has('packs.json') && seen.has('contract.mjs'));
   for (const f of seen) assert.ok(listed.includes('pipeline/blood/' + f), `${f} is missing`);
   for (const f of listed) assert.ok(execFileSync('git', ['ls-files', '--', f], { cwd: ROOT, encoding: 'utf8' }), `${f} does not exist`);
 });

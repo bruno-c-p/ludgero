@@ -3,7 +3,7 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url)), GAME = ROOT + 'g
 const i = process.argv.indexOf('--muta'), MUTATED = i > 0 ? B + process.argv[i + 1] : null;
 const read = f => { const d = fs.readFileSync(f); if (f === MUTATED) { const c = Buffer.from(d); c[c.length - 1] ^= 1; return c; } return d; };
 const { SOMAS, CEDO, CEDO_CELULAR, CEDO_COMPUTADOR } = await import(B + 'somas.js');
-const version = fs.readFileSync(ROOT + 'pipeline/blood/versao.mjs', 'utf8'), packScript = fs.readFileSync(ROOT + 'pipeline/blood/pacotes.mjs', 'utf8');
+const version = fs.readFileSync(ROOT + 'pipeline/blood/versao.mjs', 'utf8'), packScript = fs.readFileSync(ROOT + 'pipeline/blood/packs.mjs', 'utf8');
 const DATA = eval(version.match(/const DATA_DIRS = (\[[^\]]*\])/)[1]);
 const core = new Function('gunzipSync', 'return ' + packScript.match(/function payload[^\n]*/)[0])((await import('zlib')).gunzipSync);
 const join = l => { const h = Buffer.alloc(4 + 4 * l.length); h.writeUInt32LE(l.length, 0); l.forEach((d, i) => h.writeUInt32LE(d.length, 4 + 4 * i)); return Buffer.concat([h, ...l]); };
@@ -30,7 +30,7 @@ const open = u => brotliDecompressSync(read(B + u));
   report('PROVED', 'T2', !r.length, `the ${twins.length} .b.bin twins open to the original without the outer gzip`, r); }
 { const r = [], latent = []; for (const p of packs) { if (!hashes.has(p.label + '.b.bin')) continue; for (const u of p.l) if (/^(piso|detalhe)\//.test(u)) { const d = read(B + u); if (!core(u, d).equals(d)) r.push(`${p.label}:${u}`); } }
   for (const d of ['piso', 'detalhe']) for (const f of fs.readdirSync(B + d)) { const u = `${d}/${f}`, b = read(B + u); if (!core(u, b).equals(b)) latent.push(u); }
-  const x = { expected: 'LATENT', id: 'T3', v: r.length ? 'REFUTED' : latent.length ? 'LATENT' : 'PROVED', claim: r.length ? `piso/ or detalhe/ reaches the game opened through a pack's twin (${r.slice(0, 4).join(', ')})` : `no piso/ or detalhe/ in a pack with a twin is a single gzip today, but ${latent.length} in piso/ and detalhe/ are (${latent.slice(0, 3).join(', ')}) and would arrive opened if cedo.json put them in a pack` };
+  const x = { expected: 'LATENT', id: 'T3', v: r.length ? 'REFUTED' : latent.length ? 'LATENT' : 'PROVED', claim: r.length ? `piso/ or detalhe/ reaches the game opened through a pack's twin (${r.slice(0, 4).join(', ')})` : `no piso/ or detalhe/ in a pack with a twin is a single gzip today, but ${latent.length} in piso/ and detalhe/ are (${latent.slice(0, 3).join(', ')}) and would arrive opened if startup_files.json put them in a pack` };
   res.push(x); }
 
 let failed = 0; for (const x of res) { const matches = x.v === x.expected; if (!matches) failed++; console.log(`${x.v} ${x.id} ${x.claim}${matches ? '' : ` [expected ${x.expected}]`}`); }

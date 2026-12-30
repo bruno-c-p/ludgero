@@ -33,7 +33,7 @@ if (tem('--json')) { console.log(JSON.stringify([...COMPLETA, ...RAPIDA, ...FIXO
 function carregamento() {
   const js = ['game/blood/index.html', 'game/blood/ponte.js', 'game/blood/rede.js', 'game/blood/ajudantes.js', 'game/blood/aperta.js', 'game/js/aperto.js', 'blood/jogo/aperto.blood'].map(f => le(f).replace(/\?v=[0-9a-f]*/g, ''));
   const pedidos = fs.readdirSync(path.join(RAIZ, 'blood/jogo')).filter(f => f.endsWith('.blood')).sort().flatMap(f => le('blood/jogo/' + f).split('\n').filter(l => !/^\s*\/\//.test(l) && /Pagina\.(pede|abre|fotos|cabe)|chegada|jogo_chegou|jogo_foto/.test(l)).map(l => f + l.trim()));
-  return soma(JSON.stringify([js, pedidos, le('pipeline/blood/cedo.json'), Object.keys(JSON.parse(le('pipeline/blood/pacotes.json'))), le('tests/blood/abertura.mjs')]));
+  return soma(JSON.stringify([js, pedidos, le('pipeline/blood/startup_files.json'), Object.keys(JSON.parse(le('pipeline/blood/packs.json'))), le('tests/blood/abertura.mjs')]));
 }
 
 const PASTA = process.env.LUDGERO_TESTES || (fs.existsSync('/mnt/project-files') ? '/mnt/project-files/testes' : path.join(os.homedir(), '.cache/ludgero-testes'));

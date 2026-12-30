@@ -40,7 +40,7 @@ test('502b3276: da janela para baixo a porta aberta tem pelo menos 7 cm de espes
 
 test('821a4184: game/blood/pac não guarda pacote que sobrou de outra geração', () => {
   const disco = (REV ? execFileSync('git', ['ls-tree', '--name-only', REV, 'game/blood/pac/'], { cwd: RAIZ, encoding: 'utf8' }).trim().split('\n').map(f => path.basename(f)) : fs.readdirSync(path.join(RAIZ, 'game/blood/pac'))).sort();
-  const feitos = Object.entries(JSON.parse(le('pipeline/blood/pacotes.json'))).filter(([n]) => n.startsWith('pac/')).flatMap(([n, { b }]) => [n.slice(4) + '.bin', ...b ? [n.slice(4) + '.b.bin'] : []]).sort();
+  const feitos = Object.entries(JSON.parse(le('pipeline/blood/packs.json'))).filter(([n]) => n.startsWith('pac/')).flatMap(([n, { b }]) => [n.slice(4) + '.bin', ...b ? [n.slice(4) + '.b.bin'] : []]).sort();
   assert.ok(feitos.length, 'nenhum pacote na lista: o caso não prova nada'); assert.deepEqual(disco, feitos);
 });
 

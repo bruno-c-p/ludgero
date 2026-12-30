@@ -50,10 +50,14 @@ jobs:
       - uses: ./.github/actions/wasm
       - run: pipx install uv==0.14.0 # the headless session opens one photo with Pillow through uv
       - run: node experiments/webgpu/build-wgsl.mjs --profile=desktop
-      - name: Play, lose the device and refuse WebGPU, on a software GPU
-        run: |
+      - run: |
+          sudo apt-get install -y -qq --no-install-recommends mesa-vulkan-drivers
           npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.66.1
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Whether a device survives here on an empty page
+        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/probe-device.mjs
+      - name: Play, lose the device and refuse WebGPU, on a software GPU
+        run: |
           NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/check-play.mjs --software --size=320x180 --seconds=30
   culling:
     name: GPU culling loses nothing that the engine draws

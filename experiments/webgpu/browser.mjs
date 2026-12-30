@@ -10,6 +10,8 @@ export function chromium() {
   throw new Error('Playwright is missing: npm install -g playwright, or set NODE_PATH to the folder that has it');
 }
 
+// https://developer.chrome.com/blog/supercharge-web-ai-testing: needs a Vulkan driver, such as Ubuntu's mesa-vulkan-drivers
+export const DOCUMENTED = ['--no-sandbox', '--use-angle=vulkan', '--enable-features=Vulkan', '--disable-vulkan-surface', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'];
 export const HARDWARE = [], SOFTWARE = ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 
 const TYPES = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', jpg: 'image/jpeg', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };

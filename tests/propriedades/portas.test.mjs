@@ -1,6 +1,6 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import zlib from 'node:zlib'; import { pathToFileURL } from 'node:url';
 import { importa, le, paraTodo } from './base.mjs';
-import { readVehicle } from '../../pipeline/frota/arquivo.mjs'; import { buildTree, castRay } from '../../pipeline/frota/oclusao.mjs';
+import { readVehicle } from '../../pipeline/frota/vehicle_file.mjs'; import { buildTree, castRay } from '../../pipeline/frota/occlusion.mjs';
 
 const { FROTA } = await importa('game/js/frota/catalogo.js'), CARROS = Object.keys(FROTA).filter(k => !FROTA[k].moto), FINS = ['.bin', '.perto.bin'];
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'portas-')); process.on('exit', () => fs.rmSync(TMP, { recursive: true, force: true }));

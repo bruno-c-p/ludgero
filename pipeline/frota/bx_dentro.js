@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as Pc from './pecas.js'; import * as D from './dentro.js'; import { WIPER_BLADES } from './bx.js';
+import * as g from './geo.js'; import * as Pc from './pieces.js'; import * as D from './interior.js'; import { WIPER_BLADES } from './bx.js';
 const { add, mul, norm, mix, clamp, sub } = g, { bl, rotate, button } = D;
 export const VOL = [.335, .885, .315, .190]; const VC = VOL.slice(0, 3), VN = norm([0, .40, -.915]), VR = VOL[3], PN = norm([0, .22, -.975]), CN = norm([0, .12, -.993]), LN = norm([0, .45, -.89]);
 export const MATERIALS = { ambarC: [0xf08c14, .14, 0, 1, 4], consoleC: [0x7d7a70, .7, 0, 0, 19], tecidoC: [0x3b3d42, .95, 0, 0, 17], tecidoF: [0x5b5e64, .95, 0, 0, 17] };

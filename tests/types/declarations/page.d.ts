@@ -10,6 +10,11 @@ interface Window {
   T?: any;
   TEMPOS?: any; PARTES_?: any; CUSTO_?: any; BOTTLENECK?: any;
   TELA: typeof TELA;
+  /** The visit report: the inline script at the top of index.html. */
+  VISIT: {
+    allowed(): boolean; told(): boolean; start(): void; stop(): void; noticed(): void; mark(stage: string): void;
+    follow(pace: () => object | null): void; gpu(maker: string, model: string | null): void; lost(behind: boolean): void;
+  };
   webkitAudioContext?: typeof AudioContext;
 }
 /** Set by tela.js. When the game turns the page sideways, positions are already in the turned page. */

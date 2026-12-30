@@ -6,7 +6,8 @@ const PC = { viewport: { width: 1280, height: 720 } }, CELULAR = { viewport: { w
 async function abre(nome, tela, busca = '') {
   const c = await b.newContext({ ...tela, permissions: ['clipboard-read', 'clipboard-write'], ...(FOTOS ? { recordVideo: { dir: path.join(FOTOS, 'video-' + nome), size: tela.viewport } } : {}) }), t0 = Date.now(), p = await c.newPage(); p.on('pageerror', x => confere(false, 'erro na página de ' + nome, String(x).slice(0, 300)));
   await p.addInitScript(() => { localStorage.gtasl_telemetria = '0'; delete Element.prototype.requestFullscreen; }); // a tela cheia sem janela encolhe a gravação
-  await p.goto(`${BASE}/blood/?mudo&escala=.5${busca}`); await p.waitForFunction('window.READY', null, { timeout: 120000, polling: 300 }); await p.evaluate('window.MESMA=1');
+  // READY says when the game opened. The load event also waits for what the game does not need, such as the cover photo, and has only 30 s
+  await p.goto(`${BASE}/blood/?mudo&escala=.5${busca}`, { waitUntil: 'commit' }); await p.waitForFunction('window.READY', null, { timeout: 120000, polling: 300 }); await p.evaluate('window.MESMA=1');
   return Object.assign(p, { t0, nome });
 }
 const dito = (p, r) => p.locator('#slm').filter({ hasText: r }).waitFor({ timeout: 20000 }).then(() => true, () => false), foto = (p, n) => FOTOS && p.screenshot({ path: path.join(FOTOS, `depois-${n}.png`), timeout: 60000 });

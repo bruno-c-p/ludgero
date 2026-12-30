@@ -1,4 +1,4 @@
-from leve import *
+from lightweight import *
 R = Street((-60, -276), (10, -214)); P = R.put
 REMOVED = [[-65.0, -251.7], [-53.5, -234.7], [-9.1, -249.2], [6.4, -265.6], [5.4, -244.4], [-11.8, -266.8]]
 sides_ = sides; sides = lambda l: sides_([dict(cq=CI) | v for v in l])

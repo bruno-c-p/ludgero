@@ -1,4 +1,4 @@
-import * as M from './molde.js'; import { smoothstep, mix } from './geo.js';
+import * as M from './mold.js'; import { smoothstep, mix } from './geo.js';
 export const AXLE = { zd: 1.266, zt: -1.277, r: .289, xd: .713, xt: .702 };
 export const PAR = {
   W: [[0.2, 0.757], [0.34, 0.816], [0.5, 0.842], [0.62, 0.831], [0.76, 0.82], [0.88, 0.8], [1, 0.765], [1.15, 0.724], [1.3, 0.658], [1.42, 0.603]],

@@ -64,9 +64,10 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/beira.blood` | tufts at the edge of the sidewalk and median, fallen leaves and the carpet of leaves under the canopy; the grass strips come from `beira.bin`, made by `pipeline/blood/verges.mjs` |
 | `jogo/treino.blood` | gyms: the equipment, the exercises, the bar, and the body that gains and loses muscle |
 | `jogo/comercio.blood`, `bebida.blood` | places to use on foot, money and drinks |
+| `jogo/stagger.blood` | on which frames a far body gets a new pose. Hidden bodies wait and are posed on the frame they come into view; only rows with a new pose go to the GPU |
 | `jogo/pombos.blood` | pigeons in the square: they peck, walk, and take flight when someone runs or a car passes |
 | `jogo/cabine.blood` | inside the car: mirrors, water on the glass, wiper and rosary |
-| `jogo/relogios.blood` | dashboard gauges, recorded by `pipeline/blood/gauges.mjs` from `pipeline/gerador/js/cabine.js` |
+| `jogo/relogios.blood` | dashboard gauges, recorded by `pipeline/blood/gauges.mjs` from `pipeline/gerador/js/cabin.js` |
 | `jogo/serra.blood` | mountains around the map, prebuilt in `serra.bin` by `pipeline/blood/hills.mjs` |
 | `jogo/cantos.blood` | shadow in the corners and reflections on wet ground |
 | `jogo/junta.blood` | on computers: temporal accumulation of frames, contact shadows, light in the air, sun rays, motion blur, bloom, and eyes adapting to brightness |
@@ -74,7 +75,7 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/detalhe.blood` | downtown, square, street furniture and wires, recorded by `pipeline/blood/detail.mjs` |
 | `jogo/lugares.blood` | places recorded by `pipeline/blood/places.mjs` |
 
-`jogo/praca_planta.blood` copies the measurements in `pipeline/gerador/js/praca_planta.js`: if the square changes there, it changes here too.
+`jogo/praca_planta.blood` copies the measurements in `pipeline/gerador/js/square_plan.js`: if the square changes there, it changes here too.
 
 ## Building
 
@@ -102,11 +103,15 @@ To add a readout, write the arm with a free number and its comment (an arm with 
 
 ## Rooms
 
-Up to 6 friends in the same city, on the same server as the JavaScript game (`servidor/src/sala.js`). `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
+Up to 6 friends in the same city, on the server in `servidor/src/sala.js`. `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
 
-Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. The panel has a list (`data-sub`) with `slo` (code), `slcr` (create a room, or join the invite) and `sld` (the room). `mostra()` picks which one opens on joining and leaving, and draws the six slots with the look that `ola` and `chega` bring. `node tests/roda.mjs "código da sala"` checks this.
+Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. The panel has a list (`data-sub`) with `slo` (code), `slab` (open rooms), `slcr` (create a room, or join the invite) and `sld` (the room). `mostra()` picks which one opens on joining and leaving, and draws the six slots with the look that `ola` and `chega` bring. `node tests/roda.mjs "código da sala"` checks this.
 
-Only the host changes the time and the rain. The host is whoever created the room and, once they leave, whoever has been in it the longest. The server decides (`host`, in `sala.js`), ignores the message from anyone else, and tells the page in `ola`, `chega` and `tchau`.
+Only the host changes the time and the rain. The host is whoever created the room and, while they are away, whoever has been in it the longest. A creator who returns from the same page is the host again. The server decides (`host`, in `sala.js`), ignores the message from anyone else, and tells the page in `ola`, `chega` and `tchau`.
+
+A room starts private. If its creator makes it public, it appears in "Salas abertas" (Open rooms), which comes from `GET /salas`: `{ salas: [{ sala, n, cheia, ha }] }`, with `ha` in seconds and at most 50 rooms. A single object, `servidor/src/indice.js`, keeps the list. A public room reports when it opens, closes or its head count changes, renews every 2 minutes, and drops out after 5 minutes without renewing. Each IP address can request the list 60 times per minute. The page asks every 10 seconds, only while the list is visible.
+
+The host also switches the room between public and private, and removes people. Someone removed cannot come back without reloading the page; after reloading, they can. The nickname filter is `servidor/src/apelido.js`. `node tests/roda.mjs "salas abertas"` checks this.
 
 ### The version of the room
 

@@ -1,7 +1,7 @@
 import sys, os, math, subprocess, numpy as np
 from PIL import Image, ImageFilter
 tex, out = sys.argv[1:3]; os.makedirs(tex, exist_ok=True); SC = os.environ.get('SCRIPTS', '/mnt/project-files/gta-sao-ludgero/praca/scripts'); sys.path.insert(0, SC)
-from saida import *
+from output import *
 N = 1024; R = np.random.default_rng(5); TAU = 2 * math.pi
 RC = dict(corpo=(0, 0, 1, .40), asa=(0, .41, .60, .66), cob=(.61, .41, 1, .66), rem=(0, .67, .50, .79), sec=(0, .80, .50, .90), cau=(.51, .67, 1, .79), pe=(.51, .80, .75, .90), bico=(.76, .80, .87, .90), olho=(.88, .80, 1, .90), cera=(0, .91, .2, 1))
 def px(n): a, b, c, d = [int(round(q * N)) for q in RC[n]]; return a, b, c, d
@@ -105,4 +105,4 @@ def feather(o, a, b, w, up, r, part, weight, n, s):
     o.sheet(G, U, C, r)
 bpy.ops.wm.read_factory_settings(use_empty=True); MA = material(tex, 'pombo', 'pombo_cor.png', 'pombo_nor.png', 'pombo_orm.png', 0)
 for name, q in (('pombo_perto', 1), ('pombo_medio', 0)): pigeon(q).save_mesh(name, MA)
-p = f'{tex}/pombo.glb'; exporta(p, 84); subprocess.run([sys.executable, f'{SC}/leve.py', p], check=True); os.replace(p, out); print(os.path.getsize(out))
+p = f'{tex}/pombo.glb'; exporta(p, 84); subprocess.run([sys.executable, f'{SC}/quantize.py', p], check=True); os.replace(p, out); print(os.path.getsize(out))

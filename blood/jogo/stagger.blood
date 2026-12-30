@@ -1,0 +1,19 @@
+namespace jogo
+
+/// Whether the body in `row` needs a new pose on this frame. Far bodies take turns, one frame in `every`, and the row spreads them over the frames.
+/// Nobody sees a hidden body, so it waits; `stale` says it missed a turn, and it gets its pose on the first frame it is seen, whatever its turn.
+pub fn pose_due(frame: u64, row: u64, every: u64, seen: bool, stale: bool) -> bool { seen && (stale || (frame + row) % every == 0) }
+
+test "far bodies take turns, a hidden one waits and is posed when it shows up" {
+    for every in [1u64, 2, 4, 8] {
+        for frame in 0..16u64 {
+            let due: u64 = 0
+            for row in 1..81u64 { if pose_due(frame, row, every, true, false) { due += 1 } }
+            assert due == 80 / every
+        }
+    }
+    for frame in 0..8u64 {
+        assert !pose_due(frame, 3, 8, false, true)
+        assert pose_due(frame, 3, 8, true, true)
+    }
+}

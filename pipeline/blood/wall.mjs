@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 const read = f => fs.readFileSync(new URL('../gerador/js/' + f, import.meta.url), 'utf8'), extract = (t, name) => { const m = t.match(new RegExp('const ' + name + ' = `([\\s\\S]*?)`;')); if (!m) throw Error('could not find ' + name); return m[1]; };
-const B = read('buildings.js'), REFLECTION = extract(read('vitrine.js'), 'REFLEXO'), swap = (t, a, b = '') => { if (!t.includes(a)) throw Error('changed in the game: ' + a); return t.replace(a, () => b); };
+const B = read('buildings.js'), REFLECTION = extract(read('shop_window.js'), 'REFLEXO'), swap = (t, a, b = '') => { if (!t.includes(a)) throw Error('changed in the game: ' + a); return t.replace(a, () => b); };
 const clean = s => s.replace(/\/\*.*?\*\//g, '').replace(/\bvP\b/g, 'vQ').replace(/\bvColor\b/g, 'vC').split('\n').map(l => l.replace(/(^|\s)\/\/.*$/, '').trim()).filter(Boolean).join('\n');
 let fs_ = swap(extract(B, 'FS'), '${REFLEXO}', REFLECTION), fc = extract(B, 'FC');
 fs_ = swap(fs_, 'flat varying vec4 vP; varying vec2 vF; uniform sampler2D tSign;', 'flat in vec4 vP; in vec2 vF; in float vChao; in vec4 vC;'); fs_ = swap(swap(fs_, 'uniform float uXmas;'), '#define PAREDE_\n');

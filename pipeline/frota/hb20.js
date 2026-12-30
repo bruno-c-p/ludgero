@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as Pc from './pecas.js'; import * as M from './molde.js'; import F, { AXLE, CUTS, MAC, DEEP } from './hb20_forma.js'; import { inside } from './hb20_dentro.js';
+import * as g from './geo.js'; import * as Pc from './pieces.js'; import * as M from './mold.js'; import F, { AXLE, CUTS, MAC, DEEP } from './hb20_forma.js'; import { inside } from './hb20_dentro.js';
 const { add, norm, mix, smoothstep } = g, { roundedPolygon, symmetric, sideOf, frontView, rearView, seenFrom } = M;
 const vD = sideOf(roundedPolygon([[-.350, 1.402], [-.194, 1.398], [-.003, 1.374], [.205, 1.326], [.381, 1.262], [.541, 1.194], [.702, 1.114], [.862, 1.029], [.975, .966], [.968, .961], [.761, .986], [.437, 1.010], [.117, 1.037], [-.274, 1.068], [-.290, 1.078], [-.318, 1.228]], .010));
 const vT = sideOf(roundedPolygon([[-.458, 1.396], [-.638, 1.383], [-.824, 1.354], [-.950, 1.316], [-1.033, 1.266], [-1.130, 1.179], [-1.226, 1.092], [-1.222, 1.083], [-.974, 1.083], [-.746, 1.081], [-.436, 1.073], [-.424, 1.082], [-.445, 1.228]], .010));

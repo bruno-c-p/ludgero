@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, readdirSync, mkdirSync, rmSync, existsSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { pack, unpack } from './pack.mjs'; import { comum, lugar } from './gerador/js/comum.js';
+import { readFileSync, writeFileSync, readdirSync, mkdirSync, rmSync, existsSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { pack, unpack } from './pack.mjs'; import { comum, lugar } from './gerador/js/common.js';
 const Q = new URL('../game/arv/q/', import.meta.url), MIN = .155, MINB = .08, only = process.argv.slice(2), names = readdirSync(Q).filter(f => f.endsWith('.bin')).map(f => f.slice(0, -4)).sort(); mkdirSync(new URL('longe/', Q), { recursive: true });
 for (const f of readdirSync(new URL('longe/', Q))) if (!names.includes(f.slice(0, -4))) rmSync(new URL('longe/' + f, Q));
 const rows = names.map(name => {

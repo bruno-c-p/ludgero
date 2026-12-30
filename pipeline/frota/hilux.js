@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as F from './hilux_forma.js'; import * as Pc from './pecas.js'; import { inside as cabinInside } from './hilux_dentro.js';
+import * as g from './geo.js'; import * as F from './hilux_forma.js'; import * as Pc from './pieces.js'; import { inside as cabinInside } from './hilux_dentro.js';
 const { add, norm, mix, mix3, smoothstep, clamp } = g, { S, SC, SR, SB, SF, AXLE, ABRE, OUTSIDE, TRUCK_BED } = F, roundedPolygon = (p, r, v = 2) => g.roundedPolygon(g.softened(p, v), r), symmetric = P => [...P, ...P.slice().reverse().map(p => [-p[0], p[1]]).filter(p => p[0] !== 0)];
 const ret = (a, b) => [[a, -b], [a, b], [-a, b], [-a, -b]], t4z = [0, 0, 1];
 const sideOf = f => p => Math.max(f(p[2], p[1]), .45 - Math.abs(p[0]));

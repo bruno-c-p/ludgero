@@ -28,6 +28,6 @@ function build(R, sky, size) {
 }
 export function rebuildStreet(R, sky, sun, light, high, night, shine, size = 256) {
   if (!scene) { const v = R.getRenderTarget(); build(R, sky, size); cubo.update(R, scene); R.setRenderTarget(v); } const u = ring.material.uniforms; u.uS.value.copy(sun); u.uL.value.copy(light); u.uA.value.copy(high).multiplyScalar(.55); u.uN.value = night; lights.visible = night > .3;
-  const v = R.getRenderTarget(), x = R.xr.enabled; cubo.update(R, scene); const rt = pm.fromCubemap(target.texture, env ? pm.meu : null); pm.meu = rt; env = rt.texture; R.setRenderTarget(v); R.xr.enabled = x; setStreetShine(shine);
+  const v = R.getRenderTarget(), x = R.xr.enabled; cubo.update(R, scene); const rt = pm.fromCubemap(target.texture, env ? pm.ownTarget : null); pm.ownTarget = rt; env = rt.texture; R.setRenderTarget(v); R.xr.enabled = x; setStreetShine(shine);
 }
 export function setStreetShine(b) { force = b; for (const w of used) { const m = w.deref(); m ? put(m) : used.delete(w); } }

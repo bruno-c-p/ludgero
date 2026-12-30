@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.dirname(HERE), SLOTS = 3, filter = process.argv.slice(2).find(a => !a.startsWith('--')) || '', MUTANTS = process.argv.includes('--mutants');
-const SUPPORT = new Set(['sala/mundo.mjs', 'dados/pln.mjs', ...['banca', 'frame_digests', 'frame_times', 'glsl', 'raiz', 'wasm', 'muta'].map(f => `desenho/${f}.mjs`)]), CASES = { 'sala/street.mjs': ['gente', 'policia', 'pega', 'trio'], 'desenho/programs.mjs': ['computador', 'celular'], 'desenho/state.mjs': ['computador', 'celular'] };
+const SUPPORT = new Set(['sala/world.mjs', 'dados/pln.mjs', ...['banca', 'frame_digests', 'frame_times', 'glsl', 'raiz', 'wasm', 'muta'].map(f => `desenho/${f}.mjs`)]), CASES = { 'sala/street.mjs': ['gente', 'policia', 'pega', 'trio'], 'desenho/programs.mjs': ['computador', 'celular'], 'desenho/state.mjs': ['computador', 'celular'] };
 const mutates = f => /\/muta/.test(f);
 const queue = fs.readdirSync(HERE, { withFileTypes: true }).filter(d => d.isDirectory()).flatMap(d => fs.readdirSync(path.join(HERE, d.name)).filter(f => /\.(mjs|py)$/.test(f)).map(f => `${d.name}/${f}`)).filter(f => !SUPPORT.has(f) && !f.includes('/_') && mutates(f) === MUTANTS && f.includes(filter)).flatMap(f => (CASES[f] || [null]).map(c => [f, c]));
 let failed = 0, skipped = 0; const counts = {};

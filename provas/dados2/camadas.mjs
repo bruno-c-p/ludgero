@@ -1,6 +1,6 @@
 import fs from 'fs'; import { fileURLToPath } from 'url';
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url)), MUTA = process.argv.includes('--muta');
-const PY = fs.readFileSync(RAIZ + 'pipeline/materiais.py', 'utf8'), MAT = JSON.parse(fs.readFileSync(RAIZ + 'game/mat/mat.json', 'utf8'));
+const PY = fs.readFileSync(RAIZ + 'pipeline/materials.py', 'utf8'), MAT = JSON.parse(fs.readFileSync(RAIZ + 'game/mat/mat.json', 'utf8'));
 const SOMB = fs.readFileSync(RAIZ + 'blood/jogo/sombreado.blood', 'utf8'), PELE = fs.readFileSync(RAIZ + 'blood/jogo/pele.blood', 'utf8'), JOGO = fs.readFileSync(RAIZ + 'blood/jogo/jogo.blood', 'utf8');
 const CAM = [...PY.match(/LAYERS = \[([\s\S]*?)\n\]/)[1].matchAll(/\('([^']+)', (?:'[^']*'|\d+), ([\d.]+), ([\d.]+)\)/g)].map(m => [m[1], +m[2], +m[3]]);
 if (MUTA) { [MAT[15], MAT[22]] = [MAT[22], MAT[15]]; }

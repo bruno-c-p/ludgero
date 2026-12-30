@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as F from './fusca_forma.js'; import * as Pc from './pecas.js'; import { inside as cabin } from './fusca_dentro.js';
+import * as g from './geo.js'; import * as F from './fusca_forma.js'; import * as Pc from './pieces.js'; import { inside as cabin } from './fusca_dentro.js';
 const { add, norm, mix } = g, roundedPolygon = (p, r) => g.roundedPolygon(g.softened(p, 2), r), { body, stick, wheelArch, AXLE } = F;
 const vDoor = roundedPolygon([[.505, .995], [-.205, .995], [-.205, 1.306], [.04, 1.299], [.17, 1.285], [.27, 1.260], [.35, 1.215], [.42, 1.15], [.47, 1.075]], .022), vRear = roundedPolygon([[-.345, .995], [-.90, .995], [-.945, 1.02], [-.962, 1.07], [-.945, 1.125], [-.89, 1.18], [-.80, 1.232], [-.69, 1.272], [-.56, 1.298], [-.45, 1.306], [-.345, 1.306]], .022);
 const door = roundedPolygon([[.652, .335], [-.272, .335], [-.272, 1.348], [.04, 1.340], [.19, 1.322], [.30, 1.292], [.39, 1.243], [.47, 1.165], [.53, 1.075], [.575, .99], [.63, .93], [.652, .90]], .02);

@@ -1,4 +1,4 @@
-import fs from 'fs'; import zlib from 'zlib'; import { fileURLToPath } from 'url'; import { readVehicle } from '../../pipeline/frota/arquivo.mjs';
+import fs from 'fs'; import zlib from 'zlib'; import { fileURLToPath } from 'url'; import { readVehicle } from '../../pipeline/frota/vehicle_file.mjs';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)), DOORS = ROOT + 'game/blood/portas/', MUTATED = process.argv.includes('--muta');
 const res = [], report = (expected, id, v, claim, r = []) => res.push({ expected, id, v: v === true ? 'PROVED' : v === false ? 'REFUTED' : v, claim: claim + (r.length ? ` (${r.length}: ${r.slice(0, 4).join('; ')})` : '') });
 const r = { peca: [], palavra: [], porta: [], sai: [], entra: [], lugar: [], lado: [] }; let worst = 0, wrapped = 0, doorPoints = 0, fileCount = 0;

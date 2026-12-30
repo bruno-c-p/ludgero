@@ -1,4 +1,4 @@
-import fs from 'fs'; import { FROTA } from '../../game/js/frota/catalogo.js'; import { readVehicle } from '../frota/arquivo.mjs';
+import fs from 'fs'; import { FROTA } from '../../game/js/frota/catalogo.js'; import { readVehicle } from '../frota/vehicle_file.mjs';
 async function normal(name) {
   for (const f of ['.bin', '.perto.bin']) {
     const file = new URL(`../../game/data/frota/${name}${f}`, import.meta.url); if (!fs.existsSync(file)) continue;

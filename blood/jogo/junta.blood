@@ -353,6 +353,12 @@ priv fn na_vista(m: [f32; 16], p: [f32; 3]) -> (f32, f32, f32) {
     (r[0], r[1], r[2])
 }
 
+/// Forgets the images so far, as after a jump.
+pub fn Junta.restart(mut q: Junta) {
+    q.novo = true
+    q.viu = -1.0
+}
+
 pub fn Junta.sorteio(q: Junta) -> (f32, f32) { (q.jx * 2.0, q.jy * 2.0) }
 
 pub fn Junta.nitidez(q: Junta) -> f32 { q.w.to_f32() / q.tw.to_f32() * 0.75 }

@@ -1,6 +1,6 @@
 // Builds the game's programs in the order they are needed. The game asks for all of them at once and goes on loading the city; nothing here stops the page.
-// Turns: 0 loading itself draws with it, 1 the first image needs it, 2 an effect or a cheaper version of something already there, 3 the day versions.
-export const LATER = 2;
+// Turns: 0 loading itself draws with it, 1 the first image passes through it, 2 it paints the scene of the first image, 3 an effect or a cheaper version of something already there, 4 the day versions.
+export const SCENE = 2, LATER = 3;
 
 /** `link(n, v, f)` starts one, `built(n)` asks without stopping, `settle(n, ask)` finishes it. `wide`: how many may be built together before the game opens; after that, always one.
  * `calm()` says whether a program that nobody asked to draw may be built now, and `rested` how long to rest after one, as a share of the time it took: where building one stops the image, the player must not feel it. */
@@ -24,7 +24,7 @@ export function programQueue({ link, built, settle, wide = 1, calm = () => true,
   }
   return {
     left, ready: n => !pending.has(n), get size() { return pending.size; }, pending: n => pending.get(n),
-    add(n, v, f, turn = 1, first = false) {
+    add(n, v, f, turn = SCENE, first = false) {
       const x = { n, v, f, turn, uniforms: new Map(), ints: new Map(), known: false, wanted: false, since: 0 }; pending.set(n, x);
       const k = waiting.findIndex(y => first ? y.turn >= turn : y.turn > turn); waiting.splice(k < 0 ? waiting.length : k, 0, x); run();
     },

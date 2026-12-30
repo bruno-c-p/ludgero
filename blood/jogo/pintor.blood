@@ -6,11 +6,18 @@ pub struct Prog { pub p: u32, pub uc: i32, pub uj: i32, pub ul: i32, pub um: i32
 const FOTOS: [str; 19] = ["uCor", "uNor", "uOrm", "uSombra", "uEnv", "uLamp", "uRuido", "uMatA", "uMatB", "uAlt", "uMata", "uFoto", "tA", "tB", "uPos", "uEc", "uIrr", "uPoste", "uFolha"]
 pub const FOTO_FOLHA: u32 = 18
 
-/// The first image needs it.
-pub fn Prog.novo(vs: [str], fs: [str]) -> Prog needs { placa.Gl } { Prog.na_vez(1, "", vs, fs) }
+/// When a program is needed (game/blood/programs.js).
+pub const LOADING: u32 = 0
+pub const PASS: u32 = 1
+pub const SCENE: u32 = 2
+pub const LATER: u32 = 3
+pub const DAY: u32 = 4
+
+/// The first image passes through it.
+pub fn Prog.novo(vs: [str], fs: [str]) -> Prog needs { placa.Gl } { Prog.na_vez(PASS, "", vs, fs) }
 
 /// An effect that can wait some frames: until it is ready, it draws nothing.
-pub fn Prog.depois(vs: [str], fs: [str]) -> Prog needs { placa.Gl } { Prog.na_vez(2, "", vs, fs) }
+pub fn Prog.depois(vs: [str], fs: [str]) -> Prog needs { placa.Gl } { Prog.na_vez(LATER, "", vs, fs) }
 
 pub fn Prog.na_vez(turn: u32, marca: str, vs: [str], fs: [str]) -> Prog needs { placa.Gl } { Prog.de(placa.Gl.programa(cabeca(marca, vs), cabeca(marca, fs), turn)) }
 
@@ -210,7 +217,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         mato: de_noite(T_MATO),
         sombra_mato: Prog.novo([sombra_mod.clone(), VS_MATO], [RAMO, FS_SOMBRA_MATO]),
         retrato: de_noite(T_RETRATO),
-        recorta: Prog.na_vez(0, "", [tela.clone()], [FS_RECORTA]),
+        recorta: Prog.na_vez(LOADING, "", [tela.clone()], [FS_RECORTA]),
         carro: inteiro,
         trajes: [inteiro, inteiro, inteiro],
         ceu: Prog.novo([tela_fundo], [CEU]),
@@ -218,8 +225,8 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         irradia: Prog.novo([tela.clone()], [FS_IRRADIA]),
         borra: Prog.novo([tela.clone()], [GRAO, FS_ASPERO]),
         ambiente_rua: Prog.novo([tela.clone()], ["#define AMB\n#define RUA_\n", GRAO, CEU]),
-        junta: Prog.na_vez(0, "", [tela.clone()], [FS_JUNTA]),
-        corta: Prog.na_vez(0, "", [tela.clone()], [FS_CORTA]),
+        junta: Prog.na_vez(LOADING, "", [tela.clone()], [FS_JUNTA]),
+        corta: Prog.na_vez(LOADING, "", [tela.clone()], [FS_CORTA]),
         desce: if rapido { Prog.novo([tela.clone()], [FS_DESCE]) } else { Prog.nenhum() },
         final_: if rapido { Prog.novo([tela.clone()], [FS_FINAL]) } else { Prog.nenhum() },
         sombra: Prog.novo([LUGAR, VS_SOMBRA], [FS_NADA]),
@@ -227,7 +234,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         sombra_modelo: Prog.novo([sombra_mod.clone(), VS_MODELO], [RAMO, FS_SOMBRA]),
         gente: de_noite(T_GENTE),
         sombra_gente: Prog.novo([sombra_mod, VS_GENTE], [FS_NADA]),
-        copia: Prog.na_vez(0, "", [tela.clone()], [FS_COPIA]),
+        copia: Prog.na_vez(LOADING, "", [tela.clone()], [FS_COPIA]),
         guarda: Prog.novo([tela.clone()], [FS_SOMBRA_GUARDADA]),
         risco: Prog.depois([VS_RISCO], [FS_RISCO]),
         grao: Prog.depois([VS_GRAO], [FS_GRAO]),

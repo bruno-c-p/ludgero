@@ -1,7 +1,7 @@
 namespace placa
 
 pub extern service Gl {
-    /// Asks for a program and does not wait. `turn` says when it is needed: 0 to load, 1 for the first image, 2 and 3 later (game/blood/programs.js).
+    /// Asks for a program and does not wait. `turn` says when it is needed: 0 to load, 1 and 2 for the first image, 3 and 4 later (game/blood/programs.js).
     fn programa(vs: [u8], fs: [u8], turn: u32) -> u32 = "gl_programa";
     /// The same, ahead of the other later ones. `programa_pronto` gives 1 once a program can draw; until then it draws nothing.
     fn pede_programa(vs: [u8], fs: [u8]) -> u32 = "gl_pede_programa";

@@ -15,7 +15,7 @@ import { createGpuTimer } from './gpu_time.js?v=';
 import { adaptResolution } from './resolution.js?v=';
 import { nomeDaPlaca, formatoDaCena, placaFraca, pinta } from './aparelho.js?v=';
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=';
-import { programQueue, LATER } from './programs.js?v=';
+import { programQueue, LATER, SCENE } from './programs.js?v=';
 import { poupa } from './poupa.js?v=';
 import { finish, stage } from './loading.js?v=';
 import { abriu, busca, chegaram, existe, programa, received, VERSAO } from './rede.js?v=';
@@ -178,9 +178,13 @@ const confere = n => {
   console.error('programa', qs.has('teste') && log.match(/0:(\d+)/g)?.slice(0, 3).map(x => linhas[x.slice(2) - 1].slice(0, 700)).join('\n'), gl.getShaderInfoLog(v), log, gl.getProgramInfoLog(p));
   recusados.push((gl.getShaderInfoLog(v) || log || gl.getProgramInfoLog(p) || 'sem motivo').trim().slice(0, 160));
 };
+// The GPU only finishes a program when it first draws. The first image had 36 of those at once, and the page stood still for 4 s. While the menu covers the game, one program of the scene makes its debut per image and the others draw nothing.
+// Sky and shadows keep what they draw, so their programs never wait.
+const debuts = new Set(); let debuted = false, owed = false; const newImage = () => { debuted = owed = false; };
+const waitsDebut = p => { if (window.READY || !debuts.has(p)) return false; if (debuted) return owed = true; debuted = true; debuts.delete(p); return false; };
 let using = 0, imageTime = 1; // seconds between two images, on average
 // The first image's programs are built before the city is loaded, with the menu already there. Doing both at once made some Windows computers lose the GPU in Firefox, and stopped the page for 20 s in Chrome
-let mostLeft = 0; const buildingFirst = () => { const left = programs.left(1); if (window.READY || !left) return false; mostLeft = Math.max(mostLeft, left); stage('programs', 1 - left / mostLeft, `programa ${mostLeft - left + 1} de ${mostLeft}`); return true; };
+let mostLeft = 0; const buildingFirst = () => { const left = programs.left(SCENE); if (window.READY || !left) return false; mostLeft = Math.max(mostLeft, left); stage('programs', 1 - left / mostLeft, `programa ${mostLeft - left + 1} de ${mostLeft}`); return true; };
 const programs = programQueue({ link: (n, v, f) => pedePrograma(v, f, n), built: n => gl.isContextLost() || built(O[n]), wide: paralelo && !celular && !ANDROID ? 3 : 1, patience: GIVE_UP,
   // The image stops while a program is built in Firefox, which lacks the extension, and on any slow computer. There, what nobody asked to draw waits for the menu or the pause, with some rest in between
   rested: paralelo ? 0 : 2, calm: () => TESTE || comando.estado() !== 'play' || !!paralelo && imageTime < 1 / 30, settle(n, { uniforms, ints }) {
@@ -208,10 +212,10 @@ const varios = (p, n, tipo) => {
   if (juntos) juntos.multiDrawElementsWEBGL(gl.TRIANGLES, quantos, 0, tipo, onde, 0, m); else for (let i = 0; i < m; i++) gl.drawElements(gl.TRIANGLES, quantos[i], tipo, onde[i]);
 };
 const lugares = new WeakMap(), /** @type {EngineImports} */ env = {
-  gl_programa: (a, b, c, d, turn) => { const n = poe(gl.createProgram()); programs.add(n, str(a, b), str(c, d), turn); return n; },
+  gl_programa: (a, b, c, d, turn) => { const n = poe(gl.createProgram()); programs.add(n, str(a, b), str(c, d), turn); if (turn === SCENE) debuts.add(n); return n; },
   gl_pede_programa: (a, b, c, d) => { const n = poe(gl.createProgram()); programs.add(n, str(a, b), str(c, d), LATER, true); return n; }, gl_programa_pronto: n => +programs.ready(n), gl_programa_usable: n => { if (programs.ready(n)) return 1; programs.want(n); return 0; },
   // A program that is not ready draws nothing. The game only lets that happen to effects that can wait a few frames
-  gl_usa: p => { using = p; const x = programs.pending(p); if (x) { if (x.known) programs.want(p); x.known = pulando = true; return; } gl.useProgram(O[p]); pulando = pula.has(p); },
+  gl_usa: p => { using = p; const x = programs.pending(p); if (x) { if (x.known) programs.want(p); x.known = pulando = true; return; } gl.useProgram(O[p]); pulando = pula.has(p) || debuts.size > 0 && waitsDebut(p); },
   // perguntar à placa faz o jogo esperar por ela: cada nome só é perguntado uma vez
   gl_uniforme: (p, a, n) => { const nome = str(a, n); let l = lugares.get(O[p]); if (!l) lugares.set(O[p], l = {}); if (!(nome in l)) { const u = gl.getUniformLocation(O[p], nome); l[nome] = u ? poe(u) : -1; } return l[nome]; },
   gl_u1i: (l, x) => O[l] ? gl.uniform1i(O[l], x) : programs.pending(using)?.ints.set(l, x), gl_u1f: (l, x) => O[l] && gl.uniform1f(O[l], x), gl_u4f: (l, x, y, z, w) => O[l] && gl.uniform4f(O[l], x, y, z, w),
@@ -245,7 +249,7 @@ const lugares = new WeakMap(), /** @type {EngineImports} */ env = {
 // While a program is built, its uniforms are only written down: asking where they are would stop the page
 const askUniform = env.gl_uniforme; env.gl_uniforme = (p, a, n) => { const x = programs.pending(p); if (!x) return askUniform(p, a, n); const name = str(a, n); if (!x.uniforms.has(name)) x.uniforms.set(name, poe(null)); return x.uniforms.get(name); };
 const downloading = setInterval(() => stage('game', null, megabytes()), 250); program = await programa(s => diga(0, s)).finally(() => clearInterval(downloading)); ajudantes.forEach(lend); 
-e = /** @type {any} */ (await WebAssembly.instantiate(program, { env: /** @type {any} */ (env) })).exports; e.__wasm_call_ctors?.(); nota('compilado'); jogo = e.jogo_novo(); await programs.until(0); programs.until(1).then(() => acorda()); nota('nascido'); e.jogo_forma(jogo, +guarda.get('forma', 0) || 0); e.jogo_peso(jogo, +qs.get('peso') || (FRACO ? 4 : DEDO || qs.has('leve') ? 2 : 1));
+e = /** @type {any} */ (await WebAssembly.instantiate(program, { env: /** @type {any} */ (env) })).exports; e.__wasm_call_ctors?.(); nota('compilado'); jogo = e.jogo_novo(); await programs.until(0); programs.until(SCENE).then(() => acorda()); nota('nascido'); e.jogo_forma(jogo, +guarda.get('forma', 0) || 0); e.jogo_peso(jogo, +qs.get('peso') || (FRACO ? 4 : DEDO || qs.has('leve') ? 2 : 1));
   if ((qs.get('sem') || '').split(',').includes('longe')) e.jogo_sem_longe(jogo); if ((qs.get('sem') || '').split(',').includes('perto')) e.jogo_sem_perto(jogo); if ((qs.get('sem') || '').split(',').includes('guarda')) e.jogo_sem_guarda(jogo); if ((qs.get('sem') || '').split(',').includes('oculto')) e.jogo_sem_oculto(jogo, 1);
 // The test hooks (window.T) reach the whole engine, so ?teste only works on the machine that serves the page, never on the published site.
 const TESTE = qs.has('teste') && ['localhost', '127.0.0.1'].includes(location.hostname), MEDE = qs.has('medir'), dedo = DEDO;
@@ -324,10 +328,10 @@ const esvazia = () => { for (const f of fila.splice(0)) f(); acolhe(); };
 // A placa só termina de montar um programa quando ele é usado pela primeira vez, e os da noite nem pedidos foram ainda: no iPhone isso parava o jogo uns 3 segundos logo depois de abrir, e no Windows travava de meio a um segundo e meio quando anoitecia.
 // No Android a volta da noite fica para quando anoitecer: preparar os dois turnos de uma vez, com tudo recém-chegado na memória, era onde a página fechava num Galaxy com placa Mali.
 // The version of each program that is built first draws any hour, so only the views from the starting point are warmed up.
-const quente = { passo: 0, desde: 0, fim: false }, LADO = 5, VOLTA = LADO * 4;
+const quente = { passo: 0, desde: 0, fim: false }, LADO = 5, VOLTA = LADO * 4; let most = 0;
 function aquece(W, H) {
-  const q = quente; q.desde ||= performance.now(); stage('lights', q.passo / VOLTA); if (performance.now() - q.desde > 15000) return true;
-  for (const t = performance.now(); q.passo < VOLTA && performance.now() - t < 12; q.passo++) { if (q.passo % LADO === 0) e.jogo_olha(jogo, Math.PI / 2, 0); e.jogo_passo(jogo, .001, W >> 1, H >> 1); }
+  const q = quente; q.desde ||= performance.now(); most = Math.max(most, debuts.size); stage('lights', (most - debuts.size + q.passo) / (most + VOLTA)); if (performance.now() - q.desde > 15000) return true; if (owed) return false;
+  for (const t = performance.now(); q.passo < VOLTA && performance.now() - t < 12; q.passo++) { if (q.passo % LADO === 0) e.jogo_olha(jogo, Math.PI / 2, 0); newImage(); e.jogo_passo(jogo, .001, W >> 1, H >> 1); if (owed) return false; }
   if (q.passo < VOLTA) return false;
   while (cercas.length && gl.getSyncParameter(cercas[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(cercas.shift());
   if (!q.fim) { q.fim = true; cercas.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); return false; } return !!window.PARADO || cercas.length < 2;
@@ -335,7 +339,7 @@ function aquece(W, H) {
 let ensaio = 0;
 function ensaiaDobra() { if (++ensaio > 45 && ensaio % 2 && (comando.estado() === 'play' || e.jogo_dobra_pronta(jogo))) ensaio = -1; }
 function quadro(dt) {
-  if (buildingFirst()) return;
+  if (buildingFirst()) return; newImage();
   subindo = 0;
   const [W, H] = lado(); if (!window.READY || ++quadros < 5) marca();
   if (window.READY && ensaio >= 0 && qs.get('dobra') !== '0' && !TESTE) ensaiaDobra();

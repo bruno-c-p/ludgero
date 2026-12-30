@@ -21,12 +21,12 @@ export const DOCUMENTED = ['--no-sandbox', '--use-angle=vulkan', '--enable-featu
 export const HARDWARE = [], SOFTWARE = ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 
 const TYPES = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', jpg: 'image/jpeg', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
-/** `mounts` maps a URL prefix to a folder. The longest prefix that matches wins. `changed` maps a whole path to the text to send instead. `rooms` is the port of a local room server, which gets everything under /sala/. */
+/** `mounts` maps a URL prefix to a folder. The longest prefix that matches wins. `changed` maps a whole path to the text to send instead. `rooms` is the port of a local room server, which gets everything under /sala/ and the list in /salas. */
 export async function serve(mounts, { port = 0, changed = {}, rooms = 0 } = {}) {
   const prefixes = Object.keys(mounts).sort((a, b) => b.length - a.length);
   const server = http.createServer((request, response) => {
     let url = decodeURIComponent(request.url.split('?')[0]); if (url.endsWith('/')) url += 'index.html';
-    if (rooms && url.startsWith('/sala/')) return void request.pipe(http.request({ host: 'localhost', port: rooms, path: request.url, method: request.method, headers: request.headers }, r => { response.writeHead(r.statusCode, r.headers); r.pipe(response); }).on('error', () => { response.writeHead(502); response.end(); }));
+    if (rooms && /^\/salas?(\/|$)/.test(url)) return void request.pipe(http.request({ host: 'localhost', port: rooms, path: request.url, method: request.method, headers: request.headers }, r => { response.writeHead(r.statusCode, r.headers); r.pipe(response); }).on('error', () => { response.writeHead(502); response.end(); }));
     if (changed[url]) { response.writeHead(200, { 'content-type': TYPES[url.split('.').pop()], 'cache-control': 'no-store' }); return response.end(changed[url]); }
     const prefix = prefixes.find(p => url.startsWith(p)), root = prefix && path.resolve(mounts[prefix]), file = root && path.join(root, url.slice(prefix.length));
     if (!file || !file.startsWith(root + path.sep) || !fs.existsSync(file)) { response.writeHead(404); return response.end(); }

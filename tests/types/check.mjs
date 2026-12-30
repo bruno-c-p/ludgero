@@ -1,7 +1,7 @@
 // Checks the types of the page and the server. A run fails only on errors that the base commit does not have, so there is no list of
 // old errors to keep up to date. `--all` lists every error, `--base <commit>` compares with another commit.
 import { execFileSync, spawn } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import { engineTypes } from './engine.mjs'; import { messageTypes } from '../../pipeline/blood/protocol.mjs'; import { protoModule } from '../../pipeline/blood/contrato.mjs'; import { readoutsModule } from '../../pipeline/blood/readouts.mjs';
+import { engineTypes } from './engine.mjs'; import { messageTypes } from '../../pipeline/blood/protocol.mjs'; import { protoModule } from '../../pipeline/blood/contract.mjs'; import { readoutsModule } from '../../pipeline/blood/readouts.mjs';
 
 const HERE = import.meta.dirname, ROOT = path.resolve(HERE, '../..'), TSC = path.join(HERE, 'node_modules/typescript/bin/tsc');
 const CODE = [':(glob)game/**/*.js', ':(glob)servidor/src/*.js', ':(glob)blood/jogo/*.blood', ':(glob)blood/placa/*.blood', 'game/blood/index.html'], PROJECTS = ['page', 'server'];

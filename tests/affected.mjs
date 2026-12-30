@@ -15,7 +15,7 @@ const EVERYTHING = [/^tests\/(affected|roda)\./, /^\.github\//, /^tests\/proprie
 const NOTHING = [/\.md$/, /^LICENSE$/, /^(docs|experiments|provas|pipeline|tests\/startup)\//, /^tests\/(regras|gerados|generated\.test)\.mjs$/];
 const DATA = /^game\/.*\.(?!(js|css|html)$)[^./]+$/, CODE = /\.(js|mjs)$/;
 // Built files, and what they are built from. A change there counts even when git does not keep the built file.
-const STAMP = 'pipeline/blood/versao.mjs', KEPT = 'pipeline/blood/adopt.mjs', BUILT = { 'game/blood/jogo.wasm': ['blood/', 'pipeline/blood/compila.sh', 'pipeline/blood/built.mjs'], 'game/js/proto.js': ['blood/', 'pipeline/blood/contrato.mjs', 'pipeline/blood/protocol.mjs', 'pipeline/blood/room_relay.json', STAMP], 'game/js/readouts.js': ['blood/jogo/jogo.blood', 'blood/jogo/entrega.blood', 'pipeline/blood/readouts.mjs', STAMP], 'game/blood/somas.js': ['game/', 'pipeline/blood/pacotes.mjs', STAMP, KEPT] };
+const STAMP = 'pipeline/blood/versao.mjs', KEPT = 'pipeline/blood/adopt.mjs', BUILT = { 'game/blood/jogo.wasm': ['blood/', 'pipeline/blood/compila.sh', 'pipeline/blood/built.mjs'], 'game/js/proto.js': ['blood/', 'pipeline/blood/contract.mjs', 'pipeline/blood/protocol.mjs', 'pipeline/blood/room_relay.json', STAMP], 'game/js/readouts.js': ['blood/jogo/jogo.blood', 'blood/jogo/entrega.blood', 'pipeline/blood/readouts.mjs', STAMP], 'game/blood/somas.js': ['game/', 'pipeline/blood/packs.mjs', STAMP, KEPT] };
 // The only part of ponte.js that tests/propriedades/base.mjs uses.
 const RULE = /pagina_pede: .*?busca\(u\)\.then\(b => \/(.+?)\/\.test\(u\)/, RULE_CHANGED = 'game/blood/ponte.js: pagina_pede';
 // Folders that a test lists without naming them in full.
@@ -69,7 +69,7 @@ export function meaningful(changed, before, after) {
 /** Whether the long startup test has to run. roda.mjs decides it again where the tests run, by what already passed there. */
 export function changesLoading(changed, before, after) {
   const requests = s => (s ?? '').split('\n').filter(l => !/^\s*\/\//.test(l) && /Pagina\.(pede|abre|fotos|cabe)|chegada|jogo_chegou|jogo_foto/.test(l)).map(l => l.trim()).join('\n');
-  return changed.some(f => /^(game\/(blood\/(index\.html|(ponte|rede|ajudantes|aperta)\.js)|js\/aperto\.js)|blood\/jogo\/aperto\.blood|pipeline\/blood\/(cedo|pacotes)\.json|tests\/blood\/abertura\.mjs)$/.test(f)
+  return changed.some(f => /^(game\/(blood\/(index\.html|(ponte|rede|ajudantes|aperta)\.js)|js\/aperto\.js)|blood\/jogo\/aperto\.blood|pipeline\/blood\/(startup_files|packs)\.json|tests\/blood\/abertura\.mjs)$/.test(f)
     || /^blood\/jogo\/[^/]+\.blood$/.test(f) && requests(before(f)) !== requests(after(f)));
 }
 

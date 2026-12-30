@@ -61,6 +61,8 @@ pub struct Jogo {
     modo: u32, modo_carro: u32, largura: f32, pub estado: u32, gira_menu: f32, pub some_eu: bool
     olhava: f32, cabeca: [f32; 3], cabeca_v: [f32; 3], vf_antes: f32, pub ponteiros: [f32; 4], nave: (u32, u32), cabe_nave: Caixa, montes: u32, gomos: Vec<Gomo>, malha_rodas: u32, onde_rodas: [[u32; 2]; 6], malha_asas: u32, pub malha_barra: (u32, u32), pub treino: Treino, pub forma: f32, onde_asas: [[u32; 2]; 5], pub oficina: bool, pub ofi_vao: [f32; 4], pub ofi_quer: [f32; 4], pub ofi_gira: f32, pub ofi_dist: f32, capim: Capim, pub beira: Beira, pub pombos: Pombos, pub vacas: Vacas, pub soltos: Soltos, pub turnos: Turnos, tem: Vec<bool>, gente: Gente, povo: Povo, corpo: Corpo, copias_gente: Vec<f32>, buf_gente: u32, lotes_gente: Vec<LoteGente>
     fase: u32, abertos: u64, escala: f32, pronto: bool, ja_abriu: bool = false
+    /// for how many seconds the world has been waiting for the ground ahead of whoever outran the download
+    stalled: f32 = 0.0
     pub sem_longe: bool, pub sem_perto: bool, pub sem_guarda: bool
     /// Ultra Leve, in spots.blood
     pub simple_shadows: bool = false, spot: Option<Prog> = .None
@@ -138,7 +140,6 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
         j.junta.push(Junta.nova())
         j.capim.liga()
         j.beira.liga()
-        placa.Pagina.pede(21, "beira.bin")
     }
     j.pombos.liga()
     j.vacas.liga()
@@ -1661,6 +1662,8 @@ const PERTO_ABRINDO: [f32; 2] = [140.0, 240.0]
 // Startup only waits for what stands out from the square, in meters. The rest arrives while playing. Until then a near block shows its far version, and a far one its background mesh, which only `bairro` blocks have
 const STARTUP_NEAR: f32 = 140.0
 const STARTUP_FAR: f32 = 400.0
+// Traffic lives within 330 m and people within 190 m, so neither starts on ground that has not arrived
+const STARTUP_GROUND: f32 = 600.0
 
 const PEDACO: u32 = 300000
 
@@ -1669,7 +1672,7 @@ priv fn traz_chao(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     j.m.centra(x, z)
     let max: u32 = if j.pronto { 6 } else { 16 }
     while j.chao_pedido < max {
-        let k = j.m.falta(x, z)
+        let k = j.m.falta(x, z, if j.ja_abriu { 1.0e9 } else { STARTUP_GROUND }) // farther ground would take the network from what startup waits for
         if k == SEM_CHUNK { break }
         j.chao_pedido += 1
         placa.Pagina.pede(PEDACO + k, "chao/$k.bin")
@@ -1694,6 +1697,8 @@ priv fn traz(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
                 let pc = if passo == 1 { q.longe } else { q.perto }
                 if passo == 1 && (q.perto.fase == .Pronta || !j.pronto && q.perto.fase != .Fora) && d < dispensa_longe(q.bairro) { continue }
                 if passo == 0 && pc.fase == .Fora && d < ate && !j.m.tem(q.x, q.z, q.r) { continue }
+                // Built before its ground arrives, a far block takes the coarse height and is downloaded again
+                if passo == 1 && pc.fase == .Fora && j.m.awaits(q.x, q.z, q.r) { continue }
                 if pc.fase == .Fora && d < ate && d / ate < melhor {
                     melhor = d / ate
                     qual = i
@@ -1884,8 +1889,8 @@ priv fn veste(mut j: Jogo) -> bool needs { placa.Gl, placa.Pagina } {
 
 priv fn assemble(mut j: Jogo) -> bool needs { placa.Gl, placa.Pagina } {
     traz_chao(mut j)
-    let chao = j.m.completo()
     let (x, z) = j.foco()
+    let chao = if j.ja_abriu { j.m.completo() } else { j.m.tem(x, z, STARTUP_GROUND) }
     j.piso.abrindo = true
     traz(mut j)
     let t0 = placa.Pagina.agora()
@@ -1937,6 +1942,10 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     }
     j.sala.agora = placa.Pagina.agora()
     let (ex, ez) = j.foco()
+    let outran = j.pronto && j.estado == JOGANDO && !j.m.tem(ex, ez, 40.0)
+    if outran && j.stalled <= 0.3 && j.stalled + dt > 0.3 { placa.Pagina.texto(0, "Montando as ruas") }
+    if !outran && j.stalled > 0.3 { placa.Pagina.texto(0, "") }
+    j.stalled = if outran { j.stalled + dt } else { 0.0 }
     if dt0 >= 0.0 && (j.estado != PARADO_ || j.sala.on) && (j.m.tem(ex, ez, 40.0) || !j.pronto) && moves { mexe(mut j, dt) } else if j.estado == PARADO_ && j.pronto { j.guia_ate(dt) } // a rota marcada no mapa da pausa
     let (x, z) = j.foco()
     if j.pronto {
@@ -1977,6 +1986,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
             if !j.ja_abriu {
                 j.ja_abriu = true
                 j.piso.startup = false
+                if !j.p.rapido { placa.Pagina.pede(21, "beira.bin") } // tufts and fallen leaves: nothing waits for them, so they must not take the network from what startup needs
                 refine(mut j)
                 j.quadro = 0
                 // A primeira pose usa até 0,1 s para se assentar; com menos, o corpo aparece enterrado

@@ -20,7 +20,7 @@ jobs:
       - run: node --test tests/generated.test.mjs
       - run: node pipeline/blood/versao.mjs --no-wasm
       - run: node tests/blood/pacotes.mjs
-      - run: node pipeline/blood/sala_tabela.mjs --confere
+      - run: node pipeline/blood/room_table.mjs --confere
       - run: node --test tests/protocol.test.mjs
       - run: node pipeline/frota/check.mjs
       - working-directory: servidor

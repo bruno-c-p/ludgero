@@ -1,5 +1,5 @@
 // The contract between the game and the room server. This is the only place that declares it:
-//   versao.mjs writes game/js/proto.js from here, with the positions that servidor/src/sala.js reads and the version (contrato.mjs)
+//   versao.mjs writes game/js/proto.js from here, with the positions that servidor/src/sala.js reads and the version (contract.mjs)
 //   tests/types/check.mjs makes the types of the messages from here
 //   tests/protocol.test.mjs and tests/propriedades/protocol.test.mjs compare it with the code of the engine and with real messages
 // An edit here changes the version, and pages that are open get "versão nova" at the next deploy. Comments do not count.
@@ -82,7 +82,7 @@ export const VALUES = {
   damage: { dents: [0, 24], rearGlass: [24, 1], leftGlass: [25, 1], hood: [26, 1], leftDoor: [27, 1], rightDoor: [28, 1], windshield: [29, 1], burnt: [30, 1], rightGlass: [31, 1] }, // dents: eight parts of 3 bits
 };
 
-/** How both sides number the same thing without talking first: a letter or a session number, "-" and the number. The tables behind the numbers are in contrato.mjs. */
+/** How both sides number the same thing without talking first: a letter or a session number, "-" and the number. The tables behind the numbers are in contract.mjs. */
 export const IDS = {
   prefixes: { f: 1, v: 2, p: 3, c: 4 }, // the player's own first car (f-0), a parked car, a position in PAPEIS, a cow
   // on the street, road * street + place + 1, with a place every so many meters. Off the street, a base plus the position in VAGAS, FIXOS, PATIOS or CARGAS

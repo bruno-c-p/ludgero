@@ -30,8 +30,22 @@ test('what happens after a jump does not depend on when its files arrive', () =>
 test('what startup leaves for later does not change traffic or people when it arrives', () => paraTodo(3, s => ({ date: s.inteiro(1.7e9, 1.9e9), hour: s.um([8, 15, 22]), chance: s.entre(.8, .99), seed: s.inteiro(1, 1e9), frames: s.inteiro(120, 400), place: s.um(PLACES) }), ({ date, hour, chance, seed, frames, place }) => {
   const held = [], [quick, slow] = [0, chance].map(c => {
     const g = abreJogo({ data: date }), luck = new Sorte(seed), seen = []; g.e.jogo_estado(g.j, 1); let n = 0;
-    g.holdFiles(u => /arv\/q\/|piso\//.test(u) && luck.sim(c) && ++n > 0); for (let i = 0; i < frames; i++) g.passo(); g.holdFiles(null); held.push(n); seen.push(mundo(g)); g.vai(...place, 0, hour); seen.push(mundo(g)); return seen;
+    g.holdFiles(u => /arv\/q\/|piso\/|chao\//.test(u) && luck.sim(c) && ++n > 0); for (let i = 0; i < frames; i++) g.passo(); g.holdFiles(null); held.push(n); seen.push(mundo(g)); g.vai(...place, 0, hour); seen.push(mundo(g)); return seen;
   });
   assert.ok(held[1] > 0, 'no file was held: this case proves nothing');
   for (const [i, when] of [`${frames} frames after startup`, 'after the first jump'].entries()) assert.deepEqual(slow[i], quick[i], when);
 }));
+
+test('driving faster than the ground arrives: the world waits before the edge, says so, and goes on when it comes', () => {
+  const drive = hold => {
+    const g = abreJogo(), V = k => g.e.jogo_veiculo(g.j, 0, k), track = []; let held = 0; g.holdFiles(u => hold && /chao\/\d/.test(u) && ++held > 0); g.e.jogo_estado(g.j, 1); g.e.jogo_rua_vazia(g.j);
+    const yaw = V(VEHICLE.heading), x = V(VEHICLE.x) + 1.5 * Math.cos(yaw), z = V(VEHICLE.z) - 1.5 * Math.sin(yaw); g.e.jogo_enfia(g.j, x, g.e.jogo_altura(g.j, x, z) + .1, z); g.passo(); g.e.jogo_carro(g.j);
+    for (let i = 0; i < 600 && g.n(GAME.onFoot); i++) g.passo(); assert.ok(!g.n(GAME.onFoot), 'did not get into the car: this case proves nothing');
+    let [px, pz] = [V(VEHICLE.x), V(VEHICLE.z)], still = 0; // east at 40 m/s: no building stands in the way
+    for (let i = 0; i < 2000 && still < 60; i++) { px += 40 / 60; if (!still) g.e.jogo_poe(g.j, px, pz, Math.PI / 2); const clock = g.n(GAME.clock); g.passo(); still = g.n(GAME.clock) === clock ? still + 1 : 0; if (!still) track.push(g.e.jogo_altura(g.j, V(VEHICLE.x), V(VEHICLE.z))); }
+    return { g, track, still, held };
+  };
+  const free = drive(false), late = drive(true), { g } = late; assert.ok(late.held > 0, 'no ground was held: this case proves nothing'); assert.equal(free.still, 0, 'with all the ground there, the world must not wait');
+  assert.equal(late.still, 60, 'drove past the ground that had arrived'); assert.deepEqual(late.track, free.track.slice(0, late.track.length), 'the ground under the car was not the real one'); assert.equal(g.textos[0], 'Montando as ruas');
+  g.holdFiles(null); const clock = g.n(GAME.clock); for (let i = 0; i < 30; i++) g.passo(); assert.ok(g.n(GAME.clock) !== clock, 'the ground came and the world did not go on'); assert.equal(g.textos[0], '');
+});

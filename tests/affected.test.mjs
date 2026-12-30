@@ -21,7 +21,7 @@ test('any Blood change selects every test that runs the engine', () => {
 });
 
 test('a build script selects what depends on the file it builds', () => {
-  const built = names('pipeline/blood/compila.sh', 'pipeline/blood/contrato.mjs'); for (const n of names('blood/jogo/queda.blood')) assert.ok(built.includes(n), n);
+  const built = names('pipeline/blood/compila.sh', 'pipeline/blood/contract.mjs'); for (const n of names('blood/jogo/queda.blood')) assert.ok(built.includes(n), n);
 });
 
 test('every test is selected by its own file and by each file it imports', () => {
@@ -61,5 +61,5 @@ test('port tests go in their own run, and no run reads as the full suite to ludg
 
 test('the runner repeats a test when a file it imports changes', () => {
   const always = read('servidor/published.txt').trim().split('\n'); // in the key of every result
-  for (const t of TESTS) for (const f of dependencies({ ...t, usa: [], sala: false }, read)) if (/^(tests|pipeline)\/.*\.mjs$/.test(f) && !/^pipeline\/blood\/(contrato|protocol|versao|pacotes)\.mjs$/.test(f)) assert.ok([t.arquivo, ...(t.usa ?? []), ...always].some(d => f === d || f.startsWith(d + '/')), `${t.nome}: ${f}`);
+  for (const t of TESTS) for (const f of dependencies({ ...t, usa: [], sala: false }, read)) if (/^(tests|pipeline)\/.*\.mjs$/.test(f) && !/^pipeline\/blood\/(contract|protocol|versao|packs)\.mjs$/.test(f)) assert.ok([t.arquivo, ...(t.usa ?? []), ...always].some(d => f === d || f.startsWith(d + '/')), `${t.nome}: ${f}`);
 });

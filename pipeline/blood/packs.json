@@ -1,4 +1,4 @@
-{"pac/D0.0":{"s":"eda2f39c3a959f75","b":true},
+{"pac/D0.0":{"s":"c205f6532c05cf37","b":true},
 "../data/frota/fusca":{"s":"7b03b8b5271daae1","b":true},
 "mundo":{"s":"2d626f8e7380e7c2","b":true},
 "chao/longe":{"s":"c461cc5dc1225db7","b":true},
@@ -7,8 +7,7 @@
 "detalhe":{"s":"72fbe4d7be09cfbc","b":true},
 "mato":{"s":"e0ada5f68dfc3cf7","b":true},
 "pele":{"s":"454a267a37628e72","b":false},
-"pac/D0.10":{"s":"a28178b66086d29b","b":true},
-"pac/D0.11":{"s":"24ca3c9cba31473b","b":true},
+"../arv/pombo":{"s":"36ac66d308f89a0a","b":false},
 "pac/D1.0":{"s":"ab6928c7e4760b2d","b":true},
 "pac/D1.1":{"s":"3d3875dcb845fd9a","b":true},
 "pac/D1.2":{"s":"da5465518721ee50","b":true},
@@ -33,5 +32,4 @@
 "../arv/m/sibipiruna":{"s":"0eba8cc18d7ad2a0","b":true},
 "pac/P0.2":{"s":"ce0bcff85430bb4d","b":true},
 "../arv/m/igreja":{"s":"95ef58a5bf48b32b","b":true},
-"../arv/m/objetos":{"s":"dfc4cd7cb56507ad","b":true},
-"beira":{"s":"cfa345e4f20b06d5","b":true}}
+"../arv/m/objetos":{"s":"dfc4cd7cb56507ad","b":true}}

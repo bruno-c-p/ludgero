@@ -15,7 +15,7 @@ Tempos com a máquina dividida: de 0,4 s a 15 s, menos `doors.mjs`, que abre os 
 | P3-P5 | Os cantos trazem nv pontos, nenhum índice passa de nv, nada sobra, e todo ponto fica no mundo e na caixa do bloco (pior: 0,000 m) | `piso.blood:121,134` | TESTED | todos os blocos, pelo porte de `cantos` e `pontos_do_piso` | `pavement.mjs` |
 | P6 | Cada pedaço de `piso/` é de um grupo só de `split_chunks.py`, os 15 da abertura primeiro | `split_chunks.py:piso` | PROVED | os 539 | `pavement.mjs` |
 | P7-P8 | Nenhum byte sobra em `piso/` nem no corpo de `pele.bin`; mapas com w*h*c bytes; postes de seis números no mundo | `piso.blood:66-110` | PROVED | tudo | `pavement.mjs` |
-| P9 | Os pedaços de piso de CEDO são da abertura | `somas.js`, `cedo.json` | PROVED | os 13 | `pavement.mjs` |
+| P9 | Os pedaços de piso de CEDO são da abertura | `somas.js`, `startup_files.json` | PROVED | os 13 | `pavement.mjs` |
 | D0-D3 | `detalhe/` tem 0..50; blocos e peças cabem no arquivo, abrem com (nv*7+ni)*4 bytes exatos, índices < nv | `detalhe.blood:83-134` | PROVED | 630 blocos, 22 peças | `detail.mjs` |
 | D4-D5 | Todo ponto de parede (`da_parede`) aponta uma linha que existe e do mesmo tipo dele, também os do sul que `join_south.mjs` renumerou | `detalhe.blood:131`, `tons.blood:59`, `join_south.mjs:44` | PROVED | 1 130 983 pontos | `detail.mjs` |
 | D6-D8 | Pontos no mundo e na caixa (pior 0,000 m); peças 28 B, sólidos 36 B, rampas 28 B; nenhum byte sem dono | `detalhe.blood:143-160` | PROVED | tudo | `detail.mjs` |

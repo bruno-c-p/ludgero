@@ -13,7 +13,7 @@ B = gzip.decompress((DATA / 'roads.bin').read_bytes())
 lines = [LineString(np.reshape(r[6], (-1, 2))) for r in R]
 
 changes = {}
-for p in json.loads((HERE / 'pisos.json').read_text()):
+for p in json.loads((HERE / 'floors.json').read_text()):
     d, i = min((l.interpolate(.5, normalized=True).distance(shapely.Point(p['meio'])), i) for i, (l, r) in enumerate(zip(lines, R)) if r[5] == p['rua'] and r[0] not in ON_FOOT)
     if d > 6: raise SystemExit(f'could not find the segment {p}')
     s, tl = SURFACE[p['piso']], SLAB.get(p['piso'], 0)

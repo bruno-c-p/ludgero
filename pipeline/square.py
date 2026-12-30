@@ -55,7 +55,7 @@ ring = lambda r: [round(float(v), 2) for p in shapely.simplify(shapely.geometry.
 export_polygons = lambda g: [[ring(p.exterior), *[ring(q) for q in p.interiors if Polygon(q).area > .2]] for p in polygons(g)]
 out = {'piso': export_polygons(paving), 'ladrilho': export_polygons(tile), 'vaga': export_polygons(parking), 'parque': export_polygons(playground), 'ginastica': export_polygons(gym), 'deck': export_polygons(deck), 'verde': export_polygons(MultiPolygon(green)), 'guiaVaga': [round(float(v), 2) for p in [avenue(11, 4.45), *[avenue(s, PARKING) for s in np.linspace(14.5, 80, 34)], avenue(83.5, 4.45)] for v in p]}
 ts = lambda k: ',\n'.join(f"  {a}: {json.dumps(v, separators=(',', ':'))}" for a, v in k.items())
-(D.parent / 'pipeline/gerador/js/praca_planta.js').write_text('// Gerado por pipeline/praca.py. Polígonos em metros [x,z,...], o primeiro anel é o contorno e os outros são furos.\nexport const PLANTA = {\n' + ts(out) + '\n};\n')
+(D.parent / 'pipeline/gerador/js/praca_planta.js').write_text('// Gerado por pipeline/square.py. Polígonos em metros [x,z,...], o primeiro anel é o contorno e os outros são furos.\nexport const PLANTA = {\n' + ts(out) + '\n};\n')
 print({k: len(v) for k, v in out.items()}, (D.parent / 'pipeline/gerador/js/praca_planta.js').stat().st_size, 'bytes', round(paving.area), 'm2 of paving', round(sum(p.area for p in green)), 'm2 of grass')
 if len(sys.argv) > 1:
     from PIL import Image, ImageDraw

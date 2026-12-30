@@ -64,4 +64,4 @@ ${names.map((k, i) => { const m = M[k], l = [0, 1, 2].map(q => m.lay[q] || [0, 0
 `;
   fs.writeFileSync(OUTPUT, out); console.log('pele.blood', out.length);
 }
-if (process.argv[1].endsWith('pele_glsl.mjs')) { const j = JSON.parse(fs.readFileSync(process.argv[2])); writeSkin(j, j.M); }
+if (process.argv[1].endsWith('skin_glsl.mjs')) { const j = JSON.parse(fs.readFileSync(process.argv[2])); writeSkin(j, j.M); }

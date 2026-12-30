@@ -6,7 +6,7 @@ export function warmer(R, sc, cam, rt) {
     texturas() { const send = v => { if (v?.isTexture && !v.isRenderTargetTexture && v.image && !R.properties.get(v).__webglInit) R.initTexture(v); }; sc.traverse(o => { for (const m of [o.material].flat()) if (m) { for (const k in m) send(m[k]); const u = R.properties.get(m).uniforms; for (const k in u) send(u[k]?.value); } }); },
     // Compiling is not enough: the GPU only builds the real program on the first draw with that material and mesh format, and that stops the game for about 50 ms at
     // the spot on the road where the thing appears. Here, behind the loading screen, one triangle is drawn for each combination in the scene, in the view and in the shadow.
-    ensaia() {
+    rehearse() {
       const shape = m => { let k = m.type + m.customProgramCacheKey(); for (const n in m) { const v = m[n]; if (typeof v === 'boolean' || n === 'side' || n === 'shadowSide' || n === 'blending' || n === 'alphaTest') k += '|' + v; else if (v?.isTexture) k += '|' + n + v.colorSpace; } return k + (m.isShaderMaterial ? m.uuid : '') + !!m.clearcoat; };
       const um = new Map(), undo = [], put = (o, k, v) => { const has = Object.hasOwn(o, k), a = o[k]; undo.push(() => { if (has) o[k] = a; else delete o[k]; }); o[k] = v; };
       sc.traverse(o => { const g = o.geometry; if (!(o.isMesh || o.isPoints || o.isLine) || !g?.attributes.position?.count) return; let k = [o.material].flat().map(shape) + [o.type, o.isInstancedMesh, !!o.instanceColor, o.isSkinnedMesh, o.castShadow, o.receiveShadow, !!g.index]; for (const n in g.attributes) { const a = g.attributes[n]; k += n + a.itemSize + a.normalized + (a.array?.constructor.name || a.type) + !!a.isInterleavedBufferAttribute + (a.meshPerAttribute || 0); } if (!um.has(k)) um.set(k, o); });
@@ -16,6 +16,6 @@ export function warmer(R, sc, cam, rt) {
       }
       const target = R.getRenderTarget(); R.setRenderTarget(rt); R.render(sc, cam); R.setRenderTarget(target); for (const f of undo.reverse()) f(); return um.size;
     },
-    async pronto() { while (R.info.programs.some(p => !p.isReady())) await new Promise(r => setTimeout(r, 8)); await R.getContext().prontos?.(); },
+    async pronto() { while (R.info.programs.some(p => !p.isReady())) await new Promise(r => setTimeout(r, 8)); await R.getContext().readySet?.(); },
   };
 }

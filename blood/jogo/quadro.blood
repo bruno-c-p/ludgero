@@ -507,19 +507,19 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
     j.copias_gente.clear()
     j.lotes_gente.clear()
     if j.em() == .None {
-        j.posa_eu(luz)
+        if j.character.open { j.pose_character(luz) } else { j.posa_eu(luz) }
         for v in [j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 1.0, 0.0, 0.0] { j.copias_gente.push(v) }
     } else {
         j.gente.com_pronta = false
         j.posou_eu = j.tempo
         for v in [j.eu.x, j.eu.y, j.eu.z, j.carros[j.volante_de()].yaw, 0.0, 1.0, 0.0, 0.0] { j.copias_gente.push(v) }
     }
-    let ult: u64 = 0
     let todos: Vec<(u64, f32, [f32; 6])> = []
     for i in 0..j.povo.l.len() {
         let p = j.povo.l[i]
-        ult = std.num.max(ult, p.lin)
-        if p.dist > 170.0 / std.f32.max(1.0, j.peso * 0.5) { continue }
+        let far = p.dist > 170.0 / std.f32.max(1.0, j.peso * 0.5)
+        if far || !p.visto { j.povo.l[i].stale = true }
+        if far { continue }
         let q = if j.quedas.l.len() > 0 { j.quedas.de(p.id) } else { NAO }
         if q != NAO {
             if p.visto { j.quedas.l[q].escreve(mut j.gente, p.corpo, p.lin) }
@@ -537,11 +537,12 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
         }
         let p = j.povo.l[i]
         let n: u64 = if p.dist < 22.0 { 1 } else if p.dist < 45.0 { 2 } else if p.dist < 80.0 { 4 } else { 8 }
-        if q == NAO && (p.nova || ((j.quadro + p.lin) % n == 0 && p.visto)) {
+        if q == NAO && (p.nova || pose_due(j.quadro, p.lin, n, p.visto, p.stale)) {
             if p.dist < 22.0 { j.vive_perto(p, dt) }
             j.gente.posa(j.povo.l[i].corpo, p.lin)
             j.gente.com_pronta = false
             j.povo.l[i].nova = false
+            j.povo.l[i].stale = !p.visto
         }
         if p.visto { todos.push((p.corpo.av, p.dist, [p.x, p.y, p.z, p.yaw, p.lin.to_f32(), p.s])) }
     }
@@ -549,7 +550,6 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
     for i in 0..j.carros.len() {
         let k = j.mots[i].pil
         if !k.tem { continue }
-        ult = std.num.max(ult, k.lin)
         let v = j.carros[i]
         if k.visto && k.dist < (if FROTA[v.tipo].moto { 140.0f32 } else { 40.0f32 }) { todos.push((k.av, k.dist, [v.x, v.y, v.z, v.yaw, k.lin.to_f32(), k.s])) }
     }
@@ -571,7 +571,7 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
         }
     }
     placa.Gl.liga_tex(0, placa.T2, j.p.t_ossos)
-    placa.Gl.sobe_tex_f(placa.T2, 0, 0, PONTOS.to_i32(), (ult + 1).to_i32(), placa.RGBA, j.gente.tela[0..(ult + 1) * PONTOS * 4])
+    j.gente.send_rows()
     placa.Gl.liga_buffer(placa.VBO, j.buf_gente)
     placa.Gl.dados_f(placa.VBO, j.copias_gente, placa.MUDA)
 }

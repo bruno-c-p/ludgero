@@ -34,7 +34,7 @@ export function ritmo(antes, muda, guarda, fraco = false, mais = () => { }) {
 
 export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt, grava, qualidade, nitidez, pronto, oficina }) {
   const apertadas = new Map(); let estado = 'load', quer = false, indo = false, arrasta = false, mira = false, preso = false, falta = false;
-  const manda = (k, sim) => faz(() => e.jogo_tecla(jogo, k, sim)), tecla = (c, sim) => { if (c === 'KeyQ') tecla('Desce', sim); const k = T[c]; if (k === undefined) return false; let s = apertadas.get(k); if (!s) apertadas.set(k, s = new Set()); const havia = s.size > 0; sim ? s.add(c) : s.delete(c); if (s.size > 0 !== havia) manda(k, sim ? 1 : 0); if (c === 'Mira') mira = !!sim; return true; };
+  const manda = (k, sim) => { faz(() => e.jogo_tecla(jogo, k, sim)); if (!sim && k === T.KeyH) som()?.releaseHorns(true); }, tecla = (c, sim) => { if (c === 'KeyQ') tecla('Desce', sim); const k = T[c]; if (k === undefined) return false; let s = apertadas.get(k); if (!s) apertadas.set(k, s = new Set()); const havia = s.size > 0; sim ? s.add(c) : s.delete(c); if (s.size > 0 !== havia) manda(k, sim ? 1 : 0); if (c === 'Mira') mira = !!sim; return true; };
   const solta = () => { for (const [k, s] of apertadas) if (s.size) { s.clear(); manda(k, 0); } mira = false; faz(() => e.jogo_anda(jogo, 0, 0)); };
   // Depois do Esc o navegador só entrega o mouse num gesto novo: se este pedido falhar, a próxima tecla do jogo pede de novo
   const prende = () => { if (document.body.classList.contains('dedo')) return; falta = true; try { tela.requestPointerLock?.()?.catch?.(() => { }); } catch { } };
@@ -74,7 +74,7 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt,
     if (estado === 'play' && painel.balcao.aberto() && !mapa().aberto()) { const n = +/^(?:Digit|Numpad)([1-9])$/.exec(k)?.[1]; if (n) { painel.balcao.escolhe(n - 1); return; } if (k === 'ArrowUp' || k === 'ArrowDown') { painel.balcao.anda(k === 'ArrowDown' ? 1 : -1); return; } if (k === 'Enter' || k === 'NumpadEnter') { painel.balcao.usa(); return; } }
     if (estado !== 'play' || v.metaKey) return; if (mapa().aberto()) { if (k === 'Enter') vai(); return; } if (falta) prende(); tecla(k, 1);
   });
-  addEventListener('keyup', v => tecla(v.code, 0)); addEventListener('blur', solta); addEventListener('contextmenu', v => v.preventDefault());
+  addEventListener('keyup', v => tecla(v.code, 0)); addEventListener('blur', solta); document.addEventListener('visibilitychange', () => { if (document.hidden) { solta(); som()?.releaseHorns(); } }); addEventListener('contextmenu', v => v.preventDefault());
   addEventListener('mousedown', v => { if (estado !== 'play' || naOficina() || mapa().aberto() || document.body.classList.contains('dedo')) return; if (document.pointerLockElement !== tela) { arrasta = true; prende(); } if (v.button === 0) tecla('Fogo', 1); if (v.button === 2) tecla('Mira', 1); });
   addEventListener('mouseup', v => { arrasta = false; if (v.button === 0) tecla('Fogo', 0); if (v.button === 2) tecla('Mira', 0); });
   const olha = (x, y) => { const s = .0021 * opt.sens * (mira ? .55 : 1); faz(() => e.jogo_olha(jogo, corta(x, -250, 250) * s, corta(y, -250, 250) * s * (opt.inv ? -1 : 1))); };

@@ -12,7 +12,9 @@ let nd = 0; const tip = $('tip'), td = setInterval(() => { if (window.READY) ret
 const barras = [...menu.querySelectorAll('input[type=range]')], enche = i => { i.style.setProperty('--v', (i.value - i.min) / (i.max - i.min) * 100 + '%'); const n = i.nextElementSibling; if (n?.matches('b:not([id])')) n.textContent = Math.round(i.value * 100) + '%'; }; for (const i of barras) i.addEventListener('input', () => enche(i));
 
 // A casca: #menu[data-aba] diz qual painel está aberto. Sem data-aba é a capa. Na pausa sempre há um aberto.
-const abas = [...menu.querySelectorAll('[role=tab]')], paineis = [...menu.querySelectorAll('.tab')], dialogo = $('dialogo'), LISTA = '.item[data-sub],.item[data-grupo]';
+const abas = [...menu.querySelectorAll('[role=tab]')], paineis = [...menu.querySelectorAll('.tab')], dialogo = $('dialogo'), LISTA = '.item[data-sub],.item[data-grupo],.item[data-parte]';
+/** Tabs that do something when they open and close, by name: { open, close, spin }. @type {Record<string, any>} */
+export const SCREENS = {};
 let outra = null, ligado = false, abriu_ = 0, noMenu = false, ultimo = null, veio = null, lastInList = null;
 const texto = e => !!e?.matches?.('input:not([type=range],[type=checkbox],[type=color],[readonly])'), naPausa = () => menu.classList.contains('pause'), painel = () => menu.dataset.aba && $(menu.dataset.aba);
 const alvos = (r = dialogo.hidden ? painel() : dialogo) => [...(r || menu).querySelectorAll(r ? 'button,input,.rola,.stepper' : 'nav button'), ...(r === dialogo ? [] : $('aviso').querySelectorAll('button'))].filter(e => !e.disabled && e.offsetParent && !e.matches('.stepper button') && (!e.matches('.rola') || e.scrollHeight > e.clientHeight + 1));
@@ -29,17 +31,18 @@ function dicas() {
   const pad = modo() === 'pad', a = document.activeElement, aba = !!painel();
   for (const o of menu.querySelectorAll('.ombro')) o.textContent = pad ? o.dataset.pad : o.dataset.tecla;
   escreveDicas(menu.querySelector(aba ? '.dicas' : '.pe .so-tecla'), [['↑ ↓', '✚', 'Escolher'], a?.matches('[type=range],.stepper') ? ['← →', '◀ ▶', 'Mudar'] : ['Enter', 'A', 'Confirmar'],
-    ...aba ? [['Esc', 'B', !dialogo.hidden ? 'Cancelar' : naPausa() && !recuo(a) && !texto(a) ? 'Voltar pro jogo' : 'Voltar']] : [], ...aba && dialogo.hidden ? [['Q E', 'LB RB', 'Trocar de aba']] : [], ...!aba && !$('aviso').hidden ? [$('aviso').contains(a) ? ['←', '◀', 'Menu'] : ['→', '▶', 'Aviso']] : []]);
+    ...aba ? [['Esc', 'B', !dialogo.hidden ? 'Cancelar' : naPausa() && !recuo(a) && !texto(a) ? 'Voltar pro jogo' : 'Voltar']] : [], ...CASCA.gira ? [[', .', 'R', 'Girar']] : [], ...aba && dialogo.hidden ? [['Q E', 'LB RB', 'Trocar de aba']] : [], ...!aba && !$('aviso').hidden ? [$('aviso').contains(a) ? ['←', '◀', 'Menu'] : ['→', '▶', 'Aviso']] : []]);
 }
 
 function mostra(aba, sub) {
+  const previous = menu.dataset.aba; if (previous !== (aba || undefined)) SCREENS[previous]?.close();
   if (aba) menu.dataset.aba = aba; else delete menu.dataset.aba; ultimo = null;
   for (const t of paineis) t.classList.toggle('on', t.id === aba); for (const b of abas) b.setAttribute('aria-selected', b.dataset.tab === aba);
-  if (sub) escolhe($(aba).querySelector(`[data-sub=${sub}]`)); barras.forEach(enche); foca(aba ? inicial() : veio || $('play')); if (!aba) veio = null; dicas();
+  if (sub) escolhe($(aba).querySelector(`[data-sub=${sub}]`)); barras.forEach(enche); foca(aba ? inicial() : veio || $('play')); if (!aba) veio = null; dicas(); if (previous !== aba) SCREENS[aba]?.open();
 }
 const passaAba = d => { const l = abas.filter(b => b.offsetParent); l[(l.findIndex(b => b.dataset.tab === menu.dataset.aba) + d + l.length) % l.length]?.click(); };
 const escolhe = b => { for (const i of b.closest('.tab').querySelectorAll('[data-sub]')) { i.setAttribute('aria-current', i === b); $(i.dataset.sub).hidden = i !== b; } };
-for (const b of menu.querySelectorAll('[data-tab]')) b.addEventListener('click', () => { if (!abas.includes(b)) veio = b; mostra(b.dataset.tab, b.dataset.ir); });
+for (const b of menu.querySelectorAll('[data-tab]')) b.addEventListener('click', () => { if (!abas.includes(b) && !painel()) veio = b; mostra(b.dataset.tab, b.dataset.ir); });
 for (const b of menu.querySelectorAll('[data-sub]')) b.addEventListener('click', () => escolhe(b));
 // na pausa quem volta pro jogo é comando.js; na capa, só fecha a casca
 $('sai').addEventListener('click', () => { if (!naPausa()) mostra(null); });
@@ -50,7 +53,7 @@ for (const b of menu.querySelectorAll('.stepper>button')) b.addEventListener('cl
 
 /* uma navegação só para teclado e controle: na lista, item a item; no resto, o vizinho mais perto na tela */
 const recuo = a => dialogo.hidden && !a?.closest?.('.col') && painel()?.contains(a) && (atual() || painel().querySelector('.col .item'));
-const entra = () => foca(alvos().find(e => !e.closest('.col') && !$('aviso').contains(e)));
+const entra = () => { const l = alvos().filter(e => !e.closest('.col') && !$('aviso').contains(e)); foca(l.find(e => e.matches('.carta[aria-pressed=true]')) || l[0]); };
 function anda(dx, dy) {
   const a = document.activeElement, l = alvos(); if (!l.includes(a)) return foca(inicial());
   if (dx && a.type === 'range') { const n = Math.max(1, Math.floor((a.max - a.min) / a.step / 14)); dx > 0 ? a.stepUp(n) : a.stepDown(n); for (const t of ['input', 'change']) a.dispatchEvent(new Event(t, { bubbles: true })); return; }
@@ -64,8 +67,8 @@ function anda(dx, dy) {
   const longe = r => dy ? dy > 0 ? r.top - p.bottom : p.top - r.bottom : dx > 0 ? r.left - p.right : p.left - r.right;
   const column = dy && /** @type {Element} */ (a).closest('.corpo,.lado'), inColumn = l => { const m = l.filter(([e]) => column && column.contains(e)); return m.length ? m : l; }; // up and down leave the column only when it ends
   const la = inColumn(caixas.filter(([, r]) => longe(r) > -3 && (dy || r.top < p.bottom - 2 && r.bottom > p.top + 2))).sort((x, y) => longe(x[1]) - longe(y[1])), perto = la[0]?.[1];
-  if (!perto) return dx < 0 && recuo(a) ? foca(recuo(a)) : undefined;
-  foca(dx ? la[0][0] : la.filter(([, r]) => r.top < perto.bottom - 2 && r.bottom > perto.top + 2).sort((m, n) => Math.abs(m[1].meio - p.meio) - Math.abs(n[1].meio - p.meio))[0][0]);
+  if (!perto) return dx < 0 && recuo(a) ? foca(recuo(a)) : dx > 0 && lista ? entra() : undefined;
+  const b = dx ? la[0][0] : la.filter(([, r]) => r.top < perto.bottom - 2 && r.bottom > perto.top + 2).sort((m, n) => Math.abs(m[1].meio - p.meio) - Math.abs(n[1].meio - p.meio))[0][0]; foca(b); if ('live' in b.dataset) b.click(); // on the people strip, moving already chooses
 }
 const confirma = () => { const a = /** @type {any} */ (document.activeElement); if (!alvos().includes(a)) return foca(inicial()); if (a.matches(LISTA)) { a.click(); entra(); } else if (a.matches('.stepper')) step(a, 1, true); else if (!texto(a) && !a.matches('.rola,[type=range]')) a.click(); };
 const recua = () => { if (!dialogo.hidden) return $('dinao').click(); const a = document.activeElement, c = recuo(a) || texto(a) && inicial(); if (texto(a)) a.blur(); if (c) foca(c); else if (painel()) $('sai').click(); };
@@ -74,7 +77,7 @@ const recua = () => { if (!dialogo.hidden) return $('dinao').click(); const a = 
 const passa = d => { const l = alvos(); if (dialogo.hidden && painel()) l.push($('sai')); const i = l.indexOf(document.activeElement); foca(i < 0 ? inicial() : l[(i + d + l.length) % l.length]); };
 
 // quem recebe as teclas e os botões: a casca, ou a tela que pediu por navega()
-const CASCA = { anda, confirma, recua, aba: d => { if (dialogo.hidden && painel()) passaAba(d); }, direto: () => { if (painel()) $('sai').click(); } };
+const CASCA = { anda, confirma, recua, aba: d => { if (dialogo.hidden && painel()) passaAba(d); }, direto: () => { if (painel()) $('sai').click(); }, get gira() { return dialogo.hidden ? SCREENS[menu.dataset.aba]?.spin : null; } };
 const quem = () => outra || (ligado && !menu.inert ? CASCA : null);
 /** Entrega teclado e controle a outra tela, com { anda, confirma, recua, aba, direto, gira, troca }, até navega(null). */
 export function navega(t) { outra = t; if (t) ligaPad(); }

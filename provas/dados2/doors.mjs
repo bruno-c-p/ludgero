@@ -1,11 +1,11 @@
-import fs from 'fs'; import zlib from 'zlib'; import { fileURLToPath } from 'url'; import { le } from '../../pipeline/frota/arquivo.mjs';
+import fs from 'fs'; import zlib from 'zlib'; import { fileURLToPath } from 'url'; import { readVehicle } from '../../pipeline/frota/arquivo.mjs';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)), DOORS = ROOT + 'game/blood/portas/', MUTATED = process.argv.includes('--muta');
 const res = [], report = (expected, id, v, claim, r = []) => res.push({ expected, id, v: v === true ? 'PROVED' : v === false ? 'REFUTED' : v, claim: claim + (r.length ? ` (${r.length}: ${r.slice(0, 4).join('; ')})` : '') });
 const r = { peca: [], palavra: [], porta: [], sai: [], entra: [], lugar: [], lado: [] }; let worst = 0, wrapped = 0, doorPoints = 0, fileCount = 0;
 
 for (const f of fs.readdirSync(DOORS).filter(f => f.endsWith('.bin') && (!MUTATED || f === 'fusca.bin' || f === 'gol.bin')).sort()) {
   fileCount++; let d = fs.readFileSync(DOORS + f); if (d[0] === 31) d = zlib.gunzipSync(d); const m = d.readUInt32LE(0), J = JSON.parse(d.subarray(4, 4 + m)), W = (d.length - 4 - m) / 4, wordAt = i => d.readUInt32LE(4 + m + i * 4);
-  const { J: C, corpo: body } = le(f);
+  const { J: C, body } = readVehicle(f);
   if (MUTATED && f === 'fusca.bin') { J.pecas.capo1 = [0, 0, 0, 0, 0]; const q = C.pecas.find(q => q.nome === 'corpo1'); q.n = 10; q.ni = 3; J.vao[1] -= 1; J.pecas.vidro1[4] += 10 ** 6; }
   if (MUTATED && f === 'gol.bin') { const q = Object.values(J.pecas)[0]; q[4] += 3; }
   const k = C.L / 32767, [z0, z1, y0, y1] = J.vao, used = new Uint8Array(W);

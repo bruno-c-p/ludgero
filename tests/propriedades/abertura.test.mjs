@@ -37,9 +37,9 @@ test('what startup leaves for later does not change traffic or people when it ar
   for (const [i, when] of [`${frames} frames after startup`, 'after the first jump'].entries()) assert.deepEqual(slow[i], quick[i], when);
 }));
 
-for (const [what, late_] of [['ground', /chao\/\d/], ['far plants', /far_plants/]]) test(`driving faster than the ${what} arrive: the world waits before the edge, says so, and goes on when it comes`, () => {
+for (const [what, late_, fromOpening] of [['ground', /chao\/\d/, false], ['far plants', /far_plants/, true]]) test(`driving faster than the ${what} arrive: the world waits before the edge, says so, and goes on when it comes`, () => {
   const drive = hold => {
-    const g = abreJogo({ traffic: false }), V = k => g.e.jogo_veiculo(g.j, 0, k), track = []; let held = 0; g.holdFiles(u => hold && late_.test(u) && ++held > 0); g.e.jogo_estado(g.j, 1); g.e.jogo_rua_vazia(g.j);
+    let held = 0; const wait = u => hold && late_.test(u) && ++held > 0, g = abreJogo({ traffic: false, hold: fromOpening ? wait : null }), V = k => g.e.jogo_veiculo(g.j, 0, k), track = []; g.holdFiles(wait); g.e.jogo_estado(g.j, 1); g.e.jogo_rua_vazia(g.j);
     const yaw = V(VEHICLE.heading), x = V(VEHICLE.x) + 1.5 * Math.cos(yaw), z = V(VEHICLE.z) - 1.5 * Math.sin(yaw); g.e.jogo_enfia(g.j, x, g.e.jogo_altura(g.j, x, z) + .1, z); g.passo(); g.e.jogo_carro(g.j);
     for (let i = 0; i < 600 && g.n(GAME.onFoot); i++) g.passo(); assert.ok(!g.n(GAME.onFoot), 'did not get into the car: this case proves nothing');
     let [px, pz] = [V(VEHICLE.x), V(VEHICLE.z)], still = 0; // east at 40 m/s: no building stands in the way

@@ -26,3 +26,12 @@ test('what happens after a jump does not depend on when its files arrive', () =>
   assert.ok(quick[0]['número 14'] > 5, 'the street is empty after the jump: this case proves nothing');
   for (const [i, when] of ['when the first jump ends', `${frames} frames later`, 'when the second jump ends', `${frames} frames after it`].entries()) assert.deepEqual(slow[i], quick[i], when);
 }));
+
+test('what startup leaves for later does not change traffic or people when it arrives', () => paraTodo(3, s => ({ date: s.inteiro(1.7e9, 1.9e9), hour: s.um([8, 15, 22]), chance: s.entre(.8, .99), seed: s.inteiro(1, 1e9), frames: s.inteiro(120, 400), place: s.um(PLACES) }), ({ date, hour, chance, seed, frames, place }) => {
+  const held = [], [quick, slow] = [0, chance].map(c => {
+    const g = abreJogo({ data: date }), luck = new Sorte(seed), seen = []; g.e.jogo_estado(g.j, 1); let n = 0;
+    g.holdFiles(u => /arv\/q\/|piso\//.test(u) && luck.sim(c) && ++n > 0); for (let i = 0; i < frames; i++) g.passo(); g.holdFiles(null); held.push(n); seen.push(mundo(g)); g.vai(...place, 0, hour); seen.push(mundo(g)); return seen;
+  });
+  assert.ok(held[1] > 0, 'no file was held: this case proves nothing');
+  for (const [i, when] of [`${frames} frames after startup`, 'after the first jump'].entries()) assert.deepEqual(slow[i], quick[i], when);
+}));

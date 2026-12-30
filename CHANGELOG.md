@@ -17,6 +17,7 @@
 - A resolução automática virou Qualidade automática e agora vale em qualquer aparelho: se o jogo não segura o limite de quadros, ele simplifica a imagem sozinho, e volta quando sobra folga. Nunca passa do que foi escolhido em Opções, onde dá para desligar.
 
 **Abertura**
+- O jogo baixa uns 5 MB a menos antes de abrir, no computador e no celular. As casas e as calçadas longe da praça chegam logo depois, com o jogo já aberto.
 - O jogo abre mais rápido no computador, principalmente no Firefox, e a página não fica mais parada na logo nem em 92% enquanto a placa de vídeo prepara os desenhos. A tela mostra quantos já ficaram prontos.
 - No celular a página também não fica mais parada na logo enquanto a placa prepara os desenhos. E se a placa nunca responder, o jogo para de esperar e abre assim mesmo.
 - Na primeira visita, o menu aparece em poucos segundos e o jogo abre antes: só os desenhos da primeira imagem são preparados na carga. Chuva, faíscas e outros efeitos ficam prontos depois.

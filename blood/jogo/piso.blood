@@ -13,12 +13,14 @@ struct Parte_ { d: Vec<u8>, pedida: bool }
 
 const VINDO: u32 = 8
 const PISO_ABRINDO: f32 = 320.0
+const STARTUP_PAVEMENT: f32 = 160.0
 pub const PARTE_DO_PISO: u32 = 100000
 
 pub struct Piso {
     partes: Vec<Parte_>
     pub vindo: u32
     pub abrindo: bool
+    pub startup: bool = true
     placas: Vec<Placa_>
     quadrados: Vec<Vec<Quadrado>>
     prontas: Vec<Vec<u64>>, folhas: Vec<Folhas>, progs: Vec<Prog>, ate: Vec<f32>
@@ -246,7 +248,7 @@ pub fn Piso.traz(mut p: Piso, x: f32, z: f32, n: u64) -> bool needs { placa.Gl, 
         let (perto, falta) = (1.0f32, NAO)
         for i in 0..p.placas.len() {
             if p.placas[i].vaga.ni != 0 { continue }
-            let d = p.placas[i].caixa.longe(x, z) / (if p.abrindo { std.f32.min(p.ate[p.placas[i].k], PISO_ABRINDO) } else { p.ate[p.placas[i].k] } + 40.0)
+            let d = p.placas[i].caixa.longe(x, z) / (if p.abrindo { std.f32.min(p.ate[p.placas[i].k], if p.startup { STARTUP_PAVEMENT } else { PISO_ABRINDO }) } else { p.ate[p.placas[i].k] } + 40.0)
             let q = p.placas[i].parte
             if p.partes[q].d.len() == 0 {
                 if d < perto && !p.partes[q].pedida {

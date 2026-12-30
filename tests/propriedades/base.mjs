@@ -64,7 +64,7 @@ export function abreJogo({ data = 1.79e9, celular = 1, peso = 2, troca = (_, b) 
   pronto(); opened = true; const vai = (x, z, yaw = 0, hora = 15) => { e.jogo_vai(j, x, z, yaw, hora); passo(.05); pronto(); };
   // A jump in which `held()` says, for each file and frame, whether the file is still on its way.
   const jumpLate = (x, z, yaw, hour, held) => { late = held; try { vai(x, z, yaw, hour); } finally { late = null; } };
-  return { e, j, n, photos, passo, pronto, vai, jumpLate, agora: () => Math.floor(data * 1000 + relogio), comBytes, entrega, sai, relatos, textos, perdidos, recado: s => comBytes(Buffer.from(s), (p, t) => e.jogo_recado(j, p, t)), simula: (seg, dt = .05) => { for (let t = 0; t < seg; t += dt) e.jogo_simula(j, dt); } };
+  return { e, j, n, photos, passo, pronto, vai, jumpLate, holdFiles: held => { late = held; }, agora: () => Math.floor(data * 1000 + relogio), comBytes, entrega, sai, relatos, textos, perdidos, recado: s => comBytes(Buffer.from(s), (p, t) => e.jogo_recado(j, p, t)), simula: (seg, dt = .05) => { for (let t = 0; t < seg; t += dt) e.jogo_simula(j, dt); } };
 }
 
 registerHooks({

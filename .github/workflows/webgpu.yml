@@ -1,8 +1,9 @@
 name: WebGPU shaders
 # Experimental and not a required check: production draws with WebGL 2 only.
+# The experiment hooks into ponte.js and reads shaders out of aperta.js, so a change there runs it too.
 on:
   pull_request:
-    paths: ['experiments/webgpu/**', 'blood/**', 'provas/desenho/banca.mjs', '.github/actions/blood/**', '.github/workflows/webgpu.yml']
+    paths: ['experiments/webgpu/**', 'game/blood/ponte.js', 'game/blood/aperta.js', 'blood/**', 'provas/desenho/banca.mjs', '.github/actions/blood/**', '.github/workflows/webgpu.yml']
 permissions:
   contents: read
 concurrency: { group: 'webgpu-${{ github.ref }}', cancel-in-progress: true }

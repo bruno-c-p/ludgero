@@ -36,7 +36,7 @@ jobs:
   match:
     name: The WebGPU match plays and falls back to WebGL 2
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
         with: { persist-credentials: false }
@@ -59,6 +59,10 @@ jobs:
       - name: Play, lose the device and refuse WebGPU, on a software GPU
         run: |
           NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/check-play.mjs --software --size=320x180 --seconds=30
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: servidor
+      - name: Two players in a room, one on each backend
+        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/check-rooms.mjs --software
   culling:
     name: GPU culling loses nothing that the engine draws
     runs-on: ubuntu-24.04

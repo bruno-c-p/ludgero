@@ -8,7 +8,7 @@ const D = new Float32Array(CHANNELS), a0 = v4(), a1 = v4(), a2 = v4(), a3 = v4()
 export class Sway {
   constructor(jog, woman, old) {
     const j = jog ? 0 : 1, u = (c, d) => c + j * (R() * 2 - 1) * d; this.k = R() * 99; this.est = [u(1, .35) * (woman ? 1.12 : 1), u(1, .3) * (woman ? 1.35 : 1), u(1, .35), u(1, .4), u(1, .25)]; if (old) this.est = this.est.map(x => x * .7);
-    this.an = 0; this.pa = 0; this.lado = 0; this.vl = 0; this.pl = R() < .5 ? 1 : -1; this.tl = 1 + R() * 5; this.fol = 0; this.fr = R() * 9; this.dedo = .10 + j * R() * .16; this.jog = jog; this.vis = 0; this.tv = 1 + R() * 4; this.oex = 0; this.te = 1; this.sac = 0;
+    this.an = 0; this.pa = 0; this.lado = 0; this.vl = 0; this.pl = R() < .5 ? 1 : -1; this.tl = 1 + R() * 5; this.fol = 0; this.fr = R() * 9; this.fingerCurl = .10 + j * R() * .16; this.jog = jog; this.vis = 0; this.tv = 1 + R() * 4; this.oex = 0; this.te = 1; this.sac = 0;
   }
   passo(dt, T, v, ph, c1, c2, g, advance, still) {
     this.an += clamp(advance - this.an, -dt * 4, dt * 5); this.pa += clamp(still - this.pa, -dt * 3, dt * 1.6); const t = T + this.k, n1 = sin(t * .83) * .6 + sin(t * 1.71 + 1) * .4, n2 = sin(t * .57 + 2) * .6 + sin(t * 1.31) * .4; D.fill(0); this.arf = 0;
@@ -19,7 +19,7 @@ export class Sway {
     this.tv -= dt; if (this.tv < 0) { if (this.vis || R() < .25) { this.vis = 0; this.tv = 1.5 + R() * 5; } else { this.vis = (R() * 2 - 1) * (this.jog ? .28 : .62); this.tv = .7 + R() * 1.7; } }
     this.te -= dt; if (this.te < 0) { this.te = .3 + R() * R() * 3; this.sac = (R() * 2 - 1) * .11; } return D;
   }
-  aplica(q, r, I, parent) {
+  applyPose(q, r, I, parent) {
     if (abs(D[0]) + abs(D[1]) + abs(D[2]) + abs(D[3]) + abs(D[4]) + abs(this.arf) < 1e-4) return; const spin = (o, w, f, e) => { const y = lerp(D[0], D[2], w) * f, z = lerp(D[1], D[3], w) * f; axisQuat(a0, 0, 1, 0, y); axisQuat(a1, 0, 0, 1, z); mul(a2, a0, a1); axisQuat(a1, 1, 0, 0, this.arf * e); return mul(o, a2, a1); };
     const L = [I.Pelvis, I.Spine, I.Spine1, I.Spine2, I.Neck, I.Head]; getQuat(X, q, 0); let ant = getQuat(P[0], q, 0);
     const V = [], Nv = []; { let w = X; for (let i = 0; i < 6; i++) { const o = P[i]; mul(a3, w, getQuat(a0, q, L[i])); o.set(a3); w = o; V.push(o); } }

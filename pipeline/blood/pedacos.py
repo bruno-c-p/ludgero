@@ -1,4 +1,4 @@
-import gzip, json, os, struct
+import gzip, os, struct
 import numpy as np
 from PIL import Image
 
@@ -33,18 +33,9 @@ def terrain(cx, cz):
 
 
 def paved():
-    b = open(f'{GAME}/blood/pele.bin', 'rb').read()
-    n = struct.unpack('<I', b[:4])[0]
-    j = b[4:4 + n]
-    j = json.loads(gzip.decompress(j) if j[:2] == b'\x1f\x8b' else j)
-    r = {}
-    for q in j['mapas']['chao']['l']:
-        d = np.frombuffer(gzip.decompress(b[4 + n + q['at']:4 + n + q['at'] + q['t']]), np.uint8)
-        k = d.size // 516
-        t = d[k * 4:].reshape(k, 2, 256)
-        for i, cell in enumerate(d[:k * 4].view('<u4')):
-            r[int(cell)] = t[i]
-    return r
+    d = np.frombuffer(read_file(f'{ROOT}/pipeline/raw/ground.bin.gz'), np.uint8)
+    k = d.size // 516
+    return dict(zip(d[:k * 4].view('<u4').tolist(), d[k * 4:].reshape(k, 2, 256)))
 
 
 def save_file(name, parts):

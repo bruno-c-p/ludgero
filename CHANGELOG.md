@@ -2,8 +2,9 @@
 
 ## Próxima versão
 
-**Abertura no Windows**
+**Abertura**
 - O jogo abre mais rápido no computador, principalmente no Firefox, e a página não fica mais parada na logo nem em 92% enquanto a placa de vídeo prepara os desenhos. A tela mostra quantos já ficaram prontos.
+- No celular a página também não fica mais parada na logo enquanto a placa prepara os desenhos. E se a placa nunca responder, o jogo para de esperar e abre assim mesmo.
 
 **Tela de carregar**
 - Do primeiro segundo até dar para jogar, a tela diz o que está fazendo: baixando o jogo, preparando os desenhos, carregando a cidade, montando as ruas. A barra não volta para trás, e a porcentagem acompanha melhor o tempo que falta.
@@ -25,6 +26,15 @@
 - A aba Sala tem a cara da pausa: entrar com código ou criar sala na lista, e quem tu vai ser do lado. Quem abre o link de um convite já cai no botão de entrar naquela sala.
 - Na sala, o código aparece grande, com Copiar link, Copiar código e Sair da sala juntos. Do lado estão as seis vagas, com o rosto, o nome e a cor de quem já entrou.
 - Enter no apelido não cria mais uma sala sem querer.
+
+**Tela de início**
+- A primeira tela agora tem a cara da pausa: Jogar é o botão verde, e o resto da lista fica sobre um fundo escuro, fácil de ler em cima dos telhados e da praça. No celular, todo botão tem pelo menos 44 px.
+- O aviso sobre os dados que o jogo envia ficou com letra maior e botões do mesmo tipo dos outros. Com teclado ou controle, a seta para a direita vai até ele e a da esquerda volta para a lista.
+
+**Personagem**
+- A pausa ganhou a aba Personagem: tu vê o corpo inteiro no jogo e gira arrastando com o mouse ou o dedo, com , e . no teclado ou com a alavanca direita. Ver o rosto, a roda do mouse e dois dedos aproximam.
+- As 15 pessoas agora valem também para quem joga sozinho. Antes só dava para escolher ao entrar numa sala.
+- Na sala dá para trocar sem sair dela. Os amigos veem o corpo novo quando tu sai da aba.
 
 **Oficina, garagem e balcão**
 - A oficina tem a cara da pausa: a lista de partes de um lado, os ajustes do outro, as opções em cartas embaixo e o carro inteiro no meio, em qualquer tamanho de janela. Antes a câmera podia abrir perto demais, com Rodas e Neon na borda.
@@ -119,6 +129,7 @@
 - Encostado de costas no quiosque da praça, a tela não fica mais cinza: a câmera entrava nele. Também não entra mais em tronco grosso, pilar e parede.
 - Perto de tronco grosso, do brinquedo do parquinho e do quiosque, a câmera não pula mais 2 m de uma vez, a pé e de carro, e recua da parede sem degraus. Olhando de cima perto de casa, ela também não entra mais no telhado. Em corredor estreito entre dois prédios, ela sobe e mostra o boneco.
 - No roubo, se outro carro empurra o que está sendo roubado, o boneco vai atrás dele andando, em vez de pular até a porta.
+- Quem rouba um carro e esbarra num muro ou no próprio carro no caminho até a porta não fica mais empurrando parado. Antes puxava o motorista para fora, travava ali por 12 segundos e desistia, e o carro ficava vazio.
 - Na entrega, o cliente que acabou de ser atropelado não paga mais.
 - "Ir pra lá" para cima de uma ponte deixa na ponte. Antes, a pessoa chegava nela e caía no rio assim que a rua acabava de montar.
 - Tiro de lado acerta quem dirige em todos os carros. Em 34 modelos, a bala que entrava pelo alto da porta parava na lata.

@@ -44,5 +44,5 @@ const NOTHING = new THREE.MeshBasicMaterial({ visible: false });
 export function addPrepass(o) {
   const L = Array.isArray(o.material) ? o.material : null, mat = L ? L.map(m => m.previa || NOTHING) : o.material.previa; if (!mat || L && !L.some(m => m.previa)) return null;
   const p = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, mat, 0) : new THREE.Mesh(o.geometry, mat); if (o.isInstancedMesh) { p.instanceMatrix = o.instanceMatrix; Object.defineProperty(p, 'count', { get: () => o.count, set() { } }); }
-  Object.defineProperty(p, 'visible', { get: () => o.visible && PREPASS.liga, set() { } }); const M = o.material, um = m => m.solo ? m.solo() : m; let S; PAIRS.push([o, M, () => S ||= L ? M.map(um) : um(M)]); p.fonte = o; if (o.grupos) { p.onBeforeRender = o.onBeforeRender; p.onAfterRender = o.onAfterRender; } p.frustumCulled = o.frustumCulled; p.matrixAutoUpdate = false; p.renderOrder = o.renderOrder; return p;
+  Object.defineProperty(p, 'visible', { get: () => o.visible && PREPASS.liga, set() { } }); const M = o.material, um = m => m.solo ? m.solo() : m; let S; PAIRS.push([o, M, () => S ||= L ? M.map(um) : um(M)]); p.fonte = o; if (o.groupList) { p.onBeforeRender = o.onBeforeRender; p.onAfterRender = o.onAfterRender; } p.frustumCulled = o.frustumCulled; p.matrixAutoUpdate = false; p.renderOrder = o.renderOrder; return p;
 }

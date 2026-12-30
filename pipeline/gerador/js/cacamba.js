@@ -43,6 +43,6 @@ export function letGo(p) { const v = p.em?.v; p.em = null; joined.delete(p); ret
 export function carryAll() {
   for (const p of joined) {
     const e = p.em, g = p.h.g; if (!e || e.v.gone || Math.abs(p.x - e.X) + Math.abs(p.z - e.Z) > .01) { letGo(p); continue; }
-    toWorld(bedMatrix(e.v), e, p); const da = wrapA(e.v.yaw + e.yaw - p.yaw); p.yaw += da; e.X = p.x; e.Z = p.z; g.position.set(p.x, p.y, p.z); g.rotation.y = p.yaw; p.h.peso?.vai(p.x, p.y, p.z, da); p.girou?.(da);
+    toWorld(bedMatrix(e.v), e, p); const da = wrapA(e.v.yaw + e.yaw - p.yaw); p.yaw += da; e.X = p.x; e.Z = p.z; g.position.set(p.x, p.y, p.z); g.rotation.y = p.yaw; p.h.peso?.vai(p.x, p.y, p.z, da); p.wasTurned?.(da);
   }
 }

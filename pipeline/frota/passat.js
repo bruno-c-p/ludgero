@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as Q from './quadrado.js'; import * as B from './bx.js'; import * as Pc from './pecas.js'; import { fit } from './bx_dentro.js'; import { fn } from './quadrado_forma.js'; import { S, AXLE, ARCH, BOX, PAR } from './passat_forma.js';
+import * as g from './geo.js'; import * as Q from './boxy.js'; import * as B from './bx.js'; import * as Pc from './pieces.js'; import { fit } from './bx_dentro.js'; import { fn } from './boxy_shape.js'; import { S, AXLE, ARCH, BOX, PAR } from './passat_forma.js';
 const { add, norm, mix, smoothstep } = g;
 const vP = Q.sideOf([[-.322, .928], [.612, .928], [.622, .936], [.576, .986], [.276, 1.246], [.222, 1.286], [.150, 1.301], [-.312, 1.300], [-.326, 1.286], [-.328, 1.12]], .012);
 const vL = Q.sideOf([[-.372, .930], [-1.255, .927], [-1.275, .934], [-1.392, 1.018], [-1.390, 1.034], [-.985, 1.232], [-.830, 1.300], [-.795, 1.305], [-.394, 1.303], [-.382, 1.290], [-.376, 1.12]], .010);

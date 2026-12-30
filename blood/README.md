@@ -67,7 +67,7 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/stagger.blood` | on which frames a far body gets a new pose. Hidden bodies wait and are posed on the frame they come into view; only rows with a new pose go to the GPU |
 | `jogo/pombos.blood` | pigeons in the square: they peck, walk, and take flight when someone runs or a car passes |
 | `jogo/cabine.blood` | inside the car: mirrors, water on the glass, wiper and rosary |
-| `jogo/relogios.blood` | dashboard gauges, recorded by `pipeline/blood/gauges.mjs` from `pipeline/gerador/js/cabine.js` |
+| `jogo/relogios.blood` | dashboard gauges, recorded by `pipeline/blood/gauges.mjs` from `pipeline/gerador/js/cabin.js` |
 | `jogo/serra.blood` | mountains around the map, prebuilt in `serra.bin` by `pipeline/blood/hills.mjs` |
 | `jogo/cantos.blood` | shadow in the corners and reflections on wet ground |
 | `jogo/junta.blood` | on computers: temporal accumulation of frames, contact shadows, light in the air, sun rays, motion blur, bloom, and eyes adapting to brightness |
@@ -75,7 +75,7 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/detalhe.blood` | downtown, square, street furniture and wires, recorded by `pipeline/blood/detail.mjs` |
 | `jogo/lugares.blood` | places recorded by `pipeline/blood/places.mjs` |
 
-`jogo/praca_planta.blood` copies the measurements in `pipeline/gerador/js/praca_planta.js`: if the square changes there, it changes here too.
+`jogo/praca_planta.blood` copies the measurements in `pipeline/gerador/js/square_plan.js`: if the square changes there, it changes here too.
 
 ## Building
 

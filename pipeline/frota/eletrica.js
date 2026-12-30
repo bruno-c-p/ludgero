@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import { BuildSet, tube, aim as aim0 } from './pecas.js'; import { extrude, shell as shell0 } from './xre_forma.js';
+import * as g from './geo.js'; import { BuildSet, tube, aim as aim0 } from './pieces.js'; import { extrude, shell as shell0 } from './xre_forma.js';
 const { add, M4, place, par, merge, mirror, lathe, block, mix, smoothstep } = g, { sin, cos, abs, sign, PI, max, min, hypot } = Math;
 export const R = .210, ZF = .62, ZT = -.62, RK = .35, PV = [.90, .335], PEZ = [.075, .185, -.10];
 export const SIMPLIFY = { maxError: [.0004, .0018, .011], peso: [.005, .006, .010] };

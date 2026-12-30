@@ -1,4 +1,4 @@
-import { acha } from '../gerador/acha.mjs';
+import { acha } from '../gerador/find.mjs';
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { gzipSync } from 'node:zlib';
 const ROOT = path.resolve(new URL('../../game', import.meta.url).pathname);
 const MIME = { html: 'text/html', js: 'text/javascript', json: 'application/json', webp: 'image/webp', css: 'text/css', wasm: 'application/wasm' };
@@ -11,7 +11,7 @@ const browser = await createRequire('/usr/lib/node_modules/')('playwright').chro
 page.on('pageerror', e => console.log('ERROR', String(e.stack || e).slice(0, 600)));
 await page.goto(`http://127.0.0.1:${S.address().port}/?test`); await page.waitForFunction('window.READY', null, { timeout: 200000 });
 const txt = await page.evaluate(async () => {
-  window.PARADO = 1; const { W, H, surf, ground } = await import('/js/world.js'), { trecho: segment, donoDe: ownerOf } = await import('/js/piso.js'), { canteiroPerto: mediansNear, larguraCanteiro: medianWidth } = await import('/js/praca_chao.js'), { hash2 } = await import('/js/core.js');
+  window.PARADO = 1; const { W, H, surf, ground } = await import('/js/world.js'), { trecho: segment, donoDe: ownerOf } = await import('/js/floor.js'), { canteiroPerto: mediansNear, larguraCanteiro: medianWidth } = await import('/js/square_floor.js'), { hash2 } = await import('/js/core.js');
   const L = 512, present = new Uint8Array(L * L), M = new Map();
   for (let j = 0; j < L; j++) for (let i = 0; i < L; i++) { let t = 0; for (let b = 1; b < 16 && !t; b += 2) for (let a = 1; a < 16 && !t; a += 2) { const s = surf(W.X0 + i * 16 + a, W.Z0 + j * 16 + b); t = s === 1 || s === 2 || s === 4 || s === 3 && W.urb(W.X0 + i * 16 + a, W.Z0 + j * 16 + b) ? 1 : 0; } if (t) for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if (i + a >= 0 && j + b >= 0 && i + a < L && j + b < L) present[(j + b) * L + i + a] = 1; }
   const D = (a, b) => { const k = b * 4096 + a; let v = M.get(k); if (v === undefined) { const X = W.X0 + a * 2 + .5, Z = W.Z0 + b * 2 + .5; M.set(k, v = surf(X, Z) || surf(X + 1, Z) || surf(X, Z + 1) || surf(X + 1, Z + 1) ? 0 : 200); } return v; };

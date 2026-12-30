@@ -1,10 +1,10 @@
 import { THREE, U, clamp, lerp, sstep, hash2, rng, pick, std, Geo, GeoG, hex, canvasTex, pbrTex, fbm, voronoi, dataTex } from './core.js';
 import { W, H, surf, addSolid, collide, along, mask } from './world.js';
-import * as F from './fachada.js';
+import * as F from './facade.js';
 export const SIGNS = F.SHOP_SIGNS.map(l => l.nome), IND = F.INDUSTRIES;
 const WALLC = [0xf6f5f1, 0xfaf8f2, 0xf4f4f2, 0xf1ece0, 0xf5f3ee, 0xeeeae0, 0xe9e2d2, 0xe6ddd0, 0xdfe4e6, 0xdedede, 0xd8d2c4, 0xd9cfc0, 0xd2dbe0, 0xc9ccc9, 0xb9bfc0, 0xa9b4b8, 0xc9b49a, 0xe0cfae, 0xefe0b8, 0xe8c9a8, 0xd9b59c, 0xc7d0c2, 0xaab49c, 0xb7c6cf, 0x9c5a44, 0x8f9a86];
-import { centroTem } from './centro.js'; import { blockHas } from './quadras.js'; import { isRare } from './fatia.js';
-import { REFLEXO } from './vitrine.js';
+import { centroTem } from './downtown.js'; import { blockHas } from './blocks.js'; import { isRare } from './slice.js';
+import { REFLEXO } from './shop_window.js';
 const FS = `
 #define PAREDE_
 flat varying vec4 vP; varying vec2 vF; uniform sampler2D tSign; vec2 mU=vec2(0.),mV=vec2(0.); float mO=1.; uniform float uXmas;

@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as Pc from './pecas.js'; import * as M from './molde.js'; import F, { PAR, AXLE, CUTS } from './uno_forma.js'; import { inside } from './uno_dentro.js';
+import * as g from './geo.js'; import * as Pc from './pieces.js'; import * as M from './mold.js'; import F, { PAR, AXLE, CUTS } from './uno_forma.js'; import { inside } from './uno_dentro.js';
 const { add, norm, mix, smoothstep } = g, { roundedPolygon, symmetric, sideOf, frontView, rearView, seenFrom } = M;
 const vD = sideOf(roundedPolygon([[.090, 1.366], [.060, 1.379], [-.032, 1.384], [-.371, 1.386], [-.500, 1.386], [-.507, 1.306], [-.500, 1.158], [-.495, 1.035], [-.494, .984], [-.303, .980], [.115, .976], [.333, .975], [.480, .976], [.490, .992], [.475, 1.021], [.366, 1.115], [.208, 1.256]], .010));
 const vT = sideOf(roundedPolygon([[-.604, 1.382], [-.798, 1.385], [-1.031, 1.381], [-1.170, 1.376], [-1.204, 1.362], [-1.252, 1.310], [-1.332, 1.189], [-1.388, 1.084], [-1.404, 1.023], [-1.390, .999], [-1.347, .991], [-1.016, .986], [-.727, .982], [-.612, .982], [-.606, 1.02], [-.602, 1.158], [-.602, 1.332]], .012));

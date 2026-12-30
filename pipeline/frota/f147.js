@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as Pc from './pecas.js'; import * as M from './molde.js'; import F, { AXLE, CUTS } from './f147_forma.js'; import { inside } from './f147_dentro.js';
+import * as g from './geo.js'; import * as Pc from './pieces.js'; import * as M from './mold.js'; import F, { AXLE, CUTS } from './f147_forma.js'; import { inside } from './f147_dentro.js';
 const { add, norm, mix, smoothstep } = g, { roundedPolygon, symmetric, sideOf, frontView, rearView } = M;
 const vD = sideOf(roundedPolygon([[.176, 1.236], [.140, 1.250], [-.096, 1.253], [-.366, 1.250], [-.390, 1.232], [-.402, 1.130], [-.424, .945], [-.412, .921], [-.018, .918], [.380, .916], [.398, .930], [.370, .990], [.275, 1.107]], .010));
 const vT = sideOf(roundedPolygon([[-.480, 1.244], [-.700, 1.246], [-.890, 1.240], [-.930, 1.226], [-.980, 1.172], [-1.105, 1.052], [-1.166, .976], [-1.172, .920], [-1.150, .902], [-.803, .899], [-.534, .901], [-.514, .914], [-.500, 1.080]], .010));

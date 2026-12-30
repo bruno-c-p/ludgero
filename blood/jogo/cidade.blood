@@ -250,9 +250,9 @@ pub enum Shown { Near, Far, Boxes, Nothing }
 /// The two fields of every block that each view reads, packed in the order of `quadras`. Only `Cidade.put_piece` writes them after startup.
 pub struct BlockViews { pub shown: Vec<Shown>, pub bounds: Vec<Caixa> }
 
-/// The plain boxes of one block: their range in the shared mesh and the exact space they fill.
+/// The plain boxes of one block: their range in the shared mesh, the exact space they fill, and `outer`, the space of the block grown to hold them, which tells their distance.
 @derive(Copy)
-pub struct BlockBoxes { pub block: u64, pub start: u32, pub end: u32, pub bounds: Caixa }
+pub struct BlockBoxes { pub block: u64, pub start: u32, pub end: u32, pub bounds: Caixa, pub outer: Caixa }
 
 pub struct Cidade { pub quadras: Vec<Quadra>, pub views: BlockViews, pub boxes: Vec<BlockBoxes>, pub paredes: Paredes, pub fundo: Malha, pub rampas: Vec<f32> }
 
@@ -341,7 +341,10 @@ priv fn Cidade.sort_boxes(mut c: Cidade) {
         }
         c.quadras[block].fundo_ini = start
         c.quadras[block].fundo_fim = sorted.len().to_u32()
-        c.boxes.push(BlockBoxes { block, start, end: sorted.len().to_u32(), bounds })
+        let outer = c.quadras[block].caixa
+        outer.junta(bounds.x0, bounds.y0, bounds.z0)
+        outer.junta(bounds.x1, bounds.y1, bounds.z1)
+        c.boxes.push(BlockBoxes { block, start, end: sorted.len().to_u32(), bounds, outer })
     }
     c.fundo.i = sorted
 }
@@ -810,7 +813,7 @@ test "sorting the boxes keeps every triangle with its block and puts neighbours 
         c.fundo.tri(first, first + 1, first + 2)
         c.quadras.push(Quadra {
             nome: "q", x: places[k], z: 0.0, r: 1.0, bairro: true, obras: [], perto: Peca.vazia(), longe: Peca.vazia(), volumes: [], partes: Partes.vazias(), partes_longe: Partes.vazias(), miudos: [Vaga {}; 2], ini_miudos: [[0u32; 3]; 2], tem: 0, pedindo: false,
-            fundo_ini: start, fundo_fim: start + 3, grossa: false, caixa: Caixa.vazia(),
+            fundo_ini: start, fundo_fim: start + 3, grossa: false, caixa: Caixa { x0: places[k] - 1.0, x1: places[k] + 1.0, y0: 0.0, y1: 1.0, z0: -1.0, z1: 1.0 },
         })
     }
     c.sort_boxes()
@@ -820,6 +823,7 @@ test "sorting the boxes keeps every triangle with its block and puts neighbours 
         assert b.start == end && b.end == end + 3 && b.start == c.quadras[b.block].fundo_ini && b.end == c.quadras[b.block].fundo_fim
         assert c.fundo.i[b.start.to_u64()] == b.block.to_u32() * 3
         assert b.bounds.x0 == places[b.block] && b.bounds.x1 == places[b.block] + 9.0 && b.bounds.y1 == 5.0
+        assert b.outer.x0 == places[b.block] - 1.0 && b.outer.x1 == b.bounds.x1 && b.outer.y1 == 5.0 && b.outer.z0 == -1.0
         end = b.end
     }
     assert c.boxes[0].block + c.boxes[1].block == 2 && c.boxes[2].block + c.boxes[3].block == 4

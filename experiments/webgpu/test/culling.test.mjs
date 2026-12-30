@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import { openDevice } from '../culling/culler.mjs';
-import { BLOCK, compareSeen, expand, missing, padRanges, visible } from '../culling/lists.mjs';
+import { BLOCK, compareSeen, expand, missing, outside, padRanges, visible } from '../culling/lists.mjs';
 
 const read = f => fs.readFileSync(new URL(`../../../${f}`, import.meta.url), 'utf8');
 // two leaves in the first group, none in the second, one in each of the others. A range is [leaf, band, first index, count]
@@ -18,6 +18,11 @@ test('each group starts a block, and what fills the block draws nothing', () => 
   assert.deepEqual([...ranges.subarray(BLOCK * 4, BLOCK * 4 + 8)], [1, 1, 12, 3, 0, 0, 0, 0]); assert.equal(ranges.filter((_, i) => i % 4 === 3).reduce((a, b) => a + b), 18);
 });
 test('what is lost is told apart from what is extra', () => { assert.deepEqual(compareSeen([0, 3, 5], [1, 2, 5]), { lost: 1, extra: 1 }); assert.equal(missing(18, [0, 6], [0, 3, 5, 9]), 2); });
+test('a leaf that reaches out of its block is counted, except where the block always draws', () => {
+  const bits = l => new Uint32Array(Float32Array.from(l).buffer), block = (box, flags) => [...bits([...box, 0, 3000]), 4, flags], leaf = (box, at) => [...bits(box), at, 0], small = [0, 0, 0, 9, 5, 9], tall = [0, 0, 0, 9, 6, 9];
+  const count = (flags, ...boxes) => outside({ blocks: Uint32Array.from(block(small, flags)), leaves: Uint32Array.from(boxes.flatMap(b => leaf(b, 0))) });
+  assert.deepEqual([count(1, small), count(1, small, tall), count(1, [-1, 0, 0, 9, 5, 9]), count(2, tall)], [0, 1, 1, 0]);
+});
 test('without WebGPU there is a reason and no device', async () => {
   for (const [gpu, reason] of [[null, /no WebGPU/], [{ requestAdapter: async () => null }, /no adapter/], [{ requestAdapter: async () => { throw new Error('broken driver'); } }, /broken driver/], [{ requestAdapter: async () => ({ limits: { maxBufferSize: 10 }, features: new Set() }) }, /maxBufferSize is 10/]]) { const r = await openDevice(gpu, { maxBufferSize: 100 }); assert.equal(r.device, undefined); assert.match(r.reason, reason); }
 });

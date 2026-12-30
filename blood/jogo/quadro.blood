@@ -1049,7 +1049,7 @@ priv fn block_boxes(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, t: Distancia) {
     let (a, b) = (0u32, 0u32)
     for k in 0..j.cid.boxes.len() {
         let q = j.cid.boxes[k]
-        let d = j.cid.views.bounds[q.block].longe(x, z)
+        let d = q.outer.longe(x, z)
         if j.cid.views.shown[q.block] != .Boxes || d > 3000.0 || !t.tem(d) {
             j.folhas.quer(j.fundo.vaga, a, b - a)
             a = b

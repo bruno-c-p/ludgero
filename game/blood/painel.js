@@ -8,7 +8,7 @@ export function ligaPainel({ nomes, avisa, balcao, guardaForma }) {
   const dr = document.createElement('div'); dr.id = 'dr'; dr.innerHTML = '<div class="mira"><i></i><i></i><i></i><i></i></div><div class="n"><p class="so-tecla"><kbd>Espaço</kbd> sobe <kbd>Q</kbd> desce<br><kbd>Shift</kbd> mais rápido <kbd>C</kbd> câmera<br><kbd>Z</kbd> chama de volta</p><b></b><span></span></div>'; $('hud').append(dr);
   const alt = dr.querySelector('b'), lin = dr.querySelector('span'); let voos = 0, voava = false, treinava = false, guardou = 0, abriu = false, etapa = 0, some = 0, grande = 0, dica = 0;
   const toast = (t, d = 3.4) => { const e = $('toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(some); some = setTimeout(() => e.style.opacity = 0, d * 1000); };
-  const big = (t, c = '', d = 4) => { $('bigt').textContent = t; $('bigs').textContent = ''; $('big').className = 'on ' + c; clearTimeout(grande); grande = setTimeout(() => $('big').className = '', d * 1000); };
+  const big = (t, c = '', d = 4, sub = '') => { $('bigt').textContent = t; $('bigs').textContent = sub; $('big').className = 'on ' + c; clearTimeout(grande); grande = setTimeout(() => $('big').className = '', d * 1000); };
   const REAIS = new Intl.NumberFormat('pt-BR'), reais = v => 'R$ ' + REAIS.format(v); let bolso = null, ate = 0, lista = [], aberto = false, foco = 0;
   const usa = $('usa'), quadro = $('balcao'), linhas = $('opcoes');
   const escolhe = i => { const o = lista[i]; if (o) balcao.escolhe(o.codigo); }, destaca = () => [...linhas.children].forEach((b, i) => b.classList.toggle('foco', i === foco));
@@ -48,10 +48,11 @@ export function ligaPainel({ nomes, avisa, balcao, guardaForma }) {
     12(t) { mostraBalcao(t); },
     11(t) { avisa(t.split('|')[0].replace(/@(\d+)/, (_, i) => nomes(+i))); },
     14(t) {
-      const e = $('ped'); e.classList.toggle('on', !!t); if (!t) return; const [prato, rua, seg, boa, metros, paga] = t.split('|'), s = Math.abs(+seg), [b, r, d, l] = e.children;
-      b.textContent = prato; r.textContent = `${rua} · ${metros} m`; d.children[0].textContent = `${+seg < 0 ? '-' : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; d.children[1].textContent = `R$ ${paga}${+seg > 0 ? ' + gorjeta' : ''}`; l.children[0].style.width = boa + '%';
+      const e = $('ped'); e.classList.toggle('on', !!t); if (!t) return; const [prato, rua, seg, boa, metros, paga, stop] = t.split('|'), s = Math.abs(+seg), [b, r, d, l] = e.children;
+      b.textContent = prato; r.textContent = `${rua} · ${metros} m`; d.children[0].textContent = `${+seg < 0 ? '-' : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; d.children[1].textContent = stop || `R$ ${paga}${+seg > 0 ? ' + gorjeta' : ''}`; l.children[0].style.width = boa + '%';
       e.classList.toggle('pouco', +seg > 0 && +seg <= 20); e.classList.toggle('tarde', +seg <= 0); e.classList.toggle('amassou', +boa < 30);
     },
+    15(t) { if (!t) return; const [look, title, sub] = t.split('|'); big(title, look, 5, sub); },
     8(t) { const m = +t.split('|')[0]; if (!(m > 25)) return; let o = {}; try { o = JSON.parse(localStorage.getItem('gtasl_opt')) || {}; } catch { } const b = m > (o.grau || 0); if (b) try { localStorage.setItem('gtasl_opt', JSON.stringify({ q: 1, sens: 1, vol: 1, inv: 0, ...o, grau: Math.round(m) })); } catch { } toast(`Grau de ${Math.round(m)} metros${b ? '. Teu recorde!' : ''}`); },
   };
   const mini = $('mini'), pincel = mini.getContext('2d'); let limpo = true;

@@ -18,20 +18,22 @@ const site = await servePlay({ out: o.out, rooms: +o.rooms }), browser = await c
 async function player(nick, query) {
   const page = await (await browser.newContext({ viewport: { width: 800, height: 450 } })).newPage(); page.on('pageerror', x => check(false, `${nick}: page error`, String(x).slice(0, 300)));
   await page.addInitScript(nick => {
-    localStorage.gtasl_telemetria = '0'; localStorage.gtasl_nome = JSON.stringify(nick); const real = WebAssembly.instantiate; WebAssembly.instantiate = async (...a) => { const { exports } = await real.apply(WebAssembly, a); return { exports: { ...exports, jogo_novo() { window.E = exports; return window.J = exports.jogo_novo(); } } }; }; window.N = k => E.jogo_numero(J, k);
+    localStorage.gtasl_telemetria = '0'; localStorage.gtasl_nome = JSON.stringify(nick); const real = WebAssembly.instantiate; WebAssembly.instantiate = async (...a) => { const { exports } = await real.apply(WebAssembly, a); return { exports: { ...exports, jogo_novo() { window.E = exports; return window.J = exports.jogo_novo(); }, jogo_passo(...a) { window.FRAMES++; return exports.jogo_passo(...a); } } }; }; window.FRAMES = 0; window.N = k => E.jogo_numero(J, k);
     // where this page draws the friend: the number 9 of a person is their number in the room
     window.friendAt = () => { for (let i = 0; i < N(18); i++) if (E.jogo_alguem(J, i, 9) > 0) return [E.jogo_alguem(J, i, 0), E.jogo_alguem(J, i, 1)]; return null; };
   }, nick);
   await page.goto(`${site.url}/blood/?mudo&q=0&escala=.5&sala=${room}${o.software ? '&software&offscreen' : ''}${query}`); await page.waitForFunction('window.READY', null, { timeout: 90000 * slow, polling: 200 }); return page;
 }
+/** Both a time and a number of frames of the game, because a simulated GPU draws less than one a second. */
+const frames = async (p, n, ms) => { const from = await p.evaluate('FRAMES'); await rest(ms); await p.waitForFunction(n => FRAMES >= n, from + n, { timeout: 60000 * slow, polling: 50 }); };
 const inRoom = p => p.waitForFunction("document.getElementById('social').classList.contains('on')", null, { timeout: 20000 * slow }), friends = (p, n) => p.waitForFunction(n => document.querySelectorAll('.amigo').length === n, n, { timeout: 20000 * slow }).then(() => true, () => false);
 const join = async p => { await p.locator('#slv').click(); await inRoom(p); await rest(900); if (!await p.evaluate("document.body.classList.contains('jogando')")) await p.locator('#sai').click(); if (!await p.evaluate("document.body.classList.contains('jogando')")) await p.locator('#play').click(); }, place = p => p.evaluate(() => [N(3), N(4)]);
 try {
   const ana = await player('Ana', ''), beto = await player('Beto', '&render=webgl'); check(await ana.evaluate('RENDER.name') === 'webgpu' && await beto.evaluate('RENDER.name') === 'webgl2', 'one player on each backend');
   await join(ana); await join(beto); check(await friends(ana, 1) && await friends(beto, 1), 'both see one friend in the room');
-  await ana.evaluate(() => E.jogo_vai(J, 20, -45, 1, 15)); await beto.evaluate(() => E.jogo_vai(J, 23, -45, 1, 15)); await rest(2500 * slow);
+  await ana.evaluate(() => E.jogo_vai(J, 20, -45, 1, 15)); await beto.evaluate(() => E.jogo_vai(J, 23, -45, 1, 15)); for (const p of [ana, beto]) { await frames(p, 10, 2500); await p.waitForFunction('N(0)===1', null, { timeout: 30000 * slow }); }
   for (const [name, walker, watcher] of [['WebGL 2 sees WebGPU walk', ana, beto], ['WebGPU sees WebGL 2 walk', beto, ana]]) {
-    const from = await place(walker); await walker.evaluate(() => E.jogo_tecla(J, 0, 1)); await rest(2500 * slow); await walker.evaluate(() => E.jogo_tecla(J, 0, 0)); await rest(2000 * slow); const to = await place(walker), seen = await watcher.evaluate(() => friendAt()), far = seen ? Math.hypot(seen[0] - to[0], seen[1] - to[1]) : Infinity, walked = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    const from = await place(walker); await walker.evaluate(() => E.jogo_tecla(J, 0, 1)); await frames(walker, 25, 2500); await walker.evaluate(() => E.jogo_tecla(J, 0, 0)); await frames(walker, 10, 1000); await frames(watcher, 15, 1000); const to = await place(walker), seen = await watcher.evaluate(() => friendAt()), far = seen ? Math.hypot(seen[0] - to[0], seen[1] - to[1]) : Infinity, walked = Math.hypot(to[0] - from[0], to[1] - from[1]);
     check(walked > 1 && far < 1.5, name, `walked ${walked.toFixed(1)} m, drawn ${far.toFixed(2)} m from where they are`);
   }
   await ana.screenshot({ path: path.join(o.save, 'webgpu.png') }); await beto.screenshot({ path: path.join(o.save, 'webgl2.png') });

@@ -59,10 +59,12 @@ jobs:
         run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/probe-device.mjs
       - name: Play, lose the device and refuse WebGPU, on a software GPU
         run: |
-          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/check-play.mjs --software --size=320x180 --seconds=30
-      - run: npm ci --ignore-scripts --no-audit --no-fund
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/check-play.mjs --software --size=320x180 --seconds=30 --compare
+      - if: ${{ !cancelled() }}
+        run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: servidor
       - name: Two players in a room, one on each backend
+        if: ${{ !cancelled() }}
         run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/check-rooms.mjs --software
   culling:
     name: GPU culling loses nothing that the engine draws

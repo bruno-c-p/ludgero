@@ -19,8 +19,8 @@ const site = await servePlay({ out: o.out }), browser = await launch(o.browser, 
 async function visit(query, { before, touch } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: !!touch, ...!firefox && { isMobile: !!touch } }), page = await context.newPage(), problems = []; page.on('pageerror', x => problems.push(String(x).slice(0, 300))); page.on('console', m => { if (m.type() === 'error' && /WebGPU stopped/.test(m.text())) console.log('    ', m.text().slice(0, 500)); });
   await page.addInitScript(() => {
-    localStorage.gtasl_telemetria = '0'; const real = WebAssembly.instantiate; WebAssembly.instantiate = async (...a) => { const { exports } = await real.apply(WebAssembly, a); return { exports: { ...exports, jogo_novo() { window.E = exports; return window.J = exports.jogo_novo(); } } }; };
-    window.N = k => E.jogo_numero(J, k); window.key = (k, on) => E.jogo_tecla(J, k, on);
+    localStorage.gtasl_telemetria = '0'; const real = WebAssembly.instantiate; WebAssembly.instantiate = async (...a) => { const { exports } = await real.apply(WebAssembly, a); return { exports: { ...exports, jogo_novo() { window.E = exports; return window.J = exports.jogo_novo(); }, jogo_passo(...a) { window.FRAMES.push(performance.now()); return exports.jogo_passo(...a); } } }; };
+    window.FRAMES = []; window.N = k => E.jogo_numero(J, k); window.key = (k, on) => E.jogo_tecla(J, k, on);
   });
   await page.addInitScript(() => { const real = GPUDevice.prototype.destroy; GPUDevice.prototype.destroy = function () { if (!window.OLD) console.error('WebGPU stopped by destroy()', new Error().stack.split('\n').slice(2, 5).join(' ')); return real.call(this); }; addEventListener('pagehide', () => { if (!window.OLD && window.RENDER?.backend) console.log('leaving'); }); });
   if (before) await page.addInitScript(before);
@@ -32,16 +32,19 @@ const play = async page => { if (!await page.evaluate("document.body.classList.c
 
 const getIn = async page => {
   await page.evaluate(() => { E.jogo_vai(J, N(11) + 1.5, N(12), 0, 15); }); await page.waitForTimeout(500 * slow); await page.waitForFunction('N(0)===1', null, { timeout: 30000 * slow });
-  for (let k = 0; k < 5 && await page.evaluate('N(7)'); k++) { await page.evaluate(() => key(6, 1)); await page.waitForTimeout(120 * slow); await page.evaluate(() => key(6, 0)); await page.waitForTimeout(700 * slow); }
-  check(!await page.evaluate('N(7)'), 'got into the car'); await page.evaluate(() => E.jogo_poe(J, 60, -37, 1.4));
+  // One press. Walking to the door and sitting down takes from 21 frames of the game, when each is slow, to 84 at 60 a second, so the limit
+  // counts frames: 25 seconds of the clock were not enough for a simulated GPU at less than one frame a second.
+  const from = await page.evaluate('FRAMES.length'), passed = n => page.waitForFunction(n => !N(7) || FRAMES.length >= n, from + n, { timeout: 60000 * slow, polling: 50 }); await page.evaluate(() => key(6, 1)); await passed(3); await page.evaluate(() => key(6, 0)); await passed(240);
+  check(!await page.evaluate('N(7)'), 'got into the car', `after ${await page.evaluate('FRAMES.length') - from} frames of the game`); await page.evaluate(() => E.jogo_poe(J, 60, -37, 1.4));
 };
 /** Drives down the avenue, night falls half way, then it rains, while the page's own loop draws. */
 const match = (page, seconds) => page.evaluate(async seconds => {
   const rest = ms => new Promise(r => setTimeout(r, ms)), b = window.RENDER.backend, times = [], late = []; let last = 0, on = true, pipelines = b?.count.pipelines; const start = performance.now(), from = b && { ...b.count }, places = [[N(3), N(4)]];
-  const tick = t => { if (last) times.push(t - last); last = t; if (b && b.count.pipelines > pipelines) { late.push({ at: Math.round(t - start), made: b.count.pipelines - pipelines, frame: +(times.at(-1) || 0).toFixed(1) }); pipelines = b.count.pipelines; } if (on) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+  const first = FRAMES.length, tick = t => { const frame = last && t - last; last = t; if (b && b.count.pipelines > pipelines) { late.push({ at: Math.round(t - start), made: b.count.pipelines - pipelines, frame: +(frame || 0).toFixed(1) }); pipelines = b.count.pipelines; } if (on) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
   let night = false, rain = false; key(0, 1);
   for (let k = 0; performance.now() - start < seconds * 1000 && window.RENDER.name && !b?.stopped; k++) { E.jogo_olha(J, k % 40 < 20 ? .02 : -.02, 0); if (k % 80 === 79) E.jogo_poe(J, 60, -37, 1.4); const part = (performance.now() - start) / seconds / 1000; if (!night && part > .4) { night = true; E.jogo_tempo(J, -1, 22); } if (!rain && part > .7) { rain = true; E.jogo_tempo(J, 1, -1); } await rest(50); places.push([N(3), N(4)]); }
-  key(0, 0); on = false; const s = [...times].sort((x, y) => x - y), at = q => +(s[Math.floor(s.length * q)] || 0).toFixed(1);
+  key(0, 0); on = false; for (let i = first + 1; i < FRAMES.length; i++) times.push(FRAMES[i] - FRAMES[i - 1]); // what the game drew, not what the screen asked for
+  const s = [...times].sort((x, y) => x - y), at = q => +(s[Math.floor(s.length * q)] || 0).toFixed(1);
   return { frames: times.length, metres: Math.round(places.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - places[i][0], p[1] - places[i][1]), 0)), p50: at(.5), p95: at(.95), p99: at(.99), long: times.filter(t => t > 50).length, draws: N(1), late, stopped: b?.stopped || '', errors: b?.errors || [], missing: b?.missing.length || 0, count: b && Object.fromEntries(Object.entries(b.count).map(([k, v]) => [k, v - from[k]])), live: b && b.objects.filter(Boolean).length, holds: b && b.holds(), wasm: Math.round(E.memory.buffer.byteLength / 2 ** 20) };
 }, seconds);
 async function profile(page) {

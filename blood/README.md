@@ -64,6 +64,7 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/beira.blood` | tufts at the edge of the sidewalk and median, fallen leaves and the carpet of leaves under the canopy; the grass strips come from `beira.bin`, made by `pipeline/blood/verges.mjs` |
 | `jogo/treino.blood` | gyms: the equipment, the exercises, the bar, and the body that gains and loses muscle |
 | `jogo/comercio.blood`, `bebida.blood` | places to use on foot, money and drinks |
+| `jogo/stagger.blood` | on which frames a far body gets a new pose. Hidden bodies wait and are posed on the frame they come into view; only rows with a new pose go to the GPU |
 | `jogo/pombos.blood` | pigeons in the square: they peck, walk, and take flight when someone runs or a car passes |
 | `jogo/cabine.blood` | inside the car: mirrors, water on the glass, wiper and rosary |
 | `jogo/relogios.blood` | dashboard gauges, recorded by `pipeline/blood/gauges.mjs` from `pipeline/gerador/js/cabine.js` |

@@ -1,7 +1,8 @@
 import { PROTO } from '../js/proto.js';
 import { cor } from './mapa.js?v=';
+import { currentBody } from './body.js?v=';
 import { pergunta } from '../js/dialogo.js';
-const $ = i => document.getElementById(i), MAX_PEOPLE = 6, PESSOAS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 0, 1, 2, 3, 4, 5];
+const $ = i => document.getElementById(i), MAX_PEOPLE = 6;
 const NOMES = ['fusca', 'cuca', 'praca', 'matriz', 'ponte', 'sino', 'morro', 'polka', 'jeriva', 'ganso'];
 const DITADO = new RegExp(`^(${NOMES.join('|')})(\\d{4})$`);
 // aceita o link inteiro no meio de um recado, e o código sorteado com qualquer espaço, traço ou maiúscula
@@ -11,7 +12,7 @@ const setFace = (e, a) => { e.style.backgroundPosition = `${a / 14 * 100}% 0`; }
 const link = s => { const u = new URL(location.href); u.hash = ''; u.searchParams.delete('telemetria'); if (s) u.searchParams.set('sala', s); else u.searchParams.delete('sala'); return u.href; };
 
 export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga, estado, pronta, toast, rejoin, holdPlace, tellOnCover }) {
-  /** @type {WebSocket | null} */ let ws = null; let on = false, sala = '', nome = '', av = 0, eu = 0, tenta = 0, foi = 0, lat = 0, mediu = false, novo = true, cria = true, quer = false, volta = 0, rejoining = false;
+  /** @type {WebSocket | null} */ let ws = null; let on = false, sala = '', nome = '', av = currentBody(guarda), eu = 0, tenta = 0, foi = 0, lat = 0, mediu = false, novo = true, cria = true, quer = false, volta = 0, rejoining = false;
   const gente = new Map(), aviso = t => { const d = document.createElement('div'); d.textContent = t; $('avisos').append(d); while ($('avisos').children.length > 6) $('avisos').firstChild.remove(); setTimeout(() => d.classList.add('vai'), 9000); setTimeout(() => d.remove(), 10000); };
   const poeNome = (i, n, a) => { tiraNome(i); const e = document.createElement('div'); e.className = 'amigo'; e.style.setProperty('--c', cor(i)); const b = document.createElement('b'); b.textContent = n; e.append(b); $('amigos').append(e); gente.set(i, { n, a, e, b }); }, tiraNome = i => { gente.get(i)?.e.remove(); gente.delete(i); };
   const slot = q => { // without q, the slot is empty
@@ -54,7 +55,7 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
   function larga() { quer = false; clearTimeout(volta); const w = ws; ws = null; w?.close(1000); limpa(); sai(); sala = ''; mostra(); }
   let ocupado = false; async function vai(s, nasce) {
     if (ocupado) return; nome = $('sln').value.replace(/\s+/g, ' ').trim(); if (!nome) { diz('Escolhe um apelido primeiro.'); return $('sln').focus(); } if (!s) { diz($('slc').value.trim() ? 'Esse código não parece certo. É uma palavra e quatro números, tipo fusca-4821.' : 'Digita o código que teu amigo te passou.'); return $('slc').focus(); }
-    ocupado = true; guarda.set('nome', nome); if (estado() === 'load') { diz('Preparando a cidade. Tu entra na sala assim que ela ficar pronta.'); await pronta; } larga(); sala = s; novo = true; cria = nasce; quer = true; diz('Entrando na sala…'); entra(av);
+    ocupado = true; guarda.set('nome', nome); if (estado() === 'load') { diz('Preparando a cidade. Tu entra na sala assim que ela ficar pronta.'); await pronta; } larga(); sala = s; novo = true; cria = nasce; quer = true; av = currentBody(guarda); diz('Entrando na sala…'); entra(av);
     try { await liga(); history.replaceState(null, '', link(s)); convite = s; diz(''); mostra(); if (!gente.size && estado() === 'menu') { diz('Sala criada. Manda o link pra turma e fecha aqui pra jogar.'); $('slk').focus(); } else { if (estado() !== 'play') joga(); if (gente.size) toast(`Tu entrou na sala ${s}.`); } }
     catch (/** @type {any} */ e) { quer = false; diz({ vazia: `Não tem ninguém na sala ${s}. Confere o código, ou pede pro teu amigo voltar pro jogo e tenta de novo.`, cheia: 'Sala cheia: já tem 6 pessoas, que é o máximo. Espera alguém sair e tenta de novo.', versao: 'Saiu versão nova do jogo. Recarrega a página e entra de novo.' }[e.message] || 'Não consegui entrar na sala. Tenta de novo daqui a pouco.'); }
     ocupado = false;
@@ -66,11 +67,12 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
     catch (/** @type {any} */ e) { quer = false; const t = e.message === 'cheia' ? `A sala ${s} encheu` : `Não deu pra voltar pra sala ${s}`; diz(t + '.'); tellOnCover(t); if (e.message === 'fora') toast(t + '.', 6); }
     rejoining = false; ocupado = false;
   }
-  const R = { aviso, suspend() { const s = quer ? sala : ''; larga(); return s; }, nome: i => gente.get(i)?.n, envia: s => { if (on && ws?.readyState === 1) ws.send(s); }, placas(d) { for (let k = 0; k + 4 < d.length; k += 5) { const g = gente.get(d[k]); if (!g) continue; const s = g.e.style, D = d[k + 3]; if (!d[k + 4]) { s.display = 'none'; continue; } s.display = 'flex'; s.transform = `translate(-50%,-100%) translate(${d[k + 1] * TELA.w}px,${d[k + 2] * TELA.h}px) scale(${Math.max(.68, Math.min(1, 1.1 - D / 220))})`; const t = D > 40 ? `${g.n} · ${Math.round(D)} m` : g.n; if (g.b.textContent !== t) g.b.textContent = t; } } };
+  const R = { aviso, suspend() { const s = quer ? sala : ''; larga(); return s; }, nome: i => gente.get(i)?.n, envia: s => { if (on && ws?.readyState === 1) ws.send(s); },
+    // the body only travels in the join message: whoever changes it joins again, with the same key and in the same place
+    wear() { if (!on || av === currentBody(guarda)) return; av = currentBody(guarda); liga().catch(() => { }); },
+    placas(d) { for (let k = 0; k + 4 < d.length; k += 5) { const g = gente.get(d[k]); if (!g) continue; const s = g.e.style, D = d[k + 3]; if (!d[k + 4]) { s.display = 'none'; continue; } s.display = 'flex'; s.transform = `translate(-50%,-100%) translate(${d[k + 1] * TELA.w}px,${d[k + 2] * TELA.h}px) scale(${Math.max(.68, Math.min(1, 1.1 - D / 220))})`; const t = D > 40 ? `${g.n} · ${Math.round(D)} m` : g.n; if (g.b.textContent !== t) g.b.textContent = t; } } };
   try { const r = await fetch('../sala/', { cache: 'no-store' }); if (!r.ok || (await r.json()).gtasl !== 1) return R; } catch { return R; }
-  av = guarda.get('av', 6); if (!PESSOAS.includes(av)) av = 6; for (const b of document.querySelectorAll('[data-tab=sla]')) b.hidden = false; $('sln').value = guarda.get('nome', '');
-  const marca = () => { for (const b of $('slp').children) { b.classList.toggle('on', b.a === av); b.setAttribute('aria-checked', b.a === av); } };
-  PESSOAS.forEach((a, k) => { const b = Object.assign(document.createElement('button'), { a }); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', `Pessoa ${k + 1}`); setFace(b, a); b.onclick = () => { av = a; guarda.set('av', a); marca(); }; $('slp').append(b); }); marca();
+  for (const b of document.querySelectorAll('[data-tab=sla]')) b.hidden = false; $('sln').value = guarda.get('nome', '');
   $('slf').onsubmit = v => { v.preventDefault(); vai(convite || sorteia(), true); }; $('sle').onclick = () => { const s = codigo($('slc').value); vai(s, s === convite); };
   for (const s of ['slo', 'slcr']) listItem(s).addEventListener('click', () => diz(''));
   for (const i of ['sln', 'slc']) $(i).addEventListener('keydown', v => { if (v.key === 'Enter' && !$('slo').hidden) { v.preventDefault(); $('sle').click(); } });

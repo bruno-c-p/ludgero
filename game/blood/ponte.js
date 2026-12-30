@@ -2,6 +2,7 @@ import { GAME, VEHICLE, PERSON } from '../js/readouts.js';
 import { liga as ligaSom } from './som.js?v=';
 import { ligaMapa } from './mapa.js?v=';
 import { ligaPainel } from './painel.js?v=';
+import { startCharacter } from './character.js?v=';
 import { ligaComando, guarda } from './comando.js?v=';
 import { coleta, ligaColeta } from './coleta.js?v=';
 import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=';
@@ -272,6 +273,7 @@ const oficina = { aberta: () => !!posta?.aberta(), fecha: () => posta?.fecha(), 
   } catch { painel.toast('A oficina não carregou. Tenta de novo.'); } finally { trazendo = false; }
 } };
 $('ofab').onclick = () => oficina.abre();
+const character = startCharacter({ e, jogo, enqueue: f => fila.push(f), onLeave: () => sala?.wear?.() });
 const usaDedo = () => { document.body.classList.add('dedo'); document.documentElement.classList.add('toque'); }; if (celular) usaDedo();
 const tecla = comando.tecla;
 const D = {};
@@ -342,7 +344,7 @@ function quadro(dt) {
   subindo = 0;
   const [W, H] = lado(); if (!window.READY || ++quadros < 5) marca();
   if (window.READY && ensaio >= 0 && qs.get('dobra') !== '0' && !TESTE) ensaiaDobra();
-  const t = performance.now(); try { gasta('subir', esvazia); gasta('programa', () => e.jogo_passo(jogo, dt, W, H)); posta?.quadro(); if (T && !window.READY) { if (e.jogo_numero(jogo, GAME.phase) === 3) nota('fotos'); if (e.jogo_numero(jogo, GAME.placeReady) === 1) nota('cidade'); } fase = e.jogo_numero(jogo, GAME.phase); if (som) try { som.toca(dt); } catch (x) { console.warn('som desligado', x); som = null; } } catch (x) { if (gl.isContextLost()) return perdeuPlaca(); morreu = 1; falha_('O jogo parou por um defeito. Recarrega a página.'); let trap; try { const p = (e.__blood_last_trap_ptr?.() ?? 0) >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); trap = [v.getInt32(p, true), v.getInt32(p + 4, true)]; console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } } finally { tel.parou(x, trap); } throw x; } custo += performance.now() - t; if (!window.READY && e.jogo_numero(jogo, GAME.placeReady) === 1 && (TESTE && !DEDO || gasta('aquecer', () => aquece(W, H))) && settled()) { window.READY = true; recovery.arrived(); dispensa(); nota('aberto'); if (T) T.rede = chegaram; if (T) import('./tempos.js?v=').then(m => m.mostra(T)); abriu(); e.jogo_abriu(jogo); poeQ(); chegou(); if (queda) painel.toast('O jogo fechou da última vez. Abri no gráfico leve.', 6); else if (recusados.length && DEDO) painel.toast('Este aparelho recusou parte dos desenhos. Na capa, toca na versão, no canto de baixo, e manda um print.', 10); setTimeout(() => placar?.para(), 20000); if (TESTE || MEDE) { $('loading').style.display = 'none'; document.documentElement.classList.add('cidade'); painel.mostra(); } else comando.chegou(); }
+  const t = performance.now(); try { gasta('subir', esvazia); gasta('programa', () => e.jogo_passo(jogo, dt, W, H)); posta?.quadro(); character.frame(dt); if (T && !window.READY) { if (e.jogo_numero(jogo, GAME.phase) === 3) nota('fotos'); if (e.jogo_numero(jogo, GAME.placeReady) === 1) nota('cidade'); } fase = e.jogo_numero(jogo, GAME.phase); if (som) try { som.toca(dt); } catch (x) { console.warn('som desligado', x); som = null; } } catch (x) { if (gl.isContextLost()) return perdeuPlaca(); morreu = 1; falha_('O jogo parou por um defeito. Recarrega a página.'); let trap; try { const p = (e.__blood_last_trap_ptr?.() ?? 0) >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); trap = [v.getInt32(p, true), v.getInt32(p + 4, true)]; console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } } finally { tel.parou(x, trap); } throw x; } custo += performance.now() - t; if (!window.READY && e.jogo_numero(jogo, GAME.placeReady) === 1 && (TESTE && !DEDO || gasta('aquecer', () => aquece(W, H))) && settled()) { window.READY = true; recovery.arrived(); dispensa(); nota('aberto'); if (T) T.rede = chegaram; if (T) import('./tempos.js?v=').then(m => m.mostra(T)); abriu(); e.jogo_abriu(jogo); character.ready(); poeQ(); chegou(); if (queda) painel.toast('O jogo fechou da última vez. Abri no gráfico leve.', 6); else if (recusados.length && DEDO) painel.toast('Este aparelho recusou parte dos desenhos. Na capa, toca na versão, no canto de baixo, e manda um print.', 10); setTimeout(() => placar?.para(), 20000); if (TESTE || MEDE) { $('loading').style.display = 'none'; document.documentElement.classList.add('cidade'); painel.mostra(); } else comando.chegou(); }
   if (window.READY && !livre_ && t >= nextSample) { nextSample = t + 1000; lastPlace = readPlace(); }
 }
 let lentos = 0, aliviou = false;
@@ -369,7 +371,7 @@ function anotaFps(seg, quadros) {
 window.RENDEU = () => { const r = guarda.get('rendeu', null); return r ? `jogando: ${r.fps} fps em média, ${r.baixo} nos piores momentos, em ${r.min} min · quadro dobrado: ${r.dobra ? 'ligado' : 'desligado'} · gráfico ${['Leve', 'Médio', 'Bonito'][r.q]} · ${r.tela}${r.versao === VERSAO ? '' : ' · versão ' + r.versao}` : 'fps: joga um pouco e volta aqui'; };
 const ASSENTA = 120; let iguais = 0, vista_ = '';
 function descansa(dt) {
-  const v = `${TELA.w} ${TELA.h} ${devicePixelRatio} ${escala()}`; if (comando.estado() !== 'pause' || naSala || dt > .5 || v !== vista_ || fila.length || esperam.length || faltam) { iguais = 0; vista_ = v; return false; }
+  const v = `${TELA.w} ${TELA.h} ${devicePixelRatio} ${escala()}`; if (comando.estado() !== 'pause' || naSala || character.isOpen() || dt > .5 || v !== vista_ || fila.length || esperam.length || faltam) { iguais = 0; vista_ = v; return false; }
   return ++iguais > ASSENTA;
 }
 let padRead = 0;

@@ -2,7 +2,7 @@ import { PROTO } from '../js/proto.js';
 import { cor } from './mapa.js?v=';
 import { currentBody } from './body.js?v=';
 import { pergunta } from '../js/dialogo.js';
-const $ = i => document.getElementById(i), MAX_PEOPLE = 6;
+const $ = i => document.getElementById(i), MAX_PEOPLE = 32, MAX_CHIPS = 12;
 const NOMES = ['fusca', 'cuca', 'praca', 'matriz', 'ponte', 'sino', 'morro', 'polka', 'jeriva', 'ganso'];
 const DITADO = new RegExp(`^(${NOMES.join('|')})(\\d{4})$`);
 // aceita o link inteiro no meio de um recado, e o código sorteado com qualquer espaço, traço ou maiúscula
@@ -16,16 +16,17 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
   const gente = new Map(), aviso = t => { const d = document.createElement('div'); d.textContent = t; $('avisos').append(d); while ($('avisos').children.length > 6) $('avisos').firstChild.remove(); setTimeout(() => d.classList.add('vai'), 9000); setTimeout(() => d.remove(), 10000); };
   const poeNome = (i, n, a) => { tiraNome(i); const e = document.createElement('div'); e.className = 'amigo'; e.style.setProperty('--c', cor(i)); const b = document.createElement('b'); b.textContent = n; e.append(b); $('amigos').append(e); gente.set(i, { n, a, e, b }); }, tiraNome = i => { gente.get(i)?.e.remove(); gente.delete(i); };
   const tirar = (n, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'botao'; b.textContent = '×'; b.setAttribute('aria-label', `Tirar ${n} da sala`); b.onclick = () => { if (b.textContent === '×') { b.textContent = 'Tirar?'; return setTimeout(() => b.textContent = '×', 4000); } R.envia(JSON.stringify({ t: 'tira', i })); }; return b; };
-  const slot = q => { // without q, the slot is empty
-    const l = document.createElement('li'), i = document.createElement('i'), b = document.createElement('b'); b.textContent = q ? q.n : 'Vaga'; l.append(i, b); if (!q) { l.className = 'empty'; return l; }
+  const freeSlots = n => { const l = document.createElement('li'), b = document.createElement('b'); b.textContent = n === 1 ? '1 vaga' : `${n} vagas`; l.className = 'empty'; l.append(document.createElement('i'), b); return l; };
+  const slot = q => {
+    const l = document.createElement('li'), i = document.createElement('i'), b = document.createElement('b'); b.textContent = q.n; l.append(i, b);
     const f = document.createElement('span'); setFace(f, q.a); i.append(f); i.style.setProperty('--c', q.c); if (q.me) { const s = document.createElement('small'); s.textContent = 'tu'; l.append(s); } else if (host === eu) l.append(tirar(q.n, q.i)); return l;
   };
   const listItem = s => document.querySelector(`#sla [data-sub=${s}]`); let openPanel = 'slo';
   const mostra = () => {
     const panel = on ? 'sld' : convite ? 'slcr' : 'slo'; $('slf').hidden = $('slx').hidden = listItem('slo').hidden = listItem('slab').hidden = listItem('slcr').hidden = on; $('slw').hidden = listItem('sld').hidden = !on; $('sli').textContent = convite ? `Sala ${convite}` : 'Criar sala'; if (panel !== openPanel) { openPanel = panel; listItem(panel).click(); }
     $('slbl').hidden = !!convite; $('slv').firstChild.textContent = convite ? `Entrar na sala ${convite}` : 'Criar sala';
-    const todos = [{ n: nome, a: av, c: '#fff', me: true }, ...[...gente].map(([i, g]) => ({ i, n: g.n, a: g.a, c: cor(i) }))]; $('gente').replaceChildren(...(on ? todos.map(({ n, c }) => { const s = document.createElement('span'); s.style.setProperty('--c', c); s.textContent = [...n][0].toUpperCase(); s.title = n; return s; }) : []));
-    if (on) { $('slt').textContent = sala; $('sll').value = link(sala); $('slq').textContent = `${todos.length} de ${MAX_PEOPLE} na sala`; $('slg').replaceChildren(...Array.from({ length: MAX_PEOPLE }, (_, k) => slot(todos[k]))); const leads = host === eu; $('slu').checked = pub; $('slu').disabled = !leads; $('slun').textContent = !leads ? 'só quem criou a sala muda' : pub ? 'aparece em Salas abertas' : 'só entra quem tem o código'; }
+    const todos = [{ n: nome, a: av, c: '#fff', me: true }, ...[...gente].map(([i, g]) => ({ i, n: g.n, a: g.a, c: cor(i) }))]; const chip = (text, c, title) => { const s = document.createElement('span'); s.style.setProperty('--c', c); s.textContent = text; s.title = title; return s; }, shown = todos.length > MAX_CHIPS ? todos.slice(0, MAX_CHIPS - 1) : todos, hidden = todos.length - shown.length; $('gente').replaceChildren(...(on ? [...shown.map(({ n, c }) => chip([...n][0].toUpperCase(), c, n)), ...(hidden ? [chip(`+${hidden}`, '#fff', `mais ${hidden} na sala`)] : [])] : []));
+    if (on) { $('slt').textContent = sala; $('sll').value = link(sala); $('slq').textContent = `${todos.length} de ${MAX_PEOPLE} na sala`; $('slg').replaceChildren(...todos.map(slot), ...(todos.length < MAX_PEOPLE ? [freeSlots(MAX_PEOPLE - todos.length)] : [])); const leads = host === eu; $('slu').checked = pub; $('slu').disabled = !leads; $('slun').textContent = !leads ? 'só quem criou a sala muda' : pub ? 'aparece em Salas abertas' : 'só entra quem tem o código'; }
     $('social').classList.toggle('on', on); $('pausat').textContent = on ? 'A sala segue rolando' : 'Jogo pausado';
   };
   const diz = t => { $('slm').textContent = t; };
@@ -51,7 +52,7 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
       };
       const fechou = w.onclose = () => {
         clearTimeout(lim); if (w !== ws) return; const caiu = on; if (motivo === 'tirado') { convite = ''; history.replaceState(null, '', link('')); } limpa(); sai(); mostra(); erro(new Error(motivo || 'fora'));
-        if (motivo) { ws = null; quer = false; if (motivo !== 'vazia') toast(motivo === 'versao' ? 'Saiu versão nova do jogo. Recarrega a página pra voltar pra sala.' : motivo === 'tirado' ? 'Quem cuida da sala te tirou dela. Tu segue jogando sozinho.' : 'A sala encheu: cabem 6 pessoas. Tu ficou de fora, mas pode seguir jogando sozinho.', 8); } else if (quer && (caiu || tenta)) { if (caiu) toast('Caiu a conexão com a sala. Tentando voltar…', 5); if (++tenta > 8) { quer = false; ws = null; toast('Não deu pra voltar pra sala. Tu segue jogando sozinho.', 6); return; } volta = setTimeout(() => quer && liga().then(() => toast('Voltou pra sala.'), () => { }), Math.min(15e3, 800 * 2 ** (tenta - 1))); }
+        if (motivo) { ws = null; quer = false; if (motivo !== 'vazia') toast(motivo === 'versao' ? 'Saiu versão nova do jogo. Recarrega a página pra voltar pra sala.' : motivo === 'tirado' ? 'Quem cuida da sala te tirou dela. Tu segue jogando sozinho.' : `A sala encheu: cabem ${MAX_PEOPLE} pessoas. Tu ficou de fora, mas pode seguir jogando sozinho.`, 8); } else if (quer && (caiu || tenta)) { if (caiu) toast('Caiu a conexão com a sala. Tentando voltar…', 5); if (++tenta > 8) { quer = false; ws = null; toast('Não deu pra voltar pra sala. Tu segue jogando sozinho.', 6); return; } volta = setTimeout(() => quer && liga().then(() => toast('Voltou pra sala.'), () => { }), Math.min(15e3, 800 * 2 ** (tenta - 1))); }
       };
     });
   }
@@ -60,7 +61,7 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
     if (ocupado) return; nome = $('sln').value.replace(/\s+/g, ' ').trim(); if (!nome) { diz('Escolhe um apelido primeiro.'); return $('sln').focus(); } if (!s) { diz($('slc').value.trim() ? 'Esse código não parece certo. É uma palavra e quatro números, tipo fusca-4821.' : 'Digita o código que teu amigo te passou.'); return $('slc').focus(); }
     ocupado = true; guarda.set('nome', nome); if (estado() === 'load') { diz('Preparando a cidade. Tu entra na sala assim que ela ficar pronta.'); await pronta; } larga(); sala = s; novo = true; cria = nasce; pub = aberta; quer = true; av = currentBody(guarda); diz('Entrando na sala…'); entra(av);
     try { await liga(); history.replaceState(null, '', link(s)); convite = s; diz(''); mostra(); if (!gente.size && estado() === 'menu') { diz(pub ? 'Sala criada. Ela já aparece em Salas abertas. Fecha aqui pra jogar.' : 'Sala criada. Manda o link pra turma e fecha aqui pra jogar.'); $('slk').focus(); } else { if (estado() !== 'play') joga(); if (gente.size) toast(`Tu entrou na sala ${s}.`); } }
-    catch (/** @type {any} */ e) { quer = false; prox = 0; diz({ tirado: `Quem cuida da sala ${s} te tirou dela.`, vazia: `Não tem ninguém na sala ${s}. Confere o código, ou pede pro teu amigo voltar pro jogo e tenta de novo.`, cheia: 'Sala cheia: já tem 6 pessoas, que é o máximo. Espera alguém sair e tenta de novo.', versao: 'Saiu versão nova do jogo. Recarrega a página e entra de novo.' }[e.message] || 'Não consegui entrar na sala. Tenta de novo daqui a pouco.'); }
+    catch (/** @type {any} */ e) { quer = false; prox = 0; diz({ tirado: `Quem cuida da sala ${s} te tirou dela.`, vazia: `Não tem ninguém na sala ${s}. Confere o código, ou pede pro teu amigo voltar pro jogo e tenta de novo.`, cheia: `Sala cheia: já tem ${MAX_PEOPLE} pessoas, que é o máximo. Espera alguém sair e tenta de novo.`, versao: 'Saiu versão nova do jogo. Recarrega a página e entra de novo.' }[e.message] || 'Não consegui entrar na sala. Tenta de novo daqui a pouco.'); }
     ocupado = false;
   }
   // One attempt, after a graphics failure. It does not start play: sound, mouse and full screen need a gesture from the player
@@ -77,7 +78,7 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
     for (const k of linhas.keys()) if (!l.some(x => x.sala === k)) linhas.delete(k);
     const vem = l.map(x => {
       let r = linhas.get(x.sala); if (!r) { r = { e: document.createElement('li'), c: document.createElement('b'), q: document.createElement('span'), b: document.createElement('button') }; r.b.className = 'botao'; r.c.textContent = x.sala; r.b.type = 'button'; r.b.onclick = () => vai(x.sala, false); r.e.append(r.c, r.q, r.b); }
-      r.q.textContent = `${x.n} de 6 · ${tempo(x.ha)}`; r.b.textContent = x.cheia ? 'Cheia' : 'Entrar'; r.b.disabled = x.cheia; r.b.setAttribute('aria-label', x.cheia ? `Sala ${x.sala}, cheia` : `Entrar na sala ${x.sala}`); return [x.sala, r];
+      r.q.textContent = `${x.n} de ${MAX_PEOPLE} · ${tempo(x.ha)}`; r.b.textContent = x.cheia ? 'Cheia' : 'Entrar'; r.b.disabled = x.cheia; r.b.setAttribute('aria-label', x.cheia ? `Sala ${x.sala}, cheia` : `Entrar na sala ${x.sala}`); return [x.sala, r];
     });
     linhas.clear(); for (const [k, r] of vem) linhas.set(k, r); if ([...linhas.keys()].join() !== eram) { $('slr').replaceChildren(...vem.map(v => v[1].e)); if ($('slr').contains(foco)) /** @type {HTMLElement} */ (foco).focus({ preventScroll: true }); }
     $('slz').hidden = l.length > 0; $('slzt').textContent = 'Nenhuma sala aberta agora. Cria uma pública e ela aparece aqui pra todo mundo.';

@@ -114,7 +114,7 @@ test('a crash push reaches only whoever simulates the other car', async () => {
   b.diz({ t: 'bt', id: 'a-1', de: 'b-1', j: [1, 'x', 0, 0, 0] }); a.diz({ t: 'bt', id: 'a-1', de: '', j: [1, 1, 0, 0, 0] }); await a.nada('bt'); for (const j of [a, b, c]) j.sai();
 });
 test('a different version and a full room are refused', async () => {
-  const s = sala(), v = await entra(s, 'V', { v: 99 }); assert.equal((await v.espera('nao')).por, 'versao'); const L = []; for (let i = 0; i < 6; i++) { const j = await entra(s, 'J' + i); await j.espera('ola'); L.push(j); } const x = await entra(s, 'X'); assert.equal((await x.espera('nao')).por, 'cheia'); for (const j of L) j.sai();
+  const s = sala(), v = await entra(s, 'V', { v: 99 }); assert.equal((await v.espera('nao')).por, 'versao'); const L = []; for (let i = 0; i < 32; i++) { const j = await entra(s, 'J' + i); await j.espera('ola'); L.push(j); } const x = await entra(s, 'X'); assert.equal((await x.espera('nao')).por, 'cheia'); for (const j of L) j.sai();
 });
 test('another site cannot open the room', async () => {
   const pede = (caminho, origem) => new Promise((ok, no) => { const r = request({ host: 'localhost', port: PORTA, path: caminho, headers: { Upgrade: 'websocket', Connection: 'Upgrade', 'Sec-WebSocket-Version': 13, 'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==', Origin: origem } }, q => { q.resume(); ok(q.statusCode); }); r.on('upgrade', (q, k) => { k.destroy(); ok(q.statusCode); }); r.on('error', no); r.end(); });
@@ -139,8 +139,8 @@ const ate = async (f, ms = 3000) => { for (const t = Date.now() + ms; Date.now()
 test('the list shows a public room with its head count, never a private one, and nothing that identifies anyone', async () => {
   const p = sala(), q = sala(), a = await entra(p, 'Ana', { pub: 1 }), c = await entra(q, 'Caio'); assert.equal((await a.espera('ola')).pub, 1); assert.equal((await c.espera('ola')).pub, 0);
   assert.ok(await ate(() => naLista(p)), 'the public room did not show up'); const x = await naLista(p); assert.ok(x.ha >= 0 && x.ha < 10); assert.deepEqual({ ...x, ha: 0 }, { sala: p, n: 1, cheia: false, ha: 0 }); assert.equal(await naLista(q), undefined);
-  const L = []; for (let i = 0; i < 5; i++) { const j = await entra(p, 'J' + i); await j.espera('ola'); L.push(j); } assert.ok(await ate(async () => (await naLista(p)).cheia), 'a full room was not marked full'); assert.equal((await naLista(p)).n, 6);
-  L.pop().sai(); assert.ok(await ate(async () => { const x = await naLista(p); return x.n === 5 && !x.cheia; }), 'one left and the head count stayed'); for (const j of [a, ...L]) j.sai(); assert.ok(await ate(async () => !await naLista(p)), 'the empty room stayed in the list'); c.sai();
+  const L = []; for (let i = 0; i < 31; i++) { const j = await entra(p, 'J' + i); await j.espera('ola'); L.push(j); } assert.ok(await ate(async () => (await naLista(p)).cheia), 'a full room was not marked full'); assert.equal((await naLista(p)).n, 32);
+  L.pop().sai(); assert.ok(await ate(async () => { const x = await naLista(p); return x.n === 31 && !x.cheia; }), 'one left and the head count stayed'); for (const j of [a, ...L]) j.sai(); assert.ok(await ate(async () => !await naLista(p)), 'the empty room stayed in the list'); c.sai();
 });
 test('only the creator switches between public and private; when they leave someone else takes over, and they take it back on returning', async () => {
   const s = sala(), a = await entra(s, 'A', { k: 'chave-a' }), b = await entra(s, 'B', { k: 'chave-b', pub: 1 }); assert.equal((await a.espera('ola')).host, 1); const o = await b.espera('ola'); assert.deepEqual([o.pub, o.host], [0, 1]);

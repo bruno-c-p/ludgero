@@ -24,7 +24,7 @@ Open http://localhost:8000 on a computer, with keyboard and mouse or a gamepad, 
 
 ## Playing with friends
 
-In the published version, the menu has a **Com amigos** (With friends) tab: pick a nickname and a character, create a room and send the link, or join one of the open rooms. A room holds 6 players. Everyone sees everyone else on foot and in any vehicle, you can ride along (F at a friend's car), and time and weather are shared. In a room, opening the pause menu does not stop the world. Traffic, parked cars, pedestrians, cows and police are the same for everyone, and the police only chase whoever caused trouble.
+In the published version, the menu has a **Com amigos** (With friends) tab: pick a nickname and a character, create a room and send the link, or join one of the open rooms. A room holds 32 players. Everyone sees everyone else on foot and in any vehicle, you can ride along (F at a friend's car), and time and weather are shared. In a room, opening the pause menu does not stop the world. Traffic, parked cars, pedestrians, cows and police are the same for everyone, and the police only chase whoever caused trouble.
 
 The server lives in `servidor/`: a Cloudflare Worker that serves the `game/` folder, plus one Durable Object per room. To run it locally with Node 22:
 

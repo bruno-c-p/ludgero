@@ -106,11 +106,28 @@ To add a readout, write the arm with a free number and its comment (an arm with 
 
 ## Rooms
 
-Up to 6 friends in the same city, on the server in `servidor/src/sala.js`. `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
+Up to 32 friends in the same city, on the server in `servidor/src/sala.js`. `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
 
-Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. The panel has a list (`data-sub`) with `slo` (code), `slab` (open rooms), `slcr` (create a room, or join the invite) and `sld` (the room). `mostra()` picks which one opens on joining and leaving, and draws the six slots with the look that `ola` and `chega` bring. `node tests/roda.mjs "código da sala"` checks this.
+Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. The panel has a list (`data-sub`) with `slo` (code), `slab` (open rooms), `slcr` (create a room, or join the invite) and `sld` (the room). `mostra()` picks which one opens on joining and leaving, and draws everyone in the room with the look that `ola` and `chega` bring. `node tests/roda.mjs "código da sala"` checks this.
 
 The room refuses what the game cannot do: hits from too far or too fast, a player or a car that crosses the map at once, a car taken from a distance, a flood of messages. [docs/room-limits.md](../docs/room-limits.md) has each limit and the legitimate maximum it came from. Code that moves the player without crossing the way sets `j.sala.jumped`, or the others keep seeing them where they were.
+
+### Who hears what, and how often
+
+Sending every update to everyone makes traffic grow with the square of the room. `estado()`, in `sala.js`, paces each pair of players by the distance between them:
+
+| Distance | How often one hears the other |
+|---|---|
+| up to `NEAR`, 200 m | every update |
+| up to `MIDDLE`, 900 m | about 5 per second |
+| beyond | about 1 per second, for the map and the names |
+
+- A car or person within `NEAR` of the listener arrives at once, however far its owner is.
+- Parked cars and street entities are only sent when they change, so a skipped update cannot be forgotten. `paces` keeps the ids each player is owed, and the next message to them carries the latest version of each.
+- A new car, a new driver or a new owner, and anything removed from the street, goes out at once. So does every message that is not `e`: joins, leaves, hits, kicks, explosions, time and rain.
+- Whoever leaves or hides the page has their last state delivered first (`catchUp`).
+
+None of this changes a message, so pages from before it can stay in the room. `node --test tests/propriedades/room_interest.test.mjs` checks it. `node tests/room_load.mjs --port 8787 --players 32` fills a local room with simulated players and prints the traffic. `--layout crowd` puts them all in one block, and `--ground` gives them the real height of the ground, for joining them in a browser. If the ping it prints is high with the server's processor idle, the computer is busy with something else. `X_LOCAL_OBSERVABILITY=false` turns off wrangler's tracing of each message, which slows a full room down.
 
 Only the host changes the time and the rain. The host is whoever created the room and, while they are away, whoever has been in it the longest. A creator who returns from the same page is the host again. The server decides (`host`, in `sala.js`), ignores the message from anyone else, and tells the page in `ola`, `chega` and `tchau`.
 

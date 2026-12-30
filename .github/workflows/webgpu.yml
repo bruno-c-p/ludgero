@@ -38,7 +38,7 @@ jobs:
     name: 'On a software GPU: ${{ matrix.check }}'
     strategy:
       fail-fast: false
-      matrix: { check: [match, picture, rooms] }
+      matrix: { check: [match, picture, rooms, rooms-together] }
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -68,10 +68,10 @@ jobs:
         if: matrix.check == 'picture'
         run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/replay.mjs --software --size=320x180 --rounds=0
       - name: Two players in a room, one on each backend
-        if: matrix.check == 'rooms'
+        if: startsWith(matrix.check, 'rooms')
         run: |
           (cd servidor && npm ci --ignore-scripts --no-audit --no-fund)
-          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/check-rooms.mjs --software
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/check-rooms.mjs --software ${{ matrix.check == 'rooms-together' && '--together' || '' }}
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with: { name: 'webgpu-${{ matrix.check }}', path: "experiments/webgpu/out/**/*.png", if-no-files-found: ignore, retention-days: 7 }

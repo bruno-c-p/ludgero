@@ -14,7 +14,7 @@ export function engine(name) {
 
 export const chromium = () => engine('chromium');
 /** Opens a browser by the name of a product. WebGPU in Firefox is asked for by name, in case this build leaves it off. */
-export const launch = (product, args = [], headless = true) => product === 'firefox' ? engine('firefox').launch({ headless, firefoxUserPrefs: { 'dom.webgpu.enabled': true, 'gfx.webgpu.ignore-blocklist': true } }) : engine('chromium').launch({ headless, channel: product, args });
+export const launch = (product, args = [], headless = true) => product === 'firefox' ? engine('firefox').launch({ headless, firefoxUserPrefs: { 'dom.webgpu.enabled': true, 'gfx.webgpu.ignore-blocklist': true, 'privacy.reduceTimerPrecision': false /* it rounds to 1 ms */ } }) : engine('chromium').launch({ headless, channel: product, args });
 
 // https://developer.chrome.com/blog/supercharge-web-ai-testing: needs a Vulkan driver, such as Ubuntu's mesa-vulkan-drivers
 export const DOCUMENTED = ['--no-sandbox', '--use-angle=vulkan', '--enable-features=Vulkan', '--disable-vulkan-surface', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'];

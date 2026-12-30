@@ -2,9 +2,9 @@ import fs from 'fs'; import { gunzipSync } from 'zlib'; import { fileURLToPath }
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)), G = ROOT + 'game/gente/', MUTATED = process.argv.includes('--muta');
 const res = [], report = (expected, id, ok, claim, r = []) => res.push({ expected, id, v: ok ? 'PROVED' : 'REFUTED', claim: claim + (r.length ? ` (${r.length}: ${r.slice(0, 4).join(', ')})` : '') });
 
-{ const py = +fs.readFileSync(ROOT + 'pipeline/musculo.py', 'utf8').match(/^REACH = ([\d.]+)/m)[1];
+{ const py = +fs.readFileSync(ROOT + 'pipeline/muscle.py', 'utf8').match(/^REACH = ([\d.]+)/m)[1];
   let sh = +fs.readFileSync(ROOT + 'blood/jogo/sombreado.blood', 'utf8').match(/if\(aT>1\.5\)p\+=aX\.xyz\*\(ch\.w\*([\d.]+)\)/)[1]; if (MUTATED) sh *= 2;
-  report('PROVED', 'M1', py === sh, `REACH in musculo.py (${py}) is the one in VS_GENTE (${sh})`); }
+  report('PROVED', 'M1', py === sh, `REACH in muscle.py (${py}) is the one in VS_GENTE (${sh})`); }
 
 const c = gunzipSync(fs.readFileSync(G + 'gente.bin')), nj = c.readUInt32LE(0), J = JSON.parse(c.subarray(4, 4 + nj)), B = c.subarray(4 + nj);
 const unpack = (o, n, cc) => { const r = new Array(n * cc), k = n * cc; for (let ci = 0; ci < cc; ci++) { let s = 0; for (let i = 0; i < n; i++) { const z = B[o + ci * n + i] | B[o + k + ci * n + i] << 8; s += (z >> 1) ^ -(z & 1); r[i * cc + ci] = s; } } return r; };

@@ -2,20 +2,20 @@ import { GAME, VEHICLE } from '../../game/js/readouts.js';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { execFileSync } from 'node:child_process';
 import { importa, le, paraTodo, RAIZ, REV } from './base.mjs';
 import { anda, g, naRua, noJogo, PONTES, roads, V } from './cidade.mjs';
-import { le as malha } from '../../pipeline/frota/arquivo.mjs';
+import { readVehicle } from '../../pipeline/frota/arquivo.mjs';
 
 const { FROTA } = await importa('game/js/frota/catalogo.js'), CARROS = Object.keys(FROTA).filter(k => !FROTA[k].moto), LEVES = CARROS.filter(k => !FROTA[k].caminhao), lidos = new Map();
 function porta(nome, fim) {
   const chave = nome + fim; if (lidos.has(chave)) return lidos.get(chave);
-  const z = le(`game/blood/portas/${chave}`), b = zlib.gunzipSync(z), n = b.readUInt32LE(0), J = JSON.parse(b.subarray(4, 4 + n)), U = new Uint32Array(Uint8Array.from(b.subarray(4 + n)).buffer), m = malha(chave), k = m.J.L / 32767, s16 = v => v << 16 >> 16, pontos = [], tri = [];
+  const z = le(`game/blood/portas/${chave}`), b = zlib.gunzipSync(z), n = b.readUInt32LE(0), J = JSON.parse(b.subarray(4, 4 + n)), U = new Uint32Array(Uint8Array.from(b.subarray(4 + n)).buffer), m = readVehicle(chave), k = m.J.L / 32767, s16 = v => v << 16 >> 16, pontos = [], tri = [];
   for (const [q, [ini, a, s, np, ni]] of Object.entries(J.pecas)) {
-    const o = m.J.pecas.find(x => x.nome === q), P = new Int16Array(Uint8Array.from(m.corpo.subarray(o.p, o.p + o.n * 8)).buffer), N = ini + a * 2 + s * 2, I = N + 5 * np;
+    const o = m.J.pecas.find(x => x.nome === q), P = new Int16Array(Uint8Array.from(m.body.subarray(o.p, o.p + o.n * 8)).buffer), N = ini + a * 2 + s * 2, I = N + 5 * np;
     for (let i = 0; i < a; i++) { const de = U[ini + i * 2] & 0x3fffffff; for (let j = de; j < de + U[ini + i * 2 + 1]; j++) pontos.push([P[j * 4] * k, P[j * 4 + 1] * k, P[j * 4 + 2] * k]); }
     const novo = i => ({ p: [s16(U[N + i] & 0xffff) * k, s16(U[N + i] >>> 16) * k, s16(U[N + np + i] & 0xffff) * k], porta: U[N + 4 * np + i] >>> 24, espessura: (U[N + 4 * np + i] & 255) === 90 && U[N + 3 * np + i] >>> 24 === 1 });
     for (let i = 0; i < np; i++) { const v = novo(i); if (v.porta) pontos.push(v.p); }
     for (let t = 0; t < ni; t += 3) tri.push([0, 1, 2].map(e => novo(U[I + t + e])));
   }
-  const r = { pontos, tri, y0: J.vao[2], volante: nome && malha(nome + '.perto.bin').J.vivo.volante.c }; lidos.set(chave, r); return r;
+  const r = { pontos, tri, y0: J.vao[2], volante: nome && readVehicle(nome + '.perto.bin').J.vivo.volante.c }; lidos.set(chave, r); return r;
 }
 const TODAS = CARROS.flatMap(nome => ['.bin', '.perto.bin'].map(fim => ({ nome, fim })));
 const emTodos = (casos, prova) => { let n = 0; for (const c of casos) n += prova(c, porta(c.nome, c.fim)); assert.ok(n, 'nenhum ponto de porta: o caso não prova nada'); };

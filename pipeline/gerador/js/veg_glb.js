@@ -7,7 +7,7 @@ export async function glb(url) {
   let b = (await gunzip(url)).buffer; const d = new DataView(b.slice(0, 20)), n = d.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, n))), o = 28 + n;
   const ler = i => { const a = J.accessors[i], v = J.bufferViews[a.bufferView], T = TYPE[a.componentType], c = NC[a.type], ini = o + (v.byteOffset || 0) + (a.byteOffset || 0), size = a.count * c, step = v.byteStride; let q; if (step && step !== c * T.BYTES_PER_ELEMENT) { q = new T(size); for (let k = 0; k < a.count; k++) q.set(new T(b.slice(ini + k * step, ini + k * step + c * T.BYTES_PER_ELEMENT)), k * c); } else q = new T(b.slice(ini, ini + size * T.BYTES_PER_ELEMENT)); return new THREE.BufferAttribute(q, c, !!a.normalized); };
   const img = J.images.map(q => { const v = J.bufferViews[q.bufferView]; return new Blob([new Uint8Array(b, o + (v.byteOffset || 0), v.byteLength)], { type: q.mimeType }); });
-  return { fecha() { b = null; }, extras: J.extras, nos: Object.fromEntries(J.nodes.map(q => [q.name, J.meshes[q.mesh].primitives[0]])), ler, img: Object.fromEntries(J.images.map((q, i) => [q.name, img[i]])) };
+  return { fecha() { b = null; }, extras: J.extras, nodesByName: Object.fromEntries(J.nodes.map(q => [q.name, J.meshes[q.mesh].primitives[0]])), ler, img: Object.fromEntries(J.images.map((q, i) => [q.name, img[i]])) };
 }
 const OP = [], QUEUE = new Map(); let turn = 0;
 export function mips(blob, q = 1) {
@@ -21,7 +21,7 @@ async function levels(im) {
 export const tex = (blob, color) => { const t = new THREE.Texture(); t.flipY = false; if (color) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return fromFile(t, blob); };
 const reduce = (im, q) => q ? im : createImageBitmap(im, { resizeWidth: im.width / 2, resizeHeight: im.height / 2, resizeQuality: 'high', premultiplyAlpha: 'none' });
 export function mergeGeo(A, names) {
-  const L = names.map(k => { const p = A.nos[k], a = p.attributes; return { p: A.ler(a.POSITION), n: A.ler(a.NORMAL), u: A.ler(a.TEXCOORD_0), v: A.ler(a.COLOR_0), i: A.ler(p.indices) }; }), nv = L.reduce((t, q) => t + q.p.count, 0), g = new THREE.BufferGeometry();
+  const L = names.map(k => { const p = A.nodesByName[k], a = p.attributes; return { p: A.ler(a.POSITION), n: A.ler(a.NORMAL), u: A.ler(a.TEXCOORD_0), v: A.ler(a.COLOR_0), i: A.ler(p.indices) }; }), nv = L.reduce((t, q) => t + q.p.count, 0), g = new THREE.BufferGeometry();
   for (const [k, name, n] of [['p', 'position', 3], ['n', 'normal', 3], ['u', 'uv', 2], ['v', 'aV', 4]]) {
     const color = k === 'v', T = color ? L[0].v.array.constructor : Float32Array, a = new T(nv * n); let o = 0; for (const q of L) { const b = q[k]; if (color || !b.normalized) a.set(b.array, o); else { const v = b.array, k = b.itemSize, T = v.constructor, m = T === Int16Array ? 32767 : T === Uint16Array ? 65535 : T === Int8Array ? 127 : 255, signed = T === Int16Array || T === Int8Array; for (let i = 0; i < b.count; i++) for (let c = 0; c < n; c++) { const x = v[i * k + c] / m; a[o + i * n + c] = signed && x < -1 ? -1 : x; } } o += b.count * n; } g.setAttribute(name, new THREE.BufferAttribute(a, n, color && L[0].v.normalized)); }
   const ix = new Uint32Array(L.reduce((t, q) => t + q.i.count, 0)); let o = 0, b = 0; L.forEach((q, k) => { for (let i = 0; i < q.i.count; i++) ix[o + i] = q.i.array[i] + b; if (L.length > 1) g.addGroup(o, q.i.count, k); o += q.i.count; b += q.p.count; }); g.setIndex(new THREE.BufferAttribute(ix, 1)); return g;

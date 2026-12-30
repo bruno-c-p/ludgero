@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as F from './focus_forma.js'; import * as Pc from './pecas.js'; import { inside as cabin } from './focus_dentro.js';
+import * as g from './geo.js'; import * as F from './focus_forma.js'; import * as Pc from './pieces.js'; import { inside as cabin } from './focus_dentro.js';
 const { add, norm, mix, mix3, smoothstep, clamp } = g, { S, SC, SR, AXLE, ARCH, bumper } = F, roundedPolygon = (p, r, v = 2) => g.roundedPolygon(g.softened(p, v), r), symmetric = P => [...P, ...P.slice().reverse().map(p => [-p[0], p[1]]).filter(p => p[0] !== 0)];
 const sideOf = f => p => Math.max(f(p[2], p[1]), .45 - Math.abs(p[0])), onFront = f => p => p[2] < 1.2 ? 1 : f(p[0], p[1]);
 const window = sideOf(roundedPolygon([[.955, .915], [.930, .900], [.70, .919], [.10, .957], [-.325, .985], [-.80, 1.013], [-1.25, 1.036], [-1.36, 1.060], [-1.46, 1.103], [-1.525, 1.150], [-1.515, 1.178], [-1.44, 1.212], [-1.30, 1.267], [-1.15, 1.320], [-1.0, 1.360], [-.80, 1.393], [-.60, 1.410], [-.30, 1.411], [-.05, 1.396], [.12, 1.366], [.30, 1.305], [.45, 1.232], [.60, 1.148], [.78, 1.034], [.92, .944]], .012));

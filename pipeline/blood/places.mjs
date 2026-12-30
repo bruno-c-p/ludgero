@@ -1,9 +1,9 @@
 import fs from 'fs';
 export const CAPTURE = async () => {
-  const T = window.T, W = T.WW.W, L = await import('/js/lombadas.js'), life = T.life, o = {};
+  const T = window.T, W = T.WW.W, L = await import('/js/speed_bumps.js'), life = T.life, o = {};
   o.lomb = L.lombadas.map(l => [l.x, l.z, l.tx, l.tz, l.hw, l.M, l.t]);
   o.faixas = W.faixas.map(f => { const q = T.WW.along(f.r, f.d); return [q[0], q[1], q[2], q[3], f.r.w]; }); o.fixed = life.fixed.map(f => [f[0], f[1], f[2], f[3], f[6]]); o.vagas = life.vagas;
-  const VP = await import('/js/vida_praca.js'), { praçaMundo: q } = await import('/js/praca.js');
+  const VP = await import('/js/square_life.js'), { praçaMundo: q } = await import('/js/square.js');
   const D = o.destinos = [[...q(0, 3.2), 3.2, 0], [57.6, -39.2, 1.6, 1], [-4, -88, 1.2, 1], [81, -13, 1.4, 1], [20, 31, .9, 1], [-76, -18, .8, 1], [-52, -43, .7, 1], [-4.8, -76.4, 1, 0], [...q(-3.5, 49), .9, 0], [13.5, -53.4, .5, 0], [...q(5, 30), .9, 0], [...q(7.5, 16), .6, 0]]; o.trilhas = [];
   for (let i = 0; i < D.length; i++) for (let j = i + 1; j < D.length; j++) { const r = VP.caminho(D[i][0], D[i][1], D[j][0], D[j][1]); if (r) o.trilhas.push([i, j, r]); } return JSON.stringify(o);
 };

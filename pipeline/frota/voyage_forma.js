@@ -1,4 +1,4 @@
-import { create as fresh, assemble } from './quadrado_forma.js'; import { PAR as GOL } from './golq_forma.js';
+import { create as fresh, assemble } from './boxy_shape.js'; import { PAR as GOL } from './golq_forma.js';
 export const AXLE = { zd: 1.10, zt: -1.258, r: .285, xd: .682, xt: .690 }, ARCH = [{ z: 1.10, y: .325, r: .325 }, { z: -1.238, y: .325, r: .322 }], BOX = [[-.90, .12, -2.24], [.90, 1.46, 2.02]];
 export const PAR = {
   ...GOL,

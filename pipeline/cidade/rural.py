@@ -1,11 +1,11 @@
 import sys, os, math, json, glob
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from bairro import *
-import aereo
-from bairro_pecas import *
-from bairro_casas import um, flat, FAM, WOODS
-from bairro_frente import post_fence
-from casas import plan
+from district import *
+import aerial
+from district_pieces import *
+from district_houses import um, flat, FAM, WOODS
+from district_fronts import post_fence
+from houses import plan
 KINDS_R = [(.4, 'madeira', {}), (.4, 'alvenaria', {}), (.2, 'sobrado', {})]
 PLANK = (0x8a7a66, 0x7b6a58, 0x94836c, 0x6f6458, 0x8c6f56, 0x7d7468); CURTAIN = (0x4d6d8c, 0xb9a657, 0xd9d8d0, 0x5f7f63, 0x8c8f90); OLD = ('fibrovelho', 'fibrovelho', 'fibro', 'velha', 'velha', 'metal')
 OUTSIDE = ('footway', 'path', 'steps', 'cycleway')
@@ -136,7 +136,7 @@ class Farm:
             for t in range(60):
                 l.e = choose(r, l, T_, 0., t); l.e['x'] = [x for x in l.e['x'] if x not in ('lixeira', 'medidor')]; l.e['letreiro'] = None
                 if k != 'casa' or l.e['fam'] not in ('laranja', 'chumbo', 'tijolo') and not any(q is not o and q.get('k') == 'casa' and np.hypot(*(q['q'] - o['q'])) < 90 and (signature(q['l'].e) == signature(l.e) or q['l'].e['fam'] == l.e['fam']) for q in G if 'l' in q): break
-            if k in ('casa', 'galpao'): aereo.adjust(l, o['i'], lambda r: choose(r, l, T_, 0., 0)); l.e['letreiro'] = None; l.e['x'] = [x for x in l.e['x'] if x not in ('lixeira', 'medidor')]
+            if k in ('casa', 'galpao'): aerial.adjust(l, o['i'], lambda r: choose(r, l, T_, 0., 0)); l.e['letreiro'] = None; l.e['x'] = [x for x in l.e['x'] if x not in ('lixeira', 'medidor')]
             if k == 'galpao': District._separate(b, l)
             r2 = lambda q: [round(float(v), 3) for v in q]; fn = dict(aviario=aviario, rancho=rancho, aberto=aberto, miudo=tiny_).get(k); sd = int(r.integers(1 << 30)); tira.append(o['i'])
             for j, c_ in enumerate(l.casas): O.append(dict(nome=f"{k} {o['i']}" + (f'x{j}' if j else ''), a=r2(c_['a']), b=r2(c_['b']), L=c_['w'], D=c_['d'], low=c_['low'], alt=c_['alt'], fonte='deduzida', fn=(lambda p, l=l, c=c_, fn=fn, sd=sd, j=j: (fn(p, c, np.random.default_rng(sd)), trim_(p)) if fn else assemble_house(p, l, c, j))))
@@ -182,5 +182,5 @@ def generate(names):
         try: A = check_all(n)
         except Exception as e: print(json.dumps(dict(q=n, erro=repr(e)[:200])), flush=True); continue
         if A: s = open(n + '.py').read(); outside = sorted({a[1] for a in A}); open(n + '.py', 'w').write(s.replace(')\nREMOVED', f', skip_list={outside!r})\nREMOVED', 1) if ', skip_list=' not in s else s)
-        q = subprocess.run([sys.executable, 'monta.py', n], capture_output=True, text=True, env=dict(os.environ, SEMLISTA='1')); print(json.dumps(dict(q=n, monta=(q.stdout.strip().split('\n') or [''])[-1] if not q.returncode else q.stderr[-300:], falhou=q.returncode), ensure_ascii=False), flush=True)
+        q = subprocess.run([sys.executable, 'assemble.py', n], capture_output=True, text=True, env=dict(os.environ, SEMLISTA='1')); print(json.dumps(dict(q=n, monta=(q.stdout.strip().split('\n') or [''])[-1] if not q.returncode else q.stderr[-300:], falhou=q.returncode), ensure_ascii=False), flush=True)
 if __name__ == '__main__': planeja(*map(float, sys.argv[2:])) if sys.argv[1] == 'planeja' else rest_() if sys.argv[1] == 'resto' else generate(sys.argv[2:]) if sys.argv[1] == 'gera' else [check_all(n) for n in sys.argv[2:]]

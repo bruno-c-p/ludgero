@@ -1,4 +1,4 @@
-import { clamp, wrapA, U } from './core.js'; import { aimBike } from './equilibrio.js';
+import { clamp, wrapA, U } from './core.js'; import { aimBike } from './balance.js';
 import { W, along, nearestRoad } from './world.js';
 export const laneOffset = r => r.cant ? .3 : r.pin?.[5] ? Math.max(.9, (r.w / 2 - 1.55) / 2) : r.w > 4.6 ? r.w * .25 : .4;
 export const endP = (r, e) => e ? r.p[r.p.length - 1] : r.p[0];

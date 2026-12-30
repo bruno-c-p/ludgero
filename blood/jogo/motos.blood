@@ -7,7 +7,7 @@ const TOMBA_BICI: f32 = 20.0 / 3.6
 pub struct Piloto {
     pub tem: bool = false, pub lin: u64 = 0, pub av: u64 = 6, pub s: f32 = 1.0, pub capacete: u32 = 0
     ac: f32 = 0.0, vf: f32 = 0.0, tr: f32 = 9.0, trv: f32 = 0.0, olha: f32 = 0.0, chao: f32 = 0.0, er: f32 = 0.0
-    pub visto: bool = false, pub dist: f32 = 999.0
+    pub visto: bool = false, pub dist: f32 = 999.0, stale: bool = true
     pub sobe: f32 = 1.0
     pub tomba: f32 = 0.0
 }
@@ -479,7 +479,11 @@ pub fn pilotos(mut j: Jogo, dt: f32) {
         if (k.tem && k.dist < vai) || v.dono == .Jogador {
             let lin = if v.dono == .Jogador { 0 } else { k.lin }
             let n: u64 = if k.dist < 25.0 { 1 } else if k.dist < 60.0 { 2 } else { 4 }
-            if v.dono == .Jogador || (j.quadro + lin) % n == 0 {
+            let turn = v.dono == .Jogador || (j.quadro + lin) % n == 0
+            // Whoever falls off close by starts from this pose even when hidden, as in tomba_alguem
+            let due = v.dono == .Jogador || pose_due(j.quadro, lin, n, k.visto || k.dist <= 25.0, k.stale)
+            if turn || due {
+                let dt = if turn { dt } else { 0.0f32 }
                 if v.dono == .Jogador { k.sobe = limita(j.sobe, 0.0, 1.0) } else { k.sobe = std.f32.min(1.0, k.sobe + dt * n.to_f32() / 0.95) }
                 let t = if moto { k.monta(v, dt * n.to_f32()) } else { k.senta(v, dt * n.to_f32()) }
                 if !moto && v.dono != .Jogador {
@@ -494,8 +498,11 @@ pub fn pilotos(mut j: Jogo, dt: f32) {
                     }
                 }
                 if !moto && v.porta[0] > 0.0 { j.puxa_a_porta(v, mut t) }
-                let casco = if moto { casco_moto(v, true) } else { lugar_no_carro(v) }
-                j.gente.posa_montado(if v.dono == .Jogador { j.av } else { k.av }, if v.dono == .Jogador { 1.0 } else { k.s }, t, casco, lin)
+                if due {
+                    let casco = if moto { casco_moto(v, true) } else { lugar_no_carro(v) }
+                    j.gente.posa_montado(if v.dono == .Jogador { j.av } else { k.av }, if v.dono == .Jogador { 1.0 } else { k.s }, t, casco, lin)
+                }
+                k.stale = !due
                 if moto && v.dono == .Jogador { j.emenda(3, dt) }
             }
         }

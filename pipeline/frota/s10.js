@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as Pc from './pecas.js'; import * as s from './serie.js'; import { inside } from './serie_dentro.js'; import { shape, AXLE, ARCH, TRUCK_BED } from './s10_forma.js';
+import * as g from './geo.js'; import * as Pc from './pieces.js'; import * as s from './series.js'; import { inside } from './series_interior.js'; import { shape, AXLE, ARCH, TRUCK_BED } from './s10_forma.js';
 const { add, norm, mix, smoothstep } = g, AB = p => Math.abs(p[0]);
 const vDoor = s.fromSide([[.615, 1.146], [.640, 1.262], [.300, 1.562], [.250, 1.580], [-.180, 1.582], [-.206, 1.166]], .022);
 const windshield = (() => { const f = s.roundedPolygon(s.symmetric([[0, 1.186], [.35, 1.180], [.742, 1.158], [.668, 1.360], [.592, 1.570], [.545, 1.586], [.25, 1.594], [0, 1.596]]), .034); return p => p[2] < 0 || p[2] > 1.04 ? 1 : f(p[0], p[1]); })();

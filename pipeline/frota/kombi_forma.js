@@ -1,4 +1,4 @@
-import { smoothstep, mix, implicit, roundedPolygon } from './geo.js'; import { smax, smin, fn } from './quadrado_forma.js';
+import { smoothstep, mix, implicit, roundedPolygon } from './geo.js'; import { smax, smin, fn } from './boxy_shape.js';
 export const AXLE = { zd: 1.20, zt: -1.20, r: .325, xd: .700, xt: .702 }, BOX = [[-.95, .30, -2.24], [.95, 2.04, 2.24]];
 export const ARCH = [{ z: 1.20, y: .325, r: .440, P: [[1.590, .30], [1.572, .43], [1.515, .575], [1.452, .682], [1.388, .737], [1.300, .755], [1.060, .753], [.985, .722], [.915, .632], [.862, .53], [.815, .43], [.800, .30]] }, { z: -1.20, y: .325, r: .470, P: [[-.715, .30], [-.735, .43], [-.798, .562], [-.852, .610], [-.920, .622], [-1.440, .620], [-1.505, .597], [-1.560, .535], [-1.635, .43], [-1.650, .30]] }];
 export const PAR = {

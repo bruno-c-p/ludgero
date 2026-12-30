@@ -1507,6 +1507,7 @@ priv fn poe_modelo(mut j: Jogo, k: u64, d: Vec<u8>, foto: u32) needs { placa.Gl,
 priv fn assenta_mundo(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     j.ruas = Ruas.le(mut j.m, j.mundo_json)
     j.ruas.emenda()
+    j.ruas.find_rings()
     j.ruas.vaos(mut j.m)
     j.ruas.postes = j.piso.postes.clone()
     let inclina = std.mem.take(mut j.inclina)

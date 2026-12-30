@@ -250,6 +250,7 @@ The world is cut into 512 m chunks, and the game only keeps in memory the ones a
 | `game/blood/chao/longe.bin` | coarse terrain of the whole world, for what is seen far away and while the chunk has not arrived | `pipeline/blood/ground_tiles.py` |
 | `game/blood/detalhe/N.bin` | walls, wires, road markings and shops of one neighborhood | `pipeline/blood/split_chunks.py` |
 | `game/blood/piso/N.bin` | asphalt and sidewalk | `skin.mjs` and `split_chunks.py` |
+| `game/blood/far_plants.bin` | plants that do not stand on the ground loaded at startup. The game asks for it when it opens, a jump waits for it, and until its trunks can be hit the world stops before reaching them | `pipeline/blood/split_plants.mjs`, after `weeds.mjs` |
 
 Nothing that depends on ground height can be assembled before `Mundo.tem` says the chunk is there. These stay whole in memory: the lists of buildings and streets, the walls that stop whoever hits them, the list of hand-placed plants, the aerial photo and the woods mask.
 

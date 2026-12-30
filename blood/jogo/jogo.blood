@@ -84,7 +84,7 @@ pub struct Jogo {
     cam: [f32; 3], fov: f32, dist: f32, oculto: Oculto, relevo: Relevo,
     novidades: u32
     arrumando: u64, arrumou: u64, malhas_antes: u32
-    hora: f32, tempo: f32, posou: f32, posou_eu: f32, foco: f32, foco_em: [f32; 3], quadro: u64, trouxe: u64, farol: bool, tranco: f32, pub orbita: Orbita, caido: f32, deita: f32, olho: f32
+    pub hora: f32, tempo: f32, posou: f32, posou_eu: f32, foco: f32, foco_em: [f32; 3], quadro: u64, trouxe: u64, farol: bool, tranco: f32, pub orbita: Orbita, caido: f32, deita: f32, olho: f32
     ceu_visto: f32, chuva_vista: f32, ceu_passo: u64
     tempo_: Tempo, efeitos: Efeitos, carta: Carta
     pol: Policia, sala: Sala, av: u64, atl: Atleta, emen: Emenda, atras: f32, quer_andar: bool, drone: Drone, bateu_crime: f32
@@ -2091,7 +2091,7 @@ priv fn painel(mut j: Jogo) needs { placa.Pagina } {
         if j.treinando() { 1.0 } else { 0.0 }, j.treino.feitas.to_f32(), j.treino.ritmo, j.forma,
         if l.marca_t < DURA_MARCA { l.marca.to_f32() } else { 0.0 }, l.marca_t / DURA_MARCA,
     ] { q.push(x) }
-    placa.Pagina.texto(16, if j.mission.rewarded { "1" } else { "" })
+    placa.Pagina.texto(16, j.mission.paid())
     placa.Pagina.relato(4, q)
     placa.Pagina.texto(14, j.ent.ficha)
     placa.Pagina.texto(15, j.mission.banner())

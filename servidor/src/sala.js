@@ -206,7 +206,7 @@ export class Sala extends DurableObject {
   // Only this player may change the time and the rain: whoever created the room or, once they leave, whoever has been in it the longest.
   get host() { return this.todos.map(w => w.deserializeAttachment()).reduce((a, b) => b.order < a.order ? b : a, { i: 0, order: Infinity }).i; }
   get presentes() { return new Set(this.todos.map(w => w.deserializeAttachment().i)); }
-  guardaMundo(h, c, w) { this.sql.exec('INSERT OR REPLACE INTO mundo VALUES (1, ?, ?, ?)', h, c, Date.now()); this.sql.exec('INSERT OR REPLACE INTO road VALUES (1, ?)', w); }
+  guardaMundo(h, c, w = 0) { this.sql.exec('INSERT OR REPLACE INTO mundo VALUES (1, ?, ?, ?)', h, c, Date.now()); this.sql.exec('INSERT OR REPLACE INTO road VALUES (1, ?)', w); }
   grava(id, k) { this.sql.exec('INSERT OR REPLACE INTO carros VALUES (?, ?)', id, JSON.stringify(comDono(k))); }
   tiraCarro(id) { this.carros.delete(id); this.sql.exec('DELETE FROM carros WHERE id = ?', id); this.manda({ t: 'x', id }); }
   zera() { this.carros.clear(); this.vivos.clear(); this.sql.exec('DELETE FROM carros'); }

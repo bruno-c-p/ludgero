@@ -118,3 +118,11 @@ test('7a82d4cb: cada foto pedida é aberta uma vez só: inteira, ou em quatro qu
     assert.ok(abertas.length === 1 && abertas[0] === u || abertas.length === 4, `${u} virou ${abertas}`);
   });
 });
+
+test('a file with its hash in the address stays cached for a year, and the page and its code never do', async () => {
+  const rules = [...le('game/_headers').toString().matchAll(/^(\/\S+)\n {2}Cache-Control: (.+)$/gm)].map(([, p, v]) => [new RegExp('^' + p.split('*').map(s => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$'), v]);
+  const year = u => rules.some(([r, v]) => r.test(u) && v === 'public, max-age=31536000, immutable');
+  const { SOMAS } = await import('data:text/javascript;base64,' + le('game/blood/somas.js').toString('base64')), hashed = Object.entries(SOMAS).flatMap(([d, l]) => l.split('|').map(x => path.posix.join('/blood', d, x.split(' ')[0])));
+  assert.deepEqual(hashed.filter(u => !year(u)), []);
+  assert.deepEqual(['/blood/', '/blood/index.html', '/blood/ponte.js', '/blood/somas.js', '/blood/dedo.css', '/blood/manifest.webmanifest', '/js/menu.js', '/index.html'].filter(year), []);
+});

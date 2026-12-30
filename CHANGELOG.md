@@ -15,6 +15,7 @@
 **Tela de carregar**
 - Do primeiro segundo até dar para jogar, a tela diz o que está fazendo: baixando o jogo, preparando os desenhos, carregando a cidade, montando as ruas. A barra não volta para trás, e a porcentagem acompanha melhor o tempo que falta.
 - Enquanto carrega, o botão Jogar fica apagado. Se tu apertar antes da hora, o jogo começa sozinho quando ficar pronto.
+- Em celular pequeno deitado, o aviso sobre o envio de defeitos não cobre mais o texto que explica o carregamento, e a porcentagem aparece sempre inteira.
 
 **Som**
 - Acabou o barulho de grilo e de passarinho ao fundo, e o de sapo e rã nas noites de chuva. A vaca só muge quando leva uma batida ou um tiro.

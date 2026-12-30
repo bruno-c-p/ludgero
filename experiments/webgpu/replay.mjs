@@ -21,7 +21,7 @@ const [width, height] = o.size.split('x').map(Number), CLOCK = 1767182400000;
 const middle = l => { const s = [...l].sort((a, b) => a - b); return (s[s.length - 1 >> 1] + s[s.length >> 1]) / 2; }, at = (l, q) => { const s = [...l].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(s.length * q))]; }, ms = x => x.toFixed(2);
 
 const files = await serve({ '/webgpu/shaders/': path.join(HERE, 'shaders'), '/webgpu/replay/': path.join(HERE, 'replay'), '/webgpu/out/': o.out, '/shaders/': path.join(HERE, 'shaders'), '/': GAME });
-const bridge = patchBridge(fs.readFileSync(path.join(GAME, 'blood/ponte.js'), 'utf8'), { defines: PROFILES.desktop.defines, manifest: '/webgpu/out/shaders.json' });
+const bridge = patchBridge(fs.readFileSync(path.join(GAME, 'blood/ponte.js'), 'utf8'), { defines: PROFILES.desktop.defines, manifest: '/webgpu/out/shaders.json', offscreen: !!o.software });
 const browser = await chromium().launch({ channel: 'chromium', args: [...o.software ? SOFTWARE : HARDWARE, ...o.dawn ? ['--enable-unsafe-webgpu', `--enable-dawn-features=${o.dawn}`] : [], ...o.profile ? ['--enable-webgpu-developer-features'] : []] });
 try {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 }), problems = [];
@@ -31,7 +31,7 @@ try {
   await page.addInitScript(now => { const start = performance.now(); Date.now = () => now + Math.round(performance.now() - start); }, CLOCK);
   await page.goto(`${files.url}/blood/?teste&mudo&q=1&escala=1&dobra=0&solta&sem=pilha`); await page.waitForFunction('window.T', null, { timeout: 60000 }).catch(() => { throw new Error(`the game did not start: ${problems.join('\n')}`); });
   const call = (name, ...a) => page.evaluate(async ([name, a]) => (window.SESSION ??= await import('/webgpu/replay/session.mjs'))[name](...a), [name, a]);
-  const arrived = await call('arrive', SCENE); console.log(`${SCENE.nome}: ${arrived.draws} draws, ${(arrived.triangles / 1e6).toFixed(2)} M triangles, ${arrived.canvas.join('x')}, Chromium ${browser.version()}, WebGPU ${arrived.adapter}, WebGL ${arrived.webgl.split(' · ')[0]}`);
+  const arrived = await call('arrive', SCENE, o.software ? 12 : 120); console.log(`${SCENE.nome}: ${arrived.draws} draws, ${(arrived.triangles / 1e6).toFixed(2)} M triangles, ${arrived.canvas.join('x')}, Chromium ${browser.version()}, WebGPU ${arrived.adapter}, WebGL ${arrived.webgl.split(' · ')[0]}`);
   const stop = s => { if (s.failures.length || s.lost || s.missing.length || s.errors.length) { console.error(JSON.stringify({ failures: s.failures, lost: s.lost, missing: s.missing, errors: s.errors.slice(0, 8), problems: problems.slice(0, 5) }, null, 1)); return true; } return false; };
   fs.mkdirSync(o.save, { recursive: true }); const report = { scene: SCENE, chromium: browser.version(), machine: `${os.cpus()[0].model}, ${os.release()}`, load: os.loadavg(), arrived };
   if (stop(arrived)) process.exitCode = 1;
@@ -43,8 +43,8 @@ try {
     const say = d => `mean ${(d.mean * 100).toFixed(3)}%, ${(d.off * 100).toFixed(2)}% of pixels off by more than 8/255, worst ${(d.worst * 100).toFixed(0)}%${d.bad ? `, ${d.bad} not finite` : ''}`;
     report.recorded = await call('record'); console.log(`recorded ${report.recorded.calls} calls, ${Math.round(report.recorded.bytes / 1000)} kB. While the game ran: ${say(report.recorded.live)}`);
     report.passes = await call('passes'); if (report.passes.mismatch) console.log('passes do not line up', report.passes.mismatch); else for (const p of report.passes) console.log(`  target ${p.slot}${p.layer ? ` layer ${p.layer}` : ''}${p.level ? ` level ${p.level}` : ''} ${p.format} ${p.full}: ${say(p)}`);
-    const { pictures, ...s } = await call('screens'); report.screens = s; for (const [n, u] of Object.entries(pictures)) fs.writeFileSync(path.join(o.save, `${n}.png`), Buffer.from(u.split(',')[1], 'base64'));
-    console.log(`same frame, final picture: ${say(s.result)}. WebGL against itself: ${say(s.noise)}`); if (stop(s)) process.exitCode = 1;
+    const { pictures, ...s } = await call('screens', o.software ? 3 : 24); report.screens = s; for (const [n, u] of Object.entries(pictures)) fs.writeFileSync(path.join(o.save, `${n}.png`), Buffer.from(u.split(',')[1], 'base64'));
+    console.log(`same frame, final picture: ${say(s.result)}. WebGL against itself: ${say(s.noise)}`); if (stop(s)) process.exitCode = 1; if (s.result.off > .02 || s.result.bad) { console.error('the pictures differ by more than 2% of the pixels'); process.exitCode = 1; }
     const system = await browser.newBrowserCDPSession(), processes = async () => (await system.send('SystemInfo.getProcessInfo')).processInfo, gpuTime = async () => (await processes()).find(p => p.type === 'GPU').cpuTime * 1000,
       // processor time of the whole machine, and the part that is ours, in ms
       usage = async () => { const cores = os.cpus().reduce((n, { times: t }) => [n[0] + t.user + t.nice + t.sys + t.irq, n[1] + t.user + t.nice + t.sys + t.irq + t.idle], [0, 0]), own = process.cpuUsage(); return { busy: cores[0], all: cores[1], ours: (await processes()).reduce((n, p) => n + p.cpuTime * 1000, 0) + (own.user + own.system) / 1000 }; },

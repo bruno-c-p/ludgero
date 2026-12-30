@@ -16,13 +16,13 @@ process.on('exit', () => { try { process.kill(-server.pid); } catch { /* it is a
 for (let i = 0; !await fetch(`http://localhost:${o.rooms}/sala/`).then(r => r.ok, () => false); i++) { if (i > 160) throw new Error('the room server did not open: run npm ci in servidor/'); await rest(250); }
 const site = await servePlay({ out: o.out, rooms: +o.rooms }), browser = await chromium().launch({ channel: 'chromium', args: o.software ? SOFTWARE : HARDWARE }), room = `gpu-${Date.now() % 1e7}`;
 async function player(nick, query) {
-  const page = await (await browser.newContext({ viewport: { width: 800, height: 450 } })).newPage(); page.on('pageerror', x => check(false, `${nick}: page error`, String(x).slice(0, 300)));
+  const page = await (await browser.newContext({ viewport: o.software ? { width: 640, height: 360 } : { width: 800, height: 450 } })).newPage(); page.on('pageerror', x => check(false, `${nick}: page error`, String(x).slice(0, 300)));
   await page.addInitScript(nick => {
-    localStorage.gtasl_telemetria = '0'; localStorage.gtasl_nome = JSON.stringify(nick); const real = WebAssembly.instantiate; WebAssembly.instantiate = async (...a) => { const { exports } = await real.apply(WebAssembly, a); return { exports: { ...exports, jogo_novo() { window.E = exports; return window.J = exports.jogo_novo(); }, jogo_passo(...a) { window.FRAMES++; return exports.jogo_passo(...a); } } }; }; window.FRAMES = 0; window.N = k => E.jogo_numero(J, k);
+    localStorage.gtasl_telemetria = '0'; localStorage.gtasl_nome = JSON.stringify(nick); const real = WebAssembly.instantiate; WebAssembly.instantiate = async (...a) => { const { exports } = await real.apply(WebAssembly, a); const mine = { ...exports, jogo_novo() { window.E = mine; return window.J = exports.jogo_novo(); }, jogo_passo(...a) { window.FRAMES++; return exports.jogo_passo(...a); } }; return { exports: mine }; }; window.FRAMES = 0; window.N = k => E.jogo_numero(J, k);
     // where this page draws the friend: the number 9 of a person is their number in the room
     window.friendAt = () => { for (let i = 0; i < N(18); i++) if (E.jogo_alguem(J, i, 9) > 0) return [E.jogo_alguem(J, i, 0), E.jogo_alguem(J, i, 1)]; return null; };
   }, nick);
-  await page.goto(`${site.url}/blood/?mudo&q=0&escala=.5&sala=${room}${o.software ? '&software&offscreen' : ''}${query}`); await page.waitForFunction('window.READY', null, { timeout: 90000 * slow, polling: 200 }); return page;
+  await page.goto(`${site.url}/blood/?mudo&q=0&escala=${o.software ? .25 : .5}&sala=${room}${o.software ? '&software&offscreen' : ''}${query}`); await page.waitForFunction('window.READY', null, { timeout: 90000 * slow, polling: 200 }); return page;
 }
 /** Both a time and a number of frames of the game, because a simulated GPU draws less than one a second. */
 const frames = async (p, n, ms) => { const from = await p.evaluate('FRAMES'); await rest(ms); await p.waitForFunction(n => FRAMES >= n, from + n, { timeout: 60000 * slow, polling: 50 }); };
@@ -36,7 +36,10 @@ try {
     const from = await place(walker); await walker.evaluate(() => E.jogo_tecla(J, 0, 1)); await frames(walker, 25, 2500); await walker.evaluate(() => E.jogo_tecla(J, 0, 0)); await frames(walker, 10, 1000); await frames(watcher, 15, 1000); const to = await place(walker), seen = await watcher.evaluate(() => friendAt()), far = seen ? Math.hypot(seen[0] - to[0], seen[1] - to[1]) : Infinity, walked = Math.hypot(to[0] - from[0], to[1] - from[1]);
     check(walked > 1 && far < 1.5, name, `walked ${walked.toFixed(1)} m, drawn ${far.toFixed(2)} m from where they are`);
   }
-  await ana.screenshot({ path: path.join(o.save, 'webgpu.png') }); await beto.screenshot({ path: path.join(o.save, 'webgl2.png') });
+  for (const [name, p] of [['webgpu', ana], ['webgl2', beto]]) {
+    const { png, ...d } = await p.evaluate(async ms => (await import('/webgpu/play/look.mjs')).look(ms), 60000 * slow); fs.writeFileSync(path.join(o.save, `${name}-drawn.png`), Buffer.from(png.split(',')[1], 'base64'));
+    check(d.plausible && (!d.shown || d.shown.size === d.size && !d.shown.off), `${name} drew a picture of the city`, JSON.stringify(d)); if (!o.software) await p.screenshot({ path: path.join(o.save, `${name}.png`) }); // the canvas as the player sees it
+  }
   const b = await ana.evaluate(() => { const b = RENDER.backend; return { errors: b?.errors, stopped: b?.stopped, missing: b?.missing }; }); check(!b.stopped && !b.errors?.length && !b.missing?.length, 'no refused command with a friend on the screen', b.stopped || b.errors?.[0] || '');
   await rest(1200); const was = await place(ana); await ana.evaluate(() => { window.OLD = 1; RENDER.backend.device.destroy(); }); await ana.waitForFunction('!window.OLD && window.RENDER && window.READY', null, { timeout: 90000 * slow, polling: 200 });
   check(await ana.evaluate('RENDER.name') === 'webgl2', 'after losing the device, Ana is on WebGL 2'); await inRoom(ana).then(() => check(true, 'and back in the room by herself'), () => check(false, 'and back in the room by herself')); check(await friends(ana, 1) && await friends(beto, 1), 'they see each other again'); const now = await place(ana); check(Math.hypot(now[0] - was[0], now[1] - was[1]) < 10, 'in the same place', `${Math.hypot(now[0] - was[0], now[1] - was[1]).toFixed(1)} m away`);

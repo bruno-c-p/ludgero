@@ -27,7 +27,15 @@ export async function openDevice({ software = true } = {}) {
   const device = await adapter.requestDevice({ requiredFeatures, requiredLimits: { maxBufferSize: adapter.limits.maxBufferSize } });
   return { device, adapter };
 }
-export async function openBackend(canvas, manifest, defines) { const { device, adapter } = await openDevice(); return new Backend(canvas, device, adapter, manifest, defines); }
+/** Stands in for a canvas: frames are presented to a texture that nobody sees, and `read` gives back the last one, top row first. */
+export function textureCanvas(device, { width, height }) {
+  let t = null; const format = navigator.gpu.getPreferredCanvasFormat(), order = format === 'bgra8unorm' ? [2, 1, 0, 3] : [0, 1, 2, 3];
+  const c = { width, height, getContext: () => ({ configure() {}, getCurrentTexture() { if (t?.width !== c.width || t.height !== c.height) { t?.destroy(); t = device.createTexture({ size: [c.width, c.height], format, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC }); } return t; } }), async read() {
+    const { width: w, height: h } = t, row = up(w * 4, 256), out = device.createBuffer({ size: row * h, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ }), e = device.createCommandEncoder(); e.copyTextureToBuffer({ texture: t }, { buffer: out, bytesPerRow: row }, [w, h]); device.queue.submit([e.finish()]);
+    await out.mapAsync(GPUMapMode.READ); const all = new Uint8Array(out.getMappedRange()), v = new Float32Array(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let k = 0; k < 4; k++) v[(y * w + x) * 4 + k] = all[y * row + x * 4 + order[k]] / 255; out.destroy(); return { w, h, v };
+  } }; return c;
+}
+export async function openBackend(canvas, manifest, defines, offscreen) { const { device, adapter } = await openDevice(); return new Backend(offscreen ? textureCanvas(device, canvas) : canvas, device, adapter, manifest, defines); }
 
 export class Backend {
   constructor(canvas, device, adapter, manifest, defines) {

@@ -1,6 +1,6 @@
 // Opens the game on WebGPU, or says why not and leaves the canvas untouched for WebGL 2. Computers only: phones and weak devices never
 // get past the first check, and download nothing else from here.
-import { Backend, CALLS, openDevice } from '../replay/backend.mjs';
+import { Backend, CALLS, openDevice, textureCanvas } from '../replay/backend.mjs';
 import { LISTS, readLists } from '../replay/lists.mjs';
 import { pageGl } from './gl.mjs';
 import { Squeezer } from './squeeze.mjs';
@@ -39,7 +39,7 @@ export async function start(tela, { defines, manifest }) {
   } catch (x) { device?.destroy(); return refuse(x.message); }
   // Chromium's simulated GPU on headless Linux loses the device a few frames after anything draws on a canvas, even on an empty page
   // (probe-device.mjs). ?offscreen draws the same frames on a texture nobody sees, so that CI can test everything else.
-  const hidden = query.has('offscreen') && { width: tela.width, height: tela.height, getContext: () => { let t = null; return { configure() {}, getCurrentTexture() { const { width, height } = hidden; if (t?.width !== width || t.height !== height) { t?.destroy(); t = device.createTexture({ size: [width, height], format: navigator.gpu.getPreferredCanvasFormat(), usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC }); } return t; } }; } };
+  const hidden = query.has('offscreen') && textureCanvas(device, tela);
   const b = new Backend(hidden || tela, device, adapter, programs, defines), info = adapter.info;
   if (hidden) b.follow = tela;
   /** From here on the canvas belongs to WebGPU. The page reloads through ponte.js's own recovery, which keeps the place and the room, and opens WebGL 2. */

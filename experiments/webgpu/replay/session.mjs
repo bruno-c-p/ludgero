@@ -33,8 +33,8 @@ export async function passes() {
   return targets.map((t, i) => ({ ...t, ...difference(found.webgl[i], gpu[i]) }));
 }
 
-export async function screens() {
-  const m = M(); let gl, gpu; for (let i = 0; i < 24; i++) { m.play('webgl'); gl = screenGl(); m.play('webgpu'); }
+export async function screens(times = 24) {
+  const m = M(); let gl, gpu; for (let i = 0; i < times; i++) { m.play('webgl'); gl = screenGl(); m.play('webgpu'); }
   const read = readGpu(m.backend, { texture: m.backend.screenTexture() }); m.backend.submit(); gpu = await read(); m.play('webgl'); const again = screenGl();
   return { result: difference(gl, gpu), noise: difference(gl, again), pictures: { webgl: picture(gl), webgpu: picture(gpu), heat: heat(gl, gpu) }, ...state(), count: m.backend.count };
 }

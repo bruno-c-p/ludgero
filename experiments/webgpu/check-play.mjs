@@ -19,7 +19,7 @@ const site = await servePlay({ out: o.out }), browser = await launch(o.browser, 
 async function visit(query, { before, touch } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: !!touch, ...!firefox && { isMobile: !!touch } }), page = await context.newPage(), problems = []; page.on('pageerror', x => problems.push(String(x).slice(0, 300))); page.on('console', m => { if (m.type() === 'error' && /WebGPU stopped/.test(m.text())) console.log('    ', m.text().slice(0, 500)); });
   await page.addInitScript(() => {
-    localStorage.gtasl_telemetria = '0'; const real = WebAssembly.instantiate; WebAssembly.instantiate = async (...a) => { const { exports } = await real.apply(WebAssembly, a); return { exports: { ...exports, jogo_novo() { window.E = exports; return window.J = exports.jogo_novo(); }, jogo_passo(...a) { window.FRAMES.push(performance.now()); return exports.jogo_passo(...a); } } }; };
+    localStorage.gtasl_telemetria = '0'; const real = WebAssembly.instantiate; WebAssembly.instantiate = async (...a) => { const { exports } = await real.apply(WebAssembly, a); const mine = { ...exports, jogo_novo() { window.E = mine; return window.J = exports.jogo_novo(); }, jogo_passo(...a) { window.FRAMES.push(performance.now()); return exports.jogo_passo(...a); } }; return { exports: mine }; };
     window.FRAMES = []; window.N = k => E.jogo_numero(J, k); window.key = (k, on) => E.jogo_tecla(J, k, on);
   });
   await page.addInitScript(() => { const real = GPUDevice.prototype.destroy; GPUDevice.prototype.destroy = function () { if (!window.OLD) console.error('WebGPU stopped by destroy()', new Error().stack.split('\n').slice(2, 5).join(' ')); return real.call(this); }; addEventListener('pagehide', () => { if (!window.OLD && window.RENDER?.backend) console.log('leaving'); }); });
@@ -47,6 +47,12 @@ const match = (page, seconds) => page.evaluate(async seconds => {
   const s = [...times].sort((x, y) => x - y), at = q => +(s[Math.floor(s.length * q)] || 0).toFixed(1);
   return { frames: times.length, metres: Math.round(places.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - places[i][0], p[1] - places[i][1]), 0)), p50: at(.5), p95: at(.95), p99: at(.99), long: times.filter(t => t > 50).length, draws: N(1), late, stopped: b?.stopped || '', errors: b?.errors || [], missing: b?.missing.length || 0, count: b && Object.fromEntries(Object.entries(b.count).map(([k, v]) => [k, v - from[k]])), live: b && b.objects.filter(Boolean).length, holds: b && b.holds(), wasm: Math.round(E.memory.buffer.byteLength / 2 ** 20) };
 }, seconds);
+/** The picture itself, and on a real GPU also the page with the canvas in it, as the player sees it. */
+async function seen(page, name) {
+  const { png, ...d } = await page.evaluate(async ms => (await import('/webgpu/play/look.mjs')).look(ms), 60000 * slow); fs.writeFileSync(path.join(o.save, `${name}-drawn.png`), Buffer.from(png.split(',')[1], 'base64'));
+  check(d.plausible && (!d.shown || d.shown.size === d.size && !d.shown.off), `${name} drew a picture of the city`, `${d.size}, ${d.colors} colors, the commonest on ${(d.commonest * 100).toFixed(0)}%, brightness ${d.mean} ± ${d.spread}${d.shown ? `, presented with ${d.shown.off} texels off` : ''}`);
+  if (!o.software) await page.screenshot({ path: path.join(o.save, `${name}.png`) });
+}
 async function profile(page) {
   const cdp = await page.context().newCDPSession(page); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 }); await page.evaluate(() => { E.jogo_tempo(J, 0, 22); E.jogo_poe(J, 60, -37, 1.4); }); await cdp.send('Profiler.start');
   const gpu = page.evaluate(async () => { // one frame in 20, so that asking does not weigh on the rest
@@ -67,7 +73,7 @@ const report = { machine: os.cpus()[0].model, load: os.loadavg()[0] };
 
 async function whole(name, query) {
   const t = Date.now(), { page, problems, close } = await visit(query); const r = await drawn(page); check(r.name === name, `opens with ${name}`, r.why || ''); await opened(page); const seconds = (Date.now() - t) / 1000, steps = await page.evaluate(() => { const b = RENDER.backend, done = Math.round(performance.now()); return b ? { ...Object.fromEntries(Object.entries(RENDER.marks).map(([k, v]) => [k, Math.round(v)])), open: done, late: b.count.pipelines, prepared: b.pipelines.size - b.count.pipelines, waited: b.count.waited } : { open: done }; }); console.log(`     opening, ms since the page began: ${Object.entries(steps).map(([k, v]) => `${k} ${v}`).join(', ')}`); await play(page); await getIn(page); await page.waitForTimeout(o.software ? 0 : 1500); const parked = await memory();
-  const m = await match(page, +o.seconds); await page.screenshot({ path: path.join(o.save, `${name}.png`) }); const mb = await memory(); report[name] = { opened: seconds, steps, gpuMemoryAtStart: parked, gpuMemory: mb, ...m };
+  const m = await match(page, +o.seconds); await seen(page, name); const mb = await memory(); report[name] = { opened: seconds, steps, gpuMemoryAtStart: parked, gpuMemory: mb, ...m };
   check(!m.stopped && !m.errors.length && !m.missing && !problems.length, `plays ${o.seconds} s`, `${m.frames} frames, ${m.metres} m${m.stopped || problems[0] ? `. ${m.stopped || problems[0]}` : ''}`); check(m.metres > (o.software ? 1 : +o.seconds), 'the player moved', `${m.metres} m`);
   console.log(`     opened in ${seconds.toFixed(1)} s. Frame p50 ${m.p50}, p95 ${m.p95}, p99 ${m.p99} ms, ${m.long} over 50 ms. GPU process ${mb ?? '?'} MB${m.holds ? ` (the game holds ${Object.entries(m.holds).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}, wasm ${m.wasm} MB${m.late.length ? `. New pipelines during play: ${m.late.map(l => `${l.made} at ${l.at} ms (frame of ${l.frame})`).join(', ')}` : ''}`); if (o.profile && !firefox) report[name].profile = await profile(page); return { page, close };
 }
@@ -76,7 +82,7 @@ try {
   await page.waitForTimeout(1500 * slow); const was = await page.evaluate(() => { const at = { x: N(3), z: N(4), name: RENDER.name, why: RENDER.why }; if (RENDER.backend) { window.OLD = 1; RENDER.backend.device.destroy(); } return at; }); check(was.name === 'webgpu', 'still on WebGPU after the match', was.why);
   await page.waitForFunction('!window.OLD && window.RENDER', null, { timeout: 30000 * slow, polling: 100 }); const next = await drawn(page); check(next.name === 'webgl2' && /device lost/.test(next.why), 'a lost device reopens the page with WebGL 2', next.why);
   await opened(page); await page.waitForFunction('N(0)===1', null, { timeout: 60000 * slow }); const now = await page.evaluate(() => ({ x: N(3), z: N(4), real: !!document.getElementById('tela').getContext('webgl2') })), far = Math.hypot(now.x - was.x, now.z - was.z);
-  check(now.real, 'and WebGL 2 really draws it'); check(far < 60, 'in the same place', `${far.toFixed(1)} m away`); await page.screenshot({ path: path.join(o.save, 'after-loss.png') }); await close();
+  check(now.real, 'and WebGL 2 really draws it'); check(far < 60, 'in the same place', `${far.toFixed(1)} m away`); await seen(page, 'after-loss'); await close();
   if (o.compare) await (await whole('webgl2', 'q=1&render=webgl')).close();
   {
     const page = await browser.newPage(); await page.goto(`${site.url}/webgpu/blank.html`); const photos = [['/mat/c/00.webp', true, false], ['/blood/rua.webp', false, false], ['/gente/m/n00.webp', false, true]].filter(([f]) => fs.existsSync(path.join(import.meta.dirname, '../../game', f)));

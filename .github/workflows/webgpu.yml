@@ -35,7 +35,10 @@ jobs:
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
           NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/check-browser.mjs --software --modules
   match:
-    name: The WebGPU match plays and falls back to WebGL 2
+    name: 'On a software GPU: ${{ matrix.check }}'
+    strategy:
+      fail-fast: false
+      matrix: { check: [match, picture, rooms] }
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -56,16 +59,22 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.66.1
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
       - name: Whether a device survives here on an empty page
+        if: matrix.check == 'match'
         run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/probe-device.mjs
-      - name: Play, lose the device and refuse WebGPU, on a software GPU
-        run: |
-          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/check-play.mjs --software --size=320x180 --seconds=30 --compare
-      - if: ${{ !cancelled() }}
-        run: npm ci --ignore-scripts --no-audit --no-fund
-        working-directory: servidor
+      - name: Play, lose the device and refuse WebGPU
+        if: matrix.check == 'match'
+        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/check-play.mjs --software --size=320x180 --seconds=30 --compare
+      - name: The same frame on both backends
+        if: matrix.check == 'picture'
+        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/replay.mjs --software --size=320x180 --rounds=0
       - name: Two players in a room, one on each backend
-        if: ${{ !cancelled() }}
-        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/check-rooms.mjs --software
+        if: matrix.check == 'rooms'
+        run: |
+          (cd servidor && npm ci --ignore-scripts --no-audit --no-fund)
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/check-rooms.mjs --software
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with: { name: 'webgpu-${{ matrix.check }}', path: "experiments/webgpu/out/**/*.png", if-no-files-found: ignore, retention-days: 7 }
   culling:
     name: GPU culling loses nothing that the engine draws
     runs-on: ubuntu-24.04

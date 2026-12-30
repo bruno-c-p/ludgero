@@ -7,9 +7,9 @@ const U8 = Uint8Array;
 const LASTING = /^gl_(programa|pede_programa|buffer|vao|textura|alvo|alvo_amostras|apaga_\w+|guarda_\w+)$/;
 const decoder = new TextDecoder();
 
-export async function start({ defines, manifest }) {
+export async function start({ defines, manifest, offscreen }) {
   const canvas = document.createElement('canvas'); canvas.id = 'webgpu';
-  const backend = await openBackend(canvas, await (await fetch(manifest)).json(), defines); backend.follow = document.getElementById('tela');
+  const backend = await openBackend(canvas, await (await fetch(manifest)).json(), defines, offscreen); backend.follow = document.getElementById('tela');
   return window.MIRROR = new Mirror(backend);
 }
 

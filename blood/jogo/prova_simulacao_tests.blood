@@ -32,6 +32,21 @@ test "SIM09 o sorteio do elenco sempre tem candidato e divide por numero positiv
     assert (FROTA[CG].rua + 0.14) / motos < 1.0
 }
 
+test "SIM19 a weak phone loads every truck parked within reach, and no more than its limit" {
+    let v = Vida.nova()
+    for minute in 0..20u64 {
+        for spot in CARGAS {
+            for turn in 0..8u64 {
+                let (s, c) = std.f32.sin_cos(turn.to_f32() * 0.7854)
+                let (x, z) = (spot.0 + s * 165.0, spot.1 + c * 165.0)
+                v.escolhe_caminhoes(x, z, true, (minute * 60).to_f64())
+                assert v.caminhoes.len() == WEAK_TRUCKS
+                for other in CARGAS { if hip(other.0 - x, other.1 - z) < CARGA_VEM { assert v.caminhoes.contains(qual_veiculo(other.3)) } }
+            }
+        }
+    }
+}
+
 test "SIM10 sorteio fica dentro da lista quando ela tem alguem" {
     for s0 in 0..3000u64 {
         let s = Sorte { s: ((s0 * 2654435761) & 0xFFFFFFFF).to_u32() }

@@ -8,10 +8,11 @@ from scipy.ndimage import gaussian_filter,gaussian_filter1d,distance_transform_e
 from rasterio.features import rasterize
 from rasterio.transform import Affine
 import mapbox_earcut as earcut
-from dem import samp,height_above_ground,LON,LAT,KX,KY
+from dem import samp,height_above_ground
+from world_bounds import CURRENT,LON,LAT,KX,KY
 t0=time.time()
 def T(*a): print(round(time.time()-t0,1),*a,flush=True)
-X0,Z0,N,C=-4296,int(os.environ.get('MUNDO_Z0',-3196)),2049,4; S=(N-1)*C; W=box(X0,Z0,X0+S,Z0+S); IN=box(X0+20,Z0+20,X0+S-20,Z0+S-20)
+X0,Z0,N,C=CURRENT.terrain.x0,int(os.environ.get('MUNDO_Z0',CURRENT.terrain.z0)),2049,4; S=(N-1)*C; W=box(X0,Z0,X0+S,Z0+S); IN=box(X0+20,Z0+20,X0+S-20,Z0+S-20)
 loc=lambda g: shapely.transform(g,lambda p:np.c_[(p[:,0]-LON)*KX,-(p[:,1]-LAT)*KY])
 L=lambda n:json.load(gzip.open(n+'.json.gz'))
 nm=lambda x:((x.get('names') or {}).get('primary') or '')
@@ -258,7 +259,7 @@ from PIL import Image
 Image.fromarray((np.clip(rgb,0,1)**(1/2.2)*255).astype(np.uint8)).save('../../game/data/ground.jpg',quality=88)
 bare=np.clip((.42-nd)/.2,0,1); field=np.clip((nd-.4)/.2,0,1)*(1-forest)
 Image.fromarray((np.stack([forest,bare,field],-1)*255).astype(np.uint8)).resize((1024,1024),2).save('../../game/data/mask.webp',lossless=True,quality=100,method=6)
-fg=np.arange(-6000,6001,125.); fx,fz=np.meshgrid(fg,np.arange(-6000,9001,125.)); FH=np.round(samp(fx,fz)).astype(int)
+F=CURRENT.far; fx,fz=np.meshgrid(np.arange(F.x0,F.x1+1,125.),np.arange(F.z0,F.z1+1,125.)); FH=np.round(samp(fx,fz)).astype(int)
 json.dump(dict(X0=X0,Z0=Z0,N=N,C=C,longe=FH.ravel().tolist(),peak=[float(v) for v in pk],mesh=idxs,
  roads=[[r['c'],r['w'],r['s'],r['u'],r['b'],r['n'],[round(float(v),1) for v in np.array(r['l'].simplify(.25).coords)[:,:2].ravel()],*r.get('cal',[0,0]),r.get('tl',0),r.get('pin',0)] for r in R3],
  river=[[round(float(v),2) for v in p] for p in np.c_[cp,wl][::3] if W.buffer(300).contains(Point(p[:2]))],

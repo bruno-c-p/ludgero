@@ -4,7 +4,7 @@
 
 **[Play in the browser](https://ludgero.bruno-cardozo-pereira.workers.dev)**
 
-A 3D open world in the browser, built on the real map of São Ludgero (Santa Catarina, Brazil). Streets, buildings, river and terrain come from real data. It is a free sandbox: walk, drive, explore and, if you like, deliver food by motorcycle for the restaurants. It has police, traffic, Brazilian cars and motorcycles, bicycles, and rooms for playing with friends. [CHANGELOG.md](CHANGELOG.md) lists what changed in each version, in Portuguese, for players. [PADRAO.md](PADRAO.md) holds the style conventions, and [CONTRIBUTING.md](CONTRIBUTING.md) the language policy and the glossary.
+A 3D open world in the browser, built on the real map of São Ludgero (Santa Catarina, Brazil). Streets, buildings, river and terrain come from real data. It is a free sandbox: walk, drive, explore and, if you like, deliver food by motorcycle for the restaurants or play the campaign, which starts at the Quiosque da praça with "A Cuca e o Sino" and goes on with "A Fuga da Mimosa". It has police, traffic, Brazilian cars and motorcycles, bicycles, and rooms for playing with friends. [CHANGELOG.md](CHANGELOG.md) lists what changed in each version, in Portuguese, for players. [PADRAO.md](PADRAO.md) holds the style conventions, and [CONTRIBUTING.md](CONTRIBUTING.md) the language policy and the glossary.
 
 The game is played in Brazilian Portuguese. This documentation quotes menu labels as they appear on screen.
 
@@ -95,11 +95,13 @@ pipeline/generate.sh        # uses the map stored in pipeline/raw
 pipeline/generate.sh mapa   # downloads the current map first (release in OVERTURE=YYYY-MM-DD.N)
 ```
 
-Terrain and satellite data are downloaded the first time. Old Overture releases go offline, so the map in use is stored in `pipeline/raw/`.
+Terrain and satellite data are downloaded the first time. The plan to extend the map is in [docs/braco-do-norte-corridor.md](docs/braco-do-norte-corridor.md). Old Overture releases go offline, so the map in use is stored in `pipeline/raw/`.
 
 | File | What it does |
 |---|---|
-| `overture.py`, `sat.py`, `dem.py` | downloads the map; downloads the satellite image; reads the terrain |
+| `world_bounds.py` | the bounds of the terrain and of the horizon, for today's map and for the regions planned to the north |
+| `elevation_tiles.py` | works out which elevation tiles those bounds and the river need, downloads the missing or damaged ones; `--dry-run` only lists the range, and takes a region such as `braco-corridor` |
+| `overture.py`, `sat.py`, `dem.py` | downloads the map; downloads the satellite image; reads the terrain, and stops if a tile is missing |
 | `build.py` | generates terrain, streets, buildings and the ground texture |
 | `banks.py` | river bed, banks, level and waterline, on top of what `build.py` wrote |
 | `south.py` | joins the strip south of z = 4228, made by `build.py` with `MUNDO_Z0=-1148`; afterwards `blood/join_south.mjs` merges the ground, the details and the undergrowth |

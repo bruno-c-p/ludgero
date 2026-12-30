@@ -107,6 +107,8 @@ pub extern service Pagina {
     fn fotos() -> u32 = "pagina_fotos";
     /// 1 quando a tela é de dedo: a memória é pouca.
     fn celular() -> u32 = "pagina_celular";
+    /// 1 when the browser draws many ranges of a mesh in one call. Firefox makes one call for each.
+    fn joins_draws() -> u32 = "pagina_joins_draws";
     /// Pede uma foto e devolve os pontos dela por `jogo_chegou`, quatro bytes cada.
     fn pede_pontos(id: u32, url: [u8]) = "pagina_pede_pontos";
     fn texto(id: u32, s: [u8]) = "pagina_texto";

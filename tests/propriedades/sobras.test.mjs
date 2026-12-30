@@ -123,7 +123,7 @@ async function paginaNaSala(v) {
   globalThis.WebSocket = class { constructor() { this.readyState = 1; const eu = this, c = sala.entra('x', { v: -1 }), antes = c.ws.close; c.msgs.length = 0; const s = sala.sala, ws = c.ws; ws.readyState = 1; ws.serializeAttachment({ i: 0 }); ws.close = antes; this.send = m => { if (m === '.') return; const o = JSON.parse(m); if (o.t === 'oi') { oi.push(o.v); if (v !== undefined) o.v = v; } s.webSocketMessage(ws, JSON.stringify(o)); for (const r of c.msgs.splice(0)) { respostas.push(r); eu.onmessage({ data: JSON.stringify(r) }); } if (ws.readyState === 3) eu.onclose?.(); }; this.close = nada; queueMicrotask(() => eu.onopen()); } };
   try {
     const { ligaSala } = await importa('game/blood/sala.js'), toasts = []; globalThis.fetch = async () => new Response('{"gtasl":1}');
-    await ligaSala({ guarda: { get: (_, d) => d, set: nada }, recebe: nada, entra: nada, sai: nada, linha: nada, lugar: () => ({ hora: 15, chuva: 0, x: 0, z: 0 }), joga: nada, estado: () => 'play', pronta: Promise.resolve(), toast: t => toasts.push(t) });
+    await ligaSala({ guarda: { get: (_, d) => d, set: nada }, recebe: nada, entra: nada, joined: nada, sai: nada, linha: nada, lugar: () => ({ hora: 15, chuva: 0, x: 0, z: 0 }), joga: nada, estado: () => 'play', pronta: Promise.resolve(), toast: t => toasts.push(t) });
     document.getElementById('sln').value = 'Ana'; document.getElementById('slf').onsubmit({ preventDefault: nada });
     for (let i = 0; i < 200 && !respostas.length; i++) await new Promise(ok => setImmediate(ok)); await new Promise(ok => setImmediate(ok));
     return { oi, respostas, ditos: [...ditos, ...toasts].join(' | ') };

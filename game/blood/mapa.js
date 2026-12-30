@@ -22,7 +22,7 @@ function pinta({ piso, foto }, x0, z0, n, st, alto = n) {
 function risca(g, ruas, k, so) { g.lineCap = g.lineJoin = 'round'; for (const [i, cor, m, f] of [[0, '#7d766b', 5, 1.1], [1, '#96a0ac', 5, 1.1], [3, '#96a0ac', 5, 1.1], [2, '#ece2be', 9, 2.4]]) { if (so && i < 2) continue; g.strokeStyle = cor; g.lineWidth = Math.max(m, f / k); g.stroke(ruas[i]); } }
 
 export const LETRA_FIXO = ['F', 'G', 'O', 'S', 'P', 'C', 'X', 'E', 'M', 'X', 'B', 'Z', 'H', 'b', 'b'];
-const DRONE = 99, AMIGO = 100, DA_ENTREGA = 90, PEDIDO = { 90: { l: 'R', n: '', c: '#ff8a5c', s: 6 }, 91: { l: '!', n: 'Cliente', c: '#f6b93b', s: 9, fica: 1 } }; export const cor = i => CORES[(i - 1) % CORES.length];
+const DRONE = 99, AMIGO = 100, DA_ENTREGA = 90, PEDIDO = { 90: { l: 'R', n: '', c: '#ff8a5c', s: 6 }, 91: { l: '!', n: 'Cliente', c: '#f6b93b', s: 9, fica: 1 }, 92: { l: 'M', n: 'Missão', c: '#35c46f', s: 8 }, 93: { l: 'M', n: 'Missão', c: '#35c46f', s: 8 }, 94: { l: 'V', n: 'Mimosa', c: '#e08a3c', s: 9, fica: 1 } }; export const cor = i => CORES[(i - 1) % CORES.length];
 export const marca_ = (k, nomes) => PEDIDO[k] || (k === DRONE ? { l: 'D', n: 'Drone', c: '#fff', s: 8 } : k > AMIGO ? { l: [...nomes(k - AMIGO)][0].toUpperCase(), n: nomes(k - AMIGO), c: cor(k - AMIGO), s: 8, fica: 1 } : { l: LETRA_FIXO[k], n: '', c: '#e8ece6', s: 6, q: 1 });
 export function selo(g, x, z, { l, c, q }, s) { g.fillStyle = c; g.strokeStyle = '#111'; g.lineWidth = 2; g.beginPath(); if (q) g.rect(x - s, z - s, s * 2, s * 2); else g.arc(x, z, s, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#111'; g.font = `900 ${s * 1.45}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(l, x, z + s * .08); }
 
@@ -30,10 +30,10 @@ export function selo(g, x, z, { l, c, q }, s) { g.fillStyle = c; g.strokeStyle =
 const COR_ = { cal: '#f4eee1', giz: '#b3afa6', asfalto: '#0d0f11', siga: '#35c46f', atencao: '#f6b93b' };
 // letra do pino, o que é, filtro e cor. Quem vem antes fica com a letra quando dois pinos se encostam
 const TIPO = {
-  cliente: ['!', 'Cliente da entrega', 'pontos', 'atencao'], amigo: ['N', 'Amigo, com a inicial', 'amigos', 'siga'], livre: ['+', 'Ponto no mapa', 'pontos', 'asfalto'], ponto: ['P', 'Ponto da cidade', 'pontos', 'asfalto'], drone: ['D', 'Drone', 'pontos', 'giz'],
+  cliente: ['!', 'Cliente da entrega', 'pontos', 'atencao'], missao: ['M', 'Missão', 'pontos', 'siga'], amigo: ['N', 'Amigo, com a inicial', 'amigos', 'siga'], livre: ['+', 'Ponto no mapa', 'pontos', 'asfalto'], ponto: ['P', 'Ponto da cidade', 'pontos', 'asfalto'], drone: ['D', 'Drone', 'pontos', 'giz'],
   bar: ['B', 'Bar', 'comercio', 'cal'], loja: ['L', 'Loja', 'comercio', 'cal'], restaurante: ['R', 'Restaurante', 'comercio', 'cal'], academia: ['A', 'Academia', 'comercio', 'cal'], outro: ['C', 'Comércio', 'comercio', 'cal'], veiculo: ['V', 'Veículo parado', 'veiculos', 'giz'],
 };
-const VEZ = Object.keys(TIPO), RAMO = ['bar', 'loja', 'restaurante', 'academia', 'outro'], CLIENTE = 91, CHEGOU = 25;
+const VEZ = Object.keys(TIPO), RAMO = ['bar', 'loja', 'restaurante', 'academia', 'outro'], CLIENTE = 91, MISSIONS = { 92: 'A Cuca e o Sino', 93: 'A Fuga da Mimosa', 94: 'Mimosa, a vaca' }, CHEGOU = 25;
 const FIXO = ['Fusquinha', 'Gol bolinha', 'Opala 78', 'Sandero Stepway', 'Peugeot 307', 'Focus', 'Onix LT Turbo', 'Motinha elétrica', 'CG 160 Fan', 'XRE 300', 'Bicicleta motorizada', 'Biz 125', 'Hilux', 'Bicicleta', 'Bicicleta']; // na ordem de FIXOS, em marcos.blood
 const metros = m => m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`;
 const lajota = (g, x, z, s) => { g.beginPath(); for (const [a, b] of [[0, -1], [.87, -.5], [.87, .5], [0, 1], [-.87, .5], [-.87, -.5]]) g.lineTo(x + a * s, z + b * s); g.closePath(); };
@@ -52,7 +52,7 @@ export function ligaMapa({ onde, marca, vai, nomes }) {
     P = onde(); todos = []; const poe = (id, tipo, nome, x, z, letra = TIPO[tipo][0]) => todos.push({ id, tipo, nome, x, z, letra }); let ja = '';
     (P.lojas || []).forEach((l, i) => { if (l.ramo === 3 && l.nome === ja) return; ja = l.nome; poe('l' + i, RAMO[l.ramo], l.nome, l.x, l.z); });
     for (const [n, x, z] of M?.lugares || []) poe('c' + n, 'ponto', n, x, z);
-    for (const [x, z, i] of P.marcas) if (i === CLIENTE) poe('m' + i, 'cliente', 'Cliente', x, z); else if (i === DRONE) poe('m' + i, 'drone', 'Teu drone', x, z); else if (i > AMIGO) { const n = nomes(i - AMIGO); poe('m' + i, 'amigo', n, x, z, [...n][0].toUpperCase()); } else if (FIXO[i]) poe('m' + i, 'veiculo', FIXO[i], x, z);
+    for (const [x, z, i] of P.marcas) if (i === CLIENTE) poe('m' + i, 'cliente', 'Cliente', x, z); else if (MISSIONS[i]) poe('m' + i, 'missao', MISSIONS[i], x, z); else if (i === DRONE) poe('m' + i, 'drone', 'Teu drone', x, z); else if (i > AMIGO) { const n = nomes(i - AMIGO); poe('m' + i, 'amigo', n, x, z, [...n][0].toUpperCase()); } else if (FIXO[i]) poe('m' + i, 'veiculo', FIXO[i], x, z);
     // A friend who left or a recalled drone leaves the route behind: keep it as a plain map point, so it can still be cleared
     if (alvo?.startsWith('m') && !acha(alvo)) { if (atual === alvo) atual = 'livre'; alvo = 'livre'; livre = target; }
     if (livre) poe('livre', 'livre', 'Ponto no mapa', ...livre);

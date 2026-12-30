@@ -3,6 +3,9 @@ namespace jogo
 const PASTO: f32 = 90.0
 const SOME_VACA: f32 = 330.0
 const VE_VACA: f32 = 300.0
+// Farther than this a cow uses its coarse mesh, with points merged by cells of COW_CELL meters
+const COARSE_COW: f32 = 40.0
+const COW_CELL: f32 = 0.12
 const CHEIO_VACA: u64 = 26
 
 @derive(Copy)
@@ -11,22 +14,23 @@ pub struct Vaca {
     casa: (i32, i32), pinta: f32, tam: f32
     pub nid: u64, pub longe: u32 = 0
     t: f32, vai: bool = false, rumo: f32 = 0.0, pub corre: f32 = 0.0, parada: bool = false, empina: f32 = 0.0
+    pub tame: bool = false, pub follows: bool = false
 }
 
 pub struct Vacas {
     pub l: Vec<Vaca>, casas: Vec<(i32, i32)>, so: Sorte, avisou: bool, pedido: bool
-    prog: Prog, sombra: Prog, vao: u32, tris: u32, buf: u32, v: Vec<f32>, n: i32
+    prog: Prog, sombra: Prog, vao: [u32; 2], tris: [u32; 2], buf: [u32; 2], v: [Vec<f32>; 2], n: [i32; 2]
 }
 
 pub fn Vacas.novas() -> Vacas {
     let v = Prog { p: 0, uc: 0, uj: 0, ul: 0, um: 0, ut: 0, ue: 0 }
-    Vacas { l: [], casas: [], so: Sorte { s: 4711 }, avisou: false, pedido: false, prog: v, sombra: v, vao: 0, tris: 0, buf: 0, v: [], n: 0 }
+    Vacas { l: [], casas: [], so: Sorte { s: 4711 }, avisou: false, pedido: false, prog: v, sombra: v, vao: [0u32; 2], tris: [0u32; 2], buf: [0u32; 2], v: [[], []], n: [0i32; 2] }
 }
 
 pub fn Vacas.liga(mut p: Vacas) needs { placa.Gl } {
     p.prog = de_noite_na_vez(T_VACA, LATER)
     p.sombra = Prog.depois(["#define SOMBRA\n", VS_VACA], [FS_NADA])
-    p.buf = placa.Gl.buffer()
+    p.buf = [placa.Gl.buffer(), placa.Gl.buffer()]
 }
 
 pub fn Vacas.poe_programa(mut p: Vacas, novo: Prog) -> Prog {
@@ -50,9 +54,11 @@ pub fn Vacas.le(mut p: Vacas, d: Vec<u8>) needs { placa.Gl } {
         for _ in 0..3u64 { f.v.push(0) }
     }
     for i in 0..j.num(j.em(0, "t")).to_u64() { f.i.push(d[ix + i * 2].to_u32() | d[ix + i * 2 + 1].to_u32() << 8) }
-    p.tris = f.i.len().to_u32()
+    let g = f.clustered(COW_CELL)
+    p.tris = [f.i.len().to_u32(), g.i.len().to_u32()]
     let (vao, _, _) = sobe(f, .Material)
-    p.vao = vao
+    let (coarse, _, _) = sobe(g, .Material)
+    p.vao = [vao, coarse]
 }
 
 priv fn nid_da_vaca(casa: (i32, i32), q: i32) -> u64 { (4u64 << 32) | (((casa.0 + 512).to_u64() & 1023) << 14) | (((casa.1 + 512).to_u64() & 1023) << 4) | (q.to_u64() & 15) }
@@ -78,6 +84,39 @@ priv fn Vacas.ocupa(mut p: Vacas, casa: (i32, i32)) {
     for c in p.casas { if c.0 == casa.0 && c.1 == casa.1 { return } }
     p.casas.push(casa)
 }
+
+const TAME_COAT: f32 = 2.0
+const CALM_SPEED: f32 = 4.4
+const RUNNER_SCARES: f32 = 8.0
+const DRONE_SCARES: f32 = 9.0
+const FLIGHT_TIME: f32 = 2.5
+
+pub fn tame_cow_id() -> u64 { nid_da_vaca((-500, -500), 0) }
+
+pub fn Jogo.tame_cow(j: Jogo) -> u64 { j.vacas.qual(tame_cow_id()) }
+
+pub fn Jogo.bring_tame_cow(mut j: Jogo, x: f32, z: f32) {
+    let old = j.tame_cow()
+    if old != NAO { j.vacas.tira(old) }
+    let i = j.vacas.chega(tame_cow_id(), x, j.m.pisa(x, z, ALTO), z, 0.0)
+    j.vacas.l[i].tame = true
+    j.vacas.l[i].pinta = TAME_COAT
+}
+
+pub fn Jogo.release_tame_cow(mut j: Jogo) {
+    let i = j.tame_cow()
+    if i == NAO { return }
+    j.vacas.l[i].tame = false
+    j.vacas.l[i].follows = false
+}
+
+priv fn Jogo.scares(j: Jogo, c: Vaca) -> bool {
+    let runner = j.em() == .None && hip(c.x - j.eu.x, c.z - j.eu.z) < RUNNER_SCARES && hip(j.eu.vx, j.eu.vz) > CALM_SPEED
+    let drone = j.drone.voando() && hip(hip(j.drone.x - c.x, j.drone.z - c.z), j.drone.y - c.y) < DRONE_SCARES
+    runner || drone
+}
+
+priv fn follow_pace(distance: f32) -> f32 { limita((distance - 2.4) * 1.4, 0.0, 3.4) }
 
 pub fn Vacas.tira(mut p: Vacas, i: u64) {
     let casa = p.l[i].casa
@@ -112,7 +151,7 @@ pub fn anda_vacas(mut j: Jogo, dt: f32) {
     let i: u64 = 0
     while i < j.vacas.l.len() {
         let v = j.vacas.l[i]
-        if v.longe > 0 || hip(v.x - px, v.z - pz) <= SOME_VACA || j.sala.amigo_perto(v.x, v.z, SOME_VACA) {
+        if v.longe > 0 || v.tame || hip(v.x - px, v.z - pz) <= SOME_VACA || j.sala.amigo_perto(v.x, v.z, SOME_VACA) {
             i += 1
             continue
         }
@@ -138,14 +177,21 @@ pub fn anda_vacas(mut j: Jogo, dt: f32) {
             c.vai = j.vacas.so.u() < 0.4
             c.rumo = j.vacas.so.u() * 6.28
         }
-        let anda: f32 = if c.corre > 0.0 { 5.0 } else if c.vai { 0.5 } else { 0.0 }
+        if c.tame && c.corre <= 0.0 && j.scares(c) {
+            c.corre = FLIGHT_TIME
+            j.eco(MUGE, c.x, c.y + 1.0, c.z, 0.0)
+        }
+        if c.tame { c.vai = false }
+        let anda: f32 = if c.corre > 0.0 { 5.0 } else if c.follows { follow_pace(hip(c.x - px, c.z - pz)) } else if c.vai { 0.5 } else { 0.0 }
+        if c.follows { c.rumo = std.f32.atan2(px - c.x, pz - c.z) }
         if c.corre > 0.0 { c.rumo = std.f32.atan2(c.x - px, c.z - pz) }
         if anda > 0.0 {
             c.yaw = volta(c.yaw + volta(c.rumo - c.yaw) * std.f32.min(1.0, dt * 2.0))
             let (s, co) = std.f32.sin_cos(c.yaw)
             let x = c.x + s * anda * dt
             let z = c.z + co * anda * dt
-            c.parada = j.m.piso(x, z) != 0 && c.corre <= 0.0
+            let ground = j.m.piso(x, z)
+            c.parada = if c.tame { ground == 5 || ground == 6 } else { ground != 0 && c.corre <= 0.0 }
             if !c.parada {
                 c.x = x
                 c.z = z
@@ -196,33 +242,41 @@ pub fn Jogo.assusta_vaca(mut j: Jogo, i: u64) {
 }
 
 pub fn separa_vacas(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl, placa.Pagina } {
-    j.vacas.n = 0
+    j.vacas.n = [0i32; 2]
     if j.vacas.l.len() == 0 { return }
     if !j.vacas.pedido && j.pronto {
         j.vacas.pedido = true
         placa.Pagina.pede(23, "../data/vaca.bin")
     }
-    if j.vacas.vao == 0 { return }
-    j.vacas.v.clear()
+    if j.vacas.vao[0] == 0 { return }
+    for k in 0..2u64 { j.vacas.v[k].clear() }
     for c in j.vacas.l {
         let d = hip(c.x - x, c.z - z)
-        if d > VE_VACA || (d > 40.0 && !ve_bola(pl, c.x, c.y + 1.0, c.z, 2.5) && !j.no_espelho(c.x, c.y + 1.0, c.z, 2.5)) { continue }
-        for w in [c.x, c.y, c.z, c.yaw, c.empina, c.tam, c.pinta, 0.0] { j.vacas.v.push(w) }
-        j.vacas.n += 1
+        if d > VE_VACA { continue }
+        if d > 40.0 && (!ve_bola(pl, c.x, c.y + 1.0, c.z, 2.5) || !j.oculto.ve_bola(c.x, c.y + 1.0, c.z, 2.5)) && !j.no_espelho(c.x, c.y + 1.0, c.z, 2.5) { continue }
+        let k = if d * limita(j.peso, 1.0, 2.0) > COARSE_COW { 1u64 } else { 0u64 }
+        for w in [c.x, c.y, c.z, c.yaw, c.empina, c.tam, c.pinta, 0.0] { j.vacas.v[k].push(w) }
+        j.vacas.n[k] += 1
     }
-    placa.Gl.liga_buffer(placa.VBO, j.vacas.buf)
-    placa.Gl.dados_f(placa.VBO, j.vacas.v, placa.MUDA)
+    for k in 0..2u64 {
+        if j.vacas.n[k] == 0 { continue }
+        placa.Gl.liga_buffer(placa.VBO, j.vacas.buf[k])
+        placa.Gl.dados_f(placa.VBO, j.vacas.v[k], placa.MUDA)
+    }
 }
 
 pub fn vacas(mut j: Jogo, faixa: u64) needs { placa.Gl } {
-    if j.vacas.n == 0 { return }
+    if j.vacas.n[0] + j.vacas.n[1] == 0 { return }
     if faixa < 3 {
         placa.Gl.usa(j.vacas.sombra.p)
         placa.Gl.um4(j.vacas.sombra.ul, j.sombras[faixa])
     } else { j.manda(j.vacas.prog) }
-    placa.Gl.liga_vao(j.vacas.vao)
-    copias_em(j.vacas.buf, 0)
-    j.tri(j.vacas.tris, 0, j.vacas.n)
+    for k in 0..2u64 {
+        if j.vacas.n[k] == 0 { continue }
+        placa.Gl.liga_vao(j.vacas.vao[k])
+        copias_em(j.vacas.buf[k], 0)
+        j.tri(j.vacas.tris[k], 0, j.vacas.n[k])
+    }
 }
 
 pub const VS_VACA: str = r"
@@ -244,9 +298,13 @@ void main(){vec3 p=aP;float ph=aI.x+aI.z,gz=smoothstep(-.2,.5,sin(uTime*.13+ph))
 ";
 pub const FS_VACA: str = r"
 in vec3 vP;in vec3 vN;in vec3 vL;in float vR;flat in float vK;layout(location=0) out vec4 o;
-void main(){vec3 cA=vK<.5?vec3(.00700,.00561,.00478):vec3(.14413,.03190,.00913),c=vR<.5?vec3(.78,.74,.68):vR<1.5?cA:vR<2.5?vec3(.62,.36,.30):vR<3.5?vec3(.05,.04,.035):vec3(.6,.55,.42);
+void main(){vec3 cA=vK<.5?vec3(.00700,.00561,.00478):vK<1.5?vec3(.14413,.03190,.00913):vec3(.34,.13,.034),c=vR<.5?(vK>1.5?vec3(.42,.17,.045):vec3(.78,.74,.68)):vR<1.5?cA:vR<2.5?vec3(.62,.36,.30):vR<3.5?vec3(.05,.04,.035):vec3(.6,.55,.42);
  c*=.75+.4*texture(uRuido,vL.zy*.8).r;o=vec4(nevoa(luz(vP,normalize(vN),c,.85*(1.-.3*uWet),0.,1.),vP),1.);}
 ";
+
+test "the tame cow stops beside whoever she follows" {
+    assert follow_pace(2.0) == 0.0 && follow_pace(4.0) > 1.0 && follow_pace(20.0) > 3.1 && follow_pace(20.0) < CALM_SPEED
+}
 
 test "rebanho nasce no pasto e volta igual" {
     let m = Mundo.novo()

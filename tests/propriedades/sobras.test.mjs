@@ -1,17 +1,18 @@
+import { GAME, VEHICLE, PERSON } from '../../game/js/readouts.js';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import zlib from 'node:zlib';
 import { abreJogo, abreSala, importa, le, paraTodo } from './base.mjs'; import { anda, lugar, noJogo, toca } from './cidade.mjs';
-import { le as malha } from '../../pipeline/frota/arquivo.mjs'; import { desaperta } from '../../pipeline/aperta.mjs'; 
+import { readVehicle } from '../../pipeline/frota/arquivo.mjs'; import { unpack } from '../../pipeline/aperta.mjs'; 
 
 const ENTRA = 6, CARROS = [0, 1, 2, 3, 4], HX = [.9, .82, .77, .88, .915];
-const V = (g, i, k) => g.e.jogo_veiculo(g.j, i, k), A = (g, i, k) => g.e.jogo_alguem(g.j, i, k), carros = g => Array.from({ length: g.n(14) }, (_, i) => i);
-const povo = g => Array.from({ length: g.n(18) }, (_, i) => ({ x: A(g, i, 0), z: A(g, i, 1), faz: A(g, i, 5), longe: A(g, i, 8), id: A(g, i, 11) }));
-const acha = (g, num) => carros(g).find(i => V(g, i, 14) === num), eu = g => [g.n(3), g.n(4)], aPe = g => g.n(7) === 1, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), onde = p => [p.x, p.z];
-const ao = (g, num, l, f) => { const i = acha(g, num), y = V(g, i, 2), s = Math.sin(y), c = Math.cos(y); return [V(g, i, 0) + c * l + s * f, V(g, i, 1) - s * l + c * f]; };
-const doCarro = (g, num, [x, z]) => { const i = acha(g, num), y = V(g, i, 2), dx = x - V(g, i, 0), dz = z - V(g, i, 1); return [dx * Math.cos(y) - dz * Math.sin(y), dx * Math.sin(y) + dz * Math.cos(y)]; };
+const V = (g, i, k) => g.e.jogo_veiculo(g.j, i, k), A = (g, i, k) => g.e.jogo_alguem(g.j, i, k), carros = g => Array.from({ length: g.n(GAME.vehicleCount) }, (_, i) => i);
+const povo = g => Array.from({ length: g.n(GAME.personCount) }, (_, i) => ({ x: A(g, i, PERSON.x), z: A(g, i, PERSON.z), faz: A(g, i, PERSON.activity), longe: A(g, i, PERSON.simulatedBy), id: A(g, i, PERSON.id) }));
+const acha = (g, num) => carros(g).find(i => V(g, i, VEHICLE.id) === num), eu = g => [g.n(GAME.x), g.n(GAME.z)], aPe = g => g.n(GAME.onFoot) === 1, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), onde = p => [p.x, p.z];
+const ao = (g, num, l, f) => { const i = acha(g, num), y = V(g, i, VEHICLE.heading), s = Math.sin(y), c = Math.cos(y); return [V(g, i, VEHICLE.x) + c * l + s * f, V(g, i, VEHICLE.z) - s * l + c * f]; };
+const doCarro = (g, num, [x, z]) => { const i = acha(g, num), y = V(g, i, VEHICLE.heading), dx = x - V(g, i, VEHICLE.x), dz = z - V(g, i, VEHICLE.z); return [dx * Math.cos(y) - dz * Math.sin(y), dx * Math.sin(y) + dz * Math.cos(y)]; };
 function surge(g, tipo, passo) {
-  const antes = new Set(carros(g).map(i => V(g, i, 14)));
+  const antes = new Set(carros(g).map(i => V(g, i, VEHICLE.id)));
   for (let k = 0; !g.e.jogo_surge(g.j, tipo); k++) { assert.ok(k < 600, 'o modelo do veículo não chegou'); passo(1); }
-  return V(g, carros(g).find(i => !antes.has(V(g, i, 14))), 14);
+  return V(g, carros(g).find(i => !antes.has(V(g, i, VEHICLE.id))), VEHICLE.id);
 }
 
 let dois;
@@ -24,12 +25,12 @@ async function junta(l, muda) {
   const roda = n => { for (let i = 0; i < n; i++) quadro(); };
   const liga = (g, nome, av) => { g.sai.length = 0; g.e.jogo_sala(g.j, 1, av, 1000 + av); g.c = sala.entra(nome, { a: av }); dentro.push(g); entrega(); };
   a.vai(...l, 15); liga(a, 'Ana', 6); roda(10); liga(b, 'Bia', 9); roda(45); b.pronto(); roda(30);
-  assert.deepEqual([a.n(31), b.n(31)], [1, 1], 'os dois não se veem na sala: o caso não prova nada');
+  assert.deepEqual([a.n(GAME.friendCount), b.n(GAME.friendCount)], [1, 1], 'os dois não se veem na sala: o caso não prova nada');
   return { a, b, roda, quadro };
 }
 function carroNaPorta({ a, roda }, tipo) {
-  const num = surge(a, tipo, roda); roda(20); a.vai(...ao(a, num, 2.2, .3), V(a, acha(a, num), 2) - 1.57, 15); roda(20);
-  return a.n(48) === acha(a, num) && aPe(a) ? num : null;
+  const num = surge(a, tipo, roda); roda(20); a.vai(...ao(a, num, 2.2, .3), V(a, acha(a, num), VEHICLE.heading) - 1.57, 15); roda(20);
+  return a.n(GAME.nearVehicle) === acha(a, num) && aPe(a) ? num : null;
 }
 function rouba(s, tipo, quadros, olha) {
   const { a, b, quadro } = s, num = carroNaPorta(s, 256 + tipo); if (num === null) return false;
@@ -70,8 +71,8 @@ test('25472cd8: o corpo se levanta de onde caiu na tela do amigo, mesmo que quem
   await paraTodo(3, s => ({ l: lugar(s), v: [s.entre(-4, 4), s.entre(2, 4), s.entre(-4, 4)], dx: s.um([-1.6, 1.6]), dz: s.um([-1.6, 1.6]) }), async ({ l, v, dx, dz }) => {
     let caiu = false, ergue = false, andou = 0, t = 0;
     const s = await junta(l, m => { const o = JSON.parse(m); if (o.t !== 'e') return m; if (o.p[4] === 'down') caiu = true; else if (caiu) { ergue = true; o.p[0] += dx; o.p[2] += dz; } return JSON.stringify(o); }), { a, b, quadro } = s;
-    const bia = () => { for (let i = 0; i < b.n(18); i++) if (A(b, i, 9) === 1) return [A(b, i, 0), A(b, i, 1)]; };
-    a.e.jogo_tomba(a.j, ...v); assert.ok(a.n(49) > 0, 'não caiu: o caso não prova nada'); let chao;
+    const bia = () => { for (let i = 0; i < b.n(GAME.personCount); i++) if (A(b, i, PERSON.friendNumber) === 1) return [A(b, i, PERSON.x), A(b, i, PERSON.z)]; };
+    a.e.jogo_tomba(a.j, ...v); assert.ok(a.n(GAME.fallen) > 0, 'não caiu: o caso não prova nada'); let chao;
     for (let q = 0; q < 400 && t < 23; q++) { quadro(); const p = bia();
       if (ergue) { if (++t === 2) chao = p; else if (t > 2) andou = Math.max(andou, dist(p, chao)); } }
     if (t < 23) return; levantou++; assert.ok(andou < .25, `no começo de se levantar, o corpo escorregou ${andou.toFixed(2)} m na tela do amigo`);
@@ -84,9 +85,9 @@ test('quem cai de novo logo depois de se levantar também se levanta de onde cai
   await paraTodo(3, s => ({ l: lugar(s), v: [s.entre(-4, 4), s.entre(2, 4), s.entre(-4, 4)], dx: s.um([-1.6, 1.6]), dz: s.um([-1.6, 1.6]) }), async ({ l, v, dx, dz }) => {
     let quedas = 0, era = '', ergue = false, andou = 0, t = 0;
     const s = await junta(l, m => { const o = JSON.parse(m); if (o.t !== 'e') return m; if (o.p[4] === 'down' && era !== 'down') quedas++; era = o.p[4]; if (quedas === 2 && era !== 'down') { ergue = true; o.p[0] += dx; o.p[2] += dz; } return JSON.stringify(o); }), { a, b, quadro } = s;
-    const bia = () => { for (let i = 0; i < b.n(18); i++) if (A(b, i, 9) === 1) return [A(b, i, 0), A(b, i, 1)]; };
-    a.e.jogo_tomba(a.j, ...v); assert.ok(a.n(49) > 0, 'não caiu: o caso não prova nada'); let chao, q = 0;
-    for (; q < 400 && a.n(49) > 0; q++) quadro();
+    const bia = () => { for (let i = 0; i < b.n(GAME.personCount); i++) if (A(b, i, PERSON.friendNumber) === 1) return [A(b, i, PERSON.x), A(b, i, PERSON.z)]; };
+    a.e.jogo_tomba(a.j, ...v); assert.ok(a.n(GAME.fallen) > 0, 'não caiu: o caso não prova nada'); let chao, q = 0;
+    for (; q < 400 && a.n(GAME.fallen) > 0; q++) quadro();
     a.e.jogo_tomba(a.j, ...v);
     for (q = 0; q < 400 && t < 23; q++) { quadro(); const p = bia(); if (ergue) { if (++t === 2) chao = p; else if (t > 2) andou = Math.max(andou, dist(p, chao)); } }
     if (t < 23) return; levantou++; assert.ok(andou < .25, `no começo de se levantar da segunda queda, o corpo escorregou ${andou.toFixed(2)} m na tela do amigo`);
@@ -95,7 +96,7 @@ test('quem cai de novo logo depois de se levantar também se levanta de onde cai
 });
 
 test('quem entra na sala ainda caído aparece ao lado do amigo', () => paraTodo(2, s => ({ l: lugar(s), v: [s.entre(-4, 4), s.entre(2, 4), s.entre(-4, 4)] }), async ({ l, v }) => {
-  dois ??= (await junta(l), dois); const b = dois[1]; b.vai(l[0] + 200, l[1], 0, 15); b.e.jogo_tomba(b.j, ...v); assert.ok(b.n(49) > 0, 'não caiu: o caso não prova nada');
+  dois ??= (await junta(l), dois); const b = dois[1]; b.vai(l[0] + 200, l[1], 0, 15); b.e.jogo_tomba(b.j, ...v); assert.ok(b.n(GAME.fallen) > 0, 'não caiu: o caso não prova nada');
   const { a } = await junta(l), d = dist(eu(a), eu(b)); assert.ok(d < 15, `apareceu a ${d.toFixed(0)} m do amigo`);
 }));
 
@@ -104,8 +105,8 @@ test('970206d7: enquanto um jogador entra num carro, outro não consegue entrar 
   await paraTodo(3, s => ({ ...assalto(s), espera: s.inteiro(8, 20), lado: s.um([-1, 1]) }), async ({ l, tipo, espera, lado }) => {
     const s = await junta(l), { a, b, roda } = s, num = carroNaPorta(s, tipo); if (num === null) return;
     a.e.jogo_tecla(a.j, ENTRA, 1); a.e.jogo_tecla(a.j, ENTRA, 0); roda(espera);
-    const i = () => acha(a, num), ib = () => carros(b).find(k => dist([V(b, k, 0), V(b, k, 1)], [V(a, i(), 0), V(a, i(), 1)]) < 1); if (ib() === undefined || !aPe(a)) return;
-    b.vai(...ao(a, num, lado * (HX[tipo] + .9), -.4), V(a, i(), 2) - lado * 1.57, 15); roda(2); if (b.n(48) !== ib() || !aPe(a)) return; tentou++;
+    const i = () => acha(a, num), ib = () => carros(b).find(k => dist([V(b, k, VEHICLE.x), V(b, k, VEHICLE.z)], [V(a, i(), VEHICLE.x), V(a, i(), VEHICLE.z)]) < 1); if (ib() === undefined || !aPe(a)) return;
+    b.vai(...ao(a, num, lado * (HX[tipo] + .9), -.4), V(a, i(), VEHICLE.heading) - lado * 1.57, 15); roda(2); if (b.n(GAME.nearVehicle) !== ib() || !aPe(a)) return; tentou++;
     const de = eu(b), ditos = []; let andou = 0; b.e.jogo_tecla(b.j, ENTRA, 1); b.e.jogo_tecla(b.j, ENTRA, 0);
     for (let q = 0; q < 240; q++) { roda(1); ditos.push(b.textos[10]); if (q < 90) andou = Math.max(andou, dist(eu(b), de)); }
     assert.ok(andou < .12, `o segundo saiu andando para o carro em que já tinha gente entrando (${andou.toFixed(2)} m)`); assert.ok(ditos.some(t => /gente entrando/.test(t)), `ao segundo não foi dito que já tem gente entrando: ${[...new Set(ditos)].join(' | ')}`);
@@ -151,10 +152,10 @@ let g; const com = f => noJogo((jogo, c) => { g = jogo; return f(c); });
 const passa = n => anda(n, 1 / 30);
 function naPorta(l, tipo, vao) {
   g.vai(...l, 15); assert.ok(aPe(g), 'o caso anterior não desceu'); const num = surge(g, 256 + tipo, passa); anda(15);
-  const i = acha(g, num), h = V(g, i, 2), y = h - 1.57; let outro;
+  const i = acha(g, num), h = V(g, i, VEHICLE.heading), y = h - 1.57; let outro;
   if (vao !== undefined) { const [x, z] = ao(g, num, 2 * HX[tipo] + vao, 0); g.vai(x - 6 * Math.sin(y), z - 6 * Math.cos(y), y, 15); anda(2); outro = surge(g, tipo, passa); anda(5); }
   g.vai(...ao(g, num, vao === undefined ? 2.2 : HX[tipo] + vao / 2, vao === undefined ? .3 : 1.6), y, 15); anda(10);
-  return g.n(48) === acha(g, num) ? { num, outro } : null;
+  return g.n(GAME.nearVehicle) === acha(g, num) ? { num, outro } : null;
 }
 function puxa(cada) {
   const ja = new Set(povo(g).map(p => p.id)); toca(ENTRA); let id;
@@ -194,13 +195,13 @@ test('a5fdc89e: quem puxa o motorista acompanha o carro que anda um palmo, sem p
 const { FROTA } = await importa('game/js/frota/catalogo.js'), CAMINHOES = Object.keys(FROTA).filter(k => FROTA[k].caminhao);
 function frota(nome) {
   const b = le(`game/data/frota/${nome}`), t = path.join(os.tmpdir(), `sobras-${process.pid}-${nome}`); fs.writeFileSync(t, b);
-  try { return malha(new URL('file://' + t)); } finally { fs.rmSync(t); }
+  try { return readVehicle(new URL('file://' + t)); } finally { fs.rmSync(t); }
 }
 test('f8078c25: o branco do baú, da betoneira e do para-choque não pega a cor da cabine', () => {
   const BRANCO = [233, 233, 228]; let brancos = 0;
   for (const nome of CAMINHOES.flatMap(n => [n + '.bin', n + '.perto.bin'])) {
     const m = frota(nome); let pintados = 0;
-    for (const q of m.J.pecas) for (let i = 0; i < q.n; i++) if (BRANCO.every((v, k) => m.corpo[q.c + i * 4 + k] === v)) { brancos++; pintados += m.corpo[q.a + i * 4 + 3] & 1; }
+    for (const q of m.J.pecas) for (let i = 0; i < q.n; i++) if (BRANCO.every((v, k) => m.body[q.c + i * 4 + k] === v)) { brancos++; pintados += m.body[q.a + i * 4 + 3] & 1; }
     assert.equal(pintados, 0, `${nome}: ${pintados} pontos brancos pegam a cor da cabine`);
   }
   assert.ok(brancos > 100, 'nenhum caminhão com branco: o caso não prova nada');
@@ -237,7 +238,7 @@ test('02298b17: nenhuma árvore some de perto, com qualquer peso de malha', () =
   const casos = [1, 2, 4].flatMap(peso => (peso === 4 ? [[150, 500], [300, 1200], [-800, 200]] : [[41, -28], [-1100, 900], [300, 1200]]).map(l => ({ peso, l })));
   return paraTodo(1, s => s.entre(-.3, .3), giro => { for (const { peso, l } of casos) for (const yaw of [0, 1.6, 3.1, -1.6]) {
     g.e.jogo_peso(g.j, peso); g.vai(...l, yaw + giro, 15); p.liga = false; for (let i = 0; i < 5; i++) g.passo(1 / 30); p.liga = true; p.desenhos.length = 0; g.passo(1 / 30); p.liga = false;
-    const cam = [g.n(70), g.n(72)], arvores = new Map();
+    const cam = [g.n(GAME.cameraX), g.n(GAME.cameraZ)], arvores = new Map();
     for (const d of p.desenhos) for (let k = 0; k < d.l.length; k += 8) { const c = d.l[k] + ',' + d.l[k + 2]; if (!arvores.has(c)) arvores.set(c, { z: d.z, lotes: new Set(), d: Math.hypot(d.l[k] - cam[0], d.l[k + 2] - cam[1]) }); arvores.get(c).lotes.add(d.off); }
     for (const [c, a] of arvores) if (a.d > a.z - 5.5 && a.d < a.z - .5) { cruzando++; assert.equal(a.lotes.size, 2, `peso ${peso}: a árvore em ${c}, a ${a.d.toFixed(1)} m, foi com uma malha só, e o programa cruza as duas até ${a.z} m`); }
   } }).then(() => assert.ok(cruzando > 10, `só ${cruzando} árvores na faixa do cruzamento: o caso não prova nada`));
@@ -258,7 +259,7 @@ test('a11767ef: folha que sai vazia da placa é pedida de novo antes de o jogo a
 }));
 
 const ACADEMIAS = [...fs.readFileSync(new URL('../../blood/jogo/treino.blood', import.meta.url), 'utf8').matchAll(/Estacao \{ x: (-?[\d.]+), z: (-?[\d.]+), yaw: (-?[\d.]+), faz: \.(\w+)/g)].map((m, k) => ({ k, x: +m[1], z: +m[2], yaw: +m[3], faz: m[4] }));
-const osso = b => [A(g, b, 120), A(g, b, 121), A(g, b, 122)], d3 = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])), CABECA = 6, OMBRO = 8, COTOVELO = 9, MAO = 10;
+const osso = b => [A(g, b, PERSON.playerBoneX), A(g, b, PERSON.playerBoneY), A(g, b, PERSON.playerBoneZ)], d3 = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])), CABECA = 6, OMBRO = 8, COTOVELO = 9, MAO = 10;
 const treina = k => { const e = ACADEMIAS[k]; g.vai(e.x, e.z, e.yaw, 15); g.e.jogo_treina(g.j, k); assert.equal(g.e.jogo_treino(g.j, 2), k, 'não começou a treinar: o caso não prova nada'); anda(45); return e; };
 
 test('70dfb815: quem treina de pé não fica olhando em volta', () => paraTodo(3, s => s.um(ACADEMIAS.filter(e => ['Ergue', 'Rosca', 'Agacha'].includes(e.faz))).k, com(k => {
@@ -289,7 +290,7 @@ function paredes([x0, x1, z0, z1, y0, y1]) {
   const b = le('game/blood/detalhe.bin'), n = b.readUInt32LE(0), abre = d => d[0] === 31 && d[1] === 139 ? zlib.gunzipSync(d) : d, T = [];
   for (const q of JSON.parse(abre(b.subarray(4, 4 + n))).blocos) {
     if (q.c[1] < x0 || q.c[0] > x1 || q.c[5] < z0 || q.c[4] > z1) continue;
-    const de = q.parte === undefined ? b.subarray(4 + n + q.at) : le(`game/blood/detalhe/${q.parte}.bin`).subarray(q.at); let d = abre(de.subarray(0, q.t)); if (d.toString('latin1', 0, 4) === 'PLN1') d = desaperta(d);
+    const de = q.parte === undefined ? b.subarray(4 + n + q.at) : le(`game/blood/detalhe/${q.parte}.bin`).subarray(q.at); let d = abre(de.subarray(0, q.t)); if (d.toString('latin1', 0, 4) === 'PLN1') d = unpack(d);
     const u = new Uint32Array(Uint8Array.from(d).buffer);
     for (let t = q.nv * 7; t < q.nv * 7 + q.ni; t += 3) {
       const i = [0, 1, 2].map(e => u[t + e] * 7), v = i.map(o => [0, 1, 2].map(k => (u[o + k] | 0) / 1024)), c = [0, 1, 2].map(k => (v[0][k] + v[1][k] + v[2][k]) / 3); if (c[0] < x0 || c[0] > x1 || c[2] < z0 || c[2] > z1 || c[1] < y0 || c[1] > y1) continue;

@@ -1,5 +1,5 @@
 import { acha } from '../gerador/acha.mjs';
-import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { aperta } from '../aperta.mjs';
+import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { pack } from '../aperta.mjs';
 const ROOT = path.resolve(new URL('../../game', import.meta.url).pathname), OUT_FILE = path.join(ROOT, 'blood', 'pecinhas.bin');
 const MIME = { html: 'text/html', js: 'text/javascript', json: 'application/json', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', css: 'text/css' };
 const G = {
@@ -31,5 +31,5 @@ for (const m of L) {
   for (let i = 0; i < m.p.length / 3; i++) { for (let k = 0; k < 3; k++) b.writeFloatLE(m.p[i * 3 + k], i * 28 + k * 4); b.writeUInt32LE((s8(m.n[i * 3]) | s8(m.n[i * 3 + 1]) << 8 | s8(m.n[i * 3 + 2]) << 16 | (TYPE[m.nome] || 23) << 24) >>> 0, i * 28 + 12); b.writeUInt32LE((c8(Math.sqrt(m.c[i * 3])) | c8(Math.sqrt(m.c[i * 3 + 1])) << 8 | c8(Math.sqrt(m.c[i * 3 + 2])) << 16 | 0xFF000000) >>> 0, i * 28 + 16); b.writeUInt32LE((c8(f[0]) | c8(f[1]) << 8 | c8(f[2]) << 16) >>> 0, i * 28 + 24); }
   if (last?.nome === m.nome) last.n += m.i.length; else parts.push({ nome: m.nome, ini: I.length, n: m.i.length }); for (const i of m.i) I.push(i + nv); P.push(b); nv += m.p.length / 3;
 }
-const header = Buffer.from(JSON.stringify({ nv, ni: I.length, partes: parts })), H = Buffer.alloc(4); H.writeUInt32LE(header.length); const raw = Buffer.concat([...P, Buffer.from(Uint32Array.from(I).buffer)]), z = aperta(raw, [[0, nv, 7, 4], [nv * 28, I.length / 3, 3, 4]]);
+const header = Buffer.from(JSON.stringify({ nv, ni: I.length, partes: parts })), H = Buffer.alloc(4); H.writeUInt32LE(header.length); const raw = Buffer.concat([...P, Buffer.from(Uint32Array.from(I).buffer)]), z = pack(raw, [[0, nv, 7, 4], [nv * 28, I.length / 3, 3, 4]]);
 fs.writeFileSync(OUT_FILE, Buffer.concat([H, header, z])); console.log(nv, 'vertices', I.length / 3, 'triangles', (fs.statSync(OUT_FILE).size / 1024).toFixed(0), 'KB', parts.map(p => p.nome + ':' + p.n / 3).join(' '));

@@ -1,3 +1,4 @@
+import { GAME } from '../js/readouts.js';
 import { VERSAO } from '../js/versao.js';
 const $ = i => document.getElementById(i), raiz = document.documentElement, corta = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const guarda = { get(k, d) { try { return JSON.parse(localStorage.getItem('gtasl_' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('gtasl_' + k, JSON.stringify(v)); } catch { } } };
@@ -39,7 +40,7 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt,
   const prende = () => { if (document.body.classList.contains('dedo')) return; falta = true; try { tela.requestPointerLock?.()?.catch?.(() => { }); } catch { } };
   const poe = s => { estado = s; solta(); document.body.classList.toggle('jogando', s === 'play'); faz(() => e.jogo_estado(jogo, s === 'play' ? 1 : s === 'pause' ? 2 : 0)); };
   function pausa(aba = 'jog') { if (estado !== 'play') return; oficina().fecha(); poe('pause'); document.exitPointerLock?.(); raiz.classList.add('pausa'); $('menu').dataset.aba = aba; $('menu').className = 'on pause'; desiste(); }
-  const diz = (i, t) => { if ($(i).textContent !== t) $(i).textContent = t; }, agora = () => { const m = Math.floor(e.jogo_numero(jogo, 29) * 60) % 1440; diz('hora', `${m / 60 | 0}:${String(m % 60).padStart(2, '0')}`); diz('bolso', $('grana').textContent); };
+  const diz = (i, t) => { if ($(i).textContent !== t) $(i).textContent = t; }, agora = () => { const m = Math.floor(e.jogo_numero(jogo, GAME.hour) * 60) % 1440; diz('hora', `${m / 60 | 0}:${String(m % 60).padStart(2, '0')}`); diz('bolso', $('grana').textContent); };
   function joga() {
     TELA.cheia();    som()?.initAudio(); if (!pronto()) { quer = true; $('menu').className = ''; $('loading').style.display = ''; return; } const capa = estado !== 'pause' && estado !== 'play';
     if (capa && !indo && $('menu').classList.contains('on')) { indo = true; prende(); $('menu').classList.add('sai'); $('fade').className = 'on'; setTimeout(() => { joga(); setTimeout(() => $('fade').className = '', 140); }, 470); return; }
@@ -81,7 +82,7 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt,
   addEventListener('mousemove', v => { if (estado === 'play' && !naOficina() && (document.pointerLockElement === tela || arrasta)) olha(v.movementX, v.movementY); });
   addEventListener('wheel', v => { if (estado === 'play') faz(() => e.jogo_aproxima(jogo, v.deltaY * .001)); }, { passive: true });
   document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { preso = true; falta = false; } else if (preso && estado === 'play' && !naOficina()) pausa(); });
-  function vai(x, z) { joga(); if (e.jogo_numero(jogo, 60)) { faz(() => e.jogo_ir(jogo)); return; } $('fade').className = 'on'; setTimeout(() => faz(() => { e.jogo_destino(jogo, x, z, 1); e.jogo_ir(jogo); const t = performance.now(), abre = setInterval(() => { if (e.jogo_numero(jogo, 0) !== 1 && performance.now() - t < 15e3) return; clearInterval(abre); setTimeout(() => $('fade').className = '', 250); }, 60); }), 500); }
+  function vai(x, z) { joga(); if (e.jogo_numero(jogo, GAME.deliveryActive)) { faz(() => e.jogo_ir(jogo)); return; } $('fade').className = 'on'; setTimeout(() => faz(() => { e.jogo_destino(jogo, x, z, 1); e.jogo_ir(jogo); const t = performance.now(), abre = setInterval(() => { if (e.jogo_numero(jogo, GAME.placeReady) !== 1 && performance.now() - t < 15e3) return; clearInterval(abre); setTimeout(() => $('fade').className = '', 250); }, 60); }), 500); }
 
   // o botão que fechou o menu só vale no jogo depois de solto: sem isso o A que confirma pula, e o Start pausa de novo
   const antes = {}, presos = new Set(); let andava = false, voltou = -1e3; const prendeBotoes = () => navigator.getGamepads?.()?.[0]?.buttons.forEach((b, i) => { if (b.value > .1) presos.add(i); }); const segura = {};

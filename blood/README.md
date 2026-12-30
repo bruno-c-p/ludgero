@@ -47,6 +47,7 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/mundo.blood`, `cidade.blood`, `ruas.blood`, `avulsas.blood`, `bosque.blood` | terrain, buildings, streets, trees |
 | `jogo/fisica.blood`, `frota.blood` | vehicles and the person on foot |
 | `jogo/efeitos.blood` | rain, wet ground, lightning, smoke, dust, sparks and tire marks |
+| `jogo/character.blood` | the character screen: the body that turns in front of the camera |
 | `jogo/parkour.blood` | getting over things: vaulting low walls, climbing walls and parked cars, and the poses with a hand on the edge |
 | `jogo/carta.blood` | the corner minimap and the street name |
 | `jogo/policia.blood` | crime, stars, patrol cars, officers, punching, pistol, health and waking up afterwards |
@@ -87,13 +88,35 @@ pipeline/blood/compila.sh   # compiles if the code changed, and writes the hashe
 
 `jogo.wasm` is not in git ([CONTRIBUTING.md](../CONTRIBUTING.md#generated-files-stay-out-of-git) says why). `compila.sh` always compiles from an empty database, because with another build's database the same code gives a different binary; this way a Mac and GitHub build the same bytes. In git every `?v=` is empty: `versao.mjs --publish` fills them in when the site is published. `pipeline/blood/built.json` records which code `jogo.wasm` came from, and the tests refuse an old one. With `--symbols`, a fault shows the function name in the console.
 
+## Readouts
+
+The page and the tests read the state of the engine by number: `jogo_numero(j, k)`, `jogo_veiculo(j, i, k)` and `jogo_alguem(j, i, k)`. Each number is declared once, by the comment on its arm in `mede`, `veiculo` or `alguem` (`jogo/jogo.blood`) or `mede_entrega` (`jogo/entrega.blood`):
+
+```
+        48 => { // nearVehicle: the vehicle the player can enter, -1 for none
+```
+
+`pipeline/blood/versao.mjs` turns them into `game/js/readouts.js`, with `GAME`, `VEHICLE` and `PERSON`, so JavaScript writes `g.n(GAME.nearVehicle)`. In a browser test the names are in `window.T`: `T.n(T.GAME.nearVehicle)`.
+
+To add a readout, write the arm with a free number and its comment (an arm with several numbers has as many names, in order), and run `pipeline/blood/compila.sh`. An arm without a name, a number or a name used twice, and a name in JavaScript that Blood does not declare all fail in CI. `node tests/name_readouts.mjs` replaces the numbers that a branch still has with the names; the top of that file says how to merge main into a branch from before them.
+
 ## Rooms
 
 Up to 6 friends in the same city, on the same server as the JavaScript game (`servidor/src/sala.js`). `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
 
-Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. `node tests/roda.mjs "código da sala"` checks this.
+Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. The panel has a list (`data-sub`) with `slo` (code), `slcr` (create a room, or join the invite) and `sld` (the room). `mostra()` picks which one opens on joining and leaving, and draws the six slots with the look that `ola` and `chega` bring. `node tests/roda.mjs "código da sala"` checks this.
 
 Only the host changes the time and the rain. The host is whoever created the room and, once they leave, whoever has been in it the longest. The server decides (`host`, in `sala.js`), ignores the message from anyone else, and tells the page in `ola`, `chega` and `tchau`.
+
+### The version of the room
+
+`PROTO` (`game/js/proto.js`) says which pages can play together. When it changes, everyone in a room has to reload after the deploy, so it changes only when the two sides would stop understanding each other. `pipeline/blood/contrato.mjs` makes it from:
+
+- `pipeline/blood/protocol.mjs`, the only place that declares the messages: kinds, fields, positions, limits, and what the bits and codes mean. The positions that `sala.js` reads (`CAR.driving`, `PLAYER.seat`) and the types of the messages come from it too.
+- what the real room answers, recorded by `pipeline/blood/sala_tabela.mjs` in `blood/prova/sala_tabela.blood` (who gets each car) and `pipeline/blood/room_relay.json` (who hears each message).
+- the tables that ids point into: the order of the models, the parking spots, the people with a role, and the roads.
+
+A comment, a refactor, a server limit such as how far a player sees, or a physics change leaves it alone. To change a message, edit `protocol.mjs` and the code, then run `sala_tabela.mjs` and `versao.mjs`. Changing only the code fails in `tests/protocol.test.mjs` or `tests/propriedades/protocol.test.mjs`.
 
 ## Graphics failure recovery
 
@@ -135,22 +158,42 @@ Tab, the wrench button on touch screens, or "Oficina" (Workshop) in the pause me
 | 26-28 | wheel design (0 is the original) |
 | 29-31 | stereo style (0 is none; the page plays it) |
 
-<!--
-Do not edit, translate or remove the three lines below on their own. pipeline/blood/contrato.mjs hashes them into PROTO
-(game/js/proto.js), so any change makes the page and the room server incompatible with earlier versions.
-When a bit changes, update these lines and the English tables. docs/english-migration.md has the plan to remove them.
-
-- `ka`: 0-4 altura da frente, 5-9 de trás (1 a 20 baixam até quase encostar, 21 a 31 levantam), 10-12 cambagem, 13-15 quanto a roda sai para fora, 16-18 aro, 19-20 mola (original, macia, firme, de pista), 21-23 acabamento (original, liso, metálico, fosco, perolado, cromado), 24-26 película, 27-28 motor, 29-31 aerofólio (0 é sem).
-- `kb`: 0-11 cor do neon em 4 bits por canal (0 é sem), 12-23 cor da roda, 24 se ela tem cor, 25 neon que pulsa, 26-28 desenho da roda (0 é o original), 29-31 estilo do som (0 é sem; a página é que toca).
-
-A lataria amassa onde a pancada pegou, e com ela mais forte caem para-choque, capô e porta, os vidros trincam ou estouram e o farol apaga. Tudo cabe num número de 32 bits por carro, `lata`: oito partes de 3 bits, de 0 a 7 (frente esquerda, meio e direita; trás esquerda, meio e direita; lado esquerdo e direito), e do bit 24 em diante as peças que caíram e os vidros, nas constantes do começo de `jogo/destroco.blood`. Ele vai na sala junto com as peças da oficina, e por isso o servidor precisa ser publicado junto com a página: o antigo recusa o carro amassado.
--->
-
 The spoiler and the new wheels only become meshes when the first car that uses them appears. The stereo's music is made in `game/blood/batida.js`, in a Worker, with up to 1 MB per style; it leaves memory 15 s after nobody can hear it.
 
 `game/blood/oficina.js` puts a dot over each part of the car (height, wheels, paint, glass, neon, engine, spoiler and stereo), shows the cards and settings for the chosen part, and keeps the garage in the browser (`gtasl_garagem`, with each car's photo in `gtasl_garagem_fotos`). Keyboard and gamepad arrive through `navega()`, from `game/js/menu.js`. `jogo_parte`, read after each frame, says where each part is on screen; `jogo_oficina_vao` receives the free space between the panels, and the camera frames the whole car in it. The room server must be published together with the page: the old one rejects a modified car.
 
 `node tests/blood/oficina.mjs` checks everything with three players, with `npx wrangler dev --port 8799` running in `servidor/`.
+
+## Character
+
+The Personagem (Character) tab in the pause menu shows the player's whole body, with the light and the ground of wherever they are. Dragging turns it; two fingers or the wheel zoom. `game/blood/character.js` runs the screen and saves the choice in `gtasl_av`; `currentBody()`, in `game/blood/body.js`, is the only place that reads it, alone or in a room.
+
+In the engine it is `jogo/character.blood`. `Jogo.draw_character` swaps the camera and the player only while the frame is drawn and puts everything back, so opening the screen does not touch the car, a fall or the position. The body has its own clock: when a solo player pauses, the world stays frozen and only the body breathes. The page paints again while the tab is open and rests when it closes (`descansa`, in `ponte.js`). If the player is not standing, the body appears on the nearest free ground.
+
+In a room, the body only travels in the join message (`oi`). Players can try on as many as they like; on leaving the tab the page joins again with the same key and in the same place, and friends read that they left and joined.
+
+`node --test tests/propriedades/character.test.mjs` checks the engine and `node tests/blood/character.mjs` checks the screen.
+
+### Still to do: skin, beard, hat, glasses and clothes color
+
+The engine already draws all of this from a `Jeito`. What is missing is sending it in a room. The plan is for the same `a` field to become a number with more bits, with no new field:
+
+| Bits of `a` | Meaning | Values |
+| --- | --- | --- |
+| 0-3 | body | 0 to 14, as today |
+| 4-6 | skin | 0 the body's own, 1 to 4 the other tones in `PELES` |
+| 7-8 | beard | 0 none, 1 to 3 |
+| 9-10 | head | 0 nothing, 1 cap, 2 straw hat |
+| 11-12 | glasses | 0 the body's own, 1 none, 2 and 3 the two models |
+| 13-17 | shirt | 0 the one in the photo, 1 to 16 in `CAMISAS` |
+| 18-21 | pants | 0 the ones in the photo, 1 to 8 in `CALCAS` |
+
+With the new bits at zero the look is today's, so saved choices keep working. Where to change:
+
+- `Jeito.jogador`, in `gente.blood`: reads the whole number.
+- `wear_look` and `novo_amigo` already take a finished `Jeito`. Their callers cap the number at `CORPOS - 1` and have to stop.
+- `PARTS`, in `character.js`: one line per part. The list, the strip, the keyboard and the gamepad come from it.
+- `servidor/src/sala.js`: caps `a` at 14 today and has to check each piece. That and `rede.blood` change `PROTO`, so the page and the server are published together.
 
 ## Car weight
 
@@ -176,7 +219,7 @@ A shot comes in through `Jogo.fura_em`, with the point and direction in the worl
 
 The shooter decides the hit. The ray leaves the camera and `Jogo.mira_na_gente`, in `jogo/alvo.blood`, looks for the first of the 14 volumes attached to each person's bones (`MEMBROS`), in the pose on screen. It only does the calculation when someone shoots. The head takes 100, the torso 55, a leg 40 and an arm 30. A pedestrian has 60 health and an officer 90. A hit below 50 makes the person stagger instead of falling, unless less than 20 health is left. Someone in a vehicle still has a single volume, worth 55. The bullet travels from 3 to 140 m from the camera, or to the first wall or the ground.
 
-In a room the server caps damage against another player at 60, so a headshot takes 60 from them. Changing that changes the server and `PROTO`.
+In a room the server caps damage against another player at 60, so a headshot takes 60 from them. That limit is in `sala.js`, and changing it leaves `PROTO` alone.
 
 The hit appears as a ring around the crosshair (`#marca`) and plays a short sound. The ring is white on the body, double and yellow on the head, and red on the shot that takes someone down for good. When the target is another player it never turns red, because their health only exists on their own screen.
 

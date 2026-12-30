@@ -1,5 +1,5 @@
-import { create } from './serie_forma.js';
-import { smoothstep } from './geo.js'; import { smax, archD } from './serie_forma.js';
+import { create } from './series_shape.js';
+import { smoothstep } from './geo.js'; import { smax, archD } from './series_shape.js';
 export const AXLE = { zd: 1.495, zt: -1.405, r: .372, xd: .785, xt: .765 };
 export const ARCH = { d: { z: 1.520, y: .470, r: .430 }, t: { z: -1.365, y: .440, r: .415 } };
 export const PAR = { volumes: 3, waist: 1.27, arches: [ARCH.d, ARCH.t],

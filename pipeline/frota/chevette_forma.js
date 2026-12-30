@@ -1,4 +1,4 @@
-import { create } from './serie_forma.js';
+import { create } from './series_shape.js';
 export const AXLE = { zd: 1.296, zt: -1.099, r: .288, xd: .650, xt: .650 };
 export const ARCH = { d: { z: 1.285, y: .305, r: .322 }, t: { z: -1.105, y: .300, r: .312 } };
 export const PAR = { volumes: 3, waist: 0.9, arches: [ARCH.d, ARCH.t],

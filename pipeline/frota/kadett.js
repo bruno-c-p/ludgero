@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as Pc from './pecas.js'; import * as s from './serie.js'; import { inside } from './serie_dentro.js'; import { shape, AXLE, ARCH } from './kadett_forma.js';
+import * as g from './geo.js'; import * as Pc from './pieces.js'; import * as s from './series.js'; import { inside } from './series_interior.js'; import { shape, AXLE, ARCH } from './kadett_forma.js';
 const { add, norm, mix, smoothstep } = g, AB = p => Math.abs(p[0]);
 const vDoor = s.fromSide([[.612, .918], [.476, 1.040], [.350, 1.160], [.165, 1.266], [.050, 1.302], [-.110, 1.315], [-.390, 1.313], [-.379, .912]], .022), vLado = s.fromSide([[-.520, 1.314], [-.720, 1.306], [-.930, 1.274], [-1.092, 1.206], [-1.092, .953], [-.506, .927]], .018);
 const vent = s.fromSide([[-1.106, 1.200], [-1.270, 1.127], [-1.440, 1.024], [-1.482, .990], [-1.400, .978], [-1.106, .954]], .010, 0);

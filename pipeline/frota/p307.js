@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as F from './p307_forma.js'; import * as Pc from './pecas.js'; import { inside as cabin } from './p307_dentro.js';
+import * as g from './geo.js'; import * as F from './p307_forma.js'; import * as Pc from './pieces.js'; import { inside as cabin } from './p307_dentro.js';
 const { add, mul, norm, mix, smoothstep, clamp } = g, { S, AXLE, ARCH } = F, roundedPolygon = (p, r, v = 2) => g.roundedPolygon(g.softened(p, v), r), symmetric = P => [...P, ...P.slice().reverse().map(p => [-p[0], ...p.slice(1)]).filter(p => p[0] !== 0)];
 const sideOf = f => p => Math.max(f(p[2], p[1]), .45 - Math.abs(p[0])), zc = p => p[2] + F.setbackWindshield(p[0]), q = p => Math.abs(p[0]) - p[2], qt = p => Math.abs(p[0]) + p[2];
 const vDoor = sideOf(roundedPolygon([[-.208, .992], [.40, .972], [.74, .958], [.790, .966], [.785, .990], [.70, 1.062], [.56, 1.158], [.40, 1.246], [.24, 1.316], [.08, 1.364], [-.10, 1.392], [-.262, 1.402]], .020));

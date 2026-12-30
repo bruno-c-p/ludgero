@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as F from './sandero_forma.js'; import * as Pc from './pecas.js'; import { inside as cabin } from './sandero_dentro.js';
+import * as g from './geo.js'; import * as F from './sandero_forma.js'; import * as Pc from './pieces.js'; import { inside as cabin } from './sandero_dentro.js';
 const { add, sub, mul, norm, cross, dot, mix, mix3, smoothstep, clamp } = g, { S, SC, SR, AXLE, ARCH, plastic, setbackWindshield } = F, roundedPolygon = (p, r, v = 2) => g.roundedPolygon(g.softened(p, v), r), symmetric = P => [...P, ...P.slice().reverse().map(p => [-p[0], ...p.slice(1)]).filter(p => p[0] !== 0)];
 const sideOf = f => p => Math.max(f(p[2], p[1]), .45 - Math.abs(p[0]));
 const seenFrom = (d, P, r, middle = 1, v = 2) => { const n = norm(d), a = norm(cross([0, 1, 0], n)), b = cross(n, a), f = roundedPolygon(P.map(p => [dot(p, a), dot(p, b)]), r, v); return p => { const q = middle ? [Math.abs(p[0]), p[1], p[2]] : p; return f(dot(q, a), dot(q, b)); }; };

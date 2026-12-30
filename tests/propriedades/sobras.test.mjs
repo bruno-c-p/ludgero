@@ -1,7 +1,7 @@
 import { GAME, VEHICLE, PERSON } from '../../game/js/readouts.js';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import zlib from 'node:zlib';
 import { abreJogo, abreSala, importa, le, paraTodo } from './base.mjs'; import { anda, lugar, noJogo, toca } from './cidade.mjs';
-import { readVehicle } from '../../pipeline/frota/arquivo.mjs'; import { unpack } from '../../pipeline/pack.mjs'; 
+import { readVehicle } from '../../pipeline/frota/vehicle_file.mjs'; import { unpack } from '../../pipeline/pack.mjs'; 
 
 const ENTRA = 6, CARROS = [0, 1, 2, 3, 4], HX = [.9, .82, .77, .88, .915];
 const V = (g, i, k) => g.e.jogo_veiculo(g.j, i, k), A = (g, i, k) => g.e.jogo_alguem(g.j, i, k), carros = g => Array.from({ length: g.n(GAME.vehicleCount) }, (_, i) => i);

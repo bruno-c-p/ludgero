@@ -27,7 +27,7 @@ Times measured with the machine shared with other agents: from 0.2 s to 33 s (`p
 | R2 | `cant` are the avenue lanes with a median on today's map | `world.mjs`, `medians.mjs` | PROVED, fixed | the count over the 1955 streets; on the old map it gives the 101 of the JavaScript game | `streets.mjs` |
 | R3 | Every lane in `cant` ends at a junction | `transito.blood`, `sai_na_rua` | PROVED, fixed with R2 | the 101 | `streets.mjs` |
 | R4 | The streets `Ruas.rota` travels form a single piece | `rota.blood:56,104` | REFUTED | the 1270 | `streets.mjs` |
-| P0-P3 | `praca_planta.blood` is the copy of `PLANTA` (outline, flower beds and ends) | `praca_planta.blood`, `pipeline/gerador/js/praca_planta.js` | PROVED | every number | `square.mjs` |
+| P0-P3 | `praca_planta.blood` is the copy of `PLANTA` (outline, flower beds and ends) | `praca_planta.blood`, `pipeline/gerador/js/square_plan.js` | PROVED | every number | `square.mjs` |
 | P4 | The holes of the flower beds go into the copy | `praca_planta.blood:7`, `avulsas.blood:172`, `pombos.blood:67` | OPEN | flower bed 6 has a hole, which the copy loses | `square.mjs` |
 | M1 | `REACH` in `muscle.py` is the number in VS_GENTE | `muscle.py:17`, `sombreado.blood:584` | PROVED | both texts | `muscle.mjs` |
 | M2 | The 15 muscle files have the right size and the body stretches of today's `gente.bin` | `treino.blood:317` | PROVED | all | `muscle.mjs` |

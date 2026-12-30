@@ -1,16 +1,16 @@
 import { comprimeAlvo } from './astc.js'; import { THREE, U, Geo, hash2 } from './core.js';
 import { W, H, surf, mask, addSolid, along, ground, near } from './world.js';
-import { isOccluded } from './tapado.js'; import { byGroups } from './lote.js';
+import { isOccluded } from './occlusion.js'; import { byGroups } from './batch.js';
 import { atlas } from './veg_atlas.js';
-import { plantModels, TYPES, GROW_1 } from './veg_modelos.js';
-import { leafMatTwoPass, addPrepass } from './veg_luz.js'; import { isTouch } from './efeitos.js';
-import { tallGrass, FallenLeaves } from './veg_chao.js';
+import { plantModels, TYPES, GROW_1 } from './veg_models.js';
+import { leafMatTwoPass, addPrepass } from './veg_light.js'; import { isTouch } from './effects.js';
+import { tallGrass, FallenLeaves } from './veg_ground.js';
 import { treeGLB, treeMaterials } from './veg_glb.js';
 export { TYPES };
 const I = Object.fromEntries(TYPES.map((t, i) => [t, i])), SIDES = 8;
 export class Veg {
   alcance(q) { this.q = q; this.near = [48, 92, 150][q]; this.r0 = [9, 24, 38][q]; this.far = [620, 1300, 1800][q]; this.rs = [0, 210, 300][q]; }
-  qualidade(q) {
+  qualityLevel(q) {
     if (q === this.q) return; this.alcance(q); this.bmax = Math.min(this.bi.array.length / 4, [9000, 40000, 90000][q]); this.uR.value.set(this.r0, this.near); this.uRI.value.set(this.near, this.far); this.ord = null; this.cells.clear(); this.last.x = 1e9;
     if (q && !this.gr.length) this.gr = tallGrass(this.scene, q, this.at); for (const o of this.gr) o.visible = q > 0;
   }
@@ -24,7 +24,7 @@ export class Veg {
     { const G = new Geo(); G.par = [4, 0, 1, 0]; for (const [x, y, z, r, h] of [[0, .66, 0, .36, .3], [.2, .58, .12, .24, .2], [-.18, .6, -.14, .25, .22]]) G.sph(x, y, z, r, h, r, 7, 5); G.cyl([0, -.02, 0], [0, .5, 0], .035, .025, 4, false); this.im.push([null, null, null, null, q ? fresh(G.build(), new THREE.MeshBasicMaterial(), cap * 2, true) : null]); }
     this.im.forEach(im => im.slice(2).forEach((o, k) => { if (!o) return; o.n = 0; o.onBeforeRender = () => { o.count = 0; }; o.onBeforeShadow = (_, __, ___, sc) => { const s = this.sol ||= scene.children.find(c => c.isSunLight); o.count = !s || s.shadow._cameras[k] === sc ? o.n : 0; }; }));
     this.bake(R, at.cor); this.impostors(); this.cells = new Map(); this.last = new THREE.Vector3(1e9, 0, 0); this.cand = []; this.M = new THREE.Matrix4(); this.fr = new THREE.Frustum(); this.PM = new THREE.Matrix4();
-    this.gr = tallGrass(scene, q, at); this.folhas = new FallenLeaves(scene, q, at, (x, z, r) => this.copas(x, z, r));
+    this.gr = tallGrass(scene, q, at); this.folhas = new FallenLeaves(scene, q, at, (x, z, r) => this.crownList(x, z, r));
     const ant = scene.onBeforeRender; scene.onBeforeRender = (...a) => { ant && ant.apply(scene, a); if (a[2].isPerspectiveCamera) this.monta(a[2]); };
   }
   mats(at) {
@@ -61,7 +61,7 @@ export class Veg {
     const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 100), fresh = o => new THREE.WebGLRenderTarget(n * SIDES, n * N, o); this.ia = fresh({ generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 2, depthBuffer: false }); this.in = this.ia.clone();
     const M = nr => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { m: { value: tx } }, vertexShader: 'attribute vec4 color,aP;varying vec2 u;varying vec3 n,c;varying float k;void main(){u=uv;n=normal;c=color.rgb;k=aP.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `uniform sampler2D m;varying vec2 u;varying vec3 n,c;varying float k;void main(){vec4 t=texture2D(m,u);if(k>.5)t=vec4(.66,.68,.66,1.);else if(t.a<.45)discard;float a=max(c.r,max(c.g,c.b));vec3 q=k>.5?t.rgb*c:t.rgb*c*2./max(a,.05); if(k<.5){ float e=max(q.r,q.b); q*=min(1.,mix(.62,.20,smoothstep(1.,1.25,q.g/max(e,.001)))/max(max(e,q.g),.001)); } if(k<.05){ a=min(a,1.); q*=mix(a,1.,.55); a=mix(a,1.,.5); }gl_FragColor=${nr ? 'vec4(normalize(n).xz/sqrt(8.*max(normalize(n).y,-.97)+8.)+.5,k>.5?0.:.3+.7*min(a,1.),1.)' : 'vec4(sqrt(q),1.)'};}` });
     const F = [[this.ia, 0], [this.in, 1]].map(([rt, nr]) => { rt.texture.colorSpace = THREE.NoColorSpace; const mt = M(nr), sc = new THREE.Scene(); this.arvs.forEach(t => { const q = this.tr[t]; sc.add(new THREE.Mesh(q.l[0], q.glb ? q.glb.forno(nr) : mt)); }); R.setRenderTarget(rt); R.compile(sc, cam); R.setRenderTarget(null); return [rt, [...sc.children], sc]; });
-    this.assa = () => {
+    this.bakeAll = () => {
     const cc = R.getClearColor(new THREE.Color()).clone(), ca = R.getClearAlpha(), ac = R.autoClear; R.autoClear = false;
     const pv = fresh({ samples: 4, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), cp = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { t: { value: pv.texture } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform sampler2D t;void main(){gl_FragColor=texelFetch(t,ivec2(gl_FragCoord.xy),0);}' })), cs = new THREE.Scene(); cp.frustumCulled = false; cs.add(cp);
     for (const [fim, ms, sc] of F) { const rt = pv; rt.scissorTest = false; rt.viewport.set(0, 0, n * SIDES, n * N); R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); rt.scissorTest = true; this.arvs.forEach((t, l) => { const q = this.tr[t]; sc.clear(); sc.add(ms[l]); cam.left = -q.w / 2; cam.right = q.w / 2; cam.bottom = 0; cam.top = q.h * 1.02; cam.updateProjectionMatrix(); for (let k = 0; k < SIDES; k++) { const a = k / SIDES * 6.28318; rt.viewport.set(k * n, l * n, n, n); rt.scissor.set(k * n, l * n, n, n); R.setRenderTarget(rt); cam.position.set(Math.sin(a) * 40, 0, Math.cos(a) * 40); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); R.render(sc, cam); } }); R.setRenderTarget(fim); R.render(cs, cam); comprimeAlvo(fim); }
@@ -81,7 +81,7 @@ export class Veg {
       fn: `vec3 b3=tb.xyz/max(tb.a,.05); vec2 fe=b3.xy*4.-2.; float ff=dot(fe,fe),fg=sqrt(max(0.,1.-ff*.25)); vec3 bn=vec3(fe.x*fg,1.-ff*.5,fe.y*fg); float cr2=cos(vJ.w),sr2=sin(vJ.w); bn=normalize(vec3(bn.x*cr2+bn.z*sr2,bn.y,-bn.x*sr2+bn.z*cr2)); normal=normalize((viewMatrix*vec4(bn,0.)).xyz); gLf=normal;` });
     this.bm = new THREE.Mesh(g, m); this.bm.frustumCulled = false; byGroups(this.bm, ['iP', 'iT']); this.scene.add(this.bm); { const p = addPrepass(this.bm); if (p) this.scene.add(p); }
   }
-  indice(nome) { return I[nome]; }
+  indexOfType(nome) { return I[nome]; }
   pe(x, z, nome, ...a) { this.add(x, z, I[nome], ...a); }
   add(x, z, t, s = 1, solid = true, rot, y) {
     const k = Math.floor(x / 64) + ',' + Math.floor(z / 64), T = this.tr[t], g = y ?? (T.arv ? H(x, z) - .05 + (surf(x, z) === 4 ? .17 : 0) : ground(x, z)); (this.fixed ||= new Map()); (this.fixed.get(k) || this.fixed.set(k, []).get(k)).push([x, g, z, t, s, rot ?? hash2(x * 10, z * 10) * 6.28]); this.cells && this.cells.delete(k);
@@ -102,7 +102,7 @@ export class Veg {
   ruas() {
     this.fez = 1; for (const r of W.roads) { if (!r.car || r.w < 5.5) continue; for (let d = 9, n = 0; d < r.len - 9; d += 13, n++) { const q = along(r, d); if (!W.urb(q[0], q[1]) || Math.hypot(q[0], q[1]) > 2600) continue; for (const s of [-1, 1]) { const h = hash2(q[0] * 7 + s, q[1] * 7); if (h > .2) continue; const o = r.w / 2 + .62, x = q[0] - q[3] * o * s, z = q[1] + q[2] * o * s; let ok = 1; for (let k = 0; k < 8 && ok; k++) { const a = k * .785; if (surf(x + Math.cos(a) * .45, z + Math.sin(a) * .45) !== 4) ok = 0; if (surf(x + Math.cos(a) * 2.6, z + Math.sin(a) * 2.6) === 5) ok = 0; } if (!ok || (this.fixed?.get(Math.floor(x / 64) + ',' + Math.floor(z / 64)) || []).some(t => Math.hypot(t[0] - x, t[2] - z) < 6)) continue; for (const b of near(x, z)) if (b.r && Math.hypot(b.x - x, b.z - z) < b.r + 1.6) ok = 0; if (!ok) continue; const type = hash2(Math.round(r.len * 10), 3) < .5 ? I.ligustro : I.extremosa; this.add(x, z, h < .02 ? 2 : type, (.62 + hash2(x * 9, z * 9) * .22) * (h < .02 ? .75 : 1)); } } }
   }
-  copas(x, z, r) { const o = [], i = Math.floor(x / 64), j = Math.floor(z / 64); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const t of this.cell(i + a, j + b)) if (this.tr[t[3]].arv && Math.abs(t[0] - x) < r && Math.abs(t[2] - z) < r) o.push([t[0], t[2], TYPES[t[3]], t[4], this.tr[t[3]].w * .42 * t[4]]); return o; }
+  crownList(x, z, r) { const o = [], i = Math.floor(x / 64), j = Math.floor(z / 64); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const t of this.cell(i + a, j + b)) if (this.tr[t[3]].arv && Math.abs(t[0] - x) < r && Math.abs(t[2] - z) < r) o.push([t[0], t[2], TYPES[t[3]], t[4], this.tr[t[3]].w * .42 * t[4]]); return o; }
   treesNear(x, z, r = 3) { const o = [], i = Math.floor(x / 64), j = Math.floor(z / 64); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const c = this.cells.get((i + a) + ',' + (j + b)); if (c) for (const t of c) if (this.tr[t[3]].arv && t[3] !== 6 && Math.abs(t[0] - x) < r && Math.abs(t[2] - z) < r) o.push(t); } return o; }
   update(cam, force) {
     if (!this.fez) this.ruas(); if (!force && (cam.x - this.last.x) ** 2 + (cam.z - this.last.z) ** 2 < 100) return; if (force && this.last.distanceToSquared(cam) < 1 && this.cand.length) return; this.last.copy(cam);
@@ -110,22 +110,22 @@ export class Veg {
     const cells = this.ord ||= (() => { const l = []; for (let i = -rc; i <= rc; i++) for (let j = -rc; j <= rc; j++) { const d = Math.hypot(i, j) * 64; if (d < R + 60) l.push([i, j, d]); } return l.sort((a, b) => a[2] - b[2]); })();
     for (const [i, j, d] of cells) { const c = this.cell(ci + i, cj + j), sk = d > 950 ? (d > 1350 ? 3 : 2) : 1; for (let q = 0; q < c.length; q += sk) { const t = c[q], D = Math.hypot(t[0] - cam.x, t[2] - cam.z), l = this.linha[t[3]]; if (D < (l < 0 ? this.near + 12 : n0)) C.push(t); if (l >= 0 && D > this.near - 24 && b < this.bmax) { B[b * 4] = t[0]; B[b * 4 + 1] = t[1]; B[b * 4 + 2] = t[2]; B[b * 4 + 3] = t[4] * (sk > 1 ? 1.25 : 1); BT[b++] = l + (((t[5] / 6.28318) % 1 + 1) % 1) * .999; } } }
     if (this.q) for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const t of this.sub(ci + i, cj + j)) if (Math.hypot(t[0] - cam.x, t[2] - cam.z) < 58) { C.push(t); t[6] = 46; }
-    this.agrupa(b, cam); this.bm.geometry.instanceCount = b; for (const [a, n] of [[this.bi, 4], [this.bt, 1]]) { a.clearUpdateRanges(); a.addUpdateRange(0, b * n); a.needsUpdate = true; } this.n = b; this.folhas.update(cam.x, cam.z);
+    this.groupCards(b, cam); this.bm.geometry.instanceCount = b; for (const [a, n] of [[this.bi, 4], [this.bt, 1]]) { a.clearUpdateRanges(); a.addUpdateRange(0, b * n); a.needsUpdate = true; } this.n = b; this.folhas.update(cam.x, cam.z);
   }
-  agrupa(n, cam) {
+  groupCards(n, cam) {
     const B = this.bi.array, T = this.bt.array, P = (this.bi2 ||= new Float32Array(B.length)), Q = (this.bt2 ||= new Float32Array(T.length)), M = new Map(), de = (this.bg ||= new Uint16Array(T.length)), L = []; let uk = null, u = null;
     for (let i = 0, k = 0; i < n; i++, k += 4) { const x = B[k], y = B[k + 1], z = B[k + 2], t = this.tr[this.arvs[T[i] | 0]], w = t.w * B[k + 3], h = t.h * 1.1 * B[k + 3], r = w * .5 + h * .5, c = Math.floor(x / 256) * 4096 + Math.floor(z / 256); if (c !== uk) { uk = c; u = M.get(c); if (!u) { M.set(c, u = { id: L.length, i: 0, n: 0, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 }); L.push(u); } } de[i] = u.id; u.n++;
       if (x - r < u.x0) u.x0 = x - r; if (x + r > u.x1) u.x1 = x + r; if (y - w * .4 < u.y0) u.y0 = y - w * .4; if (y + h > u.y1) u.y1 = y + h; if (z - r < u.z0) u.z0 = z - r; if (z + r > u.z1) u.z1 = z + r; }
     for (const c of L) c.d = Math.hypot(Math.max(0, c.x0 - cam.x, cam.x - c.x1), Math.max(0, c.z0 - cam.z, cam.z - c.z1)); const G = [...L].sort((a, b) => a.d - b.d); let o = 0; for (const c of G) { c.i = c.o = o; o += c.n; }
-    P.set(B.subarray(0, n * 4)); Q.set(T.subarray(0, n)); for (let i = 0; i < n; i++) { const o = L[de[i]].o++, a = o * 4, k = i * 4; B[a] = P[k]; B[a + 1] = P[k + 1]; B[a + 2] = P[k + 2]; B[a + 3] = P[k + 3]; T[o] = Q[i]; } this.bm.grupos = G;
+    P.set(B.subarray(0, n * 4)); Q.set(T.subarray(0, n)); for (let i = 0; i < n; i++) { const o = L[de[i]].o++, a = o * 4, k = i * 4; B[a] = P[k]; B[a + 1] = P[k + 1]; B[a + 2] = P[k + 2]; B[a + 3] = P[k + 3]; T[o] = Q[i]; } this.bm.groupList = G;
   }
   monta(cam) {
-    const cp = cam.position; if (this.off) return; if ((cp.x - this.last.x) ** 2 + (cp.z - this.last.z) ** 2 > 144) this.update(cp, true); const P = this.fr.setFromProjectionMatrix(this.PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes, IM = this.im, n = this.cn ||= IM.map(() => [0, 0, 0, 0, 0]), M = this.M, e = M.elements; for (const c of n) c.fill(0); const sy = Math.max(.18, Math.abs(U.uSun.value.y)), reach = Math.min(4.5, 1 / sy), night = U.uNight.value > .97, S = (this.sol ||= this.scene.children.find(c => c.isSunLight))?.shadow, ct = S?.cortes || [24, 90, 400], g = S?.guarda;
+    const cp = cam.position; if (this.off) return; if ((cp.x - this.last.x) ** 2 + (cp.z - this.last.z) ** 2 > 144) this.update(cp, true); const P = this.fr.setFromProjectionMatrix(this.PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes, IM = this.im, n = this.cn ||= IM.map(() => [0, 0, 0, 0, 0]), M = this.M, e = M.elements; for (const c of n) c.fill(0); const sy = Math.max(.18, Math.abs(U.uSun.value.y)), reach = Math.min(4.5, 1 / sy), night = U.uNight.value > .97, S = (this.sol ||= this.scene.children.find(c => c.isSunLight))?.shadow, ct = S?.cutList || [24, 90, 400], g = S?.guarda;
     const put = (t, k, s, D) => { const o = IM[t[3]][k], c = n[t[3]]; if (c[k] >= o.instanceMatrix.count) return; const co = Math.cos(t[5]) * s, si = Math.sin(t[5]) * s; e[0] = co; e[2] = -si; e[5] = s; e[8] = si; e[10] = co; e[12] = t[0]; e[13] = t[1]; e[14] = t[2]; o.setMatrixAt(c[k]++, M); };
     const puff = (t, T, s) => { const o = IM[IM.length - 1][4], c = n[IM.length - 1]; if (!o || c[4] >= o.instanceMatrix.count) return; const co = Math.cos(t[5]) * T.w * s, si = Math.sin(t[5]) * T.w * s; e[0] = co; e[2] = -si; e[5] = T.h * s; e[8] = si; e[10] = co; e[12] = t[0]; e[13] = t[1]; e[14] = t[2]; o.setMatrixAt(c[4]++, M); };
     for (const t of this.cand) { const T = this.tr[t[3]], D = Math.hypot(t[0] - cp.x, t[2] - cp.z), lim = t[6] || this.near; if (!T.arv && D > lim) continue; const s = T.arv ? t[4] : t[4] * Math.min(1, (lim - D) / (lim * .22)); const hy = t[1] + T.h * s * .5, r = Math.max(T.h, T.w) * s * .62; let m = 1e9; for (let i = 0; i < 4; i++) { const p = P[i]; m = Math.min(m, p.normal.x * t[0] + p.normal.y * hy + p.normal.z * t[2] + p.constant); }
       if (D < lim && m > -r && !isOccluded(cam, t[0] - r, t[1] - .3, t[2] - r, t[0] + r, t[1] + T.h * s * 1.12, t[2] + r)) { if (T.glb && D > this.r0 - 6) put(t, 1, s); if (D < this.r0) put(t, 0, s); else if (!T.glb) put(t, 1, s); } if (night && D > 60) continue; const L = r + T.h * s * reach, f = g ? 14 : 0; if (m > -L && D - L < ct[0] && !(t[6] && D > 25) && (T.arv || D < ct[0] + 6)) put(t, 2, s);
-      if (T.arv && (g ? S.faz[1] && S.cabe(1, t[0], hy, t[2], r) : m > -L) && D + r > ct[0] * .7 - f && D - L < Math.min(ct[1], 110) + f) put(t, 3, s); if (T.arv && ct[2] && (g ? S.faz[2] && S.cabe(2, t[0], hy, t[2], Math.max(r, 1.31)) : m > -L) && D + r > ct[1] * .8 - f * 3 && D < this.rs) puff(t, T, s); }
+      if (T.arv && (g ? S.drawsCut[1] && S.cabe(1, t[0], hy, t[2], r) : m > -L) && D + r > ct[0] * .7 - f && D - L < Math.min(ct[1], 110) + f) put(t, 3, s); if (T.arv && ct[2] && (g ? S.drawsCut[2] && S.cabe(2, t[0], hy, t[2], Math.max(r, 1.31)) : m > -L) && D + r > ct[1] * .8 - f * 3 && D < this.rs) puff(t, T, s); }
     IM.forEach((im, i) => im.forEach((o, k) => { if (!o) return; const c = n[i][k]; o.visible = c > 0; if (k > 1) o.n = c; o.count = c; if (c) { o.instanceMatrix.clearUpdateRanges(); o.instanceMatrix.addUpdateRange(0, c * 16); o.instanceMatrix.needsUpdate = true; } }));
   }
 }

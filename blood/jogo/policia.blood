@@ -345,6 +345,7 @@ priv fn Jogo.acorda(mut j: Jogo) {
     }
     j.ressaca(if j.pol.motivo == APAGOU { 0.3 } else { 0.0 })
     j.eu = Pessoa { x, z, y: j.pisa_em(x, z, ALTO), yaw: j.eu.yaw }
+    j.sala.jumped = true
     j.corpo = Corpo { av: j.av }
     j.caido = 0.0
     let q = j.quedas.de(0)

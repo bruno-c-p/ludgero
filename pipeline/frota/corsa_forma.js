@@ -1,4 +1,4 @@
-import { create } from './serie_forma.js'; import { smoothstep } from './geo.js';
+import { create } from './series_shape.js'; import { smoothstep } from './geo.js';
 export const AXLE = { zd: 1.197, zt: -1.246, r: .280, xd: .672, xt: .672 };
 export const ARCH = { d: { z: 1.190, y: .290, r: .325 }, t: { z: -1.246, y: .290, r: .325 } };
 export const PAR = { volumes: 2, waist: 0.95, arches: [ARCH.d, ARCH.t],

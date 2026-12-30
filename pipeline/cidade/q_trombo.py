@@ -1,5 +1,5 @@
-from leve import *
-import leve
+from lightweight import *
+import lightweight
 R = Street((-90, -184), (-283, -357)); P = R.put
 REMOVED = [[-163.4, -205.0], [-166.2, -218.8], [-185.5, -214.1], [-225.1, -267.4], [-235.6, -279.6], [-263.1, -292.4], [-275.4, -307.0], [-292.1, -316.5], [-168.7, -277.7], [-182.9, -291.0], [-199.6, -298.0], [-206.2, -310.9], [-231.6, -327.8]]
 W_, AZ, VP, PB = 0xe7e6e1, 0x4f7ab6, 0x415a68, 0xdcdedb
@@ -204,7 +204,7 @@ def casad7(p):
     main_body(p, 1.9, 15, -D, 0, 3.6, c, [dict(t='h', x=.5, y=.3, w=.75, h=3.1, d=.15), dict(t='h', x=1.5, y=.3, w=.75, h=3.1, d=.15), V_(6.8, .1, 3.8, 2.5, n=4, pf=2, cq=pt, ramo=1)], sides(jan((3, 8), 1, 1.5, 1.2, 2, pt)), sides(jan((3, 8), 1, 1.5, 1.2, 2, pt)), sides(jan((2, 7), 1, 1.5, 1.2, 2, pt)), mat='concreto', suj=.3); skin(p, 2.4, 3.15, .3, 3.4, -.13, 1, 2, [0x39444a], pt); skin(p, 3.4, 4.15, .3, 3.4, -.13, 1, 2, [0x39444a], pt)
     p.mat('pedra', 0x8d8b86); p.cx(5.0, 6.6, 0, 3.6, 0, .12, 0, 'tb'); fx(p, e, 1.2, 8.6, 4.0, 5.5, -7, .9, mt='reboco'); fx(p, e, 8.6, 15.2, 3.55, 4.25, -5, 1.1, mt='reboco'); fx(p, pt, 1.9, 8.6, 3.6, 4.0, -6, .1)
     zb = -1.4; y0 = 4.25
-    with p.at(mv(0, 0, zb)): parede(p, 6.6, 14.4, 4.0, 6.7, c, [J(10.6, 4.3, 3.4, 2.2, n=4, cq=pt, fino=1, ps=0)], base=0, suj=.2); fx(p, md, 6.9, 10.5, 4.3, 6.7, 0, .05, mt='madeira'); [fx(p, 0x744732, 6.9, 10.5, y, y + .02, .05, .056, mt='madeira') for y in np.arange(4.5, 6.7, .2)]; J_ = dict(n=1, cq=pt, fino=1); pecas.window(p, J_, 8.3, 4.7, .03, .9, 1.3)
+    with p.at(mv(0, 0, zb)): parede(p, 6.6, 14.4, 4.0, 6.7, c, [J(10.6, 4.3, 3.4, 2.2, n=4, cq=pt, fino=1, ps=0)], base=0, suj=.2); fx(p, md, 6.9, 10.5, 4.3, 6.7, 0, .05, mt='madeira'); [fx(p, 0x744732, 6.9, 10.5, y, y + .02, .05, .056, mt='madeira') for y in np.arange(4.5, 6.7, .2)]; J_ = dict(n=1, cq=pt, fino=1); pieces.window(p, J_, 8.3, 4.7, .03, .9, 1.3)
     with p.lado('d', 6.6, 14.4, -D + 1, zb): parede(p, 0, D - 1 + zb, 4.0, 6.7, c, [J(k, 4.8, 1.5, 1.2, n=2, cq=pt, fino=1) for k in (2, 6)], base=0)
     with p.lado('e', 6.6, 14.4, -D + 1, zb): parede(p, 0, D - 1 + zb, 4.0, 6.7, c, [J(k, 5.0, 1.2, 1.0, n=2, cq=pt, fino=1) for k in (3, 7)], base=0)
     with p.lado('f', 6.6, 14.4, -D + 1, zb): parede(p, 0, 7.8, 3.6, 6.7, c, [J(k, 4.8, 1.4, 1.2, n=2, cq=pt, fino=1) for k in (1, 5)], base=0)

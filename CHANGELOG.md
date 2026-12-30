@@ -2,11 +2,17 @@
 
 ## Próxima versão
 
-**Abertura com menos espera**
+**Abertura**
 - O jogo baixa uns 5 MB a menos antes de abrir, no computador e no celular. As casas e as calçadas longe da praça chegam logo depois, com o jogo já aberto.
-
-**Abertura no Windows**
 - O jogo abre mais rápido no computador, principalmente no Firefox, e a página não fica mais parada na logo nem em 92% enquanto a placa de vídeo prepara os desenhos. A tela mostra quantos já ficaram prontos.
+- No celular a página também não fica mais parada na logo enquanto a placa prepara os desenhos. E se a placa nunca responder, o jogo para de esperar e abre assim mesmo.
+- Se a placa de vídeo parar enquanto o jogo abre, a tela mostra o motivo e o botão Tentar de novo. Antes a capa abria por cima e dizia que ainda estava carregando.
+
+**Salas mais justas**
+- A sala não aceita mais o que o jogo não faz: tiro de longe demais ou rápido demais, carro puxado do outro lado da cidade e gente que atravessa o mapa de repente. Quem joga com internet ruim não perde nada com isso, e o "Ir pra lá" do mapa segue valendo.
+
+**Carro dos amigos**
+- O carro de um amigo não dá mais tranco quando a internet de um dos dois é lenta ou perde dados. Antes ele parava e pulava umas duas vezes por segundo com 300 ms de ping.
 
 **Tela de carregar**
 - Do primeiro segundo até dar para jogar, a tela diz o que está fazendo: baixando o jogo, preparando os desenhos, carregando a cidade, montando as ruas. A barra não volta para trás, e a porcentagem acompanha melhor o tempo que falta.
@@ -14,10 +20,12 @@
 
 **Som**
 - Acabou o barulho de grilo e de passarinho ao fundo, e o de sapo e rã nas noites de chuva. A vaca só muge quando leva uma batida ou um tiro.
+- A buzina para na hora em que o botão é solto. Antes, quem trocava de aba ou de aplicativo buzinando deixava a buzina tocando sem parar até voltar para o jogo.
 
 **Pausa com abas**
 - A pausa agora é uma tela só, com abas no topo: Jogo, Sala, Opções e Ajuda. Os controles e os créditos ficam em Ajuda, separados em a pé, no veículo e drone. A hora e o dinheiro aparecem no topo.
 - Dá para usar o menu inteiro sem mouse. Setas ou WASD andam também dentro dos painéis, Q e E trocam de aba, Esc volta uma coluna e depois pro jogo, e P volta direto. No controle: direcional, LB e RB, B e Start. As dicas do rodapé mudam para o aparelho usado por último.
+- O mapa virou uma aba da pausa: filtros, lugares por distância, detalhe do lugar, rota e legenda, tudo por teclado, controle ou toque. M ou um toque no mapinha abre direto nela. Sozinho, o jogo agora fica pausado com o mapa aberto.
 - Sair da sala e rodar o benchmark pedem confirmação. No celular, os botões da pausa têm pelo menos 44 px.
 
 **Opções explicadas**
@@ -28,6 +36,20 @@
 - A aba Sala tem a cara da pausa: entrar com código ou criar sala na lista, e quem tu vai ser do lado. Quem abre o link de um convite já cai no botão de entrar naquela sala.
 - Na sala, o código aparece grande, com Copiar link, Copiar código e Sair da sala juntos. Do lado estão as seis vagas, com o rosto, o nome e a cor de quem já entrou.
 - Enter no apelido não cria mais uma sala sem querer.
+
+**Tela de início**
+- A primeira tela agora tem a cara da pausa: Jogar é o botão verde, e o resto da lista fica sobre um fundo escuro, fácil de ler em cima dos telhados e da praça. No celular, todo botão tem pelo menos 44 px.
+- O aviso sobre os dados que o jogo envia ficou com letra maior e botões do mesmo tipo dos outros. Com teclado ou controle, a seta para a direita vai até ele e a da esquerda volta para a lista.
+
+**Personagem**
+- A pausa ganhou a aba Personagem: tu vê o corpo inteiro no jogo e gira arrastando com o mouse ou o dedo, com , e . no teclado ou com a alavanca direita. Ver o rosto, a roda do mouse e dois dedos aproximam.
+- As 15 pessoas agora valem também para quem joga sozinho. Antes só dava para escolher ao entrar numa sala.
+- Na sala dá para trocar sem sair dela. Os amigos veem o corpo novo quando tu sai da aba.
+
+**Salas abertas**
+- Na aba Sala há uma lista das salas públicas, com o código, quantas pessoas têm e há quanto tempo existem. Um toque entra.
+- Quem cria a sala escolhe se ela é pública, e pode mudar depois. Ela nasce privada, e sala privada não aparece na lista.
+- Quem criou a sala pode tirar alguém dela. Apelido com palavrão aparece como Visitante.
 
 **Oficina, garagem e balcão**
 - A oficina tem a cara da pausa: a lista de partes de um lado, os ajustes do outro, as opções em cartas embaixo e o carro inteiro no meio, em qualquer tamanho de janela. Antes a câmera podia abrir perto demais, com Rodas e Neon na borda.
@@ -81,6 +103,7 @@
 - As avenidas com canteiro voltam a ter um sentido em cada pista, e as ruas comuns, os dois. Desde que o mapa cresceu, 54 pistas estavam trocadas.
 - Do alto do morro ou do drone, as casas de bairro sem oitão, quase um terço delas, aparecem também a mais de 800 m.
 - O trânsito não trava mais com o tempo: a bicicleta que passa na praça não empurra mais as motos estacionadas para o meio da avenida, e os carros contornam quem ficou caído na pista e a bicicleta parada, saem do lado de um veículo estacionado em vez de esperar por ele, e o caminhão encostado num poste ou muro dá ré reta e segue.
+- Caminhão faz a curva fechada manobrando, em vez de ficar indo e voltando contra o poste. Quem dirige não se enfia mais entre um carro largado e um poste: vai pelo outro lado, espera ou manobra para sair. As rotatórias têm mão única para o trânsito, e carro que para no meio da ladeira consegue arrancar.
 - Na sala, quem está no volante continua nele quando todos escondem a aba. Antes o carro sumia ou voltava vazio para a vaga, e quem chegava podia levar.
 - Tiro também estraga o carro: fica o furo na lata, o vidro da porta e o de trás estouram, e o para-brisa trinca e cai no terceiro. Os da polícia também.
 - Batida violenta de frente joga quem dirige pelo para-brisa: contra muro ou poste, a uns 60 km/h para cima; contra outro carro parado, que cede, a uns 90. Vale também para o trânsito e para quem vai de carona.
@@ -122,6 +145,7 @@
 - Encostado de costas no quiosque da praça, a tela não fica mais cinza: a câmera entrava nele. Também não entra mais em tronco grosso, pilar e parede.
 - Perto de tronco grosso, do brinquedo do parquinho e do quiosque, a câmera não pula mais 2 m de uma vez, a pé e de carro, e recua da parede sem degraus. Olhando de cima perto de casa, ela também não entra mais no telhado. Em corredor estreito entre dois prédios, ela sobe e mostra o boneco.
 - No roubo, se outro carro empurra o que está sendo roubado, o boneco vai atrás dele andando, em vez de pular até a porta.
+- Quem rouba um carro e esbarra num muro ou no próprio carro no caminho até a porta não fica mais empurrando parado. Antes puxava o motorista para fora, travava ali por 12 segundos e desistia, e o carro ficava vazio.
 - Na entrega, o cliente que acabou de ser atropelado não paga mais.
 - "Ir pra lá" para cima de uma ponte deixa na ponte. Antes, a pessoa chegava nela e caía no rio assim que a rua acabava de montar.
 - Tiro de lado acerta quem dirige em todos os carros. Em 34 modelos, a bala que entrava pelo alto da porta parava na lata.

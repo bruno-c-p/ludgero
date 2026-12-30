@@ -1,5 +1,5 @@
-from bairro import *
-from dest5_pecas import *
+from district import *
+from highlight5_pieces import *
 ALT4 = 1.3
 M = reta((522, -10), (546, -137))
 def economical(p, l, c):

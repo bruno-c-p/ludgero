@@ -16,7 +16,7 @@ pub struct Bloco { pub ini: u32, pub fim: u32, pub agua_ini: u32, pub agua_fim: 
 pub struct Rua {
     pub p: Vec<f32>, pub larg: f32, pub piso: u8, pub nome: str, pub carro: bool, pub ponte: bool, pub principal: bool
     pub l: Vec<f32>, pub len: f32
-    pub classe: Classe, pub cidade: bool, pub canteiro: bool
+    pub classe: Classe, pub cidade: bool, pub canteiro: bool, pub ring: bool
     pub vaga: u32
     pub cabeceiras: [f32; 2]
 }
@@ -56,7 +56,7 @@ pub fn Ruas.le(mut m: Mundo, j: Json) -> Ruas {
         let pin = j.item(q, 10)
         let cab: Vec<f32> = if j.conta(q) > 11 { j.nums(j.item(q, 11)) } else { [0.0f32, 0.0] }
         r.ruas.push(Rua {
-            l, len, cabeceiras: [cab[0], cab[1]], canteiro: false, cidade: j.num(j.item(q, 3)) != 0.0, vaga: if j.conta(pin) > 5 { j.num(j.item(pin, 5)).to_u32() } else { 0 },
+            l, len, cabeceiras: [cab[0], cab[1]], canteiro: false, ring: false, cidade: j.num(j.item(q, 3)) != 0.0, vaga: if j.conta(pin) > 5 { j.num(j.item(pin, 5)).to_u32() } else { 0 },
             classe: if pe { .Pe } else if classe == "primary" || classe == "secondary" { .Tronco } else if classe == "tertiary" { .Media } else if classe == "service" || classe == "unknown" { .Servico } else { .Comum },
             p, larg: j.f(j.item(q, 1)), piso: j.num(j.item(q, 2)).to_u8(), nome: j.str(j.item(q, 5)),
             carro: classe != "footway" && classe != "steps" && classe != "path", ponte: j.num(j.item(q, 4)) != 0.0, principal,
@@ -98,6 +98,33 @@ pub fn Ruas.emenda(mut r: Ruas) {
             r.pontas[qual].push((i * 2 + e).to_u32())
         }
     }
+}
+
+/// Marks the roundabouts: short nameless roads that close a loop, each starting where the one before ends. The map draws them in the direction of travel.
+pub fn Ruas.find_rings(mut r: Ruas) {
+    for i in 0..r.ruas.len() {
+        if r.ruas[i].ring || !r.ruas[i].ring_piece() { continue }
+        let path: Vec<u64> = [i]
+        if r.closes(mut path) { for k in path { r.ruas[k].ring = true } }
+    }
+}
+
+priv fn Rua.ring_piece(r: Rua) -> bool { r.classe != .Pe && r.classe != .Servico && r.nome.len() == 0 && r.len < 60.0 }
+
+priv fn Ruas.closes(r: Ruas, mut path: Vec<u64>) -> bool {
+    let total: f32 = 0.0
+    for k in path { total += r.ruas[k].len }
+    if total > 150.0 || path.len() > 9 { return false }
+    for k in r.pontas[r.no[path[path.len() - 1] * 2 + 1].to_u64()] {
+        let n = (k / 2).to_u64()
+        if k % 2 == 1 || !r.ruas[n].ring_piece() { continue }
+        if n == path[0] { return path.len() > 1 }
+        if path.contains(n) { continue }
+        path.push(n)
+        if r.closes(mut path) { return true }
+        path.truncate(path.len() - 1)
+    }
+    false
 }
 
 pub fn Ruas.grau(r: Ruas, i: u64, e: u64) -> u64 { r.pontas[r.no[i * 2 + e].to_u64()].len() }

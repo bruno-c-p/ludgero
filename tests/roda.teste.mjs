@@ -78,6 +78,35 @@ describe('roda.mjs', { concurrency: 4 }, () => {
     assert.equal((await roda(['abertura', '--tudo', '--de-novo'], { FALHA: 'abertura' })).codigo, 1); assert.match(await lista(), /Abertura completa/);
   });
 
+  describe('second pass of a complete startup', () => {
+    // Holds nine made-up files, or the ones named in the arguments, and writes down how it was called. FIRST and SECOND say which files fail in each pass.
+    const STARTUP = `import fs from 'fs'; const args = process.argv.slice(2), calls = process.env.CALLS, only = args.filter(a => !a.startsWith('--') && a !== 'pac/');
+const again = fs.existsSync(calls), list = v => (process.env[v] || '').split(',').filter(Boolean); fs.appendFileSync(calls, args.join(' ') + '\\n');
+const held = Array.from({ length: 9 }, (_, i) => '/f' + i).filter(f => (!only.length || only.includes(f)) && !(again && only.length && list('MISSING').includes(f))), bad = list(again ? 'SECOND' : 'FIRST');
+console.log('9 arquivos na abertura,', held.length, 'para segurar'); let n = 0; for (const f of held) { const b = bad.includes(f); n += b; console.log(b ? 'RUIM' : 'ok', f, '1 s '); }
+if (!again && process.env.DIES) process.exit(1); console.log(n ? n + ' travaram' : 'todos abriram'); process.exit(n ? 1 : 0);`;
+    const calls = async (t, env, name = 'abertura completa') => { const { base, roda, commit } = projeto(t), f = path.join(base, 'calls'); commit('tests/blood/abertura.mjs', STARTUP); const r = await roda([name, '--exato'], { CALLS: f, ...env }); return { ...r, calls: fs.readFileSync(f, 'utf8').split('\n').slice(0, -1) }; };
+
+    test('repeats only the files that failed, with the same options', async t => {
+      const r = await calls(t, { FIRST: '/f2,/f7' }, 'abertura completa no celular'); assert.deepEqual(r.calls, ['--toque', '--toque /f2 /f7']); assert.equal(r.codigo, 3); assert.match(r.texto, /INSTÁVEL {2}abertura completa no celular/);
+    });
+    test('holds every file that failed, four at a time', async t => {
+      const r = await calls(t, { FIRST: '/f0,/f1,/f2,/f3,/f4,/f5' }); assert.deepEqual(r.calls, ['', '/f0 /f1 /f2 /f3', '/f4 /f5']); assert.equal(r.codigo, 3);
+    });
+    test('fails when a file fails again, and stops there', async t => {
+      const r = await calls(t, { FIRST: '/f0,/f1,/f2,/f3,/f4,/f5', SECOND: '/f3' }); assert.deepEqual(r.calls, ['', '/f0 /f1 /f2 /f3']); assert.equal(r.codigo, 1); assert.match(r.texto, /FALHOU {2}abertura completa/);
+    });
+    test('fails when only the last group fails again', async t => {
+      const r = await calls(t, { FIRST: '/f0,/f1,/f2,/f3,/f4,/f5', SECOND: '/f5' }); assert.equal(r.calls.length, 3); assert.equal(r.codigo, 1);
+    });
+    test('repeats everything when a file was not held again', async t => {
+      for (const FIRST of ['/f2', '/f2,/f7']) { const r = await calls(t, { FIRST, MISSING: '/f2' }); assert.deepEqual(r.calls, ['', FIRST.replace(',', ' '), '']); assert.equal(r.codigo, 3); }
+    });
+    test('repeats everything when the first pass did not get to the end', async t => {
+      assert.deepEqual((await calls(t, { FIRST: '/f2', DIES: '1' })).calls, ['', '']);
+    });
+  });
+
   test('sem LUDGERO_TESTES guarda na pasta da pessoa', { skip: fs.existsSync('/mnt/project-files') }, async t => {
     const { base, roda } = projeto(t), env = { HOME: base, LUDGERO_TESTES: '' };
     assert.deepEqual((await roda(['horas'], env)).rodou, ['horas']); assert.deepEqual((await roda(['horas'], env)).rodou, []);

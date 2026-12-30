@@ -1,6 +1,6 @@
 # Mudanças
 
-## Próxima versão
+## 0.5.0 (30/12/2026)
 
 **Abertura com menos espera**
 - O jogo baixa uns 13 MB a menos antes de abrir no computador, e uns 11 MB a menos no celular. As fotos começam menores e ganham nitidez uma a uma, com o jogo já aberto.

@@ -252,7 +252,7 @@ const lugares = new WeakMap(), /** @type {EngineImports} */ env = {
   pagina_find_caps: (id, p, n) => { findCaps(id, f32(p, n).slice()); }, pagina_caps_found: (p, n) => { capsFound = f32(p, n).slice(); },
   pagina_abre: (id, p, n) => { const b = new Blob([u8(p, n)]); entrega(id, () => solta(b, infla)); },
   pagina_pede_pontos: (id, p, n) => { busca(str(p, n)).then(abre).then(b => { const c = new OffscreenCanvas(b.width, b.height), g = /** @type {OffscreenCanvasRenderingContext2D} */ (c.getContext('2d', { willReadFrequently: true })); g.drawImage(b, 0, 0); entrega(id, new Uint8Array(g.getImageData(0, 0, b.width, b.height).data.buffer)); }).catch(falha(id)); },
-  pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_celular: () => +celular, pagina_agora: () => performance.now(), pagina_cabe: () => +(window.READY || subindo < LEVA), pagina_data: () => Date.now() / 1000,
+  pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_celular: () => +celular, pagina_joins_draws: () => +!!juntos, pagina_agora: () => performance.now(), pagina_cabe: () => +(window.READY || subindo < LEVA), pagina_data: () => Date.now() / 1000,
   pagina_relato: (k, p, n) => k === 5 ? painel?.marcas(marcas_ = Array.from(f32(p, n))) : k === 4 ? painel?.recebe(f32(p, n)) : k === 3 ? mapa?.rota(f32(p, n)) : k === 2 ? sala?.placas(f32(p, n)) : som?.recebe(k, f32(p, n)), pagina_envia: (p, n) => sala?.envia(str(p, n)),
 };
 // While a program is built, its uniforms are only written down: asking where they are would stop the page

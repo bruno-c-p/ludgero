@@ -88,9 +88,13 @@ struct Folha_ { nv: u64, ni: u64, vao: u32, vbo: u32, ibo: u32, largo: u64, v: L
 
 const PASSO_CIDADE: u64 = 6
 
-pub struct Folhas { campos: u64, passo: u64, l: Vec<Folha_>,
+pub struct Folhas {
+    /// how many hidden indices are worth drawing to save one more range
+    pub gap: u32 = 1800, campos: u64, passo: u64, l: Vec<Folha_>,
     pub mudou: u32
 }
+
+pub fn range_gap() -> u32 needs { placa.Pagina } { if placa.Pagina.joins_draws() == 1 { 120 } else { 1800 } }
 
 pub fn Folhas.nova(campos: u64) -> Folhas { Folhas { campos, passo: if campos == DA_CIDADE { PASSO_CIDADE } else { passo_do_chao(campos) }, l: [], mudou: 0 } }
 

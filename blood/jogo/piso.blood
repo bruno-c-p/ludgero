@@ -37,7 +37,7 @@ pub fn Piso.novo() -> Piso { Piso { partes: [], vindo: 0, abrindo: true, placas:
 pub fn Piso.liga(mut p: Piso) needs { placa.Gl, placa.Pagina } {
     for k in 0..COUROS {
         let c = couro(k)
-        p.progs.push(de_dia(T_PISO + k))
+        p.progs.push(de_noite(T_PISO + k))
         p.ate.push(c.ate)
         p.prontas.push([])
         p.folhas.push(Folhas.nova(k))

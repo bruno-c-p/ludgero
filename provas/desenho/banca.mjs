@@ -55,7 +55,7 @@ export async function banca({ olho = () => {}, celular = 0, qualidade = 2, peso 
   withObserver('gl_buffer', create('buffer')); withObserver('gl_vao', create('vao')); withObserver('gl_textura', create('tex')); withObserver('gl_alvo', create('alvo'));
   withObserver('gl_alvo_amostras', () => put({ tipo: 'amostras' }));
   const program = (a, b, c, d) => { const n = put({ tipo: 'prog' }); B.programas.set(n, { v: str(a, b), f: str(c, d) }); return n; };
-  withObserver('gl_programa', program); withObserver('gl_pede_programa', program); withObserver('gl_programa_pronto', () => 1);
+  withObserver('gl_programa', program); withObserver('gl_pede_programa', program); withObserver('gl_programa_pronto', () => 1); withObserver('gl_programa_usable', () => 1);
   const locations = new Map();
   withObserver('gl_uniforme', (p, a, n) => { const name = str(a, n), o = B.O[p]; let l = locations.get(o); if (!l) locations.set(o, l = {}); if (!(name in l)) l[name] = put({ tipo: 'uniforme', p, nome: name }); return l[name]; });
   const release = i => B.tira(i);

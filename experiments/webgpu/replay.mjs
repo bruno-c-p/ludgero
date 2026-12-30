@@ -31,7 +31,7 @@ try {
   await page.addInitScript(now => { const start = performance.now(); Date.now = () => now + Math.round(performance.now() - start); }, CLOCK);
   await page.goto(`${files.url}/blood/?teste&mudo&q=1&escala=1&dobra=0&solta&sem=pilha`); await page.waitForFunction('window.T', null, { timeout: 60000 }).catch(() => { throw new Error(`the game did not start: ${problems.join('\n')}`); });
   const call = (name, ...a) => page.evaluate(async ([name, a]) => (window.SESSION ??= await import('/webgpu/replay/session.mjs'))[name](...a), [name, a]);
-  const arrived = await call('arrive', SCENE, o.software ? 12 : 120); console.log(`${SCENE.nome}: ${arrived.draws} draws, ${(arrived.triangles / 1e6).toFixed(2)} M triangles, ${arrived.canvas.join('x')}, Chromium ${browser.version()}, WebGPU ${arrived.adapter}, WebGL ${arrived.webgl.split(' · ')[0]}`);
+  const arrived = await call('arrive', SCENE, o.software ? 12 : 120, o.software ? 400000 : 110000); console.log(`${SCENE.nome}: arrived in ${arrived.frames} frames. ${arrived.draws} draws, ${(arrived.triangles / 1e6).toFixed(2)} M triangles, ${arrived.canvas.join('x')}, Chromium ${browser.version()}, WebGPU ${arrived.adapter}, WebGL ${arrived.webgl.split(' · ')[0]}`);
   const stop = s => { if (s.failures.length || s.lost || s.missing.length || s.errors.length) { console.error(JSON.stringify({ failures: s.failures, lost: s.lost, missing: s.missing, errors: s.errors.slice(0, 8), problems: problems.slice(0, 5) }, null, 1)); return true; } return false; };
   fs.mkdirSync(o.save, { recursive: true }); const report = { scene: SCENE, chromium: browser.version(), machine: `${os.cpus()[0].model}, ${os.release()}`, load: os.loadavg(), arrived };
   if (stop(arrived)) process.exitCode = 1;

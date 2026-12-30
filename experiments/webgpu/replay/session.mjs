@@ -1,14 +1,18 @@
 // Runs in the game page, after the mirror is in place. The driver, ../replay.mjs, calls it.
+import { Arrival } from './arrival.mjs';
 import { difference, heat, picture, readGl, readGpu, thin } from './compare.mjs';
 
 const rest = ms => new Promise(r => setTimeout(r, ms)), M = () => window.MIRROR, T = () => window.T;
 const screenGl = () => { const { gl } = M(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, u = new Uint8Array(w * h * 4), was = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, u); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, was); return { w, h, v: Float32Array.from(u, x => x / 255) }; };
 
-export async function arrive({ x, z, yaw, hora, rain }, settle = 120) {
-  await T().pronto(110000); const { e, jogo } = T(); e.jogo_tempo(jogo, rain ? 1 : 0, -1); e.jogo_vai(jogo, x, z, yaw, hora);
-  for (const end = performance.now() + 30000; T().n(0) !== 1;) { if (performance.now() > end) throw new Error('the scene never became ready'); T().quadro(1 / 60); await rest(2); }
+/** Draws until the place around the player is ready. */
+async function there(what, step) { const a = new Arrival(what, performance.now()); for (let f = 0; ; f++) { await step(); if (a.see({ frame: f, now: performance.now(), ready: T().n(0) === 1, pending: T().n(8), phase: T().n(9) })) return f + 1; } }
+/** `opening` is how long the page may take to open, in ms. */
+export async function arrive({ x, z, yaw, hora, rain, nome }, settle = 120, opening = 110000) {
+  await T().pronto(opening); const { e, jogo } = T(); e.jogo_tempo(jogo, rain ? 1 : 0, -1); e.jogo_vai(jogo, x, z, yaw, hora);
+  const frames = await there(nome, async () => { T().quadro(1 / 60); await rest(2); });
   for (let i = 0; i < settle; i++) { T().quadro(1 / 60); await rest(i % 4 ? 0 : 5); }
-  return state();
+  return { ...state(), frames };
 }
 export const state = () => { const b = M().backend; return { failures: [...M().failures].map(([what, where]) => `${what} ${where}`), lost: b.lost, errors: b.errors, missing: b.missing, draws: T().n(1), triangles: T().n(2), canvas: [T().gl.drawingBufferWidth, T().gl.drawingBufferHeight], adapter: `${b.adapter.info.vendor} ${b.adapter.info.architecture}`, webgl: window.PLACA() }; };
 
@@ -63,7 +67,7 @@ export async function route(every = 15) {
   for (const [name, frames] of ROUTE) {
     if (name === 'on foot') key(0, 1);
     if (name === 'running and turning') key(4, 1);
-    if (name === 'driving') { key(0, 0); key(4, 0); e.jogo_vai(jogo, n(GAME.ownCarX) + 1.5, n(GAME.ownCarZ), 0, 15); for (let i = 0; i < 400 && (i < 40 || n(GAME.placeReady) !== 1); i++) await step(); key(6, 1); await step(); await step(); key(6, 0); for (let i = 0; i < 240 && n(GAME.onFoot); i++) await step(); if (n(GAME.onFoot)) throw new Error('did not get into the car'); e.jogo_poe(jogo, 60, -37, 1.4); await step(); key(0, 1); }
+    if (name === 'driving') { key(0, 0); key(4, 0); e.jogo_vai(jogo, n(GAME.ownCarX) + 1.5, n(GAME.ownCarZ), 0, 15); await there('the car', step); for (let i = 0; i < 40; i++) await step(); key(6, 1); await step(); await step(); key(6, 0); for (let i = 0; i < 240 && n(GAME.onFoot); i++) await step(); if (n(GAME.onFoot)) throw new Error('did not get into the car'); e.jogo_poe(jogo, 60, -37, 1.4); await step(); key(0, 1); }
     if (name === 'night falls') e.jogo_tempo(jogo, -1, 22);
     if (name === 'rain') e.jogo_tempo(jogo, 1, -1);
     const from = [n(GAME.x), n(GAME.z)], off = []; let worst = null;

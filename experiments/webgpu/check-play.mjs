@@ -30,8 +30,10 @@ const drawn = page => page.waitForFunction('window.RENDER', null, { timeout: 600
 const opened = page => page.waitForFunction('window.READY', null, { timeout: 90000 * slow, polling: 200 });
 const play = async page => { if (!await page.evaluate("document.body.classList.contains('jogando')")) await page.locator('#play').click(); await page.waitForFunction("document.body.classList.contains('jogando')"); };
 
+/** Fails when the game stops advancing, not when it is slow. */
+const there = (page, what) => page.evaluate(async what => (await import('/webgpu/replay/arrival.mjs')).untilReady(what, () => FRAMES.length, N), what);
 const getIn = async page => {
-  await page.evaluate(() => { E.jogo_vai(J, N(11) + 1.5, N(12), 0, 15); }); await page.waitForTimeout(500 * slow); await page.waitForFunction('N(0)===1', null, { timeout: 30000 * slow });
+  await page.evaluate(() => { E.jogo_vai(J, N(11) + 1.5, N(12), 0, 15); }); await there(page, 'the car');
   // One press. Walking to the door and sitting down takes from 21 frames of the game, when each is slow, to 84 at 60 a second, so the limit
   // counts frames: 25 seconds of the clock were not enough for a simulated GPU at less than one frame a second.
   const from = await page.evaluate('FRAMES.length'), passed = n => page.waitForFunction(n => !N(7) || FRAMES.length >= n, from + n, { timeout: 60000 * slow, polling: 50 }); await page.evaluate(() => key(6, 1)); await passed(3); await page.evaluate(() => key(6, 0)); await passed(240);
@@ -81,7 +83,7 @@ try {
   const { page, close } = await whole('webgpu', 'q=1');
   await page.waitForTimeout(1500 * slow); const was = await page.evaluate(() => { const at = { x: N(3), z: N(4), name: RENDER.name, why: RENDER.why }; if (RENDER.backend) { window.OLD = 1; RENDER.backend.device.destroy(); } return at; }); check(was.name === 'webgpu', 'still on WebGPU after the match', was.why);
   await page.waitForFunction('!window.OLD && window.RENDER', null, { timeout: 30000 * slow, polling: 100 }); const next = await drawn(page); check(next.name === 'webgl2' && /device lost/.test(next.why), 'a lost device reopens the page with WebGL 2', next.why);
-  await opened(page); await page.waitForFunction('N(0)===1', null, { timeout: 60000 * slow }); const now = await page.evaluate(() => ({ x: N(3), z: N(4), real: !!document.getElementById('tela').getContext('webgl2') })), far = Math.hypot(now.x - was.x, now.z - was.z);
+  await opened(page); await there(page, 'the place after the loss'); const now = await page.evaluate(() => ({ x: N(3), z: N(4), real: !!document.getElementById('tela').getContext('webgl2') })), far = Math.hypot(now.x - was.x, now.z - was.z);
   check(now.real, 'and WebGL 2 really draws it'); check(far < 60, 'in the same place', `${far.toFixed(1)} m away`); await seen(page, 'after-loss'); await close();
   if (o.compare) await (await whole('webgl2', 'q=1&render=webgl')).close();
   {

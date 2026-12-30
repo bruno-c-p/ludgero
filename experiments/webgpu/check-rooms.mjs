@@ -31,7 +31,7 @@ const join = async p => { await p.locator('#slv').click(); await inRoom(p); awai
 try {
   const ana = await player('Ana', ''), beto = await player('Beto', '&render=webgl'); check(await ana.evaluate('RENDER.name') === 'webgpu' && await beto.evaluate('RENDER.name') === 'webgl2', 'one player on each backend');
   await join(ana); await join(beto); check(await friends(ana, 1) && await friends(beto, 1), 'both see one friend in the room');
-  await ana.evaluate(() => E.jogo_vai(J, 20, -45, 1, 15)); await beto.evaluate(() => E.jogo_vai(J, 23, -45, 1, 15)); for (const p of [ana, beto]) { await frames(p, 10, 2500); await p.waitForFunction('N(0)===1', null, { timeout: 30000 * slow }); }
+  await ana.evaluate(() => E.jogo_vai(J, 20, -45, 1, 15)); await beto.evaluate(() => E.jogo_vai(J, 23, -45, 1, 15)); for (const p of [ana, beto]) { await frames(p, 10, 2500); await p.evaluate(async () => (await import('/webgpu/replay/arrival.mjs')).untilReady('beside the friend', () => FRAMES, N)); }
   for (const [name, walker, watcher] of [['WebGL 2 sees WebGPU walk', ana, beto], ['WebGPU sees WebGL 2 walk', beto, ana]]) {
     const from = await place(walker); await walker.evaluate(() => E.jogo_tecla(J, 0, 1)); await frames(walker, 25, 2500); await walker.evaluate(() => E.jogo_tecla(J, 0, 0)); await frames(walker, 10, 1000); await frames(watcher, 15, 1000); const to = await place(walker), seen = await watcher.evaluate(() => friendAt()), far = seen ? Math.hypot(seen[0] - to[0], seen[1] - to[1]) : Infinity, walked = Math.hypot(to[0] - from[0], to[1] - from[1]);
     check(walked > 1 && far < 1.5, name, `walked ${walked.toFixed(1)} m, drawn ${far.toFixed(2)} m from where they are`);

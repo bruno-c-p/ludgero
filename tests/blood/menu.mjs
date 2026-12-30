@@ -239,16 +239,16 @@ const CASOS = {
     }
     await p.locator('#avisook').tap(); assert.equal(await p.locator('#aviso').isVisible(), false); await p.locator('#play').tap(); await p.waitForFunction("document.body.classList.contains('jogando')"); return j;
   },
-  async 'cover fits any window: whole, 44 px targets, legible text and nothing on top of anything'() {
+  async 'cover fits any window, loading or ready: whole, 44 px targets, legible text and nothing on top of anything'() {
     const bad = []; let last;
     for (const touch of [false, true]) { if (last) await last.cx.close(); const j = last = await jogador(touch ? TOQUE : {}, '', true), { p } = j;
-      for (const [width, height] of touch ? [[844, 390], [667, 375], [568, 320]] : [[1280, 720], [960, 1080], [1024, 768], [1280, 1024], [2560, 1080], [844, 390], [667, 375], [700, 900], [600, 1000], [900, 600]]) for (const notice of [true, false]) {
-        await p.setViewportSize({ width, height }); await p.evaluate(on => { document.getElementById('aviso').hidden = !on; }, notice); await p.waitForTimeout(80);
+      for (const [width, height] of touch ? [[844, 390], [667, 375], [568, 320]] : [[1280, 720], [960, 1080], [1024, 768], [1280, 1024], [2560, 1080], [844, 390], [667, 375], [700, 900], [600, 1000], [900, 600]]) for (const loading of [true, false]) for (const notice of [true, false]) {
+        await p.setViewportSize({ width, height }); await p.evaluate(([on, loading]) => { document.getElementById('aviso').hidden = !on; document.getElementById('menu').classList.toggle('carrega', loading); document.getElementById('cid').textContent = 'Carregando a cidade · 55,7 MB'; }, [notice, loading]); await p.waitForTimeout(80);
         const r = await p.evaluate(() => { const q = e => e.getBoundingClientRect(), l = [], name = e => e.id || e.textContent.trim().slice(0, 20) || e.getAttribute('class'), nav = document.querySelector('.mn nav');
-          const parts = [...document.querySelectorAll('.mn .logo,.mn .estado,.mn nav button,#aviso,.pe>span:not(:empty)')].filter(e => q(e).width && getComputedStyle(e).visibility === 'visible'), hit = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+          const parts = [...document.querySelectorAll('.mn .logo,.mn .estado,.mn .ainda,.mn nav button,#aviso,.pe>span:not(:empty)')].filter(e => q(e).width && getComputedStyle(e).visibility === 'visible'), hit = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
           for (const e of [...parts, ...document.querySelectorAll('#aviso :is(p,button)')]) { const x = q(e); if (!x.width) continue; if (x.left < 0 || x.top < 0 || x.right > innerWidth + .5 || x.bottom > innerHeight + .5) l.push(`${name(e)} cut off`); for (const o of parts) if (o !== e && !o.contains(e) && hit(x, q(o))) l.push(`${name(e)} over ${name(o)}`); if (e.matches('button') && (x.height < 43.9 || x.width < 43.9)) l.push(`${name(e)}: ${x.width.toFixed(1)}×${x.height.toFixed(1)}`); if (e.matches('button,#aviso p') && parseFloat(getComputedStyle(e).fontSize) < 14) l.push(`${name(e)}: small text`); }
           if (nav.scrollHeight > nav.clientHeight + 1) l.push('the list scrolls'); return [...new Set(l)]; });
-        if (r.length) bad.push(`${width}×${height}${touch ? ' touch' : ''}${notice ? ' with notice' : ''}: ${r.join(', ')}`);
+        if (r.length) bad.push(`${width}×${height}${touch ? ' touch' : ''}${loading ? ' loading' : ''}${notice ? ' with notice' : ''}: ${r.join(', ')}`);
       }
     } assert.deepEqual(bad, []); return last;
   },

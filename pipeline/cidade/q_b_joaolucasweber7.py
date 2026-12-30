@@ -1,5 +1,5 @@
-from bairro import *
-from dest8_pecas import *
+from district import *
+from highlight8_pieces import *
 B = District(__name__, ficha='joao_lucas_weber', limits=(790, 934.1), seed=480, skip_list=['frente e21', 'casa e21'], overrides={'e21': {'muro': 'nenhum', 'portao': 'nenhum'}})
 REMOVED, WORKS = B.build()
 l = next(l for l in B.lotes if l.id == 'e21'); REMOVED.append([round(v, 1) for v in world_().b[1336][3]])

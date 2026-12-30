@@ -1,5 +1,5 @@
 import bpy, os
-from pecas import *
+from pieces import *
 def telha(p, a, b, c, d, cor=0xffffff, mt='telha'):
     a, b, c, d = (np.array(v, float) for v in (a, b, c, d)); ux = nz(b - a); W = np.linalg.norm(b - a); n = nz(np.cross(b - a, d - a) if np.linalg.norm(np.cross(b - a, d - a)) > 1e-6 else np.cross(b - a, c - a)); up = np.cross(n, ux); f = lambda v: ((v - a) @ ux, (v - a) @ up); p.mat(mt, cor, int(p.R.integers(0, 90))); P = [a, b, c, d] if np.linalg.norm(c - d) > 1e-3 else [a, b, c]
     p._p(P, [n] * len(P), [f(v) for v in P], [(0, 1, 2), (0, 2, 3)][:len(P) - 2]); g = np.array([0, -.07, 0]); p.quad(a + g, b + g, b, a)

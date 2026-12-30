@@ -1,9 +1,9 @@
 import sys, json, gzip, re
 from shapely.geometry import Polygon
-from leve import *
-from bairro_pecas import *
-import aereo
-from bairro_casas import KINDS, assemble_house, choose, signature
+from lightweight import *
+from district_pieces import *
+import aerial
+from district_houses import KINDS, assemble_house, choose, signature
 COMUM = 1; HERE = os.path.dirname(os.path.abspath(__file__)); GAME = os.path.join(HERE, '../../game/'); FICHAS = os.environ.get('FICHAS', '/mnt/project-files/gta-sao-ludgero/referencias/ruas/')
 class World:
     def __init__(m):
@@ -278,7 +278,7 @@ class District:
             if l.g: e.update({k: v[0] for k, v in l.fz.get('cada', {}).items()})
             l.e = e
         for l in b.lotes:
-            if l.fonte == 'deduzida' and l.casas and l.r and not l.g: aereo.adjust(l, max(l.r, key=lambda q: Polygon(q['P']).buffer(0).area)['i'], lambda r, l=l: choose(r, l, b.kinds, b.mix_ratio, 0))
+            if l.fonte == 'deduzida' and l.casas and l.r and not l.g: aerial.adjust(l, max(l.r, key=lambda q: Polygon(q['P']).buffer(0).area)['i'], lambda r, l=l: choose(r, l, b.kinds, b.mix_ratio, 0))
             if not (l.g and l.n) and l.e['tipo'] in ('obra', 'loja', 'predio', 'galpao'): b._separate(l)
     def _separate(b, l):
         N = []
@@ -290,7 +290,7 @@ class District:
         O = []; r2 = lambda q: [round(float(v), 3) for v in q]; l.s_ = int(l.s0 * 10); l.b_ = b
         for i, c in enumerate(l.casas): fn = b.thickness.get(l.id); O.append(dict(nome=f'casa {l.id}' + ('' if not i else str(i)), a=r2(c['a']), b=r2(c['b']), L=c['w'], D=c['d'], low=c['low'], alt=c['alt'], fn=(lambda p, l=l, c=c, fn=fn: fn(p, l, c)) if fn else (lambda p, l=l, c=c, i=i: assemble_house(p, l, c, i))))
         for i, r in enumerate(l.backs): c = b._house(l, r['P'], r); l.houses_back = 1; O.append(dict(nome=f'fundos {l.id}{i}', a=r2(c['a']), b=r2(c['b']), L=c['w'], D=c['d'], low=c['low'], alt=c['alt'], fn=lambda p, l=l, c=c, i=i: assemble_house(p, l, c, i + 1, fundo=1)))
-        from bairro_frente import frente
+        from district_fronts import frente
         O.append(dict(nome=f'frente {l.id}', a=r2(l.a), b=r2(l.b), L=l.L, D=l.D, cola=1, fn=lambda p, l=l: frente(p, l))); O = [o for o in O if o['nome'] not in b.skip_set]; l.obras = O
         for o in O: o['fonte'] = 'deduzida' if o['nome'].startswith('fundos') else l.fonte
         return O
@@ -379,7 +379,7 @@ def lot(names):
     for n in names:
         n = n if n.startswith('q_') else 'q_' + n; t = time.time(); e = check_block(n, 0, 0); R.append((n, None, e))
         if e: bad = 1; continue
-        r = subprocess.run([sys.executable, 'monta.py', n], cwd=HERE, capture_output=True, text=True)
+        r = subprocess.run([sys.executable, 'assemble.py', n], cwd=HERE, capture_output=True, text=True)
         if r.returncode: print(r.stderr[-1500:]); bad = 1; continue
         Q = sys.modules[n]; m = measure(n, Q, [v for v in vars(Q).values() if isinstance(v, District)]); m['s'] = time.time() - t; R[-1] = (n, m, 0)
     C = ('lotes', 'ficha', 'deduzidos', 'tri', 'vert', 'kb', 'triLonge', 'kbLonge', 'solidos', 'plantas', 'raio'); print('\n' + f"{'per lot':14}" + ''.join(f'{c:>10}' for c in C) + '         s')
@@ -389,4 +389,4 @@ def lot(names):
     for n, m, _ in R:
         if m: P = [f'{c} {m[c]:.2f}' for c in LIMITS if m[c] > LIMITS[c]] + ([f"raio {m['raio']}"] if m['raio'] > RADIUS else []); P and print('  OVER', n[2:], ', '.join(P)); bad |= bool(P)
     return bad
-if __name__ == '__main__' and len(sys.argv) > 2: sys.path.insert(0, HERE); import bairro; sys.exit(int(bool(bairro.lot(sys.argv[2:]) if sys.argv[1] == 'lote' else bairro.check_block(sys.argv[2]))))
+if __name__ == '__main__' and len(sys.argv) > 2: sys.path.insert(0, HERE); import district; sys.exit(int(bool(district.lot(sys.argv[2:]) if sys.argv[1] == 'lote' else district.check_block(sys.argv[2]))))

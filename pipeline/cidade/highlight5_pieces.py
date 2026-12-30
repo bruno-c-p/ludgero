@@ -1,6 +1,6 @@
-from bairro_destaque import *
+from district_highlights import *
 from q_joseeing import toys
-casas.telha, casas.ridge = telha, ridge
+houses.telha, houses.ridge = telha, ridge
 CRE, BGE, VTE = 0xe3d9bd, 0xa8977a, 0x3f7a52
 def reta(A, B):
     A = np.array(A, float); d = nz(np.array(B, float) - A); n = np.array([d[1], -d[0]]); return lambda s, o: A + d * s + n * o

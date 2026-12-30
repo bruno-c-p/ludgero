@@ -1,6 +1,6 @@
-from bairro_pecas import *
-from bairro_destaque import on_map, on_ground, nave
-from casas import ground_mat, plan, solid, four_slopes, two_slopes, slab
+from district_pieces import *
+from district_highlights import on_map, on_ground, nave
+from houses import ground_mat, plan, solid, four_slopes, two_slopes, slab
 PT, CC, GX = 0x23262a, 0xb4b7b8, 0x3a3d40
 def nome(p, s, x, y, h, z, c, larg):
     with near(): texto(p, s, x, y, h, z, c, larg=larg, grosso=.012)

@@ -1,4 +1,4 @@
-from bairro_destaque import *
+from district_highlights import *
 C1 = 0xe6e5e0
 def net(p, L, h=1.6, U=3., t=.09, mesh=(9, 5)):
     n, w, k = fits(L, U)

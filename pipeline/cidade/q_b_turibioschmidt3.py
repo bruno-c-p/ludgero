@@ -1,5 +1,5 @@
-from bairro import *
-from dest3_pecas import *
+from district import *
+from highlight3_pieces import *
 B = District(__name__, ficha='turibio_schmidt', limits=(276, 412), seed=273, skip_list=['casa d17', 'frente d17', 'frente e15'])
 REMOVED, WORKS = B.build(); REMOVED.append([round(v, 1) for v in world_().b[6585][3]])
 WORKS.append(on_ground(on_lot(B, 'd17', 'frente creche', None, front_daycare, cola=1)))

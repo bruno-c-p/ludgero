@@ -1,6 +1,6 @@
 import sys, os, re, zlib
 import numpy as np
-from bairro import District, segment_distance
+from district import District, segment_distance
 MAX, MIN = 170, 95
 def cuts(b):
     fim = float(b.S[-1]); s = np.arange(0, fim + .01, 1.); cost = np.zeros(len(s)); x = [tuple(f['s'][:2]) for f in b.sheets_ if f.get('s')]
@@ -17,7 +17,7 @@ def cuts(b):
     return r + [round(fim, 1)]
 def missing(skip=(), urban=None, min_count=3, far=30.):
     import json, unicodedata, collections
-    from bairro import world_, GAME
+    from district import world_, GAME
     W = world_(); T = np.array([t[:2] for q in json.load(open(GAME + 'arv/q/lista.json')) if q for t in q['tira']]); B = np.array([b[3] for b in W.b], float)
     I = [i for i, p in enumerate(B) if (urban is None or urban[i]) and np.hypot(*(T - p).T).min() > 2.5]; V = [(v['n'] or '', v['P']) for v in W.roads]
     G = collections.defaultdict(list); [G[n].append(P) for n, P in V if n]; L = [('', P) for n, P in V if not n]
@@ -56,7 +56,7 @@ def write_blocks(n, open_, arg):
     b = District('q_' + n, **arg); r = cuts(b); names = []
     for i, (a, z) in enumerate(zip(r, r[1:]), 1):
         f = f'q_{n}{i}'; names.append(f)
-        if not os.path.exists(f + '.py'): open(f + '.py', 'w').write(f'from bairro import *\nB = District(__name__, {open_}, limits=({a:g}, {z:g}), seed={zlib.crc32(f.encode()) % 900 + 1})\nREMOVED, WORKS = B.build()\n')
+        if not os.path.exists(f + '.py'): open(f + '.py', 'w').write(f'from district import *\nB = District(__name__, {open_}, limits=({a:g}, {z:g}), seed={zlib.crc32(f.encode()) % 900 + 1})\nREMOVED, WORKS = B.build()\n')
     return names
 if __name__ == '__main__':
     if sys.argv[1] == 'ficha': [print(*write_blocks(nickname(k), f'ficha={k!r}', dict(ficha=k))) for k in sys.argv[2:]]

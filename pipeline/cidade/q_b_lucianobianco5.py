@@ -1,5 +1,5 @@
-from bairro import *
-from bairro_destaque import *
+from district import *
+from district_highlights import *
 B = District(__name__, ficha='luciano_bianco', limits=(476, 646), skip_list=['casa e15', 'casa e18', 'frente e15', 'casa e16', 'frente e16', 'casa d24', 'frente d24', 'casa d25', 'frente d25', 'casa d26', 'frente d26'], seed=384)
 REMOVED, WORKS = B.build(); REMOVED.append([-540.8, 27.8])
 WORKS.append(on_map('ginasio', (-553.5, 75.7), (-508.4, 74.3), 38.2, gym, low=-2.5)); WORKS.append(on_map('pavilhao', (-522.2, 35.3), (-522.7, 18.8), 36.6, pavilion, low=-2.5))

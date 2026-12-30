@@ -395,6 +395,13 @@ const medeCusto = fora => custo_?.mede({ tela, gl, versao: VERSAO, quadro, vai: 
 if (qs.has('partes')) comPartes(m => m.mede({ entra: entraParaMedir, e, jogo, tela, gl, versao: VERSAO, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v, base: escala(), espera: () => esperas, fila: v => semFila = v })); else if (interrompido) comPartes(m => m.ultima(VERSAO)); else if (['benchmark', 'triangulos'].includes(qs.get('custo'))) comPartes(m => medeCusto(m.telaDoCusto(VERSAO, () => cena < 1 ? `cena ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · ` : ''))); else if (custo_) medeCusto();
 if (qs.has('medir')) import('./medir.js?v=').then(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, celular, compressor: !!compressor, cena: () => cena, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v }));
 if (TESTE) window.PARADO = 1, window.T = { e, gl, quadro, get jogo() { return jogo; }, get marcas() { return marcas_; }, get missing() { return programs.size; }, release: () => programs.opened(), get lojas() { return lojas; }, GAME, VEHICLE, PERSON, n: k => e.jogo_numero(jogo, k),
-  async pronto(prazo = 120000, antes = () => { }, late = true) { for (const fim = Date.now() + prazo; !window.READY || e.jogo_numero(jogo, GAME.placeReady) !== 1 || e.jogo_numero(jogo, GAME.phase) !== 3 || late && programs.size;) { if (Date.now() > fim) throw Error(`o jogo não abriu em ${prazo / 1000} s: READY ${!!window.READY}, lugar ${e.jogo_numero(jogo, GAME.placeReady)}, fase ${e.jogo_numero(jogo, GAME.phase)}`); antes(); quadro(.05); await new Promise(r => setTimeout(r, 10)); } } };
+  // Once the game is open, the wait for the later programs draws nothing: with a GPU made of software each image takes over a second, and there are dozens of programs. The last image is there because drawing can ask for more of them.
+  async pronto(prazo = 120000, antes = () => { }, late = true) {
+    const open = () => window.READY && e.jogo_numero(jogo, GAME.placeReady) === 1 && e.jogo_numero(jogo, GAME.phase) === 3;
+    for (let fim = Date.now() + prazo, complete = !programs.size; !open() || late && !complete;) {
+      if (Date.now() > fim) throw Error(`o jogo não abriu em ${prazo / 1000} s: READY ${!!window.READY}, lugar ${e.jogo_numero(jogo, GAME.placeReady)}, fase ${e.jogo_numero(jogo, GAME.phase)}, faltam ${programs.size} programas`);
+      antes(); if (!open() || !programs.size) { quadro(.05); complete = !programs.size; } await new Promise(r => setTimeout(r, 10));
+    }
+  } };
 if (comSom) import('../js/audio.js').then(a => { audio = a; return ligaSom(a, e, jogo, comando.estado); }).then(s => som = s, x => console.warn('sem som', x));
 abreSala(); requestAnimationFrame(gira);

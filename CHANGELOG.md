@@ -1,16 +1,5 @@
 # Mudanças
 
-## Próxima versão
-
-**Segunda missão: A Fuga da Mimosa**
-- Quem termina A Cuca e o Sino encontra serviço novo no Quiosque da praça: a Mimosa, a vaca do seu Arno, fugiu de madrugada.
-- Leva o milho até a Rua Padre Roher, solta o drone, acha a Mimosa do alto e traz ela a pé, sem correr. Vaca assustada azeda o leite, e o final muda.
-- Terminar pela primeira vez paga R$ 200, uma vez só. Essa é só jogando sozinho.
-
-**A Cuca e o Sino no celular**
-- A missão agora aparece no topo da lista do quiosque. Antes ela ficava escondida embaixo das bebidas.
-- O título da missão não cobre mais as falas nem os botões, e a Dona Zélia avisa onde tem uma moto.
-
 ## 0.5.0 (30/12/2026)
 
 **Garagem de verdade**

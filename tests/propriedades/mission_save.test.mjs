@@ -1,8 +1,8 @@
 import { GAME } from '../../game/js/readouts.js';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { importa } from './base.mjs';
-import { abre, anda, g, toca, walkHome } from './cidade.mjs';
+import { abre, anda, g, toca } from './cidade.mjs';
 
-const KIOSK = [-9.7, -78.6], START = 400, COUNTER = 12, BANNER = 15, CASH = 'gtasl_grana', REWARD = 'gtasl_missao_cuca', COW_REWARD = 'gtasl_missao_mimosa', START_COW = 402;
+const KIOSK = [-9.7, -78.6], START = 400, COUNTER = 12, BANNER = 15, CASH = 'gtasl_grana', REWARD = 'gtasl_missao_cuca';
 const kept = new Map(), writes = []; let full = false, panel = null;
 const storage = { getItem: k => kept.get(k) ?? null, setItem(k, v) { if (full) throw new Error('full'); kept.set(k, v); writes.push(k); } };
 const any = new Proxy(() => any, { get: (_, k) => k === Symbol.toPrimitive ? () => '' : k === Symbol.iterator ? function* () { } : any, set: () => true, apply: () => any });
@@ -19,11 +19,11 @@ WebAssembly.Instance = function (m, { env }) {
     pagina_relato: (k, p, n) => { report(k, p, n); if (k === 4) panel?.recebe(new Float32Array(memory.buffer, p >>> 0, n)); },
   } }); memory = wasm.exports.memory; return wasm;
 };
-const { ligaPainel } = await importa('game/blood/painel.js'), { REWARD_KEYS, openMissionReward } = await importa('game/blood/mission_reward.js');
+const { ligaPainel } = await importa('game/blood/painel.js'), { openMissionReward } = await importa('game/blood/mission_reward.js');
 
 function reload() {
   panel = null; abre(); const cash = JSON.parse(storage.getItem(CASH)); if (Number.isFinite(cash)) g.e.jogo_grana(g.j, cash);
-  REWARD_KEYS.forEach((k, i) => { if (openMissionReward(() => storage, k).saved()) g.e.jogo_mission_rewarded(g.j, i); });
+  if (openMissionReward(() => storage).saved()) g.e.jogo_mission_rewarded(g.j);
   panel = ligaPainel({ nomes: () => '', avisa() { }, balcao: { escolhe() { }, fecha() { }, guarda: v => storage.setItem(CASH, JSON.stringify(v)) }, guardaForma() { } }); anda(4);
 }
 const fresh = saved => { kept.clear(); full = false; for (const [k, v] of Object.entries(saved)) kept.set(k, JSON.stringify(v)); reload(); writes.length = 0; };
@@ -38,7 +38,7 @@ const play = (label = /Missão: /) => {
 test('reload and replay: the reward is paid once and the balance from before is kept', () => {
   fresh({ [CASH]: 1234 }); assert.equal(money(), 1234); play(); assert.deepEqual([money(), cash()], [1384, 1384]);
   assert.ok(writes.indexOf(REWARD) >= 0 && writes.indexOf(REWARD) < writes.indexOf(CASH), `the money was saved before the reward mark: ${writes}`);
-  for (let i = 0; i < 2; i++) { reload(); assert.equal(money(), 1384); play(/Repetir: /); assert.deepEqual([money(), cash()], [1384, 1384]); }
+  for (let i = 0; i < 2; i++) { reload(); assert.equal(money(), 1384); play(/Repetir a missão/); assert.deepEqual([money(), cash()], [1384, 1384]); }
 });
 
 test('losing marks nothing: after a reload the retry still pays, once', () => {
@@ -54,17 +54,4 @@ test('in a room it pays nothing and keeps the solo reward for later', () => {
 test('a refused write is tried again before any money is saved', () => {
   kept.clear(); full = true; const reward = openMissionReward(() => storage); reward.claim(); assert.equal(reward.saved(), false); full = false; reward.save(); assert.equal(reward.saved(), true);
   assert.equal(openMissionReward(() => { throw new Error('denied'); }).saved(), false);
-});
-
-const fetchCow = () => {
-  assert.match(counter(), /A Fuga da Mimosa/); g.e.jogo_escolhe(g.j, START_COW); anda(4); assert.ok(active(), 'the second mission did not start');
-  g.vai(g.n(GAME.deliveryX) + 1.2, g.n(GAME.deliveryZ)); for (let i = 0; i < 150 && !g.textos[14].startsWith('Procura'); i++) anda(1);
-  g.vai(452, -443); for (let i = 0; i < 150 && !g.textos[14].startsWith('Traz'); i++) anda(1); anda(10);
-  walkHome(); for (let i = 0; i < 300 && active(); i++) anda(1); anda(4); assert.ok(!active(), 'the second mission did not end');
-};
-
-test('the second mission stays locked until the first is paid, and both survive a reload without paying twice', () => {
-  fresh({ [CASH]: 50 }); assert.doesNotMatch(counter(), /Mimosa/); toca(17); play(); assert.equal(money(), 200); reload(); fetchCow(); assert.deepEqual([money(), cash(), kept.get(COW_REWARD)], [400, 400, '1']);
-  assert.ok(writes.indexOf(COW_REWARD) < writes.lastIndexOf(CASH), `the money was saved before the reward mark: ${writes}`);
-  reload(); assert.match(counter(), /Repetir: A Fuga da Mimosa/); toca(17); fetchCow(); assert.deepEqual([money(), cash()], [400, 400]);
 });

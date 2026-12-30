@@ -49,7 +49,6 @@ pub fn Jogo.atende_entrega(mut j: Jogo, i: u64, codigo: u32) {
 pub fn Jogo.marcas_da_entrega(j: Jogo, mut l: Vec<f32>) {
     if j.ent.on {
         for v in [j.ent.x, j.ent.z, 91.0] { l.push(v) }
-        j.mark_cow(mut l)
         return
     }
     for p in j.pontos { if p.ramo == .Restaurante { for v in [p.x, p.z, 90.0] { l.push(v) } } }
@@ -141,11 +140,10 @@ priv fn Jogo.start_order(mut j: Jogo) {
 }
 
 priv fn Jogo.write_card(mut j: Jogo, distance: f32) {
-    let timed = j.ent.prazo > 0.0
-    let tick = if timed { std.f32.ceil(j.ent.resta).to_i32() } else { distance.to_i32() }
-    if tick == j.ent.dita { return }
-    j.ent.dita = tick
-    j.ent.ficha = "${j.ent.prato}|${j.ent.rua}|${if timed { "$tick" } else { "" }}|${(j.ent.cuidado * 100.0).to_u32()}|${distance.to_u32()}|${j.ent.paga}|${j.mission_stop()}"
+    let seg = std.f32.ceil(j.ent.resta).to_i32()
+    if seg == j.ent.dita { return }
+    j.ent.dita = seg
+    j.ent.ficha = "${j.ent.prato}|${j.ent.rua}|${seg}|${(j.ent.cuidado * 100.0).to_u32()}|${distance.to_u32()}|${j.ent.paga}|${j.mission_stop()}"
 }
 
 pub fn Jogo.start_fixed_order(mut j: Jogo, cargo: str, place: str, at: [f32; 3], time: f32) {
@@ -156,14 +154,7 @@ pub fn Jogo.start_fixed_order(mut j: Jogo, cargo: str, place: str, at: [f32; 3],
     j.ent.yaw = at[2]
     j.ent.prazo = time
     j.ent.paga = 0
-    j.ent.de_carro = time <= 0.0
     j.start_order()
-}
-
-pub fn Jogo.rename_order(mut j: Jogo, cargo: str, place: str) {
-    j.ent.prato = cargo.clone()
-    j.ent.rua = place.clone()
-    j.ent.dita = -9999
 }
 
 priv fn prato_de(casa: str, t: f32) -> str {
@@ -249,16 +240,15 @@ pub fn Jogo.anda_entrega(mut j: Jogo, dt: f32) {
         j.lose_order(.Caught)
         return
     }
-    let timed = j.ent.prazo > 0.0
-    if timed { j.ent.resta -= dt }
-    if timed && j.ent.resta < (if j.on_mission() { 0.0f32 } else { 0.0f32 - PACIENCIA }) {
+    j.ent.resta -= dt
+    if j.ent.resta < (if j.on_mission() { 0.0f32 } else { 0.0f32 - PACIENCIA }) {
         j.lose_order(.Late)
         return
     }
-    if timed && j.em() != .None && j.tranco > j.ent.tranco + 0.05 { j.ent.cuidado = std.f32.max(0.0, j.ent.cuidado - j.tranco * 0.5) }
+    if j.em() != .None && j.tranco > j.ent.tranco + 0.05 { j.ent.cuidado = std.f32.max(0.0, j.ent.cuidado - j.tranco * 0.5) }
     j.ent.tranco = j.tranco
     let caiu = j.quedas.de(0) != NAO
-    if timed && caiu && !j.ent.caiu { j.ent.cuidado = std.f32.max(0.0, j.ent.cuidado - 0.35) }
+    if caiu && !j.ent.caiu { j.ent.cuidado = std.f32.max(0.0, j.ent.cuidado - 0.35) }
     j.ent.caiu = caiu
     match j.em() {
         .Some(c) => if !j.ent.de_carro && !FROTA[j.carros[c].tipo].moto {
@@ -280,7 +270,7 @@ pub fn Jogo.anda_entrega(mut j: Jogo, dt: f32) {
         .Some(c) => j.carros[c].rapidez()
         .None => hip(j.eu.vx, j.eu.vz)
     }
-    if e < NA_MAO && v < 1.5 && j.ready_to_hand_over() && !caiu && j.caido <= 0.0 && !j.drone.voando() && j.ent.cliente != 0 && j.ent.espera && modulo(y - j.m.pisa(j.ent.x, j.ent.z, y + 1.0)) < 2.0 {
+    if e < NA_MAO && v < 1.5 && !caiu && j.caido <= 0.0 && !j.drone.voando() && j.ent.cliente != 0 && j.ent.espera && modulo(y - j.m.pisa(j.ent.x, j.ent.z, y + 1.0)) < 2.0 {
         if j.cuida_do_cliente(e) && j.ent.espera { j.entrega_na_mao() }
     }
 }
@@ -440,13 +430,12 @@ pub fn Jogo.desenha_entrega(mut j: Jogo) needs { placa.Gl } {
             j.tri(DA_MOCHILA, 0, 1)
         }
     }
-    let (ax, az) = j.arrow_at()
-    let d = hip(j.cam[0] - ax, j.cam[2] - az)
+    let d = hip(j.cam[0] - j.ent.x, j.cam[2] - j.ent.z)
     if d > 260.0 { return }
     let k = std.f32.max(1.0, d * 0.15)
-    let y = j.m.pisa(ax, az, ALTO) + 2.1 + d * 0.1 + std.f32.sin(j.tempo * 3.0) * 0.1
+    let y = j.m.pisa(j.ent.x, j.ent.z, ALTO) + 2.1 + d * 0.1 + std.f32.sin(j.tempo * 3.0) * 0.1
     placa.Gl.u4f(j.p.carro.ut, 1.6, 0.0, 0.0, 0.0)
-    placa.Gl.um4(j.p.carro.um, vezes(lugar(ax, y, az, j.tempo * 1.6, 0.0, 0.0), escala(k)))
+    placa.Gl.um4(j.p.carro.um, vezes(lugar(j.ent.x, y, j.ent.z, j.tempo * 1.6, 0.0, 0.0), escala(k)))
     j.tri(DA_SETA, DA_MOCHILA, 1)
 }
 

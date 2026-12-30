@@ -1,5 +1,5 @@
 import { selo, marca_ } from './mapa.js?v=';
-import { REWARD_KEYS, openMissionReward } from './mission_reward.js?v=';
+import { openMissionReward } from './mission_reward.js?v=';
 
 const $ = i => document.getElementById(i), corta = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const guarda = new Map(), muda = (e, k, v, f) => { let m = guarda.get(e); if (!m) guarda.set(e, m = {}); if (m[k] !== v) { m[k] = v; f(v); } };
@@ -10,7 +10,7 @@ export function ligaPainel({ nomes, avisa, balcao, guardaForma }) {
   const alt = dr.querySelector('b'), lin = dr.querySelector('span'); let voos = 0, voava = false, treinava = false, guardou = 0, abriu = false, etapa = 0, some = 0, grande = 0, dica = 0;
   const toast = (t, d = 3.4) => { const e = $('toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(some); some = setTimeout(() => e.style.opacity = 0, d * 1000); };
   const big = (t, c = '', d = 4, sub = '') => { $('bigt').textContent = t; $('bigs').textContent = sub; $('big').className = 'on ' + c; clearTimeout(grande); grande = setTimeout(() => $('big').className = '', d * 1000); };
-  const missionRewards = REWARD_KEYS.map(k => openMissionReward(() => localStorage, k));
+  const missionReward = openMissionReward(() => localStorage);
   const REAIS = new Intl.NumberFormat('pt-BR'), reais = v => 'R$ ' + REAIS.format(v); let bolso = null, ate = 0, lista = [], aberto = false, foco = 0;
   const usa = $('usa'), quadro = $('balcao'), linhas = $('opcoes');
   const escolhe = i => { const o = lista[i]; if (o) balcao.escolhe(o.codigo); }, destaca = () => [...linhas.children].forEach((b, i) => b.classList.toggle('foco', i === foco));
@@ -37,7 +37,7 @@ export function ligaPainel({ nomes, avisa, balcao, guardaForma }) {
     if (!!voa !== voava) { voava = !!voa; if (voa) voos++; } classe(dr, 'on', voa); classe(dr, 'lente', lente); classe(dr, 'fraco', fraco); classe(dr, 'ajuda', voos < 3 && t < 14);
     if (voa) { letra(alt, Math.round(alto) + ' m'); letra(lin, fraco ? 'Sinal fraco: não vai mais longe' : `${Math.round(longe)} m de ti · ${Math.round(rapido)} km/h`); }
     if (fim !== etapa) { if (fim && !etapa) big(['SE LASCOU', 'PRESO', 'APAGOU'][preso], 'bad', 4); if (fim === 2) $('fade').className = 'on'; else if (!fim) $('fade').className = ''; etapa = fim; }
-    if (grana !== bolso) { if (bolso !== null) { ate = T + 4; missionRewards.forEach(r => r.save()); balcao.guarda(grana); } bolso = grana; letra($('grana'), reais(grana)); } classe($('grana'), 'on', T < ate);
+    if (grana !== bolso) { if (bolso !== null) { ate = T + 4; missionReward.save(); balcao.guarda(grana); } bolso = grana; letra($('grana'), reais(grana)); } classe($('grana'), 'on', T < ate);
     classe($('treino'), 'on', treina); if (treina) { letra($('treino').firstChild, vezes ? `${vezes} ${vezes === 1 ? 'repetição' : 'repetições'}` : 'Treinando'); const b = $('treino').querySelector('i'), n = Math.round(forma * 500) / 10; estilo(b, 'left', `${Math.min(50, 50 + n)}%`); estilo(b, 'width', `${Math.abs(n)}%`); }
     if (T - guardou > 5 || treinava !== !!treina) { guardou = T; treinava = !!treina; muda(document.body, 'forma', Math.round(forma * 1000) / 1000, v => { if (abriu) guardaForma(v); abriu = true; }); }
     muda(document.body, 'm45', voa ? 'voo' : !em ? treina ? 'treino' : nada ? 'agua' : arma ? 'arma' : 'pe' : em === 2 ? 'carona' : moto ? 'moto' : 'carro', v => document.body.dataset.m45 = v);
@@ -50,11 +50,11 @@ export function ligaPainel({ nomes, avisa, balcao, guardaForma }) {
     12(t) { mostraBalcao(t); },
     11(t) { avisa(t.split('|')[0].replace(/@(\d+)/, (_, i) => nomes(+i))); },
     14(t) {
-      const e = $('ped'); e.classList.toggle('on', !!t); if (!t) return; const [prato, rua, seg, boa, metros, paga, stop] = t.split('|'), s = Math.abs(+seg), [b, r, d, l] = e.children, timed = seg !== '', key = /^[A-Z]: (\S)/, hint = document.documentElement.classList.contains('toque') ? rua.replace(key, (_, c) => c.toUpperCase()) : rua;
-      b.textContent = prato; r.textContent = key.test(rua) ? hint : `${rua} · ${metros} m`; d.children[0].textContent = !timed ? '' : `${+seg < 0 ? '-' : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; d.children[1].textContent = stop || `R$ ${paga}${+seg > 0 ? ' + gorjeta' : ''}`; l.children[0].style.width = boa + '%';
-      e.classList.toggle('pouco', +seg > 0 && +seg <= 20); e.classList.toggle('tarde', timed && +seg <= 0); e.classList.toggle('amassou', +boa < 30);
+      const e = $('ped'); e.classList.toggle('on', !!t); if (!t) return; const [prato, rua, seg, boa, metros, paga, stop] = t.split('|'), s = Math.abs(+seg), [b, r, d, l] = e.children;
+      b.textContent = prato; r.textContent = `${rua} · ${metros} m`; d.children[0].textContent = `${+seg < 0 ? '-' : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; d.children[1].textContent = stop || `R$ ${paga}${+seg > 0 ? ' + gorjeta' : ''}`; l.children[0].style.width = boa + '%';
+      e.classList.toggle('pouco', +seg > 0 && +seg <= 20); e.classList.toggle('tarde', +seg <= 0); e.classList.toggle('amassou', +boa < 30);
     },
-    16(t) { missionRewards.forEach((r, i) => { if (t[i] === '1') r.claim(); }); },
+    16(t) { if (t) missionReward.claim(); },
     15(t) { if (!t) return; const [look, title, sub] = t.split('|'); big(title, look, 5, sub); },
     8(t) { const m = +t.split('|')[0]; if (!(m > 25)) return; let o = {}; try { o = JSON.parse(localStorage.getItem('gtasl_opt')) || {}; } catch { } const b = m > (o.grau || 0); if (b) try { localStorage.setItem('gtasl_opt', JSON.stringify({ q: 1, sens: 1, vol: 1, inv: 0, ...o, grau: Math.round(m) })); } catch { } toast(`Grau de ${Math.round(m)} metros${b ? '. Teu recorde!' : ''}`); },
   };

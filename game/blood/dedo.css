@@ -34,7 +34,7 @@ html.toque #prompt{display:none!important}
 .dedo #rua,.dedo.dentro #rua{width:15em;max-width:none}.dedo #rua div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dedo #street{font-size:1em}.dedo #zone{letter-spacing:.12em}
 .dedo #hud:has(#ped.on) #dr .n{left:32.6em}
 .dedo #hud:has(#ped.on):not(:has(#tr.on)) #treino{left:32.6em;transform:none}
-.dedo #bigt{font-size:clamp(24px,3.9cqw,60px)}.dedo #bigs{max-width:50cqw}.dedo #ped{left:17.4em}.dedo #hud:has(#ped.on) #toast{top:calc(7.5em + 1cqh);left:11.4em;right:10.4em;font-size:18px}
+.dedo #ped{left:17.4em}.dedo #hud:has(#ped.on) #toast{top:calc(7.5em + 1cqh);font-size:18px}
 html.toque .row input[type=range]{height:3.2em;margin:-.55em 0}
 #treino{position:absolute;left:50%;bottom:calc(16% + .8em);transform:translateX(-50%);width:15em;padding:.7em 1em .8em;border-radius:.5em;background:rgba(13,15,17,.62);color:#f4eee1;text-align:center;opacity:0;transition:opacity .35s;pointer-events:none}#treino.on{opacity:1}
 #treino b{font:800 1.05em/1 Archivo,Arial,sans-serif;font-stretch:112%}#treino div{display:flex;align-items:center;gap:.6em;margin-top:.6em}#treino span{font:600 .72em/1 Archivo,Arial,sans-serif;opacity:.8}

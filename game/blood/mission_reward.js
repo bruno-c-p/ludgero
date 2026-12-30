@@ -1,6 +1,6 @@
-export const REWARD_KEYS = ['gtasl_missao_cuca', 'gtasl_missao_mimosa'];
+const KEY = 'gtasl_missao_cuca';
 
-export function openMissionReward(storage, KEY = REWARD_KEYS[0]) {
+export function openMissionReward(storage) {
   let claimed = false, written = false;
   const saved = () => { try { return storage().getItem(KEY) !== null; } catch { return false; } };
   const save = () => { if (!claimed || written) return; try { storage().setItem(KEY, '1'); written = true; } catch { } };

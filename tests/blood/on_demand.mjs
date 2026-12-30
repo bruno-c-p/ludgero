@@ -13,7 +13,7 @@ const SCENES = [
   ['dented car at noon', 'T.e.jogo_vai(j,T.n(T.GAME.ownCarX)+4,T.n(T.GAME.ownCarZ)+1,-1.9,12);T.e.jogo_lata(j,0,0x36db6d);seconds=90', 1, 20, 'T.e.jogo_lata(j,0,0)'],
   ['dented car at night', 'T.e.jogo_vai(j,T.n(T.GAME.ownCarX)+4,T.n(T.GAME.ownCarZ)+1,-1.9,22);T.e.jogo_lata(j,0,0x36db6d);seconds=90', 1, 12, 'T.e.jogo_lata(j,0,0)'],
   // drops, ripples and reflections are what arrives later
-  ['rain', 'T.e.jogo_vai(j,41.2,-27.8,-.84,15);T.e.jogo_tempo(j,1,-1);seconds=8', 9, 60, /vec3 capim\(vec2 p\)/],
+  ['rain', 'T.e.jogo_vai(j,41.2,-27.8,-.84,15);T.e.jogo_tempo(j,1,-1);seconds=8', 9, 80, /vec3 capim\(vec2 p\)/],
 ];
 const photo = `(()=>{const c=document.getElementById('tela'),o=document.createElement('canvas');T.quadro(-1);o.width=c.width;o.height=c.height;const g=o.getContext('2d',{willReadFrequently:true});g.drawImage(c,0,0);const d=g.getImageData(0,0,o.width,o.height).data,W=32,H=18,q=new Array(W*H*3).fill(0),n=new Array(W*H).fill(0);for(let y=0;y<o.height;y+=2)for(let x=0;x<o.width;x+=2){const k=(y*H/o.height|0)*W+(x*W/o.width|0),i=(y*o.width+x)*4;n[k]++;for(let e=0;e<3;e++)q[k*3+e]+=d[i+e]}return{q:q.map((v,i)=>v/n[i/3|0]),url:o.toDataURL('image/jpeg',.9)}})()`;
 let bad = 0; const keep = (n, u) => { if (OUT) { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, n.replaceAll(' ', '-') + '.jpg'), Buffer.from(u.split(',')[1], 'base64')); } };

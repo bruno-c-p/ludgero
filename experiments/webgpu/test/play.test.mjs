@@ -26,3 +26,10 @@ test('ponte.js gives up waiting on WebGL only', () => {
   const run = webgpu => { const SIGNALED = 1, cercas = [0, 0, 0], gl = { getSyncParameter: () => 0, SIGNALED, deleteSync() {} }; return Function('webgpu', 'cercas', 'gl', 'window', 'pesa', `let esperou = 0, esperas = 0; const semFila = false, LEVA = 1; ${body}; let drawn = 0; for (let i = 0; i < 1000; i++) if (!cheia()) { drawn++; cercas.push(0, 0, 0); } return drawn;`)(webgpu, cercas, gl, { READY: true }, () => 0); };
   assert.equal(run({}), 0, 'WebGPU never draws ahead'); assert.ok(run(null) > 5, 'WebGL keeps its escape');
 });
+
+test('photos wait for the GPU only when asked to, in order, and never after a loss', () => {
+  const t = patchForPlay(fs.readFileSync(new URL('../../../game/blood/ponte.js', import.meta.url), 'utf8'), { defines: [] }); assert.match(t, /if \(webgpu\) webgpu\.drain\(fila\); else for/);
+  const start = fs.readFileSync(new URL('../play/start.mjs', import.meta.url), 'utf8'), drain = (b, most) => Function('b', 'most', `return ${/drain: (waiting => \{.*?\}), busy:/.exec(start)[1]}`)(b, most), did = [], photo = (b, n) => () => { did.push(n); b.inFlight += 20; };
+  const b = { inFlight: 0 }, fila = [1, 2, 3, 4].map(n => photo(b, n)); drain(b, 32)(fila); assert.deepEqual(did, [1, 2]); drain(b, 32)(fila); assert.equal(fila.length, 2); b.inFlight = 0; drain(b, 32)(fila); assert.deepEqual(did, [1, 2, 3, 4]);
+  const c = { inFlight: 99 }, two = [photo(c, 5), photo(c, 6)]; drain(c, Infinity)(two); assert.equal(two.length, 0); const lost = { inFlight: 99, stopped: 'x' }, left = [photo(lost, 7)]; drain(lost, 32)(left); assert.equal(left.length, 0);
+});

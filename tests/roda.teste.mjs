@@ -7,7 +7,7 @@ if (tem('SERVE')) { const p = spawn('sleep', ['60'], { detached: true, stdio: 'i
 if (process.env.ESPERA && tem('ESPERAM')) for (let i = 0; i < 500 && !fs.existsSync(process.env.ESPERA); i++) await new Promise(r => setTimeout(r, 20));
 process.exit(tem('FALHA') ? 1 : 0);`;
 const falso = f => `// ${f}\n${FALSO}`;
-const VAZIOS = ['game/blood/index.html', 'game/blood/ponte.js', 'game/blood/rede.js', 'game/blood/ajudantes.js', 'game/blood/aperta.js', 'game/js/aperto.js', 'game/blood/jogo.wasm', 'blood/jogo/aperto.blood', 'servidor/src/index.js', 'servidor/wrangler.jsonc', 'servidor/package-lock.json', 'servidor/teste.mjs', 'servidor/telemetria.mjs', 'servidor/teste-telemetria.mjs', 'servidor/teste-telemetria-sessoes.mjs', 'tests/quadros/contas.mjs', 'README.md'];
+const VAZIOS = ['game/blood/index.html', 'game/blood/ponte.js', 'game/blood/rede.js', 'game/blood/ajudantes.js', 'game/blood/aperta.js', 'game/js/aperto.js', 'game/blood/jogo.wasm', 'blood/jogo/aperto.blood', 'servidor/src/index.js', 'servidor/wrangler.jsonc', 'servidor/package-lock.json', 'servidor/teste.mjs', 'servidor/telemetria.mjs', 'servidor/visit-lines.mjs', 'servidor/teste-telemetria.mjs', 'servidor/teste-telemetria-sessoes.mjs', 'tests/quadros/contas.mjs', 'README.md'];
 
 function projeto(t) {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'roda-teste-')), raiz = path.join(base, 'jogo'); t.after(() => fs.rmSync(base, { recursive: true, force: true }));
@@ -76,6 +76,35 @@ describe('roda.mjs', { concurrency: 4 }, () => {
     commit('game/blood/ponte.js', 'outro\n'); assert.match(await lista(), /Abertura completa/);
     await roda(['abertura']); assert.match(await lista(), /Abertura curta/);
     assert.equal((await roda(['abertura', '--tudo', '--de-novo'], { FALHA: 'abertura' })).codigo, 1); assert.match(await lista(), /Abertura completa/);
+  });
+
+  describe('second pass of a complete startup', () => {
+    // Holds nine made-up files, or the ones named in the arguments, and writes down how it was called. FIRST and SECOND say which files fail in each pass.
+    const STARTUP = `import fs from 'fs'; const args = process.argv.slice(2), calls = process.env.CALLS, only = args.filter(a => !a.startsWith('--') && a !== 'pac/');
+const again = fs.existsSync(calls), list = v => (process.env[v] || '').split(',').filter(Boolean); fs.appendFileSync(calls, args.join(' ') + '\\n');
+const held = Array.from({ length: 9 }, (_, i) => '/f' + i).filter(f => (!only.length || only.includes(f)) && !(again && only.length && list('MISSING').includes(f))), bad = list(again ? 'SECOND' : 'FIRST');
+console.log('9 arquivos na abertura,', held.length, 'para segurar'); let n = 0; for (const f of held) { const b = bad.includes(f); n += b; console.log(b ? 'RUIM' : 'ok', f, '1 s '); }
+if (!again && process.env.DIES) process.exit(1); console.log(n ? n + ' travaram' : 'todos abriram'); process.exit(n ? 1 : 0);`;
+    const calls = async (t, env, name = 'abertura completa') => { const { base, roda, commit } = projeto(t), f = path.join(base, 'calls'); commit('tests/blood/abertura.mjs', STARTUP); const r = await roda([name, '--exato'], { CALLS: f, ...env }); return { ...r, calls: fs.readFileSync(f, 'utf8').split('\n').slice(0, -1) }; };
+
+    test('repeats only the files that failed, with the same options', async t => {
+      const r = await calls(t, { FIRST: '/f2,/f7' }, 'abertura completa no celular'); assert.deepEqual(r.calls, ['--toque', '--toque /f2 /f7']); assert.equal(r.codigo, 3); assert.match(r.texto, /INSTÁVEL {2}abertura completa no celular/);
+    });
+    test('holds every file that failed, four at a time', async t => {
+      const r = await calls(t, { FIRST: '/f0,/f1,/f2,/f3,/f4,/f5' }); assert.deepEqual(r.calls, ['', '/f0 /f1 /f2 /f3', '/f4 /f5']); assert.equal(r.codigo, 3);
+    });
+    test('fails when a file fails again, and stops there', async t => {
+      const r = await calls(t, { FIRST: '/f0,/f1,/f2,/f3,/f4,/f5', SECOND: '/f3' }); assert.deepEqual(r.calls, ['', '/f0 /f1 /f2 /f3']); assert.equal(r.codigo, 1); assert.match(r.texto, /FALHOU {2}abertura completa/);
+    });
+    test('fails when only the last group fails again', async t => {
+      const r = await calls(t, { FIRST: '/f0,/f1,/f2,/f3,/f4,/f5', SECOND: '/f5' }); assert.equal(r.calls.length, 3); assert.equal(r.codigo, 1);
+    });
+    test('repeats everything when a file was not held again', async t => {
+      for (const FIRST of ['/f2', '/f2,/f7']) { const r = await calls(t, { FIRST, MISSING: '/f2' }); assert.deepEqual(r.calls, ['', FIRST.replace(',', ' '), '']); assert.equal(r.codigo, 3); }
+    });
+    test('repeats everything when the first pass did not get to the end', async t => {
+      assert.deepEqual((await calls(t, { FIRST: '/f2', DIES: '1' })).calls, ['', '']);
+    });
   });
 
   test('sem LUDGERO_TESTES guarda na pasta da pessoa', { skip: fs.existsSync('/mnt/project-files') }, async t => {

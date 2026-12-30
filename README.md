@@ -161,6 +161,7 @@ node tests/blood/room_time.mjs    # only the host of the room changes the time a
 node tests/blood/salas_abertas.mjs # one creates a public room, the other finds it in the list and joins; a private one does not show up; the creator removes someone (with `npm run dev` in servidor/)
 node tests/blood/coleta.mjs       # telemetry on for everyone: first-visit notice, turning it off in Opções, and an invite that does not carry the choice
 node tests/blood/telemetria.mjs --jogo   # telemetry from start to finish: crashing tabs, no internet, and nothing sent in the game with collection off (with `npm ci` in servidor/)
+node --test tests/blood/visit.mjs   # loading stages, freezes and the early report with a simulated page (no browser)
 node --test tests/roda.teste.mjs  # roda.mjs itself: what it repeats, reuses and forgets (no browser)
 node --test tests/quadros/teste.mjs   # the calculations and refusals of the frame comparison (no browser)
 node tests/types/check.mjs        # types of the page and the server: rejects errors that main does not have (CONTRIBUTING.md, Types)
@@ -169,7 +170,7 @@ node tests/regras.mjs             # rejects new reads of m.altura/m.chao in code
 cd servidor && npm test           # room rules; npm run telemetria:teste tests the telemetry server
 ```
 
-On every PR, GitHub runs the three that need neither a browser nor a room: the runner, the frame comparison and server telemetry (`.github/workflows/testes.yml`). The browser tests are left to the Mac.
+On every PR, GitHub runs the ones that need neither a browser nor a room: the runner, the frame comparison, server telemetry and the visit report (`.github/workflows/testes.yml`). The browser tests are left to the Mac.
 
 To compare the smoothness of two commits on the computer's GPU, with fixed scenes and alternating repetitions ([tests/quadros](tests/quadros/README.md) explains what it measures and its limits):
 

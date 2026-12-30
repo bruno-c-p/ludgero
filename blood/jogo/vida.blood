@@ -18,9 +18,10 @@ pub struct Vida {
     pub vazias: Vec<(u32, f32)>
     pub vez: u64
     pub aqui: u64
+    pub search: Search
 }
 
-pub fn Vida.nova() -> Vida { Vida { so: Sorte { s: 12345 }, q: 1, relogio: 0.0, ruas: [], urbanas: [], x: 1.0e9, z: 0.0, elenco: [], motos: [], caminhoes: [], fila: 0, troca: 0.0, minuto: 0, vazias: [], vez: 0, aqui: NAO } }
+pub fn Vida.nova() -> Vida { Vida { so: Sorte { s: 12345 }, q: 1, relogio: 0.0, ruas: [], urbanas: [], x: 1.0e9, z: 0.0, elenco: [], motos: [], caminhoes: [], fila: 0, troca: 0.0, minuto: 0, vazias: [], vez: 0, aqui: NAO, search: Search.idle() } }
 
 pub fn Vida.escala(mut v: Vida, segundos: f64) {
     let m = (segundos / 60.0).to_u64()
@@ -439,6 +440,7 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
     let (x, y, z) = j.onde_esta()
     let n = j.carros.len()
     for i in 0..n { if j.carros[i].longe <= 1 { j.carros[i].entrando = j.embarque.tem && j.embarque.i == i } }
+    j.vida.search.next_frame()
     let vs: Vec<Vulto> = Vec.with_capacity(n)
     for i in 0..n { vs.push(vulto_de(j.carros[i], j.mots[i])) }
     for i in 0..n { if (j.mots[i].morto(j.carros[i]) && !j.carros[i].entrando) || (vs[i].dono == .Morador && vs[i].v < 0.5) { vs[i].dono = .Ninguem } }
@@ -481,7 +483,7 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
             c.mao = true
         } else if j.mots[i].morto(c) { j.sem_motorista(mut c, i, dt) } else if c.dono == .Transito {
             let m = j.mots[i]
-            dirige(mut c, mut m, i, vs, gente, j.ruas, j.m, j.cid.paredes, mut j.vida.so, d < 130.0, if j.tempo_.molhado > 0.4 { 0.85 } else { 1.0 }, j.sinal, dt, mut j.perto)
+            dirige(mut c, mut m, i, vs, gente, j.ruas, j.m, j.cid.paredes, mut j.vida.so, mut j.vida.search, d < 130.0, if j.tempo_.molhado > 0.4 { 0.85 } else { 1.0 }, j.sinal, dt, mut j.perto)
             j.mots[i] = m
         }
         if c.dono == .Morador && !c.morreu() {

@@ -1,4 +1,4 @@
-import { THREE, U, hook, gunzip, mark, solta } from '../core.js'; import { FROTA, daRua } from './catalogo.js'; import { silhouetteOf, emptyGeo } from './vulto.js'; import { withStreet, SHINE } from './rua.js';
+import { THREE, U, hook, gunzip, mark, solta } from '../core.js'; import { FROTA, daRua } from './catalogo.js'; import { silhouetteOf, emptyGeo } from './silhouette.js'; import { withStreet, SHINE } from './street.js';
 export { FROTA, ELENCO, elenco, daRua, eMoto } from './catalogo.js';
 export const LEVEL_DISTANCE = { detalhe: 7, rua: 27, longe: 38, parado: 14 };
 const VP = 'attribute vec4 aP; varying vec4 vP; varying vec3 vCar; varying vec4 vCor;', VB = 'vP=aP; vCar=position; vCor=aCor;';

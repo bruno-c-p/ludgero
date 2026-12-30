@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as F from './onix_forma.js'; import * as Pc from './pecas.js'; import * as D from './dentro.js';
+import * as g from './geo.js'; import * as F from './onix_forma.js'; import * as Pc from './pieces.js'; import * as D from './interior.js';
 const { add, mul, norm, mix, clamp, sub } = g, { S } = F, { bl, rotate, button } = D;
 export const STEERING_WHEEL = [.335, .908, .380, .185];
 const VC = STEERING_WHEEL.slice(0, 3), VN = norm([0, .42, -.90]), VR = STEERING_WHEEL[3], PN = norm([0, .30, -.95]), CN = norm([0, .12, -1]);

@@ -1,5 +1,5 @@
-from bairro import *
-from dest2_pecas import *
+from district import *
+from highlight2_pieces import *
 BR_, CZ_, PT_ = 0xe8e6e0, 0x9a9c9c, 0x232527
 def snack_bar(p, l, c):
     W, D = c['w'], c['d']; h1, h2 = 3.5, 6.9; q = 6.; z1 = -6.

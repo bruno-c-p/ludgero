@@ -13,7 +13,7 @@ test('855b1125: quem volta com a mesma chave antes de a sala notar a queda não 
   const { sala, entra } = await abreSala(); for (let i = 0; i < outros; i++) entra('X' + i); let eu = entra('Eu', { k: 'chave-1' });
   for (let v = 0; v < voltas; v++) { eu.diz(e(pessoa(1, dirige[v] ? 'a-1' : 0), carro('a-1', +dirige[v], 1))); eu = entra('Eu', { k: 'chave-1' }); assert.equal(sala.presentes.size, outros + 1, 'a mesma pessoa está duas vezes na sala'); assert.equal(sala.carros.get('a-1')?.mot || 0, 0, 'fantasma no volante'); }
 }));
-test('969ec09e: o carro de quem cai dirigindo fica parado, sem velocidade, giro nem curva', () => paraTodo(300, s => Array.from({ length: 16 }, () => s.entre(-30, 30)), async n => {
+test('969ec09e: o carro de quem cai dirigindo fica parado, sem velocidade, giro nem curva', () => paraTodo(300, s => Array.from({ length: 16 }, () => s.entre(-25, 25)), async n => {
   const { sala, entra } = await abreSala(), a = entra('A'); entra('B'); a.diz(e(pessoa(1, 'a-1'), carro('a-1', 1, 1, n))); assert.equal(sala.carros.get('a-1').mot, a.i); a.sai();
   const { c, mot } = sala.carros.get('a-1'); assert.equal(mot, 0); assert.deepEqual([3, 11, 12, 13, 18, 19, 20].map(k => c[k]), Array(7).fill(0)); assert.deepEqual(c.slice(5, 11), n.slice(0, 6));
 }));

@@ -372,6 +372,7 @@ pub fn enfia(h: u64, x: f32, y: f32, z: f32) { std.hot.with_box_mut<Jogo, ()>(h)
 pub fn vai(h: u64, x: f32, z: f32, yaw: f32, hora: f32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
         j.poe_de_pe(x, z, yaw)
+        j.sala.jumped = true
         j.e.yaw = yaw
         j.e.pitch = -0.12
         j.hora = hora
@@ -1506,6 +1507,7 @@ priv fn poe_modelo(mut j: Jogo, k: u64, d: Vec<u8>, foto: u32) needs { placa.Gl,
 priv fn assenta_mundo(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     j.ruas = Ruas.le(mut j.m, j.mundo_json)
     j.ruas.emenda()
+    j.ruas.find_rings()
     j.ruas.vaos(mut j.m)
     j.ruas.postes = j.piso.postes.clone()
     let inclina = std.mem.take(mut j.inclina)
@@ -1859,7 +1861,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     }
     j.sala.agora = placa.Pagina.agora()
     let (ex, ez) = j.foco()
-    if dt0 >= 0.0 && (j.estado != PARADO_ || j.sala.on) && (j.m.tem(ex, ez, 40.0) || !j.pronto) && (j.pronto || j.ja_abriu) { mexe(mut j, dt) }
+    if dt0 >= 0.0 && (j.estado != PARADO_ || j.sala.on) && (j.m.tem(ex, ez, 40.0) || !j.pronto) && (j.pronto || j.ja_abriu) { mexe(mut j, dt) } else if j.estado == PARADO_ && j.pronto { j.guia_ate(dt) } // a rota marcada no mapa da pausa
     let (x, z) = j.foco()
     if j.pronto {
         traz_chao(mut j)
@@ -2277,6 +2279,7 @@ pub fn vai_direto(h: u64) {
             }
             let yaw = std.f32.atan2(mx - x, mz - z)
             j.eu = Pessoa { x, z, yaw, y: j.pisa_em(x, z, ALTO) }
+            j.sala.jumped = true
             j.corpo = Corpo { av: j.av }
             j.e.yaw = yaw
             j.e.pitch = -0.12

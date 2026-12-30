@@ -1,4 +1,4 @@
-from leve import *
+from lightweight import *
 from q_auling import jv, foliage, spear, main_body, P_, legs
 from q_hobold import grooves, pole, closed, aberta, dracaena_, cica, telha, esc
 R = Street((-314, -214), (-453, -328))
@@ -8,7 +8,7 @@ def oitao(p, x0, x1, xm, z0, z1, y, h, cor, c, b=.5, bf=.6, edging=0x4a3426, y1=
     y1 = y if y1 is None else y1; a, d = (h / (xm - x0)), (y + h - y1) / (x1 - xm); Z0, Z1 = z0 - b, z1 + bf; X0, X1 = x0 - b, x1 + b; Y0, Y1 = y - a * b, y1 - d * b; T = y + h
     for r in (((X0, Y0, Z0), (X0, Y0, Z1), (xm, T, Z1), (xm, T, Z0)), ((X1, Y1, Z1), (X1, Y1, Z0), (xm, T, Z0), (xm, T, Z1))):
         telha(p, *r, cor); p.mat('madeira', edging); g = np.array([0, -.13, 0]); q, s, t, u = (np.array(v) for v in r); p.quad(s + g, q + g, u + g, t + g); [p.quad(i + g, j + g, j, i) for i, j in ((q, s), (s, t), (u, q))]
-    casas.ridge(p, (xm, T, Z0), (xm, T, Z1), cor); p.mat('reboco', c, 7, x1 - x0, T)
+    houses.ridge(p, (xm, T, Z0), (xm, T, Z1), cor); p.mat('reboco', c, 7, x1 - x0, T)
     for z, s in ((z1, 1), (z0, -1)): P = [(x0, min(y, y1), z), (x1, min(y, y1), z), (x1, y1, z), (xm, T - .05, z), (x0, y, z)]; F = [(0, 1, 2), (0, 2, 3), (0, 3, 4)]; p._p(P, [(0, 0, s)] * 5, [q[:2] for q in P], F if s > 0 else [(i, k, j) for i, j, k in F])
 def gable_end(p, x0, x1, xm, y, h, c, z=.02, passo=.22):
     h -= .1; p.mat(TB, c); p._p([(x0, y, z), (x1, y, z), (xm, y + h, z)], [(0, 0, 1)] * 3, [(x0, y), (x1, y), (xm, y + h)], [(0, 1, 2)]); p.cx(x0, x1, y - .07, y + .07, 0, z + .03, 0, 't'); p.mat(TB, esc(c, .7))
@@ -56,7 +56,7 @@ def house_e3(p):
     L, D = p.L, p.D; c = 0xe9e7e1; y = .1; k = 3.5; legs(p, L, D, y, 0xaaa498, .12)
     with p.at(mv(0, y, 0)):
         main_body(p, 0, L, -D, 0, 2.8, c, [dict(t='o', x=.25, y=.02, w=k - .25, h=2.4, d=2.2, fc=c, piso=0x9b7663, vs=[P_(1.0, .95, 2.12, pc=0x8f7156)])], [J(4, 1, 1.4, 1.1, n=2), J(9, 1, 1.4, 1.1, n=2)], [J(5, 1, 1.4, 1.1, n=2), J(10, 1, 1.4, 1.1, n=2)], [J(4, 1, 1.4, 1.1, n=2)], y0=0, suj=.4)
-        closed(p, 4.3, .9, 1.7, 1.2, VB, .01); closed(p, 7.6, .9, 1.7, 1.2, VB, .01); [pecas.sill(p, x, x + 1.7, .84, 0, 0, 0xcfcbc2) for x in (4.3, 7.6)]; four_slopes(p, 0, L, -D, 0, 2.85, 1.45, .7, 0xbca08a, forro=0xe8e5dc)
+        closed(p, 4.3, .9, 1.7, 1.2, VB, .01); closed(p, 7.6, .9, 1.7, 1.2, VB, .01); [pieces.sill(p, x, x + 1.7, .84, 0, 0, 0xcfcbc2) for x in (4.3, 7.6)]; four_slopes(p, 0, L, -D, 0, 2.85, 1.45, .7, 0xbca08a, forro=0xe8e5dc)
     solid(p, 0, L, -D, -2.2, -1, 3); solid(p, k, L, -2.2, 0, -1, 3)
 def front_e3(p):
     L = p.L; frente(p, .1, 3.0, .45, 0xc9bba2, 1.45); handrail_run_(p, 3.05, 6.0, 1.45); frente(p, 6.05, L, .45, 0xc9bba2, 1.45); ground_mat(p, 0, L, -3.0, -.2, 'grama', 0xf4f6e2, .05, 3); ground_mat(p, 3.0, 6.0, -5, -.05, 'concreto', 0xaea697, .07, 3)

@@ -1,4 +1,4 @@
-from leve import *
+from lightweight import *
 R = Street((-55, -148), (200, 64)); REMOVED = [[135.6, 118.3], [146.4, 115.3], [147.4, 129.3], [101.3, 87.4]]
 CO, CO2, VD = 0x9d968a, 0x8b8478, 0x3f7f4c
 def poli(p, Q, z, c, mt='liso', two_=0):

@@ -1,4 +1,4 @@
-from leve import *
+from lightweight import *
 A_, B_ = np.array([-358., 348.]), np.array([-186., 163.]); R = Street(A_, B_); P = R.put
 REMOVED = [[-318.3, 339.9], [-356.7, 309.6], [-348.5, 300.7], [-330.1, 285.6], [-312.1, 267.5], [-323.7, 271.3], [-318.2, 263.8], [-281.7, 242.5], [-274.0, 234.4], [-266.5, 227.4], [-257.4, 218.2], [-292.4, 231.1], [-273.6, 211.0], [-256.4, 267.0], [-244.6, 259.8], [-219.1, 258.4], [-234.3, 278.3], [-239.7, 177.0], [-207.0, 222.1], [-240.6, 338.3]]
 eixo = lambda s: float(np.interp(s, [0, 12, 86, 111, 164, 178, 190, 241, 253], [-.4, .1, 1.3, 1.2, -.4, -.3, .9, .6, -.2]))
@@ -7,10 +7,10 @@ def free(nome, a, b, D, fn, **k):
 BC, OC, MD, GR = 0xe6e4de, 0xbd8a4c, 0x6e4a33, 0x33363a
 def shade(c, k): return sum(min(255, int((c >> s & 255) * k)) << s for s in (16, 8, 0))
 def clay(c): l = lambda v: ((v / 255 + .055) / 1.055) ** 2.4; g = lambda v: round(255 * (1.055 * min(1, v) ** (1 / 2.4) - .055)); a, b, d = (l(c >> s & 255) for s in (16, 8, 0)); return g(a * .7) << 16 | g(b * 2.5) << 8 | g(d * 4.6)
-_tile, _ridge = casas.telha, casas.ridge
+_tile, _ridge = houses.telha, houses.ridge
 def telha(p, a, b, c, d, cor=0xffffff, mt='telha'): _tile(p, a, b, c, d, clay(cor) if mt == 'telha' else cor, mt)
 def ridge(p, a, b, cor=0xffffff): _ridge(p, a, b, clay(cor))
-casas.telha, casas.ridge = telha, ridge
+houses.telha, houses.ridge = telha, ridge
 _wall = parede
 def sides(l): return [dict(cq=0xd4d6d6, n=2) | v | dict(t='s') if v['t'] == 'j' else v for v in l]
 def parede(p, x0, x1, y0, y1, cor, vs=(), z=0, **k):

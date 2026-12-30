@@ -1,5 +1,5 @@
-from bairro import *
-from dest2_pecas import *
+from district import *
+from highlight2_pieces import *
 AZ, AM, TJ = 0x2f5f9e, 0xe0b93a, 0xd2b791
 def galpao(p, l, c):
     W, D = c['w'], c['d']; f = max(0, -max(q[1] for q in c['lp'][:2]) - 4.2); h = 6.7

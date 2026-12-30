@@ -1,16 +1,16 @@
-from leve import *
+from lightweight import *
 R = Street((-196, -118), (-60, -276)); P = R.put
 REMOVED = [[-187.1, -160.0], [-179.0, -156.3], [-172.6, -167.6], [-152.5, -195.3], [-142.2, -203.9], [-142.4, -155.8], [-153.3, -145.8], [-151.4, -129.2], [-134.2, -171.0], [-124.9, -165.8], [-125.5, -181.1], [-99.6, -209.0], [-130.9, -241.7], [-114.3, -237.6], [-106.8, -250.7], [-98.7, -266.0], [-76.8, -231.9], [-79.2, -206.9]]
 W_, CR, LJ, VD, AZ = 0xe6e5e1, 0xe9e2d3, 0xc68f55, 0x9fcabd, 0x1c50d8
 def sides(l): return [dict(cq=0xc9cccb, n=2) | v | dict(t='s') if v['t'] == 'j' else v for v in l]
 def est(x, y=1): return np.diag([x, y, 1., 1.])
 def near(v, l): return min(l, key=lambda q: abs(math.log(v / q)))
-opening_l = pecas.opening
+opening_l = pieces.opening
 def opening_e(p, v, cor, z, mat, suj):
     if p.inside or v['t'] != 'j' or v.get('mold'): return opening_l(p, v, cor, z, mat, suj)
     n = v.get('n', 2); w, h = n * near(v['w'] / n, (.45, .65, .95)), near(v['h'], (.5, .8, 1.25, 2.05)); u = {k: a for k, a in v.items() if k not in 'xywh'}; p.nv = getattr(p, 'nv', 0) + 1
     p.piece(('vj', w, h, repr(u), cor, mat), v['x'], v['y'] - v['h'] / h, z, lambda: pieces_opening(p, u | dict(x=0, y=1., w=w, h=h), cor, 0, mat, suj), est(v['w'] / w, v['h'] / h))
-import leve; pieces_opening = leve.opening_; pecas.opening = opening_e
+import lightweight; pieces_opening = lightweight.opening_; pieces.opening = opening_e
 def flush_with(p, v):
     n, c = v['n'], v['cq']; w, h = n * near(v['w'] / n, (.5, .7)), near(v['h'], (.6, 1.15))
     def g(): p.mat('alu', c); [p.cx(*u, 0, .04, 0, 't') for u in ((0, .045, 0, h), (w - .045, w, 0, h), (.045, w - .045, h - .045, h), (.045, w - .045, 0, .045))]; [p.cx(w * j / n - .022, w * j / n + .022, .045, h - .045, 0, .035, 0, 'tcb') for j in range(1, n)]; p.mat('concreto', STONE); p.cx(-.05, w + .05, -.05, 0, 0, .07, 0, 't'); p.mat('vidro', 0xffffff, 41 + n * 97 + .5, w, h); p.quad((.02, .02, .012), (w - .02, .02, .012), (w - .02, h - .02, .012), (.02, h - .02, .012), [(0, 0), (w, 0), (w, h), (0, h)])
@@ -209,7 +209,7 @@ def jcs(p):
     L, D = p.L, p.D; b = CR; pd = 0xdfd8cd; ma = 0x8a5f45; h1 = 2.75; g = 0xa9b3b6; V = 2.5; Z = 4.7
     main_body(p, 0, L, -D, 0, h1, pd, [dict(t='j', x=.55, y=.95, w=.95, h=1.45, n=1, cq=PR, fino=1)], [dict(t='h', x=1.75, y=.05, w=2.0, h=2.45, d=.12), V_(4.7, .05, 1.9, 2.4, n=3, pf=1, cq=PR, ramo=1), V_(7.6, .05, 1.9, 2.4, n=2, pf=1, cq=0xb8bcbb, ramo=2), V_(10.6, .1, 2.2, 2.4, n=2, pf=1, cq=0x7fa58c, ramo=2)], [], [], mat='tijolo', suj=.3)
     fx(p, 0xe9e7e1, 0, L + .03, -.5, .16, 0, .03, mt='reboco', t='t')
-    with p.lado('d', 0, L, -D, 0): V_1 = dict(n=3, pf=1, cq=PR, ramo=1); pecas.vitrine(p, V_1, 1.75, .05, -.12, 2.0, 2.45); p.mat('reboco', 0xe8e5de); p.cx(.0, 1.72, .15, .95, 0, .03, 0, 't'); p.cx(3.78, 4.5, .15, 2.6, 0, .03, 0, 't'); fx(p, 0x1d1e1f, .2, 1.6, 1.3, 2.4, .0, .07); letra(p, 'JCS', .9, 1.86, .36, .07, 0xc2a24e, .95, .02); note(p, .4, 1.45, 1.42, 1.74, .07, 0xcfc6a8, 2); fx(p, 0x1d1e1f, 3.85, 4.4, 1.5, 2.35, .03, .08); fx(p, 0xc9a98a, 6.85, 7.4, .1, h1, 0, .04, mt='reboco'); fx(p, 0x9db8a0, 10.2, D, .05, h1, 0, .035, mt='reboco', t='t') if 0 else None
+    with p.lado('d', 0, L, -D, 0): V_1 = dict(n=3, pf=1, cq=PR, ramo=1); pieces.vitrine(p, V_1, 1.75, .05, -.12, 2.0, 2.45); p.mat('reboco', 0xe8e5de); p.cx(.0, 1.72, .15, .95, 0, .03, 0, 't'); p.cx(3.78, 4.5, .15, 2.6, 0, .03, 0, 't'); fx(p, 0x1d1e1f, .2, 1.6, 1.3, 2.4, .0, .07); letra(p, 'JCS', .9, 1.86, .36, .07, 0xc2a24e, .95, .02); note(p, .4, 1.45, 1.42, 1.74, .07, 0xcfc6a8, 2); fx(p, 0x1d1e1f, 3.85, 4.4, 1.5, 2.35, .03, .08); fx(p, 0xc9a98a, 6.85, 7.4, .1, h1, 0, .04, mt='reboco'); fx(p, 0x9db8a0, 10.2, D, .05, h1, 0, .035, mt='reboco', t='t') if 0 else None
     p.mat('reboco', LJ); p.cx(-.1, L + .75, h1, h1 + .13, -D, .7, 0, ''); p.mat('reboco', 0xe6ddcb); p.quad((-.1, h1 - .004, -D), (L + .7, h1 - .004, -D), (L + .7, h1 - .004, .66), (-.1, h1 - .004, .66))
     y = h1 + .13; H = 6.85; xv = L - V
     ar = lambda *a, **k: J(*a, cq=g, fino=1, **k)

@@ -1,5 +1,5 @@
-from bairro import *
-from dest5_pecas import *
+from district import *
+from highlight5_pieces import *
 E8 = reta((909, 61), (993.5, 74))
 def galpao(p):
     W, D = p.L, p.D; H = 5.7; az = 0x4a74a8

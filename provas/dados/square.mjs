@@ -1,6 +1,6 @@
 import fs from 'fs'; import { fileURLToPath } from 'url';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)), MUTATED = process.argv.includes('--muta');
-const { PLANTA } = await import(ROOT + 'pipeline/gerador/js/praca_planta.js');
+const { PLANTA } = await import(ROOT + 'pipeline/gerador/js/square_plan.js');
 const b = fs.readFileSync(ROOT + 'blood/jogo/praca_planta.blood', 'utf8');
 const table = n => { const m = b.match(new RegExp(`const ${n}: \\[\\w+; (\\d+)\\] = \\[([^\\]]*)\\]`)); const l = m[2].split(',').map(Number); return { n: +m[1], l }; };
 const OUTLINE = table('CONTORNO'), BEDS = table('CANTEIROS'), ENDS = table('FIM_CANTEIRO');

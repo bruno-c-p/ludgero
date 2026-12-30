@@ -1,8 +1,9 @@
 name: WebGPU shaders
 # Experimental and not a required check: production draws with WebGL 2 only.
+# The experiment hooks into ponte.js and reads shaders out of aperta.js, so a change there runs it too.
 on:
   pull_request:
-    paths: ['experiments/webgpu/**', 'blood/**', 'provas/desenho/banca.mjs', '.github/actions/blood/**', '.github/workflows/webgpu.yml']
+    paths: ['experiments/webgpu/**', 'game/blood/ponte.js', 'game/blood/aperta.js', 'blood/**', 'provas/desenho/banca.mjs', '.github/actions/blood/**', '.github/workflows/webgpu.yml']
 permissions:
   contents: read
 concurrency: { group: 'webgpu-${{ github.ref }}', cancel-in-progress: true }
@@ -17,7 +18,7 @@ jobs:
       - uses: actions/checkout@v6
         with: { persist-credentials: false }
       - uses: actions/setup-node@v6
-        with: { node-version: 22 }
+        with: { node-version: 24 } # the tests need Float16Array
       - uses: actions/cache@v4
         id: naga
         with: { path: ~/.cargo/bin/naga, key: 'naga-${{ env.NAGA_VERSION }}-ubuntu-24.04' }
@@ -27,11 +28,53 @@ jobs:
       - run: pipx install uv==0.14.0 # the headless session opens one photo with Pillow through uv
       - run: node --test experiments/webgpu/test/*.test.mjs
       - run: node experiments/webgpu/build-wgsl.mjs
+      - run: node experiments/webgpu/check-caches.mjs
       - name: Compile them in Chromium too
         run: |
           npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.66.1
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
           NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/check-browser.mjs --software --modules
+  match:
+    name: 'On a software GPU: ${{ matrix.check }}'
+    strategy:
+      fail-fast: false
+      matrix: { check: [match, picture, rooms] }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - uses: actions/cache@v4
+        id: naga
+        with: { path: ~/.cargo/bin/naga, key: 'naga-${{ env.NAGA_VERSION }}-ubuntu-24.04' }
+      - if: steps.naga.outputs.cache-hit != 'true'
+        run: cargo install naga-cli --version "$NAGA_VERSION" --locked
+      - uses: ./.github/actions/wasm
+      - run: pipx install uv==0.14.0 # the headless session opens one photo with Pillow through uv
+      - run: node experiments/webgpu/build-wgsl.mjs --profile=desktop
+      - run: |
+          sudo apt-get install -y -qq --no-install-recommends mesa-vulkan-drivers
+          npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.66.1
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Whether a device survives here on an empty page
+        if: matrix.check == 'match'
+        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/probe-device.mjs
+      - name: Play, lose the device and refuse WebGPU
+        if: matrix.check == 'match'
+        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/check-play.mjs --software --size=320x180 --seconds=30 --compare
+      - name: The same frame on both backends
+        if: matrix.check == 'picture'
+        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/replay.mjs --software --size=320x180 --rounds=0
+      - name: Two players in a room, one on each backend
+        if: matrix.check == 'rooms'
+        run: |
+          (cd servidor && npm ci --ignore-scripts --no-audit --no-fund)
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node experiments/webgpu/check-rooms.mjs --software
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with: { name: 'webgpu-${{ matrix.check }}', path: "experiments/webgpu/out/**/*.png", if-no-files-found: ignore, retention-days: 7 }
   culling:
     name: GPU culling loses nothing that the engine draws
     runs-on: ubuntu-24.04

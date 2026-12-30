@@ -92,7 +92,7 @@ pub struct Jogo {
     pub destino: [f32; 2], pub tem_destino: bool, pub caminho: Vec<f32>, refaz: f32, mandar: bool, passada: f32, sino: u32, numero_carro: u32
     pub mapinha: [f32; 4]
     lamp_x: f32, lamp_z: f32
-    pub ent: Entrega, pub mission: Mission
+    pub ent: Entrega
     pub character: CharacterView
     tabela: Vec<f32>
     sombras: Vec<[f32; 16]>, guardadas: Vec<Guardada>, sombreando: Sombreando, pub raio: [f32; 3] = RAIO, pub sem: Sem = Sem {}
@@ -112,7 +112,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
         chegadas: [], vindo: Chegada {}, baixados: 0, obra: [], cap_jobs: CapJobs {}, pedidos: 0, chao_pedido: 0, ruas3d: [], fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), folhas: Folhas.nova(DA_CIDADE), montes: 0, gomos: [], malha_rodas: 0, onde_rodas: [[0u32; 2]; 6], malha_asas: 0, malha_barra: (0, 0), treino: Treino {}, forma: 0.0, onde_asas: [[0u32; 2]; 5], oficina: false, ofi_vao: [0.0f32; 4], ofi_quer: [0.0f32; 4], ofi_gira: 1.0, ofi_dist: 0.0, capim: Capim.novo(), beira: Beira.nova(), pombos: Pombos.novos(), vacas: Vacas.novas(), soltos: Soltos.novos(), turnos: Turnos.novo(), det: Detalhe.novo(), tons: Tons.novos(), noite: Noite.nova(), piso: Piso.novo(),
         e: Entrada { teclas: Vec.filled(TECLAS, false) }, quedas: Quedas.novas(), eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, fixos: [], fixos_lata: [], pedacos: Destrocos.novos(), dirige: .None, carona: .None, esp: Espelhos.nenhum(), embarque: Embarque {}, em_cima: EmCima {}, sobe: 1.0, descendo: false, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
         cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, oculto: Oculto.novo(), novidades: 0, arrumando: 0, arrumou: 0, malhas_antes: 0, relevo: Relevo.vazio(), hora: 19.05, tempo: 0.0, posou: 0.0, posou_eu: 0.0, foco: 0.0, foco_em: [0.0f32; 3], quadro: 0, trouxe: 0, farol: false, tranco: 0.0, orbita: Orbita {}, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, ceu_passo: 0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], mapinha: [0.0f32; 4], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
-        lamp_x: 1.0e9, lamp_z: 0.0, ent: Entrega.nova(), mission: Mission {}, character: CharacterView.new(), tabela: Vec.filled(264, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), guardadas: Vec.filled(3, Guardada {}), sombreando: Sombreando {}, chao_n: [], chao_buf: placa.Gl.buffer(),
+        lamp_x: 1.0e9, lamp_z: 0.0, ent: Entrega.nova(), character: CharacterView.new(), tabela: Vec.filled(264, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), guardadas: Vec.filled(3, Guardada {}), sombreando: Sombreando {}, chao_n: [], chao_buf: placa.Gl.buffer(),
         chamadas: 0, tris: 0, pontos: pontos_da_cidade(), balcao: Balcao {}, grana: 200, porre: Porre {},
     }
     for _ in 0..7u64 { j.modelos.push(Modelo.vazio()) }
@@ -2091,10 +2091,8 @@ priv fn painel(mut j: Jogo) needs { placa.Pagina } {
         if j.treinando() { 1.0 } else { 0.0 }, j.treino.feitas.to_f32(), j.treino.ritmo, j.forma,
         if l.marca_t < DURA_MARCA { l.marca.to_f32() } else { 0.0 }, l.marca_t / DURA_MARCA,
     ] { q.push(x) }
-    placa.Pagina.texto(16, if j.mission.rewarded { "1" } else { "" })
     placa.Pagina.relato(4, q)
     placa.Pagina.texto(14, j.ent.ficha)
-    placa.Pagina.texto(15, j.mission.banner())
     placa.Pagina.texto(2, frase)
     j.mostra_balcao()
     match j.em() {
@@ -2270,7 +2268,6 @@ priv fn mexe(mut j: Jogo, dt: f32) {
     }
     j.anda_sala(dt)
     j.anda_entrega(dt)
-    j.step_mission(dt)
     j.guia_ate(dt)
     j.some_eu = false
     if j.estado == NA_CAPA { gira_na_capa(mut j, dt) } else { camera(mut j, dt) }

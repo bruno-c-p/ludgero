@@ -8,7 +8,7 @@ node provas/run.mjs sala/        # only those in one folder
 node provas/run.mjs --mutants    # breaks copies of the code and checks that the proofs notice
 ```
 
-Needs `npm ci` in `servidor/`, `uv`, Blood 0.0.20 and LLVM 20 from Homebrew. None of them opens a browser. Run separately: `sh provas/desenho/mutants.sh` and, in `blood/`, `blood test jogo/prova_protocolo_tests.blood --engine vm`.
+Needs `npm ci` in `servidor/`, `uv`, Blood 0.0.28 and LLVM 20 from Homebrew. None of them opens a browser. Run separately: `sh provas/desenho/mutants.sh` and, in `blood/`, `blood test jogo/prova_protocolo_tests.blood --engine vm`.
 
 ## Verdicts
 

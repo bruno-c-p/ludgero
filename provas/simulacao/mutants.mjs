@@ -57,7 +57,7 @@ for (const [, from, to] of SWAPS) mutated = mutated.replace(from, to);
 const MUTANT_FILE = path.join(GAME, 'prova_simulacao_mutante_tests.blood');
 fs.writeFileSync(MUTANT_FILE, mutated);
 try {
-  const env = { ...process.env, BLOOD_CC: '/opt/homebrew/opt/llvm@20/bin/clang', PATH: `${os.homedir()}/.blood/toolchains/v0.0.20:${process.env.PATH}` };
+  const env = { ...process.env, BLOOD_CC: '/opt/homebrew/opt/llvm@20/bin/clang', PATH: `${os.homedir()}/.blood/toolchains/v0.0.28:${process.env.PATH}` };
   const r = spawnSync('blood', ['test', '--engine', 'vm', 'jogo/prova_simulacao_mutante_tests.blood'], { cwd: path.join(ROOT, 'blood'), env, encoding: 'utf8', timeout: 58000 });
   const output = (r.stdout || '') + (r.stderr || '');
   for (const [id] of SWAPS) {

@@ -38,7 +38,7 @@ pub fn bench_hash(h: u64) -> u32 {
     }
 }
 `;
-const brew = '/opt/homebrew/opt', env = { ...process.env, PATH: `${os.homedir()}/.blood/toolchains/v0.0.20:${process.env.PATH}` };
+const brew = '/opt/homebrew/opt', env = { ...process.env, PATH: `${os.homedir()}/.blood/toolchains/v0.0.28:${process.env.PATH}` };
 if (!env.BLOOD_CC && fs.existsSync(brew)) Object.assign(env, { BLOOD_CC: `${brew}/llvm@20/bin/clang`, BLOOD_WASM_LD: `${brew}/lld@20/bin/wasm-ld` });
 async function build(name, rev, cpu) {
   const dir = path.join(tmp, name), out = path.join(dir, 'game.wasm'); fs.mkdirSync(dir);

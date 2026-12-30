@@ -80,7 +80,7 @@ node provas/protocolo/server.mjs
 node pipeline/blood/room_table.mjs --confere && (cd blood && blood test prova)
 node provas/protocolo/mutate.mjs          # quebra cada prova dos scripts uma vez (34 mutações)
 node provas/protocolo/mutate_blood.mjs    # quebra cada teste de Blood uma vez (7)
-export BLOOD_CC=/opt/homebrew/opt/llvm@20/bin/clang PATH=$HOME/.blood/toolchains/v0.0.20:$PATH
+export BLOOD_CC=/opt/homebrew/opt/llvm@20/bin/clang PATH=$HOME/.blood/toolchains/v0.0.28:$PATH
 cd blood && blood test jogo/prova_protocolo_tests.blood --engine vm
 ```
 

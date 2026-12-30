@@ -12,7 +12,7 @@ Fan project, not affiliated with Rockstar Games, the city government or any comp
 
 ## Running
 
-Build the game with Blood 0.0.20, LLVM 20 and Node 22 ([what to install](blood/README.md#building)), then serve the folder:
+Build the game with Blood 0.0.28, LLVM 20 and Node 22 ([what to install](blood/README.md#building)), then serve the folder:
 
 ```sh
 pipeline/blood/compila.sh

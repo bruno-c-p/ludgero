@@ -2,7 +2,7 @@ import { spawnSync } from 'child_process'; import path from 'path'; import os fr
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const TARGET = process.argv[2] || 'jogo/fisica_tests.blood';
-const env = { ...process.env, BLOOD_CC: '/opt/homebrew/opt/llvm@20/bin/clang', PATH: `${os.homedir()}/.blood/toolchains/v0.0.20:${process.env.PATH}` };
+const env = { ...process.env, BLOOD_CC: '/opt/homebrew/opt/llvm@20/bin/clang', PATH: `${os.homedir()}/.blood/toolchains/v0.0.28:${process.env.PATH}` };
 const r = spawnSync('blood', ['test', '--engine', 'vm', TARGET], { cwd: path.join(ROOT, 'blood'), env, encoding: 'utf8', timeout: 58000 });
 const output = (r.stdout || '') + (r.stderr || '');
 const summary = /executed=(\d+) passed=(\d+) failed=(\d+)[^\n]*refused=(\d+)/.exec(output);

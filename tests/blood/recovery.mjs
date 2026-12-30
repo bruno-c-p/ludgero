@@ -19,10 +19,12 @@ async function player(name, search = '', nick = '') {
     const real = WebAssembly.instantiate; WebAssembly.instantiate = async (...a) => { const { exports } = await real.apply(WebAssembly, a); return { exports: { ...exports, jogo_novo() { window.E = exports; return window.J = exports.jogo_novo(); } } }; };
     window.N = k => E.jogo_numero(J, k); window.me = () => ({ x: N(3), y: N(6), z: N(4), yaw: N(32), hour: N(29), foot: N(7), camera: Math.atan2(N(3) - N(70), N(4) - N(72)) });
     const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (...a) { const g = get.apply(this, a); if (this.id === 'tela') window.GL = g; return g; };
-    // Loses the context as soon as the page starts to build the programs. 'waiting' keeps them unready from then on; 'gaveUp' from the start, so the page has already stopped waiting for the GPU
+    // Loses the context while the page builds the programs. 'waiting': with the menu already there, and they stay unready from then on. 'gaveUp': they are never ready, and the GPU is lost before the cover, at the moment the page stops waiting for it
     if (sessionStorage.loseWhileBuilding) {
       const waiting = sessionStorage.loseWhileBuilding === 'waiting'; delete sessionStorage.loseWhileBuilding; const P = WebGL2RenderingContext.prototype, ask = P.getProgramParameter, READY_KHR = 0x91B1; P.getProgramParameter = function (o, k) { return k === READY_KHR && (window.OLD || !waiting) && !this.isContextLost() ? false : ask.call(this, o, k); };
-      document.addEventListener('DOMContentLoaded', () => { const text = document.getElementById('load'); new MutationObserver(() => { if (window.OLD || !/^Preparando os desenhos/.test(text.textContent)) return; window.OLD = 1; setTimeout(() => GL.getExtension('WEBGL_lose_context').loseContext(), 20); }).observe(text, { childList: true }); });
+      const lose = () => { window.OLD = 1; GL.getExtension('WEBGL_lose_context').loseContext(); }, warn = console.warn;
+      if (!waiting) console.warn = (...a) => { warn(...a); if (!window.OLD && a[0] === 'the GPU did not report a program ready in time') lose(); };
+      else document.addEventListener('DOMContentLoaded', () => { const text = document.getElementById('load'); new MutationObserver(() => { if (window.OLD || !/^Preparando os desenhos/.test(text.textContent)) return; window.OLD = 1; setTimeout(lose, 20); }).observe(text, { childList: true }); });
     }
     const Real = WebSocket; window.OPENED = 0; window.WebSocket = class extends Real { constructor(...a) { super(...a); window.OPENED++; } };
   }, nick);

@@ -38,13 +38,13 @@ const FECHADOS = new RegExp(/pagina_pede: .*?busca\(u\)\.then\(b => \/(.+?)\/\.t
 const infla = b => { if (b[0] !== 31 || b[1] !== 139) return b; try { const r = zlib.gunzipSync(b); return b.readUInt32LE(b.length - 4) === r.length ? r : b; } catch { return b; } };
 // `demora` alonga a abertura em tantos quadros em que nada chega. O relógio da página para neles, porque a hora de verdade decide o semáforo.
 export function abreJogo({ data = 1.79e9, celular = 1, peso = 2, troca = (_, b) => b, demora = 0, caps = (d, find) => find(d) } = {}) {
-  let e, found, nid = 1, relogio = 1000; const fotos = [], pedidos = [], capJobs = [], sai = [], relatos = [], textos = [], perdidos = [], U8 = () => new Uint8Array(e.memory.buffer), texto = (p, n) => Buffer.from(U8().subarray(p >>> 0, (p >>> 0) + n)).toString();
+  let e, found, nid = 1, relogio = 1000; const fotos = [], photos = [], pedidos = [], capJobs = [], sai = [], relatos = [], textos = [], perdidos = [], U8 = () => new Uint8Array(e.memory.buffer), texto = (p, n) => Buffer.from(U8().subarray(p >>> 0, (p >>> 0) + n)).toString();
   const faz = {
     pagina_pede: (id, p, n) => { pedidos.push([id, texto(p, n).split('+')[0]]); },
     pagina_pede_pontos: id => { pedidos.push([id, '', new Uint8Array(4 * 2048 * 2048)]); },
     pagina_find_caps: (id, p, n) => { capJobs.push([id, new Float32Array(e.memory.buffer, p >>> 0, n >>> 0).slice()]); }, pagina_caps_found: (p, n) => { found = new Float32Array(e.memory.buffer, p >>> 0, n >>> 0).slice(); },
     pagina_abre: (id, p, n) => { const b = Buffer.from(U8().subarray(p >>> 0, (p >>> 0) + n)); pedidos.push([id, '', b[0] === 31 && b[1] === 139 ? zlib.gunzipSync(b) : b]); },
-    pagina_celular: () => celular, pagina_cabe: () => 1, gl_programa_pronto: () => 1, pagina_agora: () => relogio, pagina_data: () => data + relogio / 1000, pagina_fotos: () => fotos.length, pagina_pede_foto: id => { fotos.push(id); }, pagina_abre_foto: id => { fotos.push(id); }, pagina_envia: (p, n) => { sai.push(texto(p, n)); },
+    pagina_celular: () => celular, pagina_cabe: () => 1, gl_programa_pronto: () => 1, gl_programa_usable: () => 1, pagina_agora: () => relogio, pagina_data: () => data + relogio / 1000, pagina_fotos: () => fotos.length, pagina_pede_foto: (id, p, n) => { fotos.push(id); photos.push(texto(p, n)); }, pagina_abre_foto: id => { fotos.push(id); }, pagina_envia: (p, n) => { sai.push(texto(p, n)); },
     pagina_texto: (k, p, n) => { textos[k] = texto(p, n); },
     pagina_relato: (k, p, n) => { relatos[k] = Array.from(new Float32Array(e.memory.buffer, p >>> 0, n)); },
   };
@@ -61,7 +61,7 @@ export function abreJogo({ data = 1.79e9, celular = 1, peso = 2, troca = (_, b) 
   const passo = (dt = 1 / 60) => { if (demora > 0 && n(GAME.phase) === 3) demora--; else { relogio += dt * 1000; recebe(); } e.jogo_passo(j, dt, 832, 384); }, n = k => e.jogo_numero(j, k);
   const pronto = () => { for (let i = 0; n(GAME.placeReady) !== 1; i++) { if (i > 900) throw new Error(`o jogo não ficou pronto: fase ${n(GAME.phase)}, à espera de ${pedidos.slice(0, 5).map(p => p[1])}`); passo(.05); } };
   pronto(); const vai = (x, z, yaw = 0, hora = 15) => { e.jogo_vai(j, x, z, yaw, hora); passo(.05); pronto(); };
-  return { e, j, n, passo, pronto, vai, agora: () => Math.floor(data * 1000 + relogio), comBytes, entrega, sai, relatos, textos, perdidos, recado: s => comBytes(Buffer.from(s), (p, t) => e.jogo_recado(j, p, t)), simula: (seg, dt = .05) => { for (let t = 0; t < seg; t += dt) e.jogo_simula(j, dt); } };
+  return { e, j, n, photos, passo, pronto, vai, agora: () => Math.floor(data * 1000 + relogio), comBytes, entrega, sai, relatos, textos, perdidos, recado: s => comBytes(Buffer.from(s), (p, t) => e.jogo_recado(j, p, t)), simula: (seg, dt = .05) => { for (let t = 0; t < seg; t += dt) e.jogo_simula(j, dt); } };
 }
 
 registerHooks({

@@ -2,6 +2,13 @@
 
 ## Próxima versão
 
+**Abertura com menos espera**
+- O jogo baixa uns 13 MB a menos antes de abrir no computador, e uns 11 MB a menos no celular. As fotos começam menores e ganham nitidez uma a uma, com o jogo já aberto.
+
+**Cada veículo dirige do seu jeito**
+- Os 72 veículos têm peso, molas, freio, força e pneus próprios. Carro de tração dianteira abre a curva quando se abusa, carro de tração traseira solta a traseira, e caminhão carregado precisa de mais rua para parar.
+- O Fusca dá zerinho: parado, volante todo para um lado e acelerador no fundo.
+
 **Computador fraco**
 - Gráfico novo, Ultra Leve, para aparelho que não dá conta do Leve: sem reflexos, e carros e pessoas têm só uma mancha no chão como sombra.
 - O gráfico Leve ficou leve de verdade no computador: usa o desenho feito para celular fraco, com menos detalhe nas paredes, nas árvores e no mato. Quem já joga no Leve recebe isso ao abrir o jogo. Quem trocar em Opções precisa recarregar.
@@ -11,6 +18,7 @@
 **Abertura**
 - O jogo abre mais rápido no computador, principalmente no Firefox, e a página não fica mais parada na logo nem em 92% enquanto a placa de vídeo prepara os desenhos. A tela mostra quantos já ficaram prontos.
 - No celular a página também não fica mais parada na logo enquanto a placa prepara os desenhos. E se a placa nunca responder, o jogo para de esperar e abre assim mesmo.
+- Na primeira visita, o menu aparece em poucos segundos e o jogo abre antes: só os desenhos da primeira imagem são preparados na carga. Chuva, faíscas e outros efeitos ficam prontos depois.
 - Se a placa de vídeo parar enquanto o jogo abre, a tela mostra o motivo e o botão Tentar de novo. Antes a capa abria por cima e dizia que ainda estava carregando.
 
 **Salas mais justas**
@@ -22,6 +30,7 @@
 **Tela de carregar**
 - Do primeiro segundo até dar para jogar, a tela diz o que está fazendo: baixando o jogo, preparando os desenhos, carregando a cidade, montando as ruas. A barra não volta para trás, e a porcentagem acompanha melhor o tempo que falta.
 - Enquanto carrega, o botão Jogar fica apagado. Se tu apertar antes da hora, o jogo começa sozinho quando ficar pronto.
+- Em celular pequeno deitado, o aviso sobre o envio de defeitos não cobre mais o texto que explica o carregamento, e a porcentagem aparece sempre inteira.
 
 **Som**
 - Acabou o barulho de grilo e de passarinho ao fundo, e o de sapo e rã nas noites de chuva. A vaca só muge quando leva uma batida ou um tiro.
@@ -108,6 +117,7 @@
 - As avenidas com canteiro voltam a ter um sentido em cada pista, e as ruas comuns, os dois. Desde que o mapa cresceu, 54 pistas estavam trocadas.
 - Do alto do morro ou do drone, as casas de bairro sem oitão, quase um terço delas, aparecem também a mais de 800 m.
 - O trânsito não trava mais com o tempo: a bicicleta que passa na praça não empurra mais as motos estacionadas para o meio da avenida, e os carros contornam quem ficou caído na pista e a bicicleta parada, saem do lado de um veículo estacionado em vez de esperar por ele, e o caminhão encostado num poste ou muro dá ré reta e segue.
+- Caminhão faz a curva fechada manobrando, em vez de ficar indo e voltando contra o poste. Quem dirige não se enfia mais entre um carro largado e um poste: vai pelo outro lado, espera ou manobra para sair. As rotatórias têm mão única para o trânsito, e carro que para no meio da ladeira consegue arrancar.
 - Na sala, quem está no volante continua nele quando todos escondem a aba. Antes o carro sumia ou voltava vazio para a vaga, e quem chegava podia levar.
 - Tiro também estraga o carro: fica o furo na lata, o vidro da porta e o de trás estouram, e o para-brisa trinca e cai no terceiro. Os da polícia também.
 - Batida violenta de frente joga quem dirige pelo para-brisa: contra muro ou poste, a uns 60 km/h para cima; contra outro carro parado, que cede, a uns 90. Vale também para o trânsito e para quem vai de carona.

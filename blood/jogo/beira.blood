@@ -64,7 +64,7 @@ priv fn repetida(p: [f32], ix: [u32], floats: i32) -> (u32, u32) needs { placa.G
 }
 
 pub fn Beira.liga(mut b: Beira) needs { placa.Gl } {
-    b.prog = [de_dia(T_BEIRA), de_dia(T_CAIDAS), de_dia(T_TAPETE)]
+    b.prog = [de_noite(T_BEIRA), de_noite(T_CAIDAS), de_noite(T_TAPETE)]
     let so = Sorte { s: 17 }
     let p: Vec<f32> = []
     let ix: Vec<u32> = []

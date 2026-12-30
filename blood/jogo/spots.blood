@@ -22,7 +22,7 @@ pub fn simple_shadows(h: u64, on: u32) needs { placa.Gl } {
         j.simple_shadows = on == 1
         match j.spot {
             .Some(_) => {}
-            .None => { if on == 1 { j.spot = .Some(Prog.novo([VS_SPOT], [FS_SPOT])) } }
+            .None => { if on == 1 { j.spot = .Some(Prog.depois([VS_SPOT], [FS_SPOT])) } }
         }
         for k in 0..3u64 { j.sombras[k] = [0.0f32; 16] }
         j.sombreando.k = 3
@@ -58,7 +58,10 @@ pub fn Jogo.paint_spots(mut j: Jogo) needs { placa.Gl } {
     if j.em() == .None { j.add_spot(mut l, [j.eu.x, j.eu.y, j.eu.z], j.eu.yaw, 0.42, 0.42) }
     if l.len() == 0 { return }
     match j.spot {
-        .Some(p) => j.manda(p)
+        .Some(p) => {
+            if !p.usable() { return }
+            j.manda(p)
+        }
         .None => { return }
     }
     placa.Gl.liga_vao(j.p.quadro)

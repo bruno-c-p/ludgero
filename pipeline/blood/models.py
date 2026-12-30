@@ -38,6 +38,47 @@ def shrink(photo, k):
     return d if len(d) < len(photo) else photo
 
 
+def light(photo, k):
+    im = Image.open(io.BytesIO(photo))
+    f = io.BytesIO()
+    im.resize((max(4, im.width // k), max(4, im.height // k)), Image.BOX).save(f, 'webp', quality=78, method=6, exact=True)
+    return min(f.getvalue(), photo, key=len)
+
+
+def split(target):
+    """Leaves small copies of the photos inside the model, for startup. The real ones go to arv/photos, and Jogo.refine asks for them while playing."""
+    b = unpack_mesh(open(target, 'rb').read())
+    n = struct.unpack('<I', b[12:16])[0]
+    j = json.loads(b[20:20 + n])
+    if 'light' in j:
+        raise SystemExit(f'{target} is already split')
+    body = b[28 + n:]
+    views = [body[v['byteOffset']:v['byteOffset'] + v['byteLength']] for v in j['bufferViews']]
+    colors = {m['pbrMetallicRoughness'].get('baseColorTexture', {}).get('index') for m in j['materials']}
+    folder = os.path.join(GAME, 'arv/photos', os.path.basename(os.path.dirname(target)))
+    os.makedirs(folder, exist_ok=True)
+    for i, im in enumerate(j['images']):
+        v = im['bufferView']
+        open(f'{folder}/{os.path.basename(target)[:-4]}{i}.webp', 'wb').write(views[v])
+        views[v] = light(views[v], 2 if i in colors else 4)
+    j['light'] = 1
+    write_glb(target, j, views)
+
+
+def write_glb(target, j, views):
+    packed = bytearray()
+    for v, d in zip(j['bufferViews'], views):
+        v['byteOffset'], v['byteLength'] = len(packed), len(d)
+        packed += d + bytes(-len(d) % 4)
+    j['buffers'] = [{'byteLength': len(packed)}]
+    t = json.dumps(j, separators=(',', ':'), ensure_ascii=False).encode()
+    t += b' ' * (-len(t) % 4)
+    g = struct.pack('<4sIIII', b'glTF', 2, 28 + len(t) + len(packed), len(t), 0x4E4F534A) + t + struct.pack('<II', len(packed), 0x004E4942) + packed
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    open(target, 'wb').write(g)
+    subprocess.run(['node', f'{HERE}/../pack.mjs', target], check=True, stdout=subprocess.DEVNULL)
+
+
 def build(name, phone):
     b = unpack_mesh(open(f'{GAME}/{name}.bin', 'rb').read())
     n = struct.unpack('<I', b[12:16])[0]
@@ -60,18 +101,9 @@ def build(name, phone):
             v = j['images'][t['index']]['bufferView']
             views[v] = bytearray(shrink(bytes(views[v]), k))
     j['reduzido'] = 2 if phone else 1
-    packed = bytearray()
-    for v, d in zip(j['bufferViews'], views):
-        v['byteOffset'], v['byteLength'] = len(packed), len(d)
-        packed += d + bytes(-len(d) % 4)
-    j['buffers'] = [{'byteLength': len(packed)}]
-    t = json.dumps(j, separators=(',', ':'), ensure_ascii=False).encode()
-    t += b' ' * (-len(t) % 4)
-    g = struct.pack('<4sIIII', b'glTF', 2, 28 + len(t) + len(packed), len(t), 0x4E4F534A) + t + struct.pack('<II', len(packed), 0x004E4942) + packed
     target = f'{GAME}/arv/{"c" if phone else "m"}/{os.path.basename(name)}.bin'
-    os.makedirs(os.path.dirname(target), exist_ok=True)
-    open(target, 'wb').write(g)
-    subprocess.run(['node', f'{HERE}/../pack.mjs', target], check=True, stdout=subprocess.DEVNULL)
+    write_glb(target, j, views)
+    split(target)
     return name, phone, os.path.getsize(f'{GAME}/{name}.bin'), os.path.getsize(target)
 
 

@@ -33,7 +33,7 @@ pub fn Pombos.novos() -> Pombos {
 }
 
 pub fn Pombos.liga(mut p: Pombos) needs { placa.Gl } {
-    p.prog = de_dia(T_POMBO)
+    p.prog = de_noite(T_POMBO)
     p.sombra = Prog.novo(["#define SOMBRA\n", VS_POMBO], [FS_NADA])
     p.buf = placa.Gl.buffer()
 }

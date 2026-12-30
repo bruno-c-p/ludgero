@@ -1,0 +1,272 @@
+namespace jogo
+
+/// A maneuver is a list of short arcs, packed three bits each: bit 0 is reverse, bits 1 and 2 the steering (straight, left, right).
+const MOVES: u64 = 6
+const MAX_STEPS: u32 = 21
+const LOCK: f32 = 0.52
+const STEP: f32 = 1.5
+const MAX_NODES: u64 = 2500
+const NODES_PER_FRAME: u64 = 100
+const CELLS: i32 = 80
+const CELL: f32 = 0.7
+const HEADINGS: i32 = 24
+const MARGIN: f32 = 0.18
+const LEAVING: f32 = 2.5
+
+@derive(Copy)
+struct Node { x: f32, z: f32, yaw: f32, cost: f32, total: f32, went: f32, steps: u64, n: u32, last: u32 }
+
+priv fn move_steer(k: u32) -> f32 { let t = k / 2; if t == 1 { LOCK } else if t == 2 { 0.0f32 - LOCK } else { 0.0 } }
+
+priv fn move_dir(k: u32) -> f32 { if k % 2 == 1 { -1.0 } else { 1.0 } }
+
+/// Where a vehicle at `x`, `z` ends up after rolling `d` metres with the wheel at `steer`. Cars turn about the rear axle, motorbikes about their middle.
+priv fn Ficha.arc(fi: Ficha, x: f32, z: f32, yaw: f32, steer: f32, d: f32) -> (f32, f32, f32) {
+    let back = if fi.moto { 0.0f32 } else { fi.zf - fi.wb }
+    let turn = d * std.f32.tan(steer) / fi.wb
+    let (s0, c0) = std.f32.sin_cos(yaw)
+    let (s1, c1) = std.f32.sin_cos(yaw + turn * 0.5)
+    let (s2, c2) = std.f32.sin_cos(yaw + turn)
+    (x + (s0 - s2) * back + s1 * d, z + (c0 - c2) * back + c1 * d, yaw + turn)
+}
+
+priv fn Vulto.solid(o: Vulto) -> Solido { Solido { x: o.x, z: o.z, c: o.c, s: 0.0f32 - o.s, hx: o.hx, hz: o.hz, base: 0.0, topo: 9.0, r: 0.0 } }
+
+/// Whether a box centred at `x`, `z` and facing (`s`, `c`) touches the solid.
+priv fn Solido.hits(o: Solido, x: f32, z: f32, s: f32, c: f32, hx: f32, hz: f32) -> bool {
+    let dx = o.x - x
+    let dz = o.z - z
+    let f = modulo(dx * s + dz * c)
+    let l = modulo(dx * c - dz * s)
+    if o.r > 0.0 { return hip(std.f32.max(0.0, f - hz), std.f32.max(0.0, l - hx)) < o.r }
+    let a = modulo(o.c * s + o.s * c)
+    let b = modulo(o.c * c - o.s * s)
+    if f > hz + o.hx * a + o.hz * b || l > hx + o.hx * b + o.hz * a { return false }
+    modulo(dx * o.c + dz * o.s) < o.hx + hz * a + hx * b && modulo(dz * o.c - dx * o.s) < o.hz + hz * b + hx * a
+}
+
+priv fn free(solids: [Solido], close: [u32], x: f32, z: f32, yaw: f32, hx: f32, hz: f32) -> bool {
+    let (s, c) = std.f32.sin_cos(yaw)
+    for i in close { if solids[i.to_u64()].hits(x, z, s, c, hx, hz) { return false } }
+    true
+}
+
+/// Whether the vehicle fits between the stopped `o` and the walls and posts in `ids`, going by it along (`s`, `co`), `e` metres to the side.
+pub fn Paredes.fits(w: Paredes, ids: [u32], c: Carrinho, o: Vulto, s: f32, co: f32, e: f32) -> bool {
+    let fi = FROTA[c.tipo]
+    let f = (o.x - c.x) * s + (o.z - c.z) * co
+    for id in ids {
+        let p = w.l[id.to_u64()]
+        if p.topo > c.y + 0.3 && p.base < c.y + fi.h && p.hits(c.x + s * f + co * e, c.z + co * f - s * e, s, co, fi.hx + 0.05, o.hz) { return false }
+    }
+    true
+}
+
+/// `open` is a binary heap of node numbers, cheapest first. Adds the newest node.
+priv fn push(mut open: Vec<u32>, nodes: [Node]) {
+    let i = open.len()
+    open.push((nodes.len() - 1).to_u32())
+    while i > 0 {
+        let up = (i - 1) / 2
+        if nodes[open[up].to_u64()].total <= nodes[open[i].to_u64()].total { return }
+        let t = open[up]
+        open[up] = open[i]
+        open[i] = t
+        i = up
+    }
+}
+
+priv fn pop(mut open: Vec<u32>, nodes: [Node]) -> u64 {
+    let first = open[0].to_u64()
+    let n = open.len() - 1
+    open[0] = open[n]
+    open.truncate(n)
+    let i: u64 = 0
+    loop {
+        let k = i * 2 + 1
+        if k >= n { return first }
+        if k + 1 < n && nodes[open[k + 1].to_u64()].total < nodes[open[k].to_u64()].total { k += 1 }
+        if nodes[open[i].to_u64()].total <= nodes[open[k].to_u64()].total { return first }
+        let t = open[k]
+        open[k] = open[i]
+        open[i] = t
+        i = k
+    }
+}
+
+/// Everything standing still that a vehicle at `c` could touch within `r` metres.
+priv fn solids_near(c: Carrinho, me: u64, vs: [Vulto], w: Paredes, r: f32, mut near: Vec<u32>) -> Vec<Solido> {
+    let l: Vec<Solido> = []
+    w.perto(c.x, c.z, r, mut near)
+    for id in near {
+        let o = w.l[id.to_u64()]
+        if o.topo > c.y + 0.3 && o.base < c.y + FROTA[c.tipo].h && hip(o.x - c.x, o.z - c.z) < r + hip(o.hx, o.hz) { l.push(o) }
+    }
+    for i in 0..vs.len() { if i != me && vs[i].v < 1.0 && hip(vs[i].x - c.x, vs[i].z - c.z) < r { l.push(vs[i].solid()) } }
+    l
+}
+
+/// The search for a way out. Only one driver searches at a time, a few nodes per frame, so that a slow device never pays for a whole search at once.
+pub struct Search {
+    pub who: u32, pub kept: bool
+    ready: bool, back: bool, x: f32, z: f32, yaw: f32, gx: f32, gz: f32, gyaw: f32, ahead: Motorista
+    solids: Vec<Solido>, close: Vec<u32>, nodes: Vec<Node>, open: Vec<u32>, seen: Vec<bool>
+}
+
+@derive(Copy, Eq)
+pub enum Outcome { Searching, Found, Failed }
+
+pub fn Search.idle() -> Search { Search { who: 0, kept: false, ready: false, back: false, x: 0.0, z: 0.0, yaw: 0.0, gx: 0.0, gz: 0.0, gyaw: 0.0, ahead: Motorista {}, solids: [], close: [], nodes: [], open: [], seen: [] } }
+
+/// Frees the search when its driver stopped asking, because it left or lost the wheel. Runs once per frame, before the drivers.
+pub fn Search.next_frame(mut h: Search) {
+    if !h.kept { h.who = 0 }
+    h.kept = false
+}
+
+/// Takes the search for the driver of `c`. With `back`, it looks for the opposite lane, to leave the way it came.
+pub fn Search.take(mut h: Search, c: Carrinho, back: bool) {
+    h.who = c.num
+    h.kept = true
+    h.ready = false
+    h.back = back
+}
+
+priv fn Search.start(mut h: Search, q: Motorista, c: Carrinho, me: u64, vs: [Vulto], r: Ruas, w: Paredes, mut so: Sorte, mut near: Vec<u32>) {
+    h.ahead = q
+    if h.back {
+        h.ahead.dir = 0.0f32 - q.dir
+        h.ahead.prox = NAO
+        h.ahead.saiu = 1.0
+    }
+    let (gx, gz) = h.ahead.alvo(r, mut so, c.x, c.z, 9.0f32 + FROTA[c.tipo].hz * 2.0)
+    let (_, _, tx, tz) = r.ruas[h.ahead.rua].em(h.ahead.d)
+    h.gx = gx
+    h.gz = gz
+    h.gyaw = std.f32.atan2(tx * h.ahead.dir, tz * h.ahead.dir)
+    h.x = c.x
+    h.z = c.z
+    h.yaw = c.yaw
+    h.solids = solids_near(c, me, vs, w, 24.0, mut near)
+    h.seen = Vec.filled((CELLS * CELLS * HEADINGS).to_u64(), false)
+    h.nodes = [Node { x: c.x, z: c.z, yaw: c.yaw, cost: 0.0, total: 0.0, went: 0.0, steps: 0, n: 0, last: 9 }]
+    h.open = [0]
+    h.ready = true
+}
+
+/// One frame of the search: arcs that take the vehicle from where it stands to its lane further on, without touching anything. The vehicle must stand still.
+pub fn Search.run(mut h: Search, mut q: Motorista, mut c: Carrinho, me: u64, vs: [Vulto], r: Ruas, m: Mundo, w: Paredes, mut so: Sorte, mut near: Vec<u32>) -> Outcome {
+    h.kept = true
+    q.re = 0.0
+    c.mao = true
+    c.pe = limita(0.0f32 - c.vf, -0.6, 0.6)
+    if !h.ready {
+        if c.rapidez() < 0.3 { h.start(q, c, me, vs, r, w, mut so, mut near) }
+        return .Searching
+    }
+    if hip(c.x - h.x, c.z - h.z) > 0.4 { return .Failed }
+    let fi = FROTA[c.tipo]
+    let step = STEP + std.f32.max(0.0, fi.hz - 2.9) * 0.3
+    for _ in 0..NODES_PER_FRAME {
+        if h.open.len() == 0 || h.nodes.len() >= MAX_NODES { return .Failed }
+        let a = h.nodes[pop(mut h.open, h.nodes)]
+        if a.n > 0 && hip(h.gx - a.x, h.gz - a.z) < 2.6 && modulo(volta(h.gyaw - a.yaw)) < 0.6 {
+            q = h.ahead
+            q.steps = a.steps
+            q.left = a.n
+            q.gone = 0.0
+            q.halted = 0.0
+            q.waited = 0.0
+            return .Found
+        }
+        if a.n < MAX_STEPS { h.expand(a, fi, step, m) }
+    }
+    .Searching
+}
+
+priv fn Search.expand(mut h: Search, a: Node, fi: Ficha, step: f32, m: Mundo) {
+    let reach = hip(fi.hx, fi.hz) + step * 1.5 + MARGIN * 2.0
+    h.close.clear()
+    for i in 0..h.solids.len() {
+        let o = h.solids[i]
+        let far = reach + (if o.r > 0.0 { o.r } else { o.hx + o.hz })
+        if modulo(o.x - a.x) < far && modulo(o.z - a.z) < far { h.close.push(i.to_u32()) }
+    }
+    for k in 0..MOVES.to_u32() {
+        let g = move_dir(k)
+        let b = a
+        let ok = true
+        for _ in 0..2u64 {
+            let (x, z, yaw) = fi.arc(b.x, b.z, b.yaw, move_steer(k), g * step * 0.5)
+            b.x = x
+            b.z = z
+            b.yaw = yaw
+            b.went += step * 0.5
+            let gap: f32 = if b.went < LEAVING { -0.06 } else { MARGIN }
+            if !free(h.solids, h.close, b.x, b.z, b.yaw, fi.hx + gap, fi.hz + gap) {
+                ok = false
+                break
+            }
+        }
+        if !ok { continue }
+        let ix = std.f32.floor((b.x - h.x) / CELL).to_i32() + CELLS / 2
+        let iz = std.f32.floor((b.z - h.z) / CELL).to_i32() + CELLS / 2
+        if ix < 0 || iz < 0 || ix >= CELLS || iz >= CELLS { continue }
+        let turn = (b.yaw - h.yaw) / 6.2831855
+        let ih = std.num.min(((turn - std.f32.floor(turn)) * HEADINGS.to_f32()).to_i32(), HEADINGS - 1)
+        let cell = ((iz * CELLS + ix) * HEADINGS + ih).to_u64()
+        if h.seen[cell] { continue }
+        h.seen[cell] = true
+        let floor = m.piso(b.x + std.f32.sin(b.yaw) * fi.zf, b.z + std.f32.cos(b.yaw) * fi.zf)
+        if floor == 6 { continue }
+        b.cost += step * (if g < 0.0 { 1.4f32 } else { 1.0f32 }) + (if a.last != 9 && move_dir(a.last) != g { 3.0f32 } else { 0.0f32 }) + (if floor < 1 || floor > 3 { step * 2.0 } else { 0.0f32 })
+        b.total = b.cost + hip(h.gx - b.x, h.gz - b.z) * 1.2 + modulo(volta(h.gyaw - b.yaw)) * 3.0
+        b.steps = a.steps | (k.to_u64() << (a.n * 3).to_u64())
+        b.n = a.n + 1
+        b.last = k
+        h.nodes.push(b)
+        push(mut h.open, h.nodes)
+    }
+}
+
+/// Drives the planned arcs at walking pace, and waits for whoever is in the way. Gives up when it cannot move.
+pub fn Motorista.follow(mut q: Motorista, mut c: Carrinho, me: u64, vs: [Vulto], people: [f32], dt: f32) {
+    let fi = FROTA[c.tipo]
+    let k = (q.steps & 7).to_u32()
+    let g = move_dir(k)
+    let steer = move_steer(k)
+    let (s, co) = std.f32.sin_cos(c.yaw)
+    let busy = false
+    for i in 0..vs.len() {
+        let o = vs[i]
+        if i == me || modulo(o.x - c.x) > 14.0 || modulo(o.z - c.z) > 14.0 { continue }
+        let (d, side) = if o.v < 0.3 { (0.5f32, -0.05f32) } else { (1.8f32, 0.2f32) }
+        let (x, z, yaw) = fi.arc(c.x, c.z, c.yaw, steer, g * d)
+        let (s1, c1) = std.f32.sin_cos(yaw)
+        if o.solid().hits(x, z, s1, c1, fi.hx + side, fi.hz) && !o.solid().hits(c.x, c.z, s, co, fi.hx + side, fi.hz) { busy = true }
+    }
+    for i in 0..people.len() / 3 {
+        if modulo(people[i * 3] - c.x) > 14.0 || modulo(people[i * 3 + 2] - c.y) > 4.0 { continue }
+        let f = ((people[i * 3] - c.x) * s + (people[i * 3 + 1] - c.z) * co) * g - fi.hz
+        if f > -0.5 && f < 2.0 && modulo((people[i * 3] - c.x) * co - (people[i * 3 + 1] - c.z) * s) < fi.hx + 0.5 { busy = true }
+    }
+    q.re = 0.0
+    q.fora = 1.5
+    let wheel = if fi.moto { c.pede } else { c.volante }
+    wheel += limita(steer - wheel, -2.5f32 * dt, 2.5 * dt)
+    if fi.moto { c.pede = wheel } else { c.volante = wheel }
+    let v = c.vf * g
+    let want: f32 = if busy || (modulo(steer - wheel) > 0.12 && v < 0.4) { 0.0 } else { 2.4 }
+    c.mao = want == 0.0 && modulo(v) < 1.0
+    c.pe = if want == 0.0 { limita(0.0f32 - c.vf, -0.6, 0.6) } else if v < want - 0.3 { g * limita(0.7f32 + g * std.f32.sin(c.pitch) * 2.5, 0.5, 1.0) } else if v > want + 0.4 { 0.0f32 - g * 0.6 } else { 0.0f32 }
+    q.gone += v * dt
+    q.halted = if v < 0.3 { q.halted + dt } else { 0.0f32 }
+    if q.gone >= STEP + std.f32.max(0.0, fi.hz - 2.9) * 0.3 {
+        q.gone = 0.0
+        q.steps = q.steps >> 3
+        q.left -= 1
+    }
+    if q.halted > (if busy { 6.0f32 } else { 2.5f32 }) { q.left = 0 }
+    q.stall = 0.0
+    if q.left == 0 { q.stall = 4.0 }
+}

@@ -1,3 +1,6 @@
+import { connectOutput, voiceCache } from './som/output.js';
+const android = /Android/i.test(navigator.userAgent);
+const voices = voiceCache((android ? 4 : 24) * 1024 * 1024), loadingVoices = new Set();
 import { semMotor } from './pedalada.js'; import { posicao } from './falas.js'; import { FROTA } from './frota/catalogo.js';
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, rnd = (a, b) => a + (b - a) * Math.random();
 export const audio = { on: false, pronto: null };
@@ -28,7 +31,7 @@ function sala(n) {   // o reverberador exige a taxa do contexto: reamostra a res
 export function initAudio(ctx) {
   if (A) { if (A.state === 'suspended') A.resume?.(); return; }
   try { A = ctx || new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); } catch { return; }
-  saida = gn(0); const lim = A.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 8; lim.ratio.value = 8; lim.attack.value = .003; lim.release.value = .18; saida.connect(lim); lim.connect(A.destination);
+  saida = gn(0); const lim = A.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 8; lim.ratio.value = 8; lim.attack.value = .003; lim.release.value = .18; saida.connect(lim); connectOutput(A, lim, android);
   mundoG = gn(0); mundoG.connect(saida);
   for (const k of ['veic', 'amb', 'gente', 'menu']) { G[k] = gn(1); G[k].connect(k === 'menu' ? saida : mundoG); }
   for (const k of ['rua', 'igreja']) { const c = CONV[k] = A.createConvolver(), g = gn(k === 'rua' ? 1 : 0); c.connect(g); g.connect(mundoG); c.g = g; }
@@ -42,7 +45,7 @@ export function initAudio(ctx) {
 
 class Voz {
   constructor(grupo, ref = 5, rev = .12) {
-    this.g = gn(1); this.lp = A.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.lp.Q.value = .5; const p = this.pan = A.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = ref; p.rolloffFactor = 1; p.maxDistance = 20000;
+    this.g = gn(1); this.lp = A.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.lp.Q.value = .5; const p = this.pan = A.createPanner(); p.panningModel = android ? 'equalpower' : 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = ref; p.rolloffFactor = 1; p.maxDistance = 20000;
     this.o = gn(1); this.s = gn(rev); this.g.connect(this.lp); this.lp.connect(p); p.connect(this.o); this.o.connect(this.s); this.ate = 0; this.oc = 0; this.ot = 0; this.liga(grupo);
   }
   liga(grupo) { if (this.gr === grupo) return this; if (this.gr) { this.o.disconnect(G[this.gr]); this.s.disconnect(); } this.gr = grupo; this.o.connect(G[grupo]); this.s.connect(REV[grupo]); return this; }
@@ -57,15 +60,15 @@ class Voz {
   }
 }
 const tapado = (x, y, z, d) => d > 6 && d < 260 && M.ray ? (M.ray(L.x, L.y, L.z, x, y + .4, z) < .96 ? 1 : 0) : 0;
-function toca(nome, x, y, z, o = {}) {
+function toca(nome, x, y, z, o = {}, clip = null) {
   if (!audio.on) return; let n = nome; const nv = VAR[nome]; if (nv) { let k; do k = Math.random() * nv | 0; while (nv > 1 && k === ULT[nome]); ULT[nome] = k; n = nome + k; }
-  const b = BUF[n]; if (!b) return; const { vol = 1, tom = 1, jit = .05, grupo = 'gente', ref = 5, rev = .12, max = 260, em = 0, interno } = o;
+  const b = clip || BUF[n]; if (!b) return; const { vol = 1, tom = 1, jit = .05, grupo = 'gente', ref = 5, rev = .12, max = 260, em = 0, interno } = o;
   const d = Math.hypot(x - L.x, y - L.y, z - L.z); if (d > max) return; const t0 = A.currentTime; let v = POOL[0];
   for (const q of POOL) { if (q.ate <= t0) { v = q; break; } if (q.ate < v.ate) v = q; }
   if (v.src) { try { v.src.stop(); } catch { } v.src.disconnect(); }
   v.liga(grupo); v.pan.refDistance = ref; v.s.gain.value = rev; v.poe(x, y, z, { ja: 1, interno, ocl: tapado(x, y, z, d) });
   const s = v.src = A.createBufferSource(), r = tom * (1 + (Math.random() * 2 - 1) * jit), t = t0 + em + Math.min(2.5, d / 343);
-  s.buffer = b; s.playbackRate.value = r; v.g.gain.cancelScheduledValues(t0); v.g.gain.setValueAtTime(vol, t0); s.connect(v.g); s.start(t); v.ate = t + b.duration / r + .05; return v;
+  s.onended = () => { s.disconnect(); if (v.src === s) v.src = null; }; s.buffer = b; s.playbackRate.value = r; v.g.gain.cancelScheduledValues(t0); v.g.gain.setValueAtTime(vol, t0); s.connect(v.g); s.start(t); v.ate = t + b.duration / r + .05; return v;
 }
 function toca2(nome, vol = 1, grupo = 'menu', tom = 1) { if (!audio.on) return; const b = BUF[nome]; if (!b) return; const s = A.createBufferSource(), g = gn(vol); s.buffer = b; s.playbackRate.value = tom; s.connect(g); g.connect(G[grupo]); s.start(); s.onended = () => g.disconnect(); }
 class Laco {
@@ -217,8 +220,8 @@ export const sfx = {
   moo(x, y, z) { toca('vaca', ...eu(x, y, z), { vol: .7, grupo: 'amb', ref: 9, rev: .2, jit: .06 }); },
   fala(voz, t, x, y, z, quem) {
     if (!audio.on) return; const i = posicao(voz, t); if (i < 0) return; const t0 = A.currentTime; if (Math.hypot(x - L.x, y - L.y, z - L.z) > 45 || t0 < FALANDO) return;
-    const n = 'voz_' + voz + '_' + i, toc = () => { const b = BUF[n], t = A.currentTime; if (!b || t > t0 + 1 || t < FALANDO) return; FALANDO = t + b.duration + .35; const p = quem && !quem.gone ? quem : null, v = toca(n, p ? p.x : x, p ? p.y + 1.6 : y, p ? p.z : z, { vol: .9, ref: 4, rev: .16, jit: .015, max: 45 }); if (v && p) { DIZ = { v, p, ate: v.ate }; p.h.boca = boca(b, v.ate - .05); } };
-    if (BUF[n]) return toc(); if (BUF[n] === undefined) { BUF[n] = null; fetch(new URL(`../voz/${voz}/${String(i).padStart(2, '0')}.mp3`, import.meta.url)).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(a => A.decodeAudioData(a)).then(b => { BUF[n] = b; toc(); }).catch(() => { delete BUF[n]; }); }
+    const n = 'voz_' + voz + '_' + i, toc = b => { const t = A.currentTime; if (!b || t > t0 + 1 || t < FALANDO) return; FALANDO = t + b.duration + .35; const p = quem && !quem.gone ? quem : null, v = toca(n, p ? p.x : x, p ? p.y + 1.6 : y, p ? p.z : z, { vol: .9, ref: 4, rev: .16, jit: .015, max: 45 }, b); if (v && p) { DIZ = { v, p, ate: v.ate }; p.h.boca = boca(b, v.ate - .05); } };
+    const cached = voices.get(n); if (cached) return toc(cached); if (!loadingVoices.has(n) && loadingVoices.size < 4) { loadingVoices.add(n); const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15000); fetch(new URL(`../voz/${voz}/${String(i).padStart(2, '0')}.mp3`, import.meta.url), { signal: controller.signal }).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(a => A.decodeAudioData(a)).then(b => { voices.add(n, b); toc(b); }).catch(() => {}).finally(() => { clearTimeout(timer); loadingVoices.delete(n); }); }
   },
   scream(x, y, z) { toca('grito', ...eu(x, y, z, 1.6), { vol: .55, ref: 6, rev: .2, jit: .06 }); },
   fail() { toca2('lascou', .8, 'gente'); const p = torre(); toca('sino0', L.x, L.y + 3, L.z, { vol: .35, tom: .5, jit: 0, grupo: 'gente', rev: .5 }); },

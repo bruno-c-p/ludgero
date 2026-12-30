@@ -265,6 +265,11 @@ pub fn estragado(v: Carrinho) -> bool { (v.lata != 0 || v.furos != 0) && !FROTA[
 pub fn Jogo.traja(mut j: Jogo, qual: u64) needs { placa.Gl } {
     let q = if j.botao[7] > 0.0 { COMPLETO } else { qual }
     if j.p.vestido == q { return }
+    // While a cheaper program has not arrived, two places hold the same one, and what it was told stays in it
+    if j.p.trajes[q].p == j.p.carro.p && j.pedacos.ligado[j.p.vestido] {
+        j.pedacos.ligado[j.p.vestido] = false
+        j.pedacos.ligado[q] = true
+    }
     j.p.vestido = q
     j.p.carro = j.p.trajes[q]
     j.manda(j.p.carro)
@@ -294,7 +299,7 @@ pub fn Jogo.com_amassado(mut j: Jogo, v: Carrinho) needs { placa.Gl } {
         j.sem_amassado()
         return
     }
-    if j.p.vestido == INTEIRO { return }
+    if j.p.vestido == INTEIRO && j.p.carro.p != j.p.trajes[COMPLETO].p { return }
     placa.Gl.uv4(j.p.carro.uk, j.numeros_da_lata(v, 0))
     j.manda_furos(v)
     j.pedacos.ligado[j.p.vestido] = true
@@ -308,7 +313,7 @@ pub fn Jogo.sem_amassado(mut j: Jogo) needs { placa.Gl } {
 }
 
 pub fn Jogo.sombra_da_lata(mut j: Jogo, v: Carrinho, m: [f32; 16]) -> bool needs { placa.Gl } {
-    if v.lata == 0 || FROTA[v.tipo].moto { return false }
+    if v.lata == 0 || FROTA[v.tipo].moto || !j.p.sombra_lata.usable() { return false }
     placa.Gl.usa(j.p.sombra_lata.p)
     placa.Gl.um4(j.p.sombra_lata.ul, m)
     placa.Gl.um4(j.p.sombra_lata.um, casco_de(v))

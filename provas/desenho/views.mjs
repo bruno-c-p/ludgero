@@ -22,8 +22,8 @@ const fn = name => { const m = new RegExp(`(?:const|let|function)\\s+${name}\\b[
 
 const VIEW = /\b(u8|u32|f32|str)\(|vistaF|vistaI|e\.memory\.buffer/;
 const SYNCHRONOUS = {
-  gl_programa: /pedePrograma\(str\(a, b\), str\(c, d\)\)/,
-  gl_pede_programa: /adiados\.set\(n, \[str\(a, b\), str\(c, d\)\]\)/,
+  gl_programa: /programs\.add\(n, str\(a, b\), str\(c, d\), turn\)/,
+  gl_pede_programa: /programs\.add\(n, str\(a, b\), str\(c, d\), LATER, true\)/,
   gl_uniforme: /const nome = str\(a, n\)/,
   gl_um4: /gl\.uniformMatrix4fv\(O\[l\], false, vistaF, p >>> 2, n\)/, gl_uv4: /gl\.uniform4fv\(O\[l\], vistaF, p >>> 2, n\)/,
   gl_dados: /gl\.bufferData\(a, conta_\(u32\(p, n\)\), u\)/, gl_dados_f: /gl\.bufferData\(a, conta_\(f32\(p, n\)\), u\)/, gl_dados_em: /poeEm\(a, off, conta_\(u32\(p, n\)\)\)/,

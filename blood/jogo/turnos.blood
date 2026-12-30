@@ -28,9 +28,13 @@ const PAUSA: u64 = 2
 @derive(Copy)
 struct Turno { outro: Prog, noite: bool }
 
-pub struct Turnos { pedidos: Vec<u32>, l: Vec<Turno>, pub ja: bool }
+@derive(Copy)
+struct Atrasado { k: u64, p: Prog }
 
-pub fn Turnos.novo() -> Turnos { Turnos { pedidos: [], l: [], ja: true } }
+/// The night version of each program is the day one plus the lamps, so it can draw any hour. The game opens with it, and the day versions, which only save the sum of the lamps, are asked for when it is day.
+pub struct Turnos { pedidos: Vec<u32>, l: Vec<Turno>, atrasados: Vec<Atrasado>, pub aberto: bool }
+
+pub fn Turnos.novo() -> Turnos { Turnos { pedidos: [], l: [], atrasados: [], aberto: false } }
 
 priv fn fontes(k: u64) -> (Vec<str>, Vec<str>) {
     match k {
@@ -62,9 +66,11 @@ priv fn fontes(k: u64) -> (Vec<str>, Vec<str>) {
     }
 }
 
-pub fn de_dia(k: u64) -> Prog needs { placa.Gl } {
+pub fn de_noite(k: u64) -> Prog needs { placa.Gl } { de_noite_na_vez(k, SCENE) }
+
+pub fn de_noite_na_vez(k: u64, turn: u32) -> Prog needs { placa.Gl } {
     let (v, f) = fontes(k)
-    Prog.novo(v, nitido(f))
+    Prog.na_vez(turn, DE_NOITE, v, nitido(f))
 }
 
 priv fn Jogo.poe_programa(mut j: Jogo, k: u64, p: Prog) -> Prog {
@@ -96,39 +102,56 @@ priv fn Jogo.poe_programa(mut j: Jogo, k: u64, p: Prog) -> Prog {
 
 priv fn Jogo.poe_traje(mut j: Jogo, q: u64, p: Prog) -> Prog {
     let a = j.p.trajes[q]
+    if q != COMPLETO && a.p == j.p.trajes[COMPLETO].p && j.pedacos.ligado[q] {
+        j.pedacos.ligado[q] = false
+        j.pedacos.ligado[COMPLETO] = true
+    }
     j.p.trajes[q] = p
     if j.p.vestido == q { j.p.carro = p }
     a
 }
 
-pub fn Jogo.vira_turno(mut j: Jogo, noite: bool, ja: bool) -> bool needs { placa.Gl } {
+/// Asks for the two cheaper car programs. Until they arrive, the complete one draws every car.
+pub fn Turnos.pede_carros(mut t: Turnos) needs { placa.Gl } { for k in [T_CARRO, T_LATA] { t.atrasados.push(Atrasado { k, p: de_noite_na_vez(k, LATER) }) } }
+
+priv fn Jogo.recebe_atrasados(mut j: Jogo) needs { placa.Gl } {
+    let faltam: Vec<Atrasado> = []
+    for a in std.mem.take(mut j.turnos.atrasados) {
+        if !a.p.pronto() {
+            faltam.push(a)
+            continue
+        }
+        if j.e_noite(a.k) { let _ = j.poe_programa(a.k, a.p) } else { j.turnos.l[a.k].outro = a.p }
+    }
+    j.turnos.atrasados = move faltam
+}
+
+priv fn Jogo.e_noite(j: Jogo, k: u64) -> bool { if k < j.turnos.l.len() { j.turnos.l[k].noite } else { true } }
+
+const AMANHECE: f32 = 5.5
+const ANOITECE: f32 = 17.0
+
+pub fn Jogo.vira_turno(mut j: Jogo, noite: bool) needs { placa.Gl } {
+    if j.turnos.atrasados.len() > 0 { j.recebe_atrasados() }
+    if !j.turnos.aberto { return }
     let todos = T_LONGE + j.p.longe.len()
-    let vez: u64 = if ja { todos } else { 1 }
-    for _ in 0..vez {
-        let k = j.turnos.pedidos.len()
-        if k == todos { break }
+    let k = j.turnos.pedidos.len()
+    if k < todos && (k > 0 || (!noite && j.hora > AMANHECE && j.hora < ANOITECE)) {
         let (v, f) = fontes(k)
-        j.turnos.pedidos.push(placa.Gl.pede_programa(cabeca(DE_NOITE, v), cabeca(DE_NOITE, nitido(f))))
+        j.turnos.pedidos.push(placa.Gl.programa(cabeca("", v), cabeca("", nitido(f)), DAY))
     }
-    if j.turnos.pedidos.len() < todos { return !noite }
-    for _ in 0..vez {
-        let k = j.turnos.l.len()
-        if k == todos || placa.Gl.programa_pronto(j.turnos.pedidos[k]) == 0 { break }
-        j.turnos.l.push(Turno { outro: Prog.de(j.turnos.pedidos[k]), noite: false })
-    }
-    let falta = j.turnos.l.len() < todos && noite
-    if !ja && j.quadro % PAUSA != 0 { return false }
+    let q = j.turnos.l.len()
+    if q < j.turnos.pedidos.len() && placa.Gl.programa_pronto(j.turnos.pedidos[q]) == 1 { j.turnos.l.push(Turno { outro: Prog.de(j.turnos.pedidos[q]), noite: true }) }
+    if j.quadro % PAUSA != 0 { return }
     for k in 0..j.turnos.l.len() {
         if j.turnos.l[k].noite == noite { continue }
         let p = j.turnos.l[k].outro
         j.turnos.l[k] = Turno { outro: j.poe_programa(k, p), noite }
-        falta = true
-        if !ja { break }
+        break
     }
-    !falta
 }
 
-/// Se a parede de longe já está na mesma hora (dia ou noite) que a de perto.
-pub fn Jogo.tem_longe(j: Jogo) -> bool { j.turnos.l.len() > T_LONGE && j.turnos.l[T_LONGE].noite == j.turnos.l[T_PAREDE].noite }
+/// Se a parede de longe já chegou e está na mesma hora (dia ou noite) que a de perto.
+pub fn Jogo.tem_longe(j: Jogo) -> bool needs { placa.Gl } { j.p.longe.len() > 0 && j.p.longe[0].pronto() && j.e_noite(T_LONGE) == j.e_noite(T_PAREDE) }
 
 test "a parede de longe vem depois do último piso" { assert T_LONGE == T_PISO + COUROS }

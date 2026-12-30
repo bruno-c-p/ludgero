@@ -1437,8 +1437,7 @@ priv fn Jogo.manda_painel(j: Jogo, v: Carrinho) needs { placa.Gl } {
 }
 
 priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: bool, quais: Quais) needs { placa.Gl } {
-    j.p.vestido = INTEIRO
-    j.p.carro = j.p.trajes[INTEIRO]
+    j.traja(INTEIRO)
     j.manda(j.p.carro)
     placa.Gl.liga_tex(0, placa.T2, j.p.t_chapas)
     if !vidro { j.prova_trajes() }

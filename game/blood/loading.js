@@ -3,11 +3,11 @@ const TOUCH = matchMedia('(pointer:coarse)').matches || new URLSearchParams(loca
 /** @type {[name: string, seconds: number, text: string][]} */
 const STAGES = [
   ['game', 3, 'Baixando o jogo'],
-  ['programs', TOUCH ? 8 : 40, 'Preparando os desenhos'],
+  ['programs', TOUCH ? 7 : 27, 'Preparando os desenhos'],
   ['start', TOUCH ? 4 : 2, 'Ligando o jogo'],
   ['city', TOUCH ? 16 : 20, 'Carregando a cidade'],
   ['streets', TOUCH ? 5 : 8, 'Montando as ruas'],
-  ['lights', TOUCH ? 3 : 12, 'Preparando as luzes da cidade'],
+  ['lights', TOUCH ? 2 : 3, 'Preparando as luzes da cidade'],
 ];
 const TOTAL = STAGES.reduce((a, s) => a + s[1], 0), $ = i => document.getElementById(i);
 let at = 0, since = 0, /** @type {number | null} */ fraction = null, detail = '', shown = 0, over = false;

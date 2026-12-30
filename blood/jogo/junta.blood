@@ -180,11 +180,11 @@ pub fn Junta.nova() -> Junta needs { placa.Gl } {
     let tela = VS_TELA.replace("ZTELA", "0.")
     let p = Prog.novo([tela.clone()], [SCREEN_GLSL, FS_COMPOE])
     Junta {
-        compoe: p, soma: Prog.novo([tela.clone()], [FS_SOMA]), ar: Prog.novo([tela.clone()], [SCREEN_GLSL, FS_AR]), raios: Prog.novo([tela.clone()], [SCREEN_GLSL, FS_RAIOS])
-        ladrilho: Prog.novo([tela.clone()], [FS_LADRILHO]), vizinho: Prog.novo([tela.clone()], [FS_VIZINHO]), borra: Prog.novo([tela.clone()], [FS_BORRA])
+        compoe: p, soma: Prog.novo([tela.clone()], [FS_SOMA]), ar: Prog.novo([tela.clone()], [SCREEN_GLSL, FS_AR]), raios: Prog.depois([tela.clone()], [SCREEN_GLSL, FS_RAIOS])
+        ladrilho: Prog.depois([tela.clone()], [FS_LADRILHO]), vizinho: Prog.depois([tela.clone()], [FS_VIZINHO]), borra: Prog.depois([tela.clone()], [FS_BORRA])
         desce: Prog.novo([tela.clone()], [FS_DESCE]), sobe: Prog.novo([tela.clone()], [FS_SOBE]), vista: Prog.novo([tela.clone()], [FS_VISTA]), guarda: Prog.novo([tela.clone()], [FS_GUARDA])
         fecho: Prog.novo([tela.clone()], ["#define JUNTA\n", FS_FINAL])
-        cantos: Prog.novo([tela.clone()], [SCREEN_GLSL, FS_OCCLUSION]), reduz: Prog.novo([tela.clone()], [SCREEN_GLSL, FS_DOWNSAMPLE]), alisa: Prog.novo([tela.clone()], [FS_SMOOTH]), espelho: Prog.novo([tela], [SCREEN_GLSL, FS_REFLECTION])
+        cantos: Prog.novo([tela.clone()], [SCREEN_GLSL, FS_OCCLUSION]), reduz: Prog.novo([tela.clone()], [SCREEN_GLSL, FS_DOWNSAMPLE]), alisa: Prog.novo([tela.clone()], [FS_SMOOTH]), espelho: Prog.depois([tela], [SCREEN_GLSL, FS_REFLECTION])
         w: 0, h: 0, tw: 0, th: 0, a_cena: 0, t_cena: 0, t_z: 0, a: [], t: [], vez: 0, viu: -1.0, i: 0, jx: 0.0, jy: 0.0, novo: true
         eu: [1.0e9f32, 0.0, 0.0], antes: IGUAL, corpos: [], agora: [], volta_: IGUAL, caixas: [], n: 0, u_b: placa.Gl.uniforme(p.p, "uB"), cinza: 0.0, vista_: 0.0, corpo_: 0.0
     }
@@ -353,6 +353,12 @@ priv fn na_vista(m: [f32; 16], p: [f32; 3]) -> (f32, f32, f32) {
     (r[0], r[1], r[2])
 }
 
+/// Forgets the images so far, as after a jump.
+pub fn Junta.restart(mut q: Junta) {
+    q.novo = true
+    q.viu = -1.0
+}
+
 pub fn Junta.sorteio(q: Junta) -> (f32, f32) { (q.jx * 2.0, q.jy * 2.0) }
 
 pub fn Junta.nitidez(q: Junta) -> f32 { q.w.to_f32() / q.tw.to_f32() * 0.75 }
@@ -416,7 +422,7 @@ pub fn Junta.fecha(mut q: Junta, tab: [f32], nada: u32, sombra: u32, dirige: boo
         pinta_tela()
     }
     placa.Gl.liga_tex(0, placa.T2, q.t_cena)
-    let espelha = molhado > 0.01 && !sem.reflexo
+    let espelha = molhado > 0.01 && !sem.reflexo && q.espelho.usable()
     if espelha {
         q.liga(A_ESPELHO, q.espelho, tab)
         pinta_tela()
@@ -435,6 +441,7 @@ pub fn Junta.fecha(mut q: Junta, tab: [f32], nada: u32, sombra: u32, dirige: boo
     }
     let frente = tab[112] * tab[4] + tab[113] * tab[5] + tab[114] * tab[6]
     let raios = if sem.ar { 0.0f32 } else { std.f32.max(0.0, frente) * dia * std.f32.max(0.0, 1.0f32 - std.f32.max(0.0, sol - 0.35) * 2.5) }
+    if raios > 0.01 && !q.raios.usable() { raios = 0.0 }
     if raios > 0.01 {
         let a = (tab[104] * tab[4] + tab[105] * tab[5] + tab[106] * tab[6]) / (tab[104] * tab[104] + tab[105] * tab[105] + tab[106] * tab[106])
         let b = (tab[108] * tab[4] + tab[109] * tab[5] + tab[110] * tab[6]) / (tab[108] * tab[108] + tab[109] * tab[109] + tab[110] * tab[110])
@@ -477,7 +484,7 @@ pub fn Junta.fecha(mut q: Junta, tab: [f32], nada: u32, sombra: u32, dirige: boo
     q.vez = 1 - q.vez
     let imagem = q.t[para]
     let aberto_ = std.f32.min(0.45, (if dirige { 1.0f32 / 220.0 } else { 1.0f32 / 550.0 }) / limita(dt, 0.004, 0.1))
-    if !sem.borrao && !q.novo && std.f32.max(q.vista_, q.corpo_) * q.th.to_f32() * aberto_ > (if dirige { 0.7f32 } else { 4.0f32 }) {
+    if !sem.borrao && !q.novo && std.f32.max(q.vista_, q.corpo_) * q.th.to_f32() * aberto_ > (if dirige { 0.7f32 } else { 4.0f32 }) && q.ladrilho.usable() && q.vizinho.usable() && q.borra.usable() {
         placa.Gl.liga_tex(1, placa.T2, q.t[T_VAI])
         q.liga(A_LADRILHO, q.ladrilho, tab)
         placa.Gl.u4f(q.ladrilho.ut, q.tw.to_f32(), q.th.to_f32(), aberto_, i)

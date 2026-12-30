@@ -5,6 +5,7 @@
 **Abertura**
 - O jogo abre mais rápido no computador, principalmente no Firefox, e a página não fica mais parada na logo nem em 92% enquanto a placa de vídeo prepara os desenhos. A tela mostra quantos já ficaram prontos.
 - No celular a página também não fica mais parada na logo enquanto a placa prepara os desenhos. E se a placa nunca responder, o jogo para de esperar e abre assim mesmo.
+- Na primeira visita, o menu aparece em poucos segundos e o jogo abre antes: só os desenhos da primeira imagem são preparados na carga. Chuva, faíscas e outros efeitos ficam prontos depois.
 - Se a placa de vídeo parar enquanto o jogo abre, a tela mostra o motivo e o botão Tentar de novo. Antes a capa abria por cima e dizia que ainda estava carregando.
 
 **Salas mais justas**
@@ -16,6 +17,7 @@
 **Tela de carregar**
 - Do primeiro segundo até dar para jogar, a tela diz o que está fazendo: baixando o jogo, preparando os desenhos, carregando a cidade, montando as ruas. A barra não volta para trás, e a porcentagem acompanha melhor o tempo que falta.
 - Enquanto carrega, o botão Jogar fica apagado. Se tu apertar antes da hora, o jogo começa sozinho quando ficar pronto.
+- Em celular pequeno deitado, o aviso sobre o envio de defeitos não cobre mais o texto que explica o carregamento, e a porcentagem aparece sempre inteira.
 
 **Som**
 - Acabou o barulho de grilo e de passarinho ao fundo, e o de sapo e rã nas noites de chuva. A vaca só muge quando leva uma batida ou um tiro.

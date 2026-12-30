@@ -13,7 +13,7 @@ Os scripts leem as constantes direto dos arquivos-fonte. As provas de `server.mj
 | T3 | NOMES de frota.blood tem a mesma ordem das chaves de FROTA em catalogo.js | frota.blood 32; catalogo.js 32 | PROVED | os 72 | tables.mjs |
 | T4 | As poses do jogo e da sala são as mesmas | rede.blood 33, 1626; sala.js 14, 23 | PROVED | as 9, na lePessoa de verdade | tables.mjs |
 | T5 | PROTO da página igual ao da sala | game/blood/sala.js 7; sala.js 9 | PROVED | leitura das duas | tables.mjs |
-| T6 | Os corpos da página passam pela sala sem corte e cabem em CORPOS | game/blood/sala.js 7; sala.js 118; rede.blood 412, 449 | PROVED | os 15, pela sala de verdade | tables.mjs |
+| T6 | Os corpos da página passam pela sala sem corte e cabem em CORPOS | BODIES em game/blood/body.js; `entra` em sala.js; CORPOS em gente.blood | PROVED | os 15, pela sala de verdade | tables.mjs |
 | T7 | Todo código de sala da página casa com a rota do servidor | game/blood/sala.js 9; index.js 8 | PROVED | mesma classe, {3,18} dentro de {3,24} | tables.mjs |
 | B1 | A máscara de vidro da sala é VIDROS | destroco.blood 8-17; sala.js 98; rede.blood 629 | PROVED | os 32 bits pela sala de verdade | bits.mjs |
 | B2 | As casas de ka e kb da página não se sobrepõem e cada leitura de oficina.blood é uma casa | oficina.js 5; oficina.blood 21-78 | PROVED | 16 casas, 13 leituras | bits.mjs |
@@ -78,7 +78,7 @@ node provas/protocolo/tables.mjs
 node provas/protocolo/bits.mjs
 node provas/protocolo/server.mjs
 node pipeline/blood/room_table.mjs --confere && (cd blood && blood test prova)
-node provas/protocolo/mutate.mjs          # quebra cada prova dos scripts uma vez (34 mutações)
+node provas/protocolo/mutate.mjs          # quebra cada prova dos scripts uma vez (30 mutações), depois de conferir que elas passam sem mutação
 node provas/protocolo/mutate_blood.mjs    # quebra cada teste de Blood uma vez (7)
 export BLOOD_CC=/opt/homebrew/opt/llvm@20/bin/clang PATH=$HOME/.blood/toolchains/v0.0.28:$PATH
 cd blood && blood test jogo/prova_protocolo_tests.blood --engine vm

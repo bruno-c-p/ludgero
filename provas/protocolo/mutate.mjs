@@ -36,17 +36,24 @@ const MUTATIONS = [
   ['server', 'M1b', S, '{ k.mot = 0; k.c[CAR.driving] = 0; this.grava(id, k); }', '{ k.mot = 0; k.c = [...k.c]; k.c[CAR.driving] = 0; }'],
 ];
 
-const run = ([script, , file, from, to]) => new Promise(ok => {
-  const r = spawn('node', [here + script + '.mjs'], { env: { ...process.env, MUTATION: [file, from, to].join('\x1f') } });
+const run = (script, mutation = []) => new Promise(ok => {
+  const r = spawn('node', [here + script + '.mjs'], { env: { ...process.env, MUTATION: mutation.join('\x1f') } });
   let out = '', err = ''; r.stdout.on('data', d => out += d); r.stderr.on('data', d => err += d); r.on('close', status => ok({ status, out, err }));
 });
+const verdicts = out => new Map([...out.matchAll(/^(PROVED|REFUTED|LATENT) (\S+) .*$/gm)].map(([line, verdict, id]) => [id, { verdict, line }]));
+const clean = {};
+for (const script of new Set(MUTATIONS.map(([script]) => script))) {
+  const r = await run(script); clean[script] = verdicts(r.out);
+  if (r.status !== 0) { console.log(`FAILED ${script}.mjs without any mutation, so its mutants prove nothing\n${r.out}${r.err}`); process.exit(1); }
+}
 const res = []; let next = 0;
-await Promise.all([0, 1].map(async () => { while (next < MUTATIONS.length) { const k = next++; res[k] = await run(MUTATIONS[k]); } }));
+await Promise.all([0, 1].map(async () => { while (next < MUTATIONS.length) { const k = next++; const [script, , ...mutation] = MUTATIONS[k]; res[k] = await run(script, mutation); } }));
 let escaped = 0;
-MUTATIONS.forEach(([, id, file, from, to], k) => {
-  const r = res[k], line = r.out.split('\n').find(l => l.split(' ')[1] === id) || '';
-  const caught = r.status !== 0 && line.includes('(expected');
+MUTATIONS.forEach(([script, id, file, from, to], k) => {
+  const r = res[k], got = verdicts(r.out), before = clean[script], line = got.get(id)?.line;
+  const crashed = r.status !== 1 || [...before.keys()].some(i => !got.has(i));
+  const caught = !crashed && before.has(id) && got.get(id).verdict !== before.get(id).verdict;
   if (!caught) escaped++;
-  console.log(`${caught ? 'CAUGHT' : 'ESCAPED'} ${id} ${file}: ${from} -> ${to || '(nothing)'}${caught ? '' : ` | status ${r.status} ${line || r.err.split('\n')[0]}`}`);
+  console.log(`${caught ? 'CAUGHT' : crashed && r.status !== 0 ? 'CRASHED' : 'ESCAPED'} ${id} ${file}: ${from} -> ${to || '(nothing)'}${caught ? '' : ` | status ${r.status} ${line || r.err.match(/^\w*Error.*$/m)?.[0] || r.err.trim()}`}`);
 });
 process.exit(escaped ? 1 : 0);

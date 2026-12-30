@@ -11,8 +11,9 @@ const GLASS = wreck.match(/pub const VIDROS: u32 = ([^\n]*)/)[1].split('|').redu
 const MASK = Number(server.match(/m\.l & (0x[0-9a-f]+)/i)[1]) >>> 0;
 const s = newRoom(), a = s.enter(), b = s.enter();
 s.say(a, { t: 'e', ms: 1, p: [0, 0, 0, 0, 'idle', 0, 0, 0, 0, 0], c: [['s9-1', 'gol', 0, 0, 0, ...Array(16).fill(0)]] });
+s.say(b, { t: 'e', ms: 1, p: [0, 0, 0, 0, 'idle', 0, 0, 0, 0, 0] });
 const relayed = [];
-for (let k = 0; k < 32; k++) { a.take(); s.say(b, { t: 'd', id: 's9-1', d: 0.1, l: (1 << k) >>> 0 }); const m = a.take().find(m => m.t === 'd'); if (m?.l) relayed.push(k); }
+for (let k = 0; k < 32; k++) { a.take(); s.say(b, { t: 'd', id: 's9-1', d: 0.01, l: (1 << k) >>> 0 }); const m = a.take().find(m => m.t === 'd'); if (m?.l) relayed.push(k); }
 put('B1', GLASS === MASK && relayed.join() === bitsOf(GLASS).join(), 'PROVED',
   `VIDROS = 0x${GLASS.toString(16)} and the room lets through exactly bits ${relayed.join(',')}`);
 

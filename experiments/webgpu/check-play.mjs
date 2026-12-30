@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { HARDWARE, SOFTWARE, launch } from './browser.mjs';
+import { PACE } from './play/pace.mjs';
 import { servePlay } from './play.mjs';
 import { PROFILES } from './shaders/capture.mjs';
 
@@ -41,13 +42,14 @@ const getIn = async page => {
 };
 /** Drives down the avenue, night falls half way, then it rains, while the page's own loop draws. */
 const match = (page, seconds) => page.evaluate(async seconds => {
+  const { Pace } = await import('/webgpu/play/pace.mjs');
   const rest = ms => new Promise(r => setTimeout(r, ms)), b = window.RENDER.backend, times = [], late = []; let last = 0, on = true, pipelines = b?.count.pipelines; const start = performance.now(), from = b && { ...b.count }, places = [[N(3), N(4)]];
   if (b) b.mostAhead = 0; const first = FRAMES.length, tick = t => { const frame = last && t - last; last = t; if (b && b.count.pipelines > pipelines) { late.push({ at: Math.round(t - start), made: b.count.pipelines - pipelines, frame: +(frame || 0).toFixed(1) }); pipelines = b.count.pipelines; } if (on) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
-  let night = false, rain = false; key(0, 1);
-  for (let k = 0; performance.now() - start < seconds * 1000 && window.RENDER.name && !b?.stopped; k++) { E.jogo_olha(J, k % 40 < 20 ? .02 : -.02, 0); if (k % 80 === 79) E.jogo_poe(J, 60, -37, 1.4); const part = (performance.now() - start) / seconds / 1000; if (!night && part > .4) { night = true; E.jogo_tempo(J, -1, 22); } if (!rain && part > .7) { rain = true; E.jogo_tempo(J, 1, -1); } await rest(50); places.push([N(3), N(4)]); }
-  key(0, 0); on = false; for (let i = first + 1; i < FRAMES.length; i++) times.push(FRAMES[i] - FRAMES[i - 1]); // what the game drew, not what the screen asked for
+  let night = false, rain = false, ended = ''; const pace = new Pace(seconds, FRAMES.length, start); key(0, 1);
+  for (let k = 0; !(ended = pace.see(FRAMES.length, performance.now())) && window.RENDER.name && !b?.stopped; k++) { E.jogo_olha(J, k % 40 < 20 ? .02 : -.02, 0); if (k % 80 === 79) E.jogo_poe(J, 60, -37, 1.4); const part = (performance.now() - start) / seconds / 1000; if (!night && part > .4) { night = true; E.jogo_tempo(J, -1, 22); } if (!rain && part > .7) { rain = true; E.jogo_tempo(J, 1, -1); } await rest(50); places.push([N(3), N(4)]); }
+  key(0, 0); on = false; const played = Math.round((performance.now() - start) / 1000); for (let i = first + 1; i < FRAMES.length; i++) times.push(FRAMES[i] - FRAMES[i - 1]); // what the game drew, not what the screen asked for
   const s = [...times].sort((x, y) => x - y), at = q => +(s[Math.floor(s.length * q)] || 0).toFixed(1);
-  return { frames: times.length, metres: Math.round(places.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - places[i][0], p[1] - places[i][1]), 0)), p50: at(.5), p95: at(.95), p99: at(.99), long: times.filter(t => t > 50).length, draws: N(1), late, stopped: b?.stopped || '', errors: b?.errors || [], missing: b?.missing.length || 0, ahead: b?.mostAhead, count: b && Object.fromEntries(Object.entries(b.count).map(([k, v]) => [k, v - from[k]])), live: b && b.objects.filter(Boolean).length, holds: b && b.holds(), wasm: Math.round(E.memory.buffer.byteLength / 2 ** 20) };
+  return { ended, played, frames: FRAMES.length - first, metres: Math.round(places.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - places[i][0], p[1] - places[i][1]), 0)), p50: at(.5), p95: at(.95), p99: at(.99), long: times.filter(t => t > 50).length, draws: N(1), late, stopped: b?.stopped || '', errors: b?.errors || [], missing: b?.missing.length || 0, ahead: b?.mostAhead, count: b && Object.fromEntries(Object.entries(b.count).map(([k, v]) => [k, v - from[k]])), live: b && b.objects.filter(Boolean).length, holds: b && b.holds(), wasm: Math.round(E.memory.buffer.byteLength / 2 ** 20) };
 }, seconds);
 /** The picture itself, and on a real GPU also the page with the canvas in it, as the player sees it. */
 async function seen(page, name) {
@@ -75,8 +77,8 @@ const report = { machine: os.cpus()[0].model, load: os.loadavg()[0] };
 
 async function whole(name, query) {
   const t = Date.now(), { page, problems, close } = await visit(query); const r = await drawn(page); check(r.name === name, `opens with ${name}`, r.why || ''); await opened(page); const seconds = (Date.now() - t) / 1000, steps = await page.evaluate(() => { const b = RENDER.backend, done = Math.round(performance.now()); return b ? { ...Object.fromEntries(Object.entries(RENDER.marks).map(([k, v]) => [k, Math.round(v)])), open: done, late: b.count.pipelines, prepared: b.pipelines.size - b.count.pipelines, waited: b.count.waited } : { open: done }; }); console.log(`     opening, ms since the page began: ${Object.entries(steps).map(([k, v]) => `${k} ${v}`).join(', ')}`); await play(page); await getIn(page); await page.waitForTimeout(o.software ? 0 : 1500); const parked = await memory();
-  const m = await match(page, +o.seconds); await seen(page, name); const mb = await memory(); report[name] = { opened: seconds, steps, gpuMemoryAtStart: parked, gpuMemory: mb, ...m };
-  check(!m.stopped && !m.errors.length && !m.missing && !problems.length, `plays ${o.seconds} s`, `${m.frames} frames, ${m.metres} m${m.stopped || problems[0] ? `. ${m.stopped || problems[0]}` : ''}`); if (m.ahead !== undefined) check(m.ahead > 0 && m.ahead <= 6, 'the game never runs far ahead of the GPU', `at most ${m.ahead} submits waiting`); check(m.metres > (o.software ? 1 : +o.seconds), 'the player moved', `${m.metres} m`);
+  const m = await match(page, +o.seconds); if (m.ended === 'stalled') throw new Error(`${name} stalled: no frame in the last ${PACE.still / 1000} s of the match, after ${m.frames} frames`); await seen(page, name); const mb = await memory(); report[name] = { opened: seconds, steps, gpuMemoryAtStart: parked, gpuMemory: mb, ...m };
+  check(!m.stopped && !m.errors.length && !m.missing && !problems.length, `plays ${o.seconds} s`, `${m.frames} frames in ${m.played} s, ${m.metres} m${m.stopped || problems[0] ? `. ${m.stopped || problems[0]}` : ''}`); if (!m.stopped) check(m.ended === 'done', `draws at least ${PACE.frames} frames`, m.ended === 'slow' ? `too slow: ${m.frames} frames in ${m.played} s` : m.ended ? '' : 'the page changed during the match'); if (m.ahead !== undefined) check(m.ahead > 0 && m.ahead <= 6, 'the game never runs far ahead of the GPU', `at most ${m.ahead} submits waiting`); check(m.metres > (o.software ? 1 : +o.seconds), 'the player moved', `${m.metres} m`);
   console.log(`     opened in ${seconds.toFixed(1)} s. Frame p50 ${m.p50}, p95 ${m.p95}, p99 ${m.p99} ms, ${m.long} over 50 ms. GPU process ${mb ?? '?'} MB${m.holds ? ` (the game holds ${Object.entries(m.holds).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}, wasm ${m.wasm} MB${m.late.length ? `. New pipelines during play: ${m.late.map(l => `${l.made} at ${l.at} ms (frame of ${l.frame})`).join(', ')}` : ''}`); if (o.profile && !firefox) report[name].profile = await profile(page); return { page, close };
 }
 try {

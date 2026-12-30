@@ -23,15 +23,16 @@ function run(place, frames, move = () => {}) {
   g.vai(...place, 0, 15); for (let i = 0; i < 60; i++) { g.e.jogo_perdoa(g.j); g.passo(); }
   let before = g.seen.bones.slice(); const posed = new Map(), out = { checked: 0, revealed: 0 }; let last = new Set();
   for (let i = 0; i < frames; i++) {
-    move(i, g); g.e.jogo_perdoa(g.j); g.passo();
+    move(i, g); g.e.jogo_perdoa(g.j); const x0 = g.n(GAME.x), z0 = g.n(GAME.z); g.passo();
     const now = g.seen.bones.slice(), drawn = new Set(g.seen.drawn.map(b => b.row)), changed = r => { for (let k = r * POINTS * 4, e = k + BONES; k < e; k++) if (now[k] !== before[k]) return true; return false; };
     for (let r = 1; r < ROWS; r++) if (changed(r)) posed.set(r, i);
     const x = g.n(GAME.x), z = g.n(GAME.z), people = new Map(), riders = new Map();
     for (let k = 0; k < g.n(GAME.personCount); k++) people.set(`${Math.fround(P(k, PERSON.x))},${Math.fround(P(k, PERSON.z))}`, P(k, PERSON.activity));
     for (let k = 0; k < g.n(GAME.vehicleCount); k++) riders.set(`${Math.fround(V(k, VEHICLE.x))},${Math.fround(V(k, VEHICLE.z))}`, V(k, VEHICLE.speed));
+    // A car can knock the player metres away within a step. People take their distance before that and riders after it, so the farther of the two counts.
     // 4 m of margin: whoever just crossed into a nearer range still waits for the turn of the farther one
     for (const b of g.seen.drawn) {
-      const at = `${b.x},${b.z}`, d = Math.hypot(b.x - x, b.z - z), person = people.get(at), rides = riders.get(at);
+      const at = `${b.x},${b.z}`, d = Math.max(Math.hypot(b.x - x, b.z - z), Math.hypot(b.x - x0, b.z - z0)), person = people.get(at), rides = riders.get(at);
       if (person === undefined ? !(rides > 1) : person === FALLEN) continue;
       if (i < 8) continue; // when each body last got its pose is known only from here on
       if (!last.has(b.row)) out.revealed++;

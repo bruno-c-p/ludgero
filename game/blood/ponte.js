@@ -3,6 +3,7 @@ import { liga as ligaSom } from './som.js?v=';
 import { ligaMapa } from './mapa.js?v=';
 import { ligaPainel } from './painel.js?v=';
 import { startCharacter } from './character.js?v=';
+import { openMissionReward } from './mission_reward.js?v=';
 import { ligaComando, guarda } from './comando.js?v=';
 import { openEconomy, STARTING_CASH } from './economy.js?v=';
 import { coleta, ligaColeta, maySend } from './coleta.js?v=';
@@ -290,6 +291,8 @@ if (opt.sombra !== 1 || opt.longe !== 2 || opt.sem) ajusta();
 let feito = `${opt.sombra} ${opt.longe} ${opt.sem}`;
 const refreshOptions = ligaAjustes({ opt, reopens: () => !['light', 'ultra', 'q'].some(k => qs.has(k)) && (ULTRA !== opt.q < 0 || !DEDO && LIGHT !== opt.q <= 0), bordas: ACEITA, amostras: CENA.amostras, presa: PRESA, celular, muda: () => { mostraFps(); const agora = `${opt.sombra} ${opt.longe} ${opt.sem}`; if (agora !== feito) { feito = agora; fila.push(ajusta); } } });
 if (TESTE || MEDE) comando.poe('play'); else { comando.abre(); e.jogo_estado(jogo, 0); }
+const missionReward = openMissionReward(() => localStorage); if (missionReward.saved()) e.jogo_mission_rewarded(jogo);
+addEventListener('storage', v => { if (v.key === missionReward.KEY && v.newValue !== null) fila.push(() => e.jogo_mission_rewarded(jogo)); });
 let posta = null, trazendo = false;
 const oficina = { aberta: () => !!posta?.aberta(), fecha: () => posta?.fecha(), async abre() {
   if (posta) return posta.abre(); if (trazendo) return; trazendo = true;

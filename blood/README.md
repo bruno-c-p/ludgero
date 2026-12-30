@@ -55,6 +55,7 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/policia.blood` | crime, stars, patrol cars, officers, punching, pistol, health and waking up afterwards |
 | `jogo/rota.blood` | shortest path along the streets, used by the patrol cars |
 | `jogo/entrega.blood` | motorcycle delivery: restaurants, customer draw, deadline, tip, backpack and arrow |
+| `jogo/mission.blood` | the campaign mission: its stops, lines, reward, failure and retry. Each stop is a delivery with a fixed customer. It pays once, outside rooms, and `game/blood/mission_reward.js` remembers that in `gtasl_missao_cuca`, apart from the money |
 | `jogo/drone.blood` | launching, flying, returning to the hand, and the arm poses |
 | `jogo/relato.blood` | what the page needs to know to play sound (`game/blood/som.js` uses the current game's sounds) |
 | `jogo/equilibrio.blood`, `motos.blood` | leaning, wheelies, falling and the rider's body |

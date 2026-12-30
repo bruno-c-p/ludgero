@@ -1,8 +1,8 @@
-import fs from 'fs'; import { FROTA } from '../../game/js/frota/catalogo.js'; import { le } from '../frota/arquivo.mjs';
+import fs from 'fs'; import { FROTA } from '../../game/js/frota/catalogo.js'; import { readVehicle } from '../frota/arquivo.mjs';
 async function normal(name) {
   for (const f of ['.bin', '.perto.bin']) {
     const file = new URL(`../../game/data/frota/${name}${f}`, import.meta.url); if (!fs.existsSync(file)) continue;
-    const { J } = le(name + f); if (J.vivo?.volante) return J.vivo.volante.n;
+    const { J } = readVehicle(name + f); if (J.vivo?.volante) return J.vivo.volante.n;
   }
   return [0, .503, -.864];
 }
@@ -10,7 +10,7 @@ const weightedMedian = (L, k) => { L.sort((p, q) => p[k] - q[k]); let s = L.redu
 async function lenses(name, isMoto, S) {
   const file = new URL(`../../game/data/frota/${name}.bin`, import.meta.url), G = {}; let turns = 0;
   if (fs.existsSync(file)) {
-    const { J, corpo: body } = le(name + '.bin'), b = new Uint8Array(body).buffer, o = 0;
+    const { J, body } = readVehicle(name + '.bin'), b = new Uint8Array(body).buffer, o = 0;
     for (const q of J.pecas) G[q.nome] = { p: new Int16Array(b, o + q.p, q.n * 4), k: J.L / 32767, a: new Uint8Array(b, o + q.a, q.n * 4), i: q.n < 65536 ? new Uint16Array(b, o + q.i, q.ni) : new Uint32Array(b, o + q.i, q.ni) };
   }
   const measure = (g, e) => {

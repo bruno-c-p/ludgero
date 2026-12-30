@@ -5,10 +5,10 @@ const N = 2048, PG = 16, LP = N / PG, TABLE = 16, MAX = 4096, NF = 10;
 const nf = [2, 6, NF];
 U.uPos.value = null;
 let pt, dyn, q = 1, readyOnes = 0;
-const types = { rua: { R: 34, y: 7.62, cor: [1, .72, .43], f: 1 }, avenida: { R: 34, y: 7.62, cor: [1, .88, .72], f: 1.1 }, praca: { R: 15, y: 3.25, cor: [1, .80, .54], f: .22 } };
+const types = { rua: { R: 34, y: 7.62, cor: [1, .72, .43], f: 1 }, avenueLines: { R: 34, y: 7.62, cor: [1, .88, .72], f: 1.1 }, praca: { R: 15, y: 3.25, cor: [1, .80, .54], f: .22 } };
 function postes() {
-  const L = []; for (const [x, y, z] of W.lamps) { const v = L.find(p => Math.abs(p.x - x) < 5 && Math.abs(p.z - z) < 5); if (v) { v.x = (v.x + x) / 2; v.z = (v.z + z) / 2; v.t = types.avenida; v.f = 1.7; v.c.push([x, z]); } else L.push({ x, y: y + types.rua.y, z, t: types.rua, f: .85 + .3 * hash2(x | 0, z | 0), c: [[x, z]] }); }
-  for (const [x, z, a] of W.lampioes || []) { if (a !== undefined) { const c = Math.cos(a) * 2.13, s = -Math.sin(a) * 2.13; L.push({ x, y: H(x, z) + 9, z, t: types.avenida, f: 1, c: [[x + c, z + s], [x - c, z - s]] }); continue; } const y = H(x, z) + types.praca.y; L.push({ x, y, z, t: types.praca, f: 1, c: [[x, z]] }); }
+  const L = []; for (const [x, y, z] of W.lamps) { const v = L.find(p => Math.abs(p.x - x) < 5 && Math.abs(p.z - z) < 5); if (v) { v.x = (v.x + x) / 2; v.z = (v.z + z) / 2; v.t = types.avenueLines; v.f = 1.7; v.c.push([x, z]); } else L.push({ x, y: y + types.rua.y, z, t: types.rua, f: .85 + .3 * hash2(x | 0, z | 0), c: [[x, z]] }); }
+  for (const [x, z, a] of W.lanternList || []) { if (a !== undefined) { const c = Math.cos(a) * 2.13, s = -Math.sin(a) * 2.13; L.push({ x, y: H(x, z) + 9, z, t: types.avenueLines, f: 1, c: [[x + c, z + s], [x - c, z - s]] }); continue; } const y = H(x, z) + types.praca.y; L.push({ x, y, z, t: types.praca, f: 1, c: [[x, z]] }); }
   return L.slice(0, MAX);
 }
 function monta(sc) {
@@ -22,7 +22,7 @@ function monta(sc) {
   const alt = LP + TABLE + Math.ceil(fs.length / LP) * PG, o = new Uint16Array(N * alt * 4); o.set(tab, N * LP * 4);
   fs.forEach(([a, b], f) => { o[(b * N + a) * 4] = f + 1; for (let j = 0; j < PG; j++) { const e = ((b * PG + j) * N + a * PG) * 4; o.set(d.subarray(e, e + PG * 4), ((LP + TABLE + Math.floor(f / LP) * PG + j) * N + f % LP * PG) * 4); } });
   const t = new THREE.DataTexture(o, N, alt, THREE.RGBAIntegerFormat, THREE.UnsignedShortType); t.internalFormat = 'RGBA16UI'; t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; U.uPos.value = solta(t);
-  { const m = U.uLamp.value, h = m.image.data, n = m.image.width, e = n / S, r = 21 * e, F = THREE.DataUtils; for (const [x, z, a] of W.lampioes || []) { if (a === undefined) continue; const cx = (x - B.x) * e, cz = (z - B.y) * e; for (let j = Math.max(0, Math.floor(cz - r)); j <= Math.min(n - 1, cz + r); j++) for (let i = Math.max(0, Math.floor(cx - r)); i <= Math.min(n - 1, cx + r); i++) { const D = Math.hypot(i - cx, j - cz) / r, k = (j * n + i) * 2; if (D < 1) h[k] = F.toHalfFloat(Math.min(1, F.fromHalfFloat(h[k]) + (1 - D) ** 2 * (1 - D * .3))); } } m.needsUpdate = true; }
+  { const m = U.uLamp.value, h = m.image.data, n = m.image.width, e = n / S, r = 21 * e, F = THREE.DataUtils; for (const [x, z, a] of W.lanternList || []) { if (a === undefined) continue; const cx = (x - B.x) * e, cz = (z - B.y) * e; for (let j = Math.max(0, Math.floor(cz - r)); j <= Math.min(n - 1, cz + r); j++) for (let i = Math.max(0, Math.floor(cx - r)); i <= Math.min(n - 1, cx + r); i++) { const D = Math.hypot(i - cx, j - cz) / r, k = (j * n + i) * 2; if (D < 1) h[k] = F.toHalfFloat(Math.min(1, F.fromHalfFloat(h[k]) + (1 - D) ** 2 * (1 - D * .3))); } } m.needsUpdate = true; }
   const n = L.reduce((s, p) => s + p.c.length, 0), T = n + NF * 6, P = new Float32Array(T * 3), C = new Float32Array(T * 4), V = new Float32Array(T * 3); let i = 0;
   for (const p of L) for (const [x, z] of p.c) { P.set([x, p.y - .1, z], i * 3); const e = p.t === types.praca ? .5 : 1; C.set([...p.t.cor.map(c => c * e), p.t === types.praca ? 1.5 : 2.6], i * 4); i++; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aC', new THREE.BufferAttribute(C, 4)); g.setAttribute('aV', new THREE.BufferAttribute(V, 3)); dyn = n;
@@ -52,12 +52,12 @@ function headlights(cam, camera) {
     v.m.body.updateWorldMatrix(true, false);
     for (const e of [1, -1]) { const [[x, Y, z], em] = lensOf(v.m, e); if (em !== v.m.body) em.updateWorldMatrix(true, false); for (const side of v.moto ? [0] : [-1, 1]) { V.set(x * side, Y, z).applyMatrix4(em.matrixWorld); P.setXYZ(i, V.x, V.y, V.z); e > 0 ? C.setXYZW(i, on * 1.5, on * 1.35, on * 1.05, 1.5) : C.setXYZW(i, on * .55, on * .03, on * .015, .8); S.setXYZ(i, s * e, 0, c * e); i++; } }
   }
-  for (const a of [P, C, S]) { a.clearUpdateRanges(); a.addUpdateRange(dyn * a.itemSize, (NF * 6) * a.itemSize); a.needsUpdate = true; } g.setDrawRange(0, i); U.uFaN.value = noite.semFarol ? 0 : liveOnes;
+  for (const a of [P, C, S]) { a.clearUpdateRanges(); a.addUpdateRange(dyn * a.itemSize, (NF * 6) * a.itemSize); a.needsUpdate = true; } g.setDrawRange(0, i); U.uFaN.value = noite.noHeadlights ? 0 : liveOnes;
 }
 let lampadas = [], t0 = 0; function adapt(c, sky) {
   if (!sky || !(U.uNight.value > .02)) return; let m = 1e9; for (const p of lampadas) { const d = (p.x - c.x) ** 2 + (p.z - c.z) ** 2 + (p.y - c.y) ** 2; if (d < m) m = d; } const target = 1 + .9 * clamp((Math.sqrt(m) - 14) / 30), t = performance.now(), dt = Math.min(1, (t - t0) / 1000); t0 = t; sky.olho += (target - sky.olho) * (1 - Math.exp(-dt * 1.4));
 }
 export const noite = {
-  qualidade(v) { q = v; U.uFun.value = v > 1 ? 1 : 0; if (luz.leve !== !v) { luz.leve = !v; if (readyOnes) G.sc.traverse(o => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial) m.needsUpdate = true; }); } },
+  qualityLevel(v) { q = v; U.uFun.value = v > 1 ? 1 : 0; if (luz.leve !== !v) { luz.leve = !v; if (readyOnes) G.sc.traverse(o => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial) m.needsUpdate = true; }); } },
   pre(sc, cam, h, sky) { if (!readyOnes) { if (!U.uLamp.value) return; monta(sc); } pt.visible = U.uNight.value > .02; pt.material.uniforms.uPxH.value = h; headlights(cam.position, cam); adapt(cam.position, sky); },
 };

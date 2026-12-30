@@ -128,7 +128,7 @@ wp_=instanceMatrix*wp_;
 vWP=(modelMatrix*wp_).xyz;
 ` + (o.vw ? o.vw + '\nvec4 mvPosition=viewMatrix*vec4(vWP,1.);gl_Position=projectionMatrix*mvPosition;' : '#include <project_vertex>'));
     if (o.vw) s.vertexShader = s.vertexShader.replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(vWP,1.);');
-    const esp = luz.junta && FX.reflexo && !o.semEsp && (POLISHED.test(o.key) || m.clearcoat > 0);
+    const esp = luz.junta && FX.reflexo && !o.noReflection && (POLISHED.test(o.key) || m.clearcoat > 0);
     s.fragmentShader = (luz.leve ? '#define LEVE\n' : '') + s.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS + glsl() + (luz.junta ? 'float sol_=0.;\n' + (!esp ? '' : '#define ESP_N 16\n#define ESP_K 1.42\n' + SSR_PARS + '\nfloat gEs_=0.; vec3 gPo_=vec3(0.);\n') : '') + (o.fp || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fc || ''))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.fr || ''))
@@ -200,8 +200,8 @@ export function fromFile(t, blob, o = RAW_BITMAP) { enqueue(async () => { t.imag
 export const solta = t => { PENDING.add(t); const m = t.image; if (m) USAGES.set(m, (USAGES.get(m) || 0) + 1); t.onUpdate = () => { t.onUpdate = null; PENDING.delete(t); onUploaded.f?.(t); const i = t.image, n = (USAGES.get(i) || 1) - 1; USAGES.set(i, n); t.source.data = { width: i.width, height: i.height, depth: i.depth }; t.mipmaps = []; if (n) return; if (i.close) i.close(); else if (i.getContext) i.width = i.height = 0; }; return t; };
 export function dataTex(d, w, h, o = {}) {
   const t = new THREE.DataTexture(d, w, h, o.format || THREE.RGBAFormat, o.type || THREE.UnsignedByteType);
-  t.wrapS = t.wrapT = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.magFilter = o.nearest ? THREE.NearestFilter : THREE.LinearFilter; t.minFilter = o.nearest ? THREE.NearestFilter : o.nomip ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps = !o.nomip && !o.nearest; t.anisotropy = o.nomip ? 1 : ANISO; if (o.srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return solta(t);
+  t.wrapS = t.wrapT = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.magFilter = o.nearest ? THREE.NearestFilter : THREE.LinearFilter; t.minFilter = o.nearest ? THREE.NearestFilter : o.skipMips ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = !o.skipMips && !o.nearest; t.anisotropy = o.skipMips ? 1 : ANISO; if (o.srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return solta(t);
 }
 export function pbrTex(n, fn, bump = 2) {
   const c = new Uint8Array(n * n * 4), H = new Float32Array(n * n), N = new Uint8Array(n * n * 4);
@@ -238,7 +238,7 @@ export class Geo {
   }
   sph(cx, cy, cz, rx, ry = rx, rz = rx, n = 10, m = 7) { const i0 = this.p.length / 3; for (let j = 0; j <= m; j++) { const t = j / m * Math.PI, s = Math.sin(t), c = Math.cos(t); for (let k = 0; k <= n; k++) { const f = k / n * 2 * Math.PI, x = s * Math.cos(f), z = s * Math.sin(f); this.v(cx + x * rx, cy + c * ry, cz + z * rz, x / rx, c / ry, z / rz, k / n, j / m); } } for (let j = 0; j < m; j++) for (let k = 0; k < n; k++) { const a = i0 + j * (n + 1) + k, b = a + n + 1; this.i.push(a, a + 1, b, b, a + 1, b + 1); } }
   torus(cx, cy, cz, R, r, axis = 'x', n = 20, m = 10) { const i0 = this.p.length / 3; for (let j = 0; j <= n; j++) { const A = j / n * 6.28319, c = Math.cos(A), s = Math.sin(A); for (let k = 0; k <= m; k++) { const B = k / m * 6.28319, q = Math.cos(B), w = Math.sin(B); const a = [w, c * q, s * q], pz = [w * r, c * (R + q * r), s * (R + q * r)]; const M = axis === 'x' ? v => v : axis === 'z' ? v => [v[1], v[2], v[0]] : v => [v[1], v[0], -v[2]]; const p = M(pz), N = M(a); this.v(cx + p[0], cy + p[1], cz + p[2], ...N, j / n, k / m); } } for (let j = 0; j < n; j++) for (let k = 0; k < m; k++) { const a = i0 + j * (m + 1) + k, b = a + m + 1; this.i.push(a, b, a + 1, a + 1, b, b + 1); } }
-  esvazia() { this.p = []; this.n = []; this.c = []; this.u = []; this.a = []; this.i = []; }
+  clearAll() { this.p = []; this.n = []; this.c = []; this.u = []; this.a = []; this.i = []; }
   build() {
     const g = new THREE.BufferGeometry(), N = this.p.length / 3; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.p), 3)); const n = new Int8Array(N * 4), c = new Uint8Array(N * 4);
     for (let i = 0; i < N; i++) { for (let k = 0; k < 3; k++) { n[i * 4 + k] = Math.round(this.n[i * 3 + k] * 127); c[i * 4 + k] = Math.round(clamp(this.c[i * 3 + k]) * 255); } c[i * 4 + 3] = 255; }

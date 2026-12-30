@@ -13,7 +13,7 @@ BUILDERS.duas = (name, color, sd = Math.random() * 9) => {
   const wheels = [[J, 'roda0', S.r, S.zf], [near, 'roda0t', S.rt ?? S.r, S.zf - S.wb]].map(([parent, k, r, z]) => { const w = N(); w.add(mkMesh(G(k), mp)); w.position.set(0, r, z); w.r = r; parent.add(w); return w; });
   let pezinho = null; if (S.pezinho) { pezinho = mkMesh(G('pezinho'), mp); pezinho.position.set(...S.pezinho); near.add(pezinho); }
   let mv = null; if (S.vidros) { mv = mat(u, 'V'); for (const [k, parent] of [['vidro0', near], ['vidroG0', J]]) { parent.add(mkMesh(G(k), mv, 1)); } }
-  let pedal = null; if (S.pose.bb) { pedal = N(); pedal.position.set(0, ...S.pose.bb); pedal.add(mkMesh(G('manivela0'), mp)); pedal.estribos = [1, -1].map(s => { const e = mkMesh(G('estribo0'), mp); e.position.z = s * S.pose.pv; e.rotation.order = 'YXZ'; if (s < 0) e.rotation.y = Math.PI; pedal.add(e); return e; }); near.add(pedal); }
+  let pedal = null; if (S.pose.bb) { pedal = N(); pedal.position.set(0, ...S.pose.bb); pedal.add(mkMesh(G('manivela0'), mp)); pedal.footboards = [1, -1].map(s => { const e = mkMesh(G('estribo0'), mp); e.position.z = s * S.pose.pv; e.rotation.order = 'YXZ'; if (s < 0) e.rotation.y = Math.PI; pedal.add(e); return e; }); near.add(pedal); }
   const L = new THREE.LOD(), n1 = N(), n2 = mkMesh(G('inteiro2'), ml); n1.add(mkMesh(G('inteiro1'), ml), shadowMesh(piecesOf(name))); n2.castShadow = true; L.addLevel(near, 0); L.addLevel(n1, 14, .06); L.addLevel(n2, 55, .06); body.add(L);
   const p = S.pose; return { g, body, wheels, dir, pezinho, pedal, u, S, type: name, mats: mv ? [mp, ml, mv] : [mp, ml], perto: near, pose: p, lugares: places, seat: [0, p.senta[0] - 1.045, p.senta[1] - .1], hx: S.w, hz: S.L / 2, h: S.h, moto: 1, bici: 0 };
 };

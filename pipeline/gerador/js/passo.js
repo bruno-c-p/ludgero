@@ -47,25 +47,25 @@ export function guideStep(P, dx, dz, sp, ground, dt) {
 
 export class Weight {
   constructor(h) { this.h = h; this.x = NaN; this.vx = this.vy = this.vz = 0; this.ax = this.az = 0; this.lx = this.lz = this.ux = this.uz = 0; this.dy = this.dv = 0; this.de = 0; this.giro = 0; this.ya = 0; this.baixa = 0; this.qf = null; this.pe = [0, 1].map(() => ({ on: 0, x: 0, z: 0, ya: 0, ox: 0, oz: 0, oa: 0, gh: 0, t: 0, sx: 0, sz: 0, sa: 0, lx: 0, lz: 0 })); this.longe = 1; }
-  mede(dt) {
-    const p = this.h.g.position, y = this.h.g.rotation.y, dx = p.x - this.x, dy = p.y - this.py, dz = p.z - this.z; this.pulou = !(dx * dx + dz * dz < 4 && abs(dy) < 3) || dt > .2; this.x = p.x; this.py = p.y; this.z = p.z; const da = wrapA(y - this.ya); this.ya = y; if (dt < .002) return;
-    if (this.pulou) { this.vx = this.vy = this.vz = this.ax = this.az = this.giro = this.de = 0; this.solta(); return; }
+  measureStep(dt) {
+    const p = this.h.g.position, y = this.h.g.rotation.y, dx = p.x - this.x, dy = p.y - this.py, dz = p.z - this.z; this.didJump = !(dx * dx + dz * dz < 4 && abs(dy) < 3) || dt > .2; this.x = p.x; this.py = p.y; this.z = p.z; const da = wrapA(y - this.ya); this.ya = y; if (dt < .002) return;
+    if (this.didJump) { this.vx = this.vy = this.vz = this.ax = this.az = this.giro = this.de = 0; this.solta(); return; }
     const k = 1 - exp(-dt * 16), k2 = 1 - exp(-dt * 11), vx = dx / dt, vz = dz / dt, ox = this.vx, oz = this.vz; this.vx += (vx - ox) * k; this.vz += (vz - oz) * k; this.vy = dy / dt; this.ax += ((this.vx - ox) / dt - this.ax) * k2; this.az += ((this.vz - oz) / dt - this.az) * k2; this.giro += (clamp(da / dt, -9, 9) - this.giro) * k2; this.v = hypot(this.vx, this.vz);
-    this.degrau = dy;
+    this.stepRise = dy;
   }
   solta() { for (const f of this.pe) { f.on = 0; f.t = 0; f.ox = f.oz = f.oa = 0; f.gh = 0; } this.lx = this.lz = this.ux = this.uz = 0; this.baixa = 0; }
   vai(x, y, z, da) { const s = sin(da), c = cos(da); for (const f of this.pe) { let X = f.x - this.x, Z = f.z - this.z; f.x = x + X * c + Z * s; f.z = z + Z * c - X * s; X = f.sx - this.x; Z = f.sz - this.z; f.sx = x + X * c + Z * s; f.sz = z + Z * c - X * s; f.ya += da; } this.x = x; this.py = y; this.z = z; this.ya += da; }
   cai(vy) { this.dv -= clamp(-vy, 0, 13) * .62; }
-  aplica(q, r, dt, mode, o) {
+  applyPose(q, r, dt, mode, o) {
     const h = this.h, A = h.A, s = h.g.scale.x, I = o.I, T = A.T, sy = sin(this.ya), cy = cos(this.ya), P = this.pe; if (dt > .1) dt = .1;
     if (!mode) {
-      const lx = this.lx, lz = this.lz, k = exp(-dt * 12); if (o.ar && this.antes) this.resto = this.dy + (this.de < 0 ? min(this.de, this.baixa) : this.de + this.baixa) - (this.alc || 0); this.antes = 0; this.solta(); this.dy = this.dv = this.de = this.alc = this.degrau = 0; if (!o.ar) { this.resto = 0; return; } this.resto *= k; this.lx = lx * k; this.lz = lz * k; this.tomba(q, r, I); r[1] += this.resto / s; return;
+      const lx = this.lx, lz = this.lz, k = exp(-dt * 12); if (o.ar && this.antes) this.resto = this.dy + (this.de < 0 ? min(this.de, this.baixa) : this.de + this.baixa) - (this.alc || 0); this.antes = 0; this.solta(); this.dy = this.dv = this.de = this.alc = this.stepRise = 0; if (!o.ar) { this.resto = 0; return; } this.resto *= k; this.lx = lx * k; this.lz = lz * k; this.tipOver(q, r, I); r[1] += this.resto / s; return;
     } this.antes = 1;
-    { let n = max(1, Math.ceil(dt / .012)), e = dt / n; for (let i = 0; i < n; i++) { this.dv += (-190 * this.dy - 21 * this.dv) * e; this.dy += this.dv * e; } this.dy = clamp(this.dy, -.30, .06); } if (mode && !o.ar && abs(this.degrau) < .45) this.de = clamp(this.de - (this.degrau || 0), -.22, .22); this.degrau = 0; this.de *= exp(-dt * 13);
+    { let n = max(1, Math.ceil(dt / .012)), e = dt / n; for (let i = 0; i < n; i++) { this.dv += (-190 * this.dy - 21 * this.dv) * e; this.dy += this.dv * e; } this.dy = clamp(this.dy, -.30, .06); } if (mode && !o.ar && abs(this.stepRise) < .45) this.de = clamp(this.de - (this.stepRise || 0), -.22, .22); this.stepRise = 0; this.de *= exp(-dt * 13);
     const af = this.ax * sy + this.az * cy, al = this.ax * cy - this.az * sy, ca = clamp(this.v * this.giro, -16, 16), targetF = clamp(af * .030, -.24, .22), targetL = clamp((mode === 2 ? ca : al * .5) * .026, -.30, .30); { const w = 11; this.ux += ((targetF - this.lx) * w * w - 1.75 * w * this.ux) * dt; this.lx += this.ux * dt; this.uz += ((targetL - this.lz) * w * w - 1.75 * w * this.uz) * dt; this.lz += this.uz * dt; } this.lx = clamp(this.lx, -.32, .3); this.lz = clamp(this.lz, -.36, .36);
     const F = FEET; for (let l = 0; l < 2; l++) lePe(A, q, r, o.pe[l], F[l]);
-    if (o.ginga) o.ginga.aplica(q, r, I, o.pai);
-    this.tomba(q, r, I);
+    if (o.ginga) o.ginga.applyPose(q, r, I, o.pai);
+    this.tipOver(q, r, I);
     r[1] += this.dy / s;
     const tr = mode === 1 ? 1 : 0; let goDown = 0; const c = o.contato;
     for (let l = 0; l < 2; l++) {
@@ -73,9 +73,9 @@ export class Weight {
       if (tr) {
         if (this.v > 1 && (this.leva = (this.leva || 0) + dt) > .8) { f.on = 0; f.ox = f.oz = f.oa = 0; f.t = 0; ax = wx; az = wz; }
         else if (f.t > 0) { f.t = min(1, f.t + dt / f.d); const u = f.t, e = u * u * (3 - 2 * u); ax = lerp(f.sx, wx, e); az = lerp(f.sz, wz, e); f.ox = ax - wx; f.oz = az - wz; f.oa = f.sa * (1 - e); rise = sin(PI * u) * f.h; if (u >= 1) { f.t = 0; f.x = wx; f.z = wz; f.ya = this.ya; f.ox = f.oz = f.oa = 0; f.on = 1; } }
-        else { if (!f.on) { f.on = 1; f.x = ax; f.z = az; f.ya = this.ya + f.oa; f.novo = 1; } f.ox = f.x - wx; f.oz = f.z - wz; f.oa = wrapA(f.ya - this.ya); const d = hypot(f.ox, f.oz), g = P[1 - l], high = f.novo && p.by > .10 && o.novo < .3, missing = high ? 9 : max(d / .075, abs(f.oa) / .42); f.falta = missing; if (missing > 1 && !g.t && !(g.falta > missing && g.on) || d > .55 && !g.t) { f.t = 1e-3; f.sx = f.x; f.sz = f.z; f.sa = f.oa; f.d = clamp(.20 + d * .22, .2, .34); f.h = clamp(.025 + d * .16, .03, .11); f.on = 0; } f.novo = 0; ax = f.x; az = f.z; }
+        else { if (!f.on) { f.on = 1; f.x = ax; f.z = az; f.ya = this.ya + f.oa; f.novo = 1; } f.ox = f.x - wx; f.oz = f.z - wz; f.oa = wrapA(f.ya - this.ya); const d = hypot(f.ox, f.oz), g = P[1 - l], high = f.novo && p.by > .10 && o.novo < .3, missing = high ? 9 : max(d / .075, abs(f.oa) / .42); f.missingCount = missing; if (missing > 1 && !g.t && !(g.missingCount > missing && g.on) || d > .55 && !g.t) { f.t = 1e-3; f.sx = f.x; f.sz = f.z; f.sa = f.oa; f.d = clamp(.20 + d * .22, .2, .34); f.h = clamp(.025 + d * .16, .03, .11); f.on = 0; } f.novo = 0; ax = f.x; az = f.z; }
       } else {
-        this.leva = 0; f.t = 0; f.falta = 0; const d0 = f.on ? hypot(f.x - wx, f.z - wz) : 0;
+        this.leva = 0; f.t = 0; f.missingCount = 0; const d0 = f.on ? hypot(f.x - wx, f.z - wz) : 0;
         if (c[l] > .5 && d0 < .3 || f.on && p.by < .065 && d0 < .24) { if (!f.on) { f.on = 1; f.x = ax; f.z = az; f.ya = this.ya + f.oa; } f.ox = f.x - wx; f.oz = f.z - wz; f.oa = clamp(wrapA(f.ya - this.ya), -.9, .9); } else { f.solto = f.on ? 0 : (f.solto || 0) + dt; f.on = 0; const k = exp(-dt * min(12, 3 + f.solto * 110)); f.ox *= k; f.oz *= k; f.oa *= k; rise = min(.07, max(hypot(f.ox, f.oz) * .4, abs(f.oa) * .06)); } rise = f.sob = (f.sob || 0) + (rise - (f.sob || 0)) * (1 - exp(-dt * (rise > (f.sob || 0) ? 28 : 11))); ax = wx + f.ox; az = wz + f.oz;
       }
       let gh = 0; if (ground && o.perto) { gh = clamp(ground(ax, az, this.py + .55) - this.py, -.38, .38); if (o.fora) gh = 0; } const kg = 1 - exp(-dt * (gh > f.gh ? 26 : 16)); f.gh += (gh - f.gh) * kg; f.sobe = rise; f.lx = (f.ox * cy - f.oz * sy) / s; f.lz = (f.ox * sy + f.oz * cy) / s; if (tr || f.on) goDown = min(goDown, f.gh);
@@ -84,8 +84,8 @@ export class Weight {
     let missing = 0, clearance = 9; for (let l = 0; l < 2; l++) { const f = P[l], p = F[l]; target(this, f, p, s); hip(A, q, r, o.pe[l], CX); const L = (p.la + p.lb) * (mode === 2 ? .996 : .992), dx = p.tx - CX[0], dz = p.tz - CX[2], hz = dx * dx + dz * dz, dy = CX[1] - p.ty; if (hz < L * L) missing = max(missing, dy - sqrt(L * L - hz)); f.tc = mode === 2 && c[l] > .3 ? (f.tc || 0) + dt : 0; if (f.tc) { const M = (p.la + p.lb) * (.9945 - .0085 * sin(PI * clamp(f.tc / .24))); clearance = min(clearance, sqrt(max(0, M * M - hz)) - dy); } } if (mode === 2 && !missing && clearance < 9) missing = -clamp(clearance, 0, .034) * (1 - .6 * sstep(2, 3.2, this.v)); this.alc = (this.alc || 0) + (min(missing, mode === 2 ? .035 : .17) - (this.alc || 0)) * (1 - exp(-dt * 20)); r[1] -= this.alc;
     for (let l = 0; l < 2; l++) leg(A, q, r, o.pe[l], F[l]);
   }
-  tomba(q, r, I) { if (abs(this.lx) + abs(this.lz) < .002) return; axisQuat(t0, 1, 0, 0, this.lx); axisQuat(t1, 0, 0, 1, -this.lz); mul(qr, t0, t1); rot(t2, qr, r[0], r[1], r[2]); r[0] = t2[0]; r[1] = t2[1]; r[2] = t2[2]; getQuat(t0, q, 0); mul(t1, qr, t0); letGo(q, 0, t1); this.torce(q, I.Neck, -this.lx * .45, this.lz * .5); }
-  torce(q, i, x, z) { getQuat(t0, q, i); axisQuat(t1, 0, 0, 1, x); mul(t2, t0, t1); axisQuat(t1, 0, 1, 0, z); mul(t3, t2, t1); letGo(q, i, t3); }
+  tipOver(q, r, I) { if (abs(this.lx) + abs(this.lz) < .002) return; axisQuat(t0, 1, 0, 0, this.lx); axisQuat(t1, 0, 0, 1, -this.lz); mul(qr, t0, t1); rot(t2, qr, r[0], r[1], r[2]); r[0] = t2[0]; r[1] = t2[1]; r[2] = t2[2]; getQuat(t0, q, 0); mul(t1, qr, t0); letGo(q, 0, t1); this.twistLimit(q, I.Neck, -this.lx * .45, this.lz * .5); }
+  twistLimit(q, i, x, z) { getQuat(t0, q, i); axisQuat(t1, 0, 0, 1, x); mul(t2, t0, t1); axisQuat(t1, 0, 1, 0, z); mul(t3, t2, t1); letGo(q, i, t3); }
 }
 const newFoot = () => ({ q: v4(), bx: 0, by: 0, bz: 0, tx: 0, ty: 0, tz: 0, la: 0, lb: 0, k: [0, 0, 0] }), FEET = [newFoot(), newFoot()], CX = [0, 0, 0], VT = [0, 0, 0];
 let ROOT;

@@ -1,16 +1,15 @@
 // Sits between jogo.wasm and ponte.js. Every gl_* call still goes to WebGL, and then to the WebGPU backend, which therefore holds
 // the same textures, buffers and programs. One frame can be recorded and played again on either backend.
 import { CALLS, openBackend } from './backend.mjs';
+import { LISTS, readLists } from './lists.mjs';
 
-const F = Float32Array, I = Int32Array, U8 = Uint8Array, U16 = Uint16Array, U32 = Uint32Array;
-/** Arguments that are a pointer and a length: index of the pointer, how to read it, and bytes per unit when it is not the reader's own. */
-const LISTS = { gl_programa: [[0, 'text'], [2, 'text']], gl_pede_programa: [[0, 'text'], [2, 'text']], gl_uniforme: [[1, 'text']], gl_um4: [[1, F]], gl_uv4: [[1, F]], gl_dados: [[1, U32]], gl_dados_f: [[1, F]], gl_dados_em: [[2, U32]], gl_sobe_tex: [[6, U8]], gl_sobe_tex_f: [[6, F]], gl_sobe_tex_pares: [[6, U8, 2]], gl_sobe_tex_u: [[6, U16]], gl_sobe_camada: [[6, U8]], gl_sobe_nivel: [[8, U8]], gl_varios: [[0, I]], gl_varios_curtos: [[0, I]] };
+const U8 = Uint8Array;
 const LASTING = /^gl_(programa|pede_programa|buffer|vao|textura|alvo|alvo_amostras|apaga_\w+|guarda_\w+)$/;
 const decoder = new TextDecoder();
 
-export async function start({ defines, manifest }) {
+export async function start({ defines, manifest, offscreen }) {
   const canvas = document.createElement('canvas'); canvas.id = 'webgpu';
-  const backend = await openBackend(canvas, await (await fetch(manifest)).json(), defines); backend.follow = document.getElementById('tela');
+  const backend = await openBackend(canvas, await (await fetch(manifest)).json(), defines, offscreen); backend.follow = document.getElementById('tela');
   return window.MIRROR = new Mirror(backend);
 }
 
@@ -26,18 +25,13 @@ class Mirror {
       const real = env[name], mirrored = CALLS[name], lists = LISTS[name]; if (!mirrored) throw new Error(`the backend has no ${name}`);
       out[name] = (...args) => {
         this.inside = true; let result; try { result = real(...args); } finally { this.inside = false; }
-        try { mirrored(this.backend, result, ...this.read(args, lists)); if (name === 'gl_textura') this.byObject.set(O[result], this.backend.objects[result]); }
+        try { mirrored(this.backend, result, ...readLists(args, lists, this.memory())); if (name === 'gl_textura') this.byObject.set(O[result], this.backend.objects[result]); }
         catch (x) { this.failed(name, x); }
         if (this.tape) this.tape.push({ name, args, data: this.copy(args, lists), result }); this.later();
         return result;
       };
     }
     this.watchPhotos(); return out;
-  }
-  read(args, lists) {
-    if (!lists) return args; const out = []; let k = 0;
-    for (const [at, Type, unit] of lists) { out.push(...args.slice(k, at)); const p = args[at] >>> 0, n = (args[at + 1] >>> 0) * (unit || 1); out.push(Type === 'text' ? decoder.decode(new U8(this.memory(), p, n)) : new Type(this.memory(), p, n)); k = at + 2; }
-    return [...out, ...args.slice(k)];
   }
   copy(args, lists) { return lists?.map(([at, Type, unit]) => { const n = (args[at + 1] >>> 0) * (unit || 1) * (Type.BYTES_PER_ELEMENT || 1); return new U8(this.memory(), args[at] >>> 0, n).slice(); }); }
   later() { if (!this.auto || this.queued) return; this.queued = true; queueMicrotask(() => { this.queued = false; if (this.auto) this.backend.present(); }); }

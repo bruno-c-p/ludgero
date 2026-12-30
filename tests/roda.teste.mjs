@@ -7,7 +7,7 @@ if (tem('SERVE')) { const p = spawn('sleep', ['60'], { detached: true, stdio: 'i
 if (process.env.ESPERA && tem('ESPERAM')) for (let i = 0; i < 500 && !fs.existsSync(process.env.ESPERA); i++) await new Promise(r => setTimeout(r, 20));
 process.exit(tem('FALHA') ? 1 : 0);`;
 const falso = f => `// ${f}\n${FALSO}`;
-const VAZIOS = ['game/blood/index.html', 'game/blood/ponte.js', 'game/blood/rede.js', 'game/blood/ajudantes.js', 'game/blood/aperta.js', 'game/js/aperto.js', 'game/blood/jogo.wasm', 'blood/jogo/aperto.blood', 'servidor/src/index.js', 'servidor/wrangler.jsonc', 'servidor/package-lock.json', 'servidor/teste.mjs', 'servidor/telemetria.mjs', 'servidor/teste-telemetria.mjs', 'servidor/teste-telemetria-sessoes.mjs', 'tests/quadros/contas.mjs', 'README.md'];
+const VAZIOS = ['game/blood/index.html', 'game/blood/ponte.js', 'game/blood/rede.js', 'game/blood/ajudantes.js', 'game/blood/aperta.js', 'game/js/aperto.js', 'game/blood/jogo.wasm', 'blood/jogo/aperto.blood', 'servidor/src/index.js', 'servidor/wrangler.jsonc', 'servidor/package-lock.json', 'servidor/teste.mjs', 'servidor/telemetria.mjs', 'servidor/visit-lines.mjs', 'servidor/teste-telemetria.mjs', 'servidor/teste-telemetria-sessoes.mjs', 'tests/quadros/contas.mjs', 'README.md'];
 
 function projeto(t) {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'roda-teste-')), raiz = path.join(base, 'jogo'); t.after(() => fs.rmSync(base, { recursive: true, force: true }));
@@ -16,7 +16,7 @@ function projeto(t) {
   const commit = (f, texto) => { if (f) grava(f, texto); git('add', '-A'); git('commit', '-qm', 'x'); };
   for (const f of VAZIOS) grava(f, 'x\n'); for (const f of ['cedo', 'pacotes']) grava(`pipeline/blood/${f}.json`, '{}'); grava('pipeline/blood/versao.mjs', "if (process.env.VELHO) { console.error('Run pipeline/blood/compila.sh'); process.exit(1); }"); grava('servidor/published.txt', 'game\nblood\nservidor/src\nservidor/wrangler.jsonc\nservidor/package-lock.json\n');
   for (const f of fs.readdirSync(path.join(import.meta.dirname, 'blood'))) grava('tests/blood/' + f, falso(f));
-  for (const f of ['tests/quadros/teste.mjs', 'tests/roda.teste.mjs', 'tests/propriedades/rua.test.mjs', 'pipeline/frota/arquivo.mjs']) grava(f, falso(f));
+  for (const f of ['tests/quadros/teste.mjs', 'tests/roda.teste.mjs', 'tests/propriedades/rua.test.mjs', 'pipeline/frota/vehicle_file.mjs']) grava(f, falso(f));
   fs.copyFileSync(path.join(import.meta.dirname, 'roda.mjs'), path.join(raiz, 'tests/roda.mjs')); grava('tests/affected.test.mjs', falso('affected')); grava('pipeline/pack.mjs', 'x\n'); git('init', '-q'); commit();
   const roda = (args, env = {}, aoLer = () => { }) => new Promise(r => {
     const p = spawn(process.execPath, ['tests/roda.mjs', ...args], { cwd: raiz, env: { ...process.env, VAGAS: '4', LUDGERO_TESTES: path.join(base, 'anotados'), NODE_TEST_CONTEXT: undefined, ...env } }); let texto = ''; aoLer(texto, p);
@@ -111,7 +111,7 @@ describe('roda.mjs', { concurrency: 4 }, () => {
   test('propriedade repete quando muda a base dela, o código em Blood ou a esteira', async t => {
     const { roda, commit } = projeto(t), dela = ['propriedades'], rua = ['propriedades: rua'];
     assert.deepEqual((await roda(dela)).rodou, rua); assert.deepEqual((await roda(dela)).rodou, []);
-    for (const f of ['tests/propriedades/base.mjs', 'blood/jogo/rua.blood', 'pipeline/blood/pacotes.json', 'pipeline/frota/arquivo.mjs', 'pipeline/pack.mjs']) { commit(f, '{ }\n'); assert.deepEqual((await roda(dela)).rodou, rua, f); }
+    for (const f of ['tests/propriedades/base.mjs', 'blood/jogo/rua.blood', 'pipeline/blood/pacotes.json', 'pipeline/frota/vehicle_file.mjs', 'pipeline/pack.mjs']) { commit(f, '{ }\n'); assert.deepEqual((await roda(dela)).rodou, rua, f); }
   });
 
   test('--exato takes whole names only, and "abertura" for the startup', async t => {

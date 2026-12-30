@@ -10,7 +10,7 @@ const withDeclaration = change => { const p = JSON.parse(JSON.stringify({ ...pro
 // The room of this code with one edit, in a folder of its own: records its answers again, as sala_tabela.mjs does, and takes the version from them.
 function serverWith(...edits) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'protocol-')); try {
-    const put = (f, s) => { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), s); }; for (const f of ['game/js/proto.js', 'pipeline/blood/protocol.mjs', 'pipeline/blood/sala_tabela.mjs']) put(f, read(f)); fs.mkdirSync(path.join(dir, 'blood/prova'), { recursive: true }); fs.symlinkSync(path.join(ROOT, 'game/js/frota'), path.join(dir, 'game/js/frota'));
+    const put = (f, s) => { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), s); }; for (const f of ['game/js/proto.js', 'pipeline/blood/protocol.mjs', 'pipeline/blood/sala_tabela.mjs', 'servidor/src/apelido.js', 'servidor/src/indice.js']) put(f, read(f)); fs.mkdirSync(path.join(dir, 'blood/prova'), { recursive: true }); fs.symlinkSync(path.join(ROOT, 'game/js/frota'), path.join(dir, 'game/js/frota'));
     let s = read(SERVER); for (const [from, to] of edits) { assert.ok(s.includes(from), `"${from}" is not in ${SERVER}`); s = s.replaceAll(from, () => to); } put(SERVER, s); execFileSync(process.execPath, ['pipeline/blood/sala_tabela.mjs'], { cwd: dir, stdio: 'pipe' });
     return contract(f => fs.existsSync(path.join(dir, f)) ? fs.readFileSync(path.join(dir, f), 'utf8') : read(f));
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
@@ -27,6 +27,7 @@ test('a refactor of the server leaves the version alone', () => {
 test('tuning a limit that only the server uses leaves the version alone', () => assert.equal(serverWith(['VISTA = 350, LONGE = 180', 'VISTA = 380, LONGE = 200'], ['Math.min(60, j[JOLT.force])', 'Math.min(130, j[JOLT.force])']), NOW));
 test('another decision of the server changes the version', () => {
   assert.notEqual(serverWith(['if (eu.i !== this.host) return; ', '']), NOW, 'anyone changes the time'); assert.notEqual(serverWith(['if (preso ||', 'if (']), NOW, 'whoever asks takes the wheel');
+  assert.notEqual(serverWith(["case 'pub': if (this.host !== eu.i) return; ", "case 'pub': "]), NOW, 'anyone makes the room public'); assert.notEqual(serverWith(['order: returned ? 0 : kept', 'order: kept']), NOW, 'who is the host when the creator returns');
   assert.notEqual(serverWith(["this.manda({ t: 'k', i: eu.i, por: m.por | 0 }, ws)", "this.manda({ t: 'k', i: eu.i, por: m.por | 0 })"]), NOW, 'who hears a message');
 });
 
@@ -61,14 +62,14 @@ const code = read(ENGINE).slice(0, read(ENGINE).indexOf('\ntest "')), body = hea
 const keys = s => [...new Set([...s.matchAll(/\\"(\w+)\\":/g)].map(m => m[1]))].sort(), names = o => Object.keys(o).sort(), CHANGED = `${ENGINE} and pipeline/blood/protocol.mjs disagree. If the message changed, change the declaration too: the version follows`;
 test('the engine writes the declared kinds and keys', () => {
   const sent = new Map(); for (const m of code.matchAll(/\{\\"t\\":\\"(\w+)\\"/g)) { const end = code.indexOf('j.conta_sala(', m.index); sent.set(m[1], keys(code.slice(m.index, m[1] === 'e' ? code.indexOf('\n}\n', m.index) : code.startsWith('j.conta_sala(', m.index - 14) ? code.indexOf('\n', m.index) : end))); }
-  const page = ['fora', 'oi'], notYet = { e: ['d', 'q'], bt: ['de'] }; assert.deepEqual([...sent.keys(), ...page].sort(), names(TO_SERVER), CHANGED);
+  const page = ['fora', 'oi', 'pub', 'tira'], notYet = { e: ['d', 'q'], bt: ['de'] }; assert.deepEqual([...sent.keys(), ...page].sort(), names(TO_SERVER), CHANGED);
   for (const [t, k] of sent) if (t !== 'e') assert.deepEqual(k, ['t', ...names(TO_SERVER[t]).filter(x => !notYet[t]?.includes(x))].sort(), `${t}: ${CHANGED}`);
   const street = body('priv fn Jogo.conta_rua('); assert.deepEqual([...new Set([...sent.get('e'), 'r', 'v'])].sort(), ['t', ...names(TO_SERVER.e).filter(k => !notYet.e.includes(k))].sort(), CHANGED);
   assert.deepEqual([...street.matchAll(/,\{\\"[^\n]*/g)].map(m => keys(m[0])), [OBJECTS.CAR_DETAILS, OBJECTS.PERSON_DETAILS, OBJECTS.COW_DETAILS].map(names), CHANGED); assert.deepEqual([...street.matchAll(/",\\"(\w+)\\":\[/g)].map(m => m[1]), ['v', 'r'], CHANGED);
 });
 test('the engine and the page read only declared kinds and keys', () => {
   const branches = body('priv fn ouve(').split(/m\.eh\(t, /).slice(1).map(s => [/^"(\w+)"/.exec(s)[1], s]), page = read('game/blood/sala.js'), read_ = s => [...s.matchAll(/m\.em\(0, "(\w+)"\)/g)].map(m => m[1]);
-  assert.deepEqual([...branches.map(b => b[0]), 'k', 'nao'].sort(), names(TO_PLAYERS), CHANGED); for (const [, t] of page.matchAll(/m\.t === '(\w+)'/g)) assert.ok(t in TO_PLAYERS, `the page reads ${t}`);
+  assert.deepEqual([...branches.map(b => b[0]), 'k', 'lista', 'nao'].sort(), names(TO_PLAYERS), CHANGED); for (const [, t] of page.matchAll(/m\.t === '(\w+)'/g)) assert.ok(t in TO_PLAYERS, `the page reads ${t}`);
   for (const [t, s] of branches) { for (const k of read_(s)) assert.ok(k in TO_PLAYERS[t], `${t}.${k}: ${CHANGED}`); if (/\bi\b/.test(s.replace(/for i in|let i\b/g, '')) && /\bi\)|\(i,/.test(s)) assert.ok('i' in TO_PLAYERS[t], `${t}.i: ${CHANGED}`); }
   for (const [, k] of body('priv fn ouve(').matchAll(/m\.em\(g, "(\w+)"\)/g)) assert.ok(k in OBJECTS.FRIEND, CHANGED); for (const [, k] of body('priv fn Jogo.chega_vivo(').matchAll(/m\.em\(x, "(\w+)"\)/g)) assert.ok(k in OBJECTS.CAR_DETAILS || k in OBJECTS.PERSON_DETAILS, CHANGED);
 });

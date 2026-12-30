@@ -1,5 +1,5 @@
-from bairro import *
-from bairro_destaque import *
+from district import *
+from district_highlights import *
 B = District(__name__, ficha='luciano_bianco', limits=(342, 476), skip_list=['casa e11', 'casa e12', 'casa e13', 'casa e131', 'casa e132', 'frente e12', 'frente e13', 'casa e14', 'frente e14', 'casa d20', 'frente d20'], seed=718)
 REMOVED, WORKS = B.build()
 def wall_field(p):

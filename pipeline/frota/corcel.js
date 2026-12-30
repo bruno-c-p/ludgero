@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as F from './corcel_forma.js'; import * as Pc from './pecas.js'; import * as M from './oficina.js'; import { inside } from './corcel_dentro.js';
+import * as g from './geo.js'; import * as F from './corcel_forma.js'; import * as Pc from './pieces.js'; import * as M from './workshop.js'; import { inside } from './corcel_dentro.js';
 const { add, mul, norm, mix, smoothstep, sub } = g, { S, AXLE, ARCH } = F, { sideOf, seenFrom, symmetric } = M;
 const dlo = sideOf([[.747, .918], [.50, 1.112], [.225, 1.294], [-.30, 1.297], [-.792, 1.286], [-1.06, 1.112], [-1.305, .905], [-.90, .908], [-.48, .908], [.21, .912]], .018, 1), vD = sideOf([[.650, .932], [.370, 1.146], [.190, 1.266], [-.10, 1.272], [-.405, 1.266], [-.412, 1.088], [-.402, .930], [.15, .930]], .014, 1), vT = sideOf([[-1.225, .930], [-1.03, 1.100], [-.780, 1.262], [-.478, 1.272], [-.490, 1.06], [-.500, .930], [-.89, .930]], .014, 1);
 const door = sideOf([[.779, .92], [.848, .707], [.856, .473], [.836, .340], [-.516, .345], [-.549, .534], [-.546, .738], [-.490, .90], [-.45, 1.0], [.6, .99]], .008);

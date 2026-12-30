@@ -64,9 +64,10 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/beira.blood` | tufts at the edge of the sidewalk and median, fallen leaves and the carpet of leaves under the canopy; the grass strips come from `beira.bin`, made by `pipeline/blood/verges.mjs` |
 | `jogo/treino.blood` | gyms: the equipment, the exercises, the bar, and the body that gains and loses muscle |
 | `jogo/comercio.blood`, `bebida.blood` | places to use on foot, money and drinks |
+| `jogo/stagger.blood` | on which frames a far body gets a new pose. Hidden bodies wait and are posed on the frame they come into view; only rows with a new pose go to the GPU |
 | `jogo/pombos.blood` | pigeons in the square: they peck, walk, and take flight when someone runs or a car passes |
 | `jogo/cabine.blood` | inside the car: mirrors, water on the glass, wiper and rosary |
-| `jogo/relogios.blood` | dashboard gauges, recorded by `pipeline/blood/gauges.mjs` from `pipeline/gerador/js/cabine.js` |
+| `jogo/relogios.blood` | dashboard gauges, recorded by `pipeline/blood/gauges.mjs` from `pipeline/gerador/js/cabin.js` |
 | `jogo/serra.blood` | mountains around the map, prebuilt in `serra.bin` by `pipeline/blood/hills.mjs` |
 | `jogo/cantos.blood` | shadow in the corners and reflections on wet ground |
 | `jogo/junta.blood` | on computers: temporal accumulation of frames, contact shadows, light in the air, sun rays, motion blur, bloom, and eyes adapting to brightness |
@@ -74,7 +75,7 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/detalhe.blood` | downtown, square, street furniture and wires, recorded by `pipeline/blood/detail.mjs` |
 | `jogo/lugares.blood` | places recorded by `pipeline/blood/places.mjs` |
 
-`jogo/praca_planta.blood` copies the measurements in `pipeline/gerador/js/praca_planta.js`: if the square changes there, it changes here too.
+`jogo/praca_planta.blood` copies the measurements in `pipeline/gerador/js/square_plan.js`: if the square changes there, it changes here too.
 
 ## Building
 
@@ -102,11 +103,17 @@ To add a readout, write the arm with a free number and its comment (an arm with 
 
 ## Rooms
 
-Up to 6 friends in the same city, on the same server as the JavaScript game (`servidor/src/sala.js`). `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
+Up to 6 friends in the same city, on the server in `servidor/src/sala.js`. `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
 
-Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. The panel has a list (`data-sub`) with `slo` (code), `slcr` (create a room, or join the invite) and `sld` (the room). `mostra()` picks which one opens on joining and leaving, and draws the six slots with the look that `ola` and `chega` bring. `node tests/roda.mjs "código da sala"` checks this.
+Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. The panel has a list (`data-sub`) with `slo` (code), `slab` (open rooms), `slcr` (create a room, or join the invite) and `sld` (the room). `mostra()` picks which one opens on joining and leaving, and draws the six slots with the look that `ola` and `chega` bring. `node tests/roda.mjs "código da sala"` checks this.
 
-Only the host changes the time and the rain. The host is whoever created the room and, once they leave, whoever has been in it the longest. The server decides (`host`, in `sala.js`), ignores the message from anyone else, and tells the page in `ola`, `chega` and `tchau`.
+The room refuses what the game cannot do: hits from too far or too fast, a player or a car that crosses the map at once, a car taken from a distance, a flood of messages. [docs/room-limits.md](../docs/room-limits.md) has each limit and the legitimate maximum it came from. Code that moves the player without crossing the way sets `j.sala.jumped`, or the others keep seeing them where they were.
+
+Only the host changes the time and the rain. The host is whoever created the room and, while they are away, whoever has been in it the longest. A creator who returns from the same page is the host again. The server decides (`host`, in `sala.js`), ignores the message from anyone else, and tells the page in `ola`, `chega` and `tchau`.
+
+A room starts private. If its creator makes it public, it appears in "Salas abertas" (Open rooms), which comes from `GET /salas`: `{ salas: [{ sala, n, cheia, ha }] }`, with `ha` in seconds and at most 50 rooms. A single object, `servidor/src/indice.js`, keeps the list. A public room reports when it opens, closes or its head count changes, renews every 2 minutes, and drops out after 5 minutes without renewing. Each IP address can request the list 60 times per minute. The page asks every 10 seconds, only while the list is visible.
+
+The host also switches the room between public and private, and removes people. Someone removed cannot come back without reloading the page; after reloading, they can. The nickname filter is `servidor/src/apelido.js`. `node tests/roda.mjs "salas abertas"` checks this.
 
 ### The version of the room
 
@@ -285,7 +292,7 @@ The menu has four groups: Gráficos (Graphics), Controles (Controls), Som (Sound
 
 ## Crash telemetry
 
-It tells what happened when the game crashes. It is on for everyone: on the first visit a notice in the menu says what is sent and lets the player turn it off, and afterwards the choice can be changed in Opções, "Enviar falhas e desempenho" (Send crashes and performance). The choice stays on the device (`gtasl_telemetria`: `1` on, `0` off, `"visto"` for someone who saw the notice and did not answer) and does not go in the room invite. When off, nothing is stored or sent, and whatever was waiting to be sent is deleted. Someone who has not chosen and asks not to be tracked (`doNotTrack` or Global Privacy Control) counts as off. So does a browser driven by a program (`navigator.webdriver`), so that tests and the post-publish check stay out of the numbers. `game/blood/coleta.js` decides. The server only answers at `/telemetria/` when it has `TELEMETRIA_CHAVE`. To use it locally, in `servidor/`: `npm run telemetria:dev`, open `http://localhost:8787/blood/` and view it with `npm run telemetria:ver` (or `npm run telemetria:ver -- 14`, from 1 to 14 days).
+It tells what happened when the game crashes. It is on for everyone: on the first visit a notice in the menu says what is sent and lets the player turn it off, and afterwards the choice can be changed in Opções, "Enviar falhas e desempenho" (Send crashes and performance). The choice stays on the device (`gtasl_telemetria`: `1` on, `0` off, `"visto"` for someone who saw the notice and did not answer) and does not go in the room invite. When off, nothing is stored or sent, and whatever was waiting to be sent is deleted. Someone who has not chosen and asks not to be tracked (`doNotTrack` or Global Privacy Control) counts as off. So does a browser driven by a program (`navigator.webdriver`), so that tests and the post-publish check stay out of the numbers. The rule is `allowed` in the inline script of `game/blood/index.html`, and `game/blood/coleta.js` handles the notice and the switch. The server only answers at `/telemetria/` when it has `TELEMETRIA_CHAVE`. To use it locally, in `servidor/`: `npm run telemetria:dev`, open `http://localhost:8787/blood/` and view it with `npm run telemetria:ver` (or `npm run telemetria:ver -- 14`, from 1 to 14 days).
 
 | What the query says | What happened |
 | --- | --- |
@@ -300,9 +307,25 @@ The query also says how many sessions failed. A session is one opening of the pa
 
 The session number does not carry over from one opening to the next, disappears from the browser after the page closes and the server confirms, does not appear in any response and is not stored with the event. The server keeps it for 14 days, only so it does not count the same session twice, with the start day, the version, the environment and whether it failed. The maximum is 2000 sessions per day. Those beyond that are left out of the rate together with their failures, so a day with exactly 2000 is a sample of the first ones. Someone who turned collection off is not counted, and a session that crashed and never opened the game again in that browser appears without a failure.
 
-Each event carries the page version, the step, the phase, the seconds open, the device type (`android`, `toque` or `computador`), the graphics setting, the error type, the reason from a fixed list, `arquivo.js:linha` (file and line) or the first four functions of the WASM stack (`jogo.wasm:122<441<345<948`), the average and worst frames per second, and the memory of WASM, JavaScript (Chrome only) and the GPU (touch only, counted up to 20 seconds after opening). It carries no error message, address, room, nickname, GPU name or number that links one session to another. Browser, system and GPU are optional, come from a fixed list and become `outro` when missing. The server rejects any field outside this, stores only the whole hour, for 14 days and at most 5000 events, and accepts 120 per minute, events and session starts together, across everyone. The page sends at most 10 requests per opening and keeps up to 20 events and 20 starts while offline.
+Each event carries the page version, the step, the phase, the seconds open, the device type (`android`, `toque` or `computador`), the graphics setting, the error type, the reason from a fixed list, `arquivo.js:linha` (file and line) or the first four functions of the WASM stack (`jogo.wasm:122<441<345<948`), the average and worst frames per second, and the memory of WASM, JavaScript (Chrome only) and the GPU (touch only, counted up to 20 seconds after opening). It carries no error message, address, room, nickname, exact GPU name or number that links one session to another. Browser, system and GPU are optional, come from a fixed list and become `outro` when missing. The server rejects any field outside this, stores only the whole hour, for 14 days and at most 5000 events, and accepts 120 per minute, events and session starts together, across everyone. The page sends at most 10 requests per opening and keeps up to 20 events and 20 starts while offline.
 
-`node tests/blood/coleta.mjs` checks the notice, the choice and the invite in the whole game. `node tests/blood/telemetria.mjs` crashes real tabs on an empty page, and with `--jogo` also opens the game. `node tests/blood/telemetria_sessoes.mjs` checks the session count the same way. `npm run telemetria:teste`, in `servidor/`, checks the server.
+### Visits
+
+Crash events say nothing about a slow load or a low frame rate. For that, each opening of the page also sends one small report to `/telemetria/visita`, and sends it again, whole, as the visit goes on. The server keeps only the newest. The report starts in an inline script at the top of `index.html`, before WASM and every module, so a visit that dies on the logo still counts. With a choice on the device (`0` aside), which is every visit after the first, the first report leaves right there. The next ones leave at 10 s, when the game becomes playable, when the page is hidden or closed, and then ever more rarely (at most 30).
+
+| Field | What it is |
+| --- | --- |
+| `stages` | milliseconds from navigation to each stage, in the order of `STAGES` in `servidor/src/visits.js`. The last one filled is where loading stopped. Resource caching is not told apart |
+| `away` | how much of loading was spent with the page hidden |
+| `play` | median rate and the rate of the slowest tenth of the time, in half-second windows, for the settings played longest, with those settings: quality, resolution scale, automatic resolution step, frame limit, whether the game lowered the quality by itself, and frame doubling. Absent before 5 s of play. Also the median of an average frame: `engine`, milliseconds in the WASM step, WebGL calls included; `js`, the rest of the page's frame; `draws`, draw calls; and `gpu`, milliseconds on the GPU, timed on one frame every 2 s and null in browsers without `EXT_disjoint_timer_query_webgl2` (`gpu_time.js`) |
+| `freezes` | stalls of the main thread over 1 s, count and longest, while loading and while playing. A worker asks the page every half second and times the answer. After 5 s without one it reports by itself, with `frozen: 1`, because a frozen tab is often closed without another word |
+| `lost` | GPU context lost: 1 with the page behind, 2 in front |
+| `late` | the visit ended before the first notice was on screen, and a later visit sent it. It counts on the day it arrived |
+| `memory`, `gpu`, `model` | `deviceMemory` (Chrome only, rounded by the browser), the GPU maker from the fixed list, and its family and generation, such as `intel uhd 6xx`. The exact name stays on the device |
+
+The same choice applies, read before every send, including the first one and the worker's. On a first visit nothing leaves before the notice is on screen, crash events and session starts included. Until then the report is kept in memory and in `localStorage` (`ludgero_tel_visit_*`, at most 5 visits, for 14 days). If the page dies first, the next visit sends it with `late: 1`, under the same rule. Turning collection off deletes what was waiting. A page that dies frozen before the notice is told with the time of its last answer, without the freeze, because only the page can write to `localStorage`. The server reads browser and system from the request header and does not store the header. The visit number is random, lives only in the page's memory, is not the session number and does not appear in the summary. Visits stay for 14 days, at most 2000 per day, 300 reports per minute. In the summary they are in `visits`, by browser, system and GPU; `unknown` is a visit that never got to ask for the GPU.
+
+`node --test tests/blood/visit.mjs` checks the report with a simulated page. `node tests/blood/coleta.mjs` checks the notice, the choice and the invite in the whole game. `node tests/blood/telemetria.mjs` crashes real tabs on an empty page, and with `--jogo` also opens the game. `node tests/blood/telemetria_sessoes.mjs` checks the session count the same way. `npm run telemetria:teste`, in `servidor/`, checks the server.
 
 ## Missing
 

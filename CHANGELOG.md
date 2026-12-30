@@ -12,6 +12,7 @@
 
 **Som**
 - Acabou o barulho de grilo e de passarinho ao fundo, e o de sapo e rã nas noites de chuva. A vaca só muge quando leva uma batida ou um tiro.
+- A buzina para na hora em que o botão é solto. Antes, quem trocava de aba ou de aplicativo buzinando deixava a buzina tocando sem parar até voltar para o jogo.
 
 **Pausa com abas**
 - A pausa agora é uma tela só, com abas no topo: Jogo, Sala, Opções e Ajuda. Os controles e os créditos ficam em Ajuda, separados em a pé, no veículo e drone. A hora e o dinheiro aparecem no topo.

@@ -88,8 +88,9 @@ try {
   if (o.compare) await (await whole('webgl2', 'q=1&render=webgl')).close();
   {
     const page = await browser.newPage(); await page.goto(`${site.url}/webgpu/blank.html`); const photos = [['/mat/c/00.webp', true, false], ['/blood/rua.webp', false, false], ['/gente/m/n00.webp', false, true]].filter(([f]) => fs.existsSync(path.join(import.meta.dirname, '../../game', f)));
-    const r = await page.evaluate(async ([photos, defines]) => (await import('/webgpu/play/compare-squeeze.mjs')).compare(photos, defines), [photos, PROFILES.desktop.defines]); report.squeeze = r;
-    if (r.skipped) console.log('skip compression:', r.skipped); else { check(r.found.length >= 6 && r.found.every(f => !f.refused && f.lit && f.off < (f.level ? .05 : .001) && f.worst < (f.level ? 40 : 16)) && !r.errors.length, 'photos squeeze as they do in WebGL (smaller levels start from each driver\'s own mipmaps)', r.errors[0] || r.found.map(f => `${f.url.split('/').pop()} ${f.size} ${f.refused ? 'refused' : `${(f.off * 100).toFixed(2)}% off, worst ${f.worst}`}`).join('; ')); } await page.close();
+    for (const reuse of [false, true]) {
+    const r = await page.evaluate(async ([photos, defines, reuse]) => (await import('/webgpu/play/compare-squeeze.mjs')).compare(photos, defines, reuse), [photos, PROFILES.desktop.defines, reuse]); report[reuse ? 'squeezeReusing' : 'squeeze'] = r;
+    if (r.skipped) console.log('skip compression:', r.skipped); else { check(r.found.length >= 6 && r.found.every(f => !f.refused && f.lit && f.off < (f.level ? .05 : .001) && f.worst < (f.level ? 40 : 16)) && !r.errors.length, `photos squeeze as they do in WebGL${reuse ? ', in textures used before' : ''} (smaller levels start from each driver's own mipmaps)`, r.errors[0] || r.found.map(f => `${f.url.split('/').pop()} ${f.size} ${f.refused ? 'refused' : `${(f.off * 100).toFixed(2)}% off, worst ${f.worst}`}`).join('; ')); } } await page.close();
   }
   for (const [name, query, options, why] of [
     ['no WebGPU in the browser', '', { before: () => { delete Navigator.prototype.gpu; } }, /no WebGPU adapter/], ['no adapter', '', { before: () => { GPU.prototype.requestAdapter = async () => null; } }, /no WebGPU adapter/],

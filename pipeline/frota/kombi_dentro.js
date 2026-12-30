@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as Pc from './pecas.js'; import * as D from './dentro.js'; import * as Q from './quadrado.js';
+import * as g from './geo.js'; import * as Pc from './pieces.js'; import * as D from './interior.js'; import * as Q from './boxy.js';
 const { add, mul, norm, mix, clamp, sub } = g, { bl, rotate } = D;
 export const VOL = [.400, 1.130, 1.355, .212]; const VC = VOL.slice(0, 3), VN = norm([0, .80, -.60]), VR = VOL[3], PN = norm([0, .42, -.91]), CN = norm([0, .22, -.975]);
 export const MATERIALS = { cinzaP: [0x5d6164, .55, 0, 0, 19], tecidoK: [0x4b4e52, .95, 0, 0, 17], courinoK: [0x4a4c4e, .5, 0, 0, 16] };

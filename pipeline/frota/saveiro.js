@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as Q from './quadrado.js'; import * as B from './bx.js'; import * as Pc from './pecas.js'; import { inside, MATERIALS } from './bx_dentro.js'; import { fn } from './quadrado_forma.js'; import { S, AXLE, ARCH, BOX, PAR } from './saveiro_forma.js';
+import * as g from './geo.js'; import * as Q from './boxy.js'; import * as B from './bx.js'; import * as Pc from './pieces.js'; import { inside, MATERIALS } from './bx_dentro.js'; import { fn } from './boxy_shape.js'; import { S, AXLE, ARCH, BOX, PAR } from './saveiro_forma.js';
 const { add, norm, mix } = g;
 const rearWindow = Q.fromFace(Q.symmetric([[0, .990], [.44, .990], [.468, 1.005], [.420, 1.150], [.372, 1.262], [.350, 1.278], [0, 1.284]]), .022, .05), glassT = p => p[2] > -.45 ? 1 : rearWindow([p[0], p[1], 1]);
 const lid = Q.fromFace(Q.symmetric([[0, .500], [.590, .500], [.608, .560], [.632, .737], [.640, .840], [.636, .905], [.634, .99], [0, .99]]), .006, -2.0, 1), recessed = Q.fromFace(Q.symmetric([[0, .628], [.476, .628], [.486, .640], [.502, .818], [.492, .832], [0, .832]]), .018, -1.5);

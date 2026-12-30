@@ -6,16 +6,21 @@
 - O jogo abre mais rápido no computador, principalmente no Firefox, e a página não fica mais parada na logo nem em 92% enquanto a placa de vídeo prepara os desenhos. A tela mostra quantos já ficaram prontos.
 - No celular a página também não fica mais parada na logo enquanto a placa prepara os desenhos. E se a placa nunca responder, o jogo para de esperar e abre assim mesmo.
 
+**Carro dos amigos**
+- O carro de um amigo não dá mais tranco quando a internet de um dos dois é lenta ou perde dados. Antes ele parava e pulava umas duas vezes por segundo com 300 ms de ping.
+
 **Tela de carregar**
 - Do primeiro segundo até dar para jogar, a tela diz o que está fazendo: baixando o jogo, preparando os desenhos, carregando a cidade, montando as ruas. A barra não volta para trás, e a porcentagem acompanha melhor o tempo que falta.
 - Enquanto carrega, o botão Jogar fica apagado. Se tu apertar antes da hora, o jogo começa sozinho quando ficar pronto.
 
 **Som**
 - Acabou o barulho de grilo e de passarinho ao fundo, e o de sapo e rã nas noites de chuva. A vaca só muge quando leva uma batida ou um tiro.
+- A buzina para na hora em que o botão é solto. Antes, quem trocava de aba ou de aplicativo buzinando deixava a buzina tocando sem parar até voltar para o jogo.
 
 **Pausa com abas**
 - A pausa agora é uma tela só, com abas no topo: Jogo, Sala, Opções e Ajuda. Os controles e os créditos ficam em Ajuda, separados em a pé, no veículo e drone. A hora e o dinheiro aparecem no topo.
 - Dá para usar o menu inteiro sem mouse. Setas ou WASD andam também dentro dos painéis, Q e E trocam de aba, Esc volta uma coluna e depois pro jogo, e P volta direto. No controle: direcional, LB e RB, B e Start. As dicas do rodapé mudam para o aparelho usado por último.
+- O mapa virou uma aba da pausa: filtros, lugares por distância, detalhe do lugar, rota e legenda, tudo por teclado, controle ou toque. M ou um toque no mapinha abre direto nela. Sozinho, o jogo agora fica pausado com o mapa aberto.
 - Sair da sala e rodar o benchmark pedem confirmação. No celular, os botões da pausa têm pelo menos 44 px.
 
 **Opções explicadas**
@@ -35,6 +40,11 @@
 - A pausa ganhou a aba Personagem: tu vê o corpo inteiro no jogo e gira arrastando com o mouse ou o dedo, com , e . no teclado ou com a alavanca direita. Ver o rosto, a roda do mouse e dois dedos aproximam.
 - As 15 pessoas agora valem também para quem joga sozinho. Antes só dava para escolher ao entrar numa sala.
 - Na sala dá para trocar sem sair dela. Os amigos veem o corpo novo quando tu sai da aba.
+
+**Salas abertas**
+- Na aba Sala há uma lista das salas públicas, com o código, quantas pessoas têm e há quanto tempo existem. Um toque entra.
+- Quem cria a sala escolhe se ela é pública, e pode mudar depois. Ela nasce privada, e sala privada não aparece na lista.
+- Quem criou a sala pode tirar alguém dela. Apelido com palavrão aparece como Visitante.
 
 **Oficina, garagem e balcão**
 - A oficina tem a cara da pausa: a lista de partes de um lado, os ajustes do outro, as opções em cartas embaixo e o carro inteiro no meio, em qualquer tamanho de janela. Antes a câmera podia abrir perto demais, com Rodas e Neon na borda.

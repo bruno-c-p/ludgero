@@ -2,7 +2,7 @@
   "about": [
     "For each generator in pipeline/blood: what it writes (the main output first), how to rebuild it and what it reads besides its own imports. node pipeline/blood/origins.mjs <base> judges a PR: it fails if something a generator reads changed and the output that comes from it did not.",
     "The output that comes from an input is the main one, except for the inputs in \"targets\", which name the output of each (small_copies.py makes each smaller copy from its own photo). Only the main one counts for the rest: the others may come out the same, and a part rebuilt separately (like pele.blood through skin_glsl.mjs) does not prove that the main one is up to date; that is how pele.bin went stale before 2794dc72.",
-    "origins.mjs follows by itself the imports with a fixed path in the script (\"./\", \"../\"). This file lists only what the code does not say that way: \"reads\" are files the script opens, that the old game page downloads or that it imports with a built path; \"page\" are the old game modules the script names in the page (imports or patches while serving), found the way pipeline/gerador/acha.mjs finds them: first pipeline/gerador, then game.",
+    "origins.mjs follows by itself the imports with a fixed path in the script (\"./\", \"../\"). This file lists only what the code does not say that way: \"reads\" are files the script opens, that the old game page downloads or that it imports with a built path; \"page\" are the old game modules the script names in the page (imports or patches while serving), found the way pipeline/gerador/find.mjs finds them: first pipeline/gerador, then game.",
     "Not detected: a change only in an old game module that the generator does not name in \"page\" (the rest of what the page loads), or in a file those modules download that is not in \"reads\".",
     "* works only in the last part of the path and matches only the files in that folder."
   ],
@@ -42,8 +42,8 @@
       ],
       "page": [
         "/js/world.js",
-        "/js/piso.js",
-        "/js/praca_chao.js",
+        "/js/floor.js",
+        "/js/square_floor.js",
         "/js/core.js"
       ]
     },
@@ -59,7 +59,7 @@
       "rebuild": "node pipeline/blood/bike.mjs",
       "page": [
         "/js/cars.js",
-        "/js/mundo.js"
+        "/js/placed_vehicles.js"
       ]
     },
     "plates.mjs": {
@@ -91,16 +91,16 @@
       ],
       "page": [
         "/js/buildings.js",
-        "/js/centro.js",
+        "/js/downtown.js",
         "/js/core.js",
-        "/js/fachadas_glb.js",
+        "/js/facades_glb.js",
         "/js/landmarks.js",
         "/js/main.js",
-        "/js/marcos.js",
-        "/js/mobiliario.js",
-        "/js/noite.js",
-        "/js/praca.js",
-        "/js/praca_glb.js",
+        "/js/bridges.js",
+        "/js/furniture.js",
+        "/js/night.js",
+        "/js/square.js",
+        "/js/square_glb.js",
         "/js/sky.js",
         "/js/world.js"
       ]
@@ -123,9 +123,9 @@
         "game/data/world.json"
       ],
       "page": [
-        "/js/lombadas.js",
-        "/js/vida_praca.js",
-        "/js/praca.js"
+        "/js/speed_bumps.js",
+        "/js/square_life.js",
+        "/js/square.js"
       ]
     },
     "map.mjs": {
@@ -163,7 +163,7 @@
       ],
       "page": [
         "/js/veg.js",
-        "/js/veg_modelos.js",
+        "/js/veg_models.js",
         "/js/world.js"
       ]
     },
@@ -178,7 +178,7 @@
         "game/mat/objetos_*.webp"
       ],
       "page": [
-        "/js/praca_obj.js"
+        "/js/square_objects.js"
       ]
     },
     "models.py": {
@@ -224,7 +224,7 @@
         "game/arv/igreja.bin"
       ],
       "page": [
-        "/js/matriz.js"
+        "/js/church.js"
       ]
     },
     "wall.mjs": {
@@ -235,7 +235,7 @@
       "warning": "parede.blood has parts written by hand after the script (the #ifdef FRACO blocks for weak phones, from b8d22c2d and ae18b5d9, and whatever else git log shows without wall.mjs); rebuilding erases them, so save parede.blood first and put those parts back",
       "reads": [
         "pipeline/gerador/js/buildings.js",
-        "pipeline/gerador/js/vitrine.js"
+        "pipeline/gerador/js/shop_window.js"
       ]
     },
     "yards.mjs": {
@@ -244,7 +244,7 @@
       ],
       "rebuild": "node pipeline/blood/yards.mjs",
       "reads": [
-        "pipeline/gerador/js/patios.js"
+        "pipeline/gerador/js/yards.js"
       ]
     },
     "small_parts.mjs": {
@@ -254,7 +254,7 @@
       "rebuild": "node pipeline/blood/small_parts.mjs",
       "page": [
         "/js/chars.js",
-        "/js/vida_praca.js",
+        "/js/square_life.js",
         "/js/drone.js",
         "/js/core.js",
         "/js/player.js"
@@ -294,7 +294,7 @@
         "game/data/mask.webp"
       ],
       "page": [
-        "/js/pista.js",
+        "/js/road.js",
         "/js/core.js",
         "/js/mat.js",
         "/js/world.js"
@@ -345,7 +345,7 @@
         "game/data/frota/*.perto.bin"
       ],
       "page": [
-        "/js/cabine.js",
+        "/js/cabin.js",
         "/js/core.js",
         "/js/frota/index.js"
       ]
@@ -363,7 +363,7 @@
       ],
       "rebuild": "node pipeline/blood/street.mjs",
       "reads": [
-        "pipeline/gerador/js/frota/rua.js"
+        "pipeline/gerador/js/frota/street.js"
       ]
     },
     "hills.mjs": {

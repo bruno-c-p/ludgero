@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as Q from './quadrado.js'; import * as B from './bx.js'; import * as Pc from './pecas.js'; import { inside, MATERIALS } from './bx_dentro.js'; import { fn } from './quadrado_forma.js'; import { S, AXLE, ARCH, BOX, PAR } from './parati_forma.js';
+import * as g from './geo.js'; import * as Q from './boxy.js'; import * as B from './bx.js'; import * as Pc from './pieces.js'; import { inside, MATERIALS } from './bx_dentro.js'; import { fn } from './boxy_shape.js'; import { S, AXLE, ARCH, BOX, PAR } from './parati_forma.js';
 const { add } = g;
 const sidePanel = Q.sideOf([[-.700, .922], [-1.10, .920], [-1.55, .921], [-1.830, .926], [-1.855, .936], [-1.850, .962], [-1.828, 1.000], [-1.735, 1.075], [-1.575, 1.190], [-1.490, 1.246], [-1.440, 1.262], [-1.30, 1.268], [-1.00, 1.270], [-.590, 1.266], [-.578, 1.255], [-.612, 1.120], [-.660, .955], [-.676, .932]], .018);
 const rearWindow = Q.fromFace(Q.symmetric([[0, .952], [.40, .951], [.545, .950], [.566, .962], [.532, 1.080], [.500, 1.195], [.474, 1.272], [.455, 1.284], [.25, 1.294], [0, 1.297]]), .022, -1.4);

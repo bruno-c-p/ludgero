@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as Q from './quadrado.js'; import * as Pc from './pecas.js';
+import * as g from './geo.js'; import * as Q from './boxy.js'; import * as Pc from './pieces.js';
 const { add, norm, mix, smoothstep } = g;
 export const doorGlass = Q.sideOf([[-.458, .920], [.480, .918], [.505, .922], [.498, .938], [.401, 1.024], [.271, 1.137], [.190, 1.206], [.120, 1.242], [-.05, 1.262], [-.25, 1.268], [-.456, 1.264]], .016);
 export const candle = p => .128 - p[2];

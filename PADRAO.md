@@ -6,7 +6,7 @@ An open world of São Ludgero, Santa Catarina, in the browser. Text the player s
 
 ## Technique
 - Three.js 0.187 in `pipeline/gerador/vendor`, ES modules with no build step and no new dependencies. Only assets with a free license recorded in `game/mat/LICENCAS.csv` get in (CC0, MIT, CC BY, Apache-2.0). Google imagery is only for looking at, never for using.
-- Meters. Origin at the Igreja Matriz, x = east, z = south, y = up. `H(x,z)` ground height, `surf(x,z)` ground type (1 asphalt, 2 paving block, 3 dirt, 4 sidewalk, 5 building, 6 water, 8 square, 0 everything else), `along(rua,d)` point and direction on a street, `addSolid` car collision and closed volume. Whoever is on foot collides with the drawn mesh: every new solid mesh goes through `maciça(malha)` in `corpo.js` (repeated part: `maciça(geometria, matriz)`), and `tests/robo.sh` must report 0 for `dentro`. The sidewalk is 0.17 m above `H`, the street 0.05 m.
+- Meters. Origin at the Igreja Matriz, x = east, z = south, y = up. `H(x,z)` ground height, `surf(x,z)` ground type (1 asphalt, 2 paving block, 3 dirt, 4 sidewalk, 5 building, 6 water, 8 square, 0 everything else), `along(rua,d)` point and direction on a street, `addSolid` car collision and closed volume. Whoever is on foot collides with the drawn mesh: every new solid mesh goes through `maciça(malha)` in `bodies.js` (repeated part: `maciça(geometria, matriz)`), and `tests/robo.sh` must report 0 for `dentro`. The sidewalk is 0.17 m above `H`, the street 0.05 m.
 - Static geometry: `Geo` in `core.js` (`G.col` linear color through `hex()`, `G.par=[type,seed,width,height]`, `G.box/cyl/sph/quad/tri/torus`, `G.m` matrix). Buildings go into the mesh of their 256 m block (`W.geo(x,z)`), so new geometry there costs no draw call. The material types are in the `FC` shader in `buildings.js`: 1 wall with windows, 2 shop window, 3 metal, 4 smooth, 5/6 brick, 10 roof tile, 11 metal roofing, 12 concrete slab, 13 wood, 14 glass, 20 sign, 22 polished metal, 23 lamp, 24 plastic.
 - Repeated object: `InstancedMesh`, with a simple version or distance culling.
 - Materials: `std()`/`hook()` in `core.js`, with a unique `key`. Shared uniforms in `U` (`uTime`, `uNight`, `uWet`, `uSun`, `uNoise`). Everything has to work at night and in the rain.
@@ -14,12 +14,12 @@ An open world of São Ludgero, Santa Catarina, in the browser. Text the player s
 ## Limits
 - Street view downtown: up to 900 draw calls and 3 million triangles, shadows included. Loading up to 15 s on an ordinary laptop. All of `game/` below 20 MB.
 - Everything respects the quality `q` (0 light, 1 medium, 2 high).
-- New vehicle (the format is in "Vehicle spec", at the end): each one is `nome.bin`, what is seen from the street, and `nome.perto.bin`, the detail and interior, which only downloads when someone comes within 32 m. Limits, enforced by `npm run assa` and by `node pipeline/frota/confere.mjs nome`: a car with 306 thousand triangles in total, 33 thousand in the middle mesh, 4.5 thousand in the far one, 0.75 MB for the street file and 2.4 MB for both; a motorcycle with 112, 21 and 3 thousand, 0.35 and 0.8 MB. At any time, 8 different cars and 4 different motorcycles drive the streets. Do not park a new vehicle near the square: it would download during startup.
-- A new mesh in `game/arv`, `game/arv/q` or `game/data/frota` goes through `node pipeline/pack.mjs arquivo.bin`: it ends up at a third of the size without losing anything, and whatever reads it with `gunzip()`, `glb()` or `Frota` already unpacks it. `npm run assa` and `monta.py` do this at the end.
-- City block: `monta.py` already rebuilds the far version and `game/arv/q/lista.json` (`node pipeline/blocks.mjs NOME`). The game discovers the blocks through that list; there is no name to add in the code. Conflict in the list or in `q/longe/`? Run `node pipeline/blocks.mjs` with no names. The mesh is only in the scene less than 460 m from the player; wall, footprint and light always apply. For a test that depends on all of them, `?test=1` already opens with everything, and `T.Quadras.prontas()` waits for what is missing (`&aos_poucos=1` turns on arrival by distance).
+- New vehicle (the format is in "Vehicle spec", at the end): each one is `nome.bin`, what is seen from the street, and `nome.perto.bin`, the detail and interior, which only downloads when someone comes within 32 m. Limits, enforced by `npm run assa` and by `node pipeline/frota/check.mjs nome`: a car with 306 thousand triangles in total, 33 thousand in the middle mesh, 4.5 thousand in the far one, 0.75 MB for the street file and 2.4 MB for both; a motorcycle with 112, 21 and 3 thousand, 0.35 and 0.8 MB. At any time, 8 different cars and 4 different motorcycles drive the streets. Do not park a new vehicle near the square: it would download during startup.
+- A new mesh in `game/arv`, `game/arv/q` or `game/data/frota` goes through `node pipeline/pack.mjs arquivo.bin`: it ends up at a third of the size without losing anything, and whatever reads it with `gunzip()`, `glb()` or `Frota` already unpacks it. `npm run assa` and `assemble.py` do this at the end.
+- City block: `assemble.py` already rebuilds the far version and `game/arv/q/lista.json` (`node pipeline/blocks.mjs NOME`). The game discovers the blocks through that list; there is no name to add in the code. Conflict in the list or in `q/longe/`? Run `node pipeline/blocks.mjs` with no names. The mesh is only in the scene less than 460 m from the player; wall, footprint and light always apply. For a test that depends on all of them, `?test=1` already opens with everything, and `T.Quadras.prontas()` waits for what is missing (`&aos_poucos=1` turns on arrival by distance).
 
 ## Only what is visible
-- Every other frame, `tapado.js` reads the reduced depth of what was drawn, and whatever is entirely behind it is not drawn. It only works with `?tapa=1`. It applies automatically to batches, terrain and trees. Something new and static that does not go into a batch asks `tapada(cam, x0, y0, z0, x1, y1, z1)`, with a box that contains all of it, before adding itself to that frame's scene.
+- Every other frame, `occlusion.js` reads the reduced depth of what was drawn, and whatever is entirely behind it is not drawn. It only works with `?tapa=1`. It applies automatically to batches, terrain and trees. Something new and static that does not go into a batch asks `tapada(cam, x0, y0, z0, x1, y1, z1)`, with a box that contains all of it, before adding itself to that frame's scene.
 - Cutout foliage: a material with `folha2()` and, next to the mesh, `previa(malha)`. The `fc` must end with the cutout ready in `diffuseColor.a`. That `previa` is the first thing in the frame, before the walls, so nothing gets painted behind the canopy.
 - Changed a material or shader program? Run `node tests/webgpu.mjs` before merging: WebGPU, the default in Chrome on the Mac, rejects things WebGL accepts (code after a stray `return` in `main`, for example). When measuring with `&gpu`, check that `gpu` is still in the address: if a program fails, the page reloads itself in WebGL.
 - To compare: `?medir&par=com descarte,sem previa,folha depois` alternates each version with the normal game in the same run and gives the median difference (`dif`, in ms; if `meio` does not cross zero, it is real). `&cena=bairro noite&em=x,z,ângulo` chooses the place, and `?tapa=1` turns on culling, which is off by default because the processor time it spends nearly equals what it saves. `?previa=0` turns off two-pass foliage; on touch screens it starts off until it is measured on a phone, and `?previa=1` turns it on.
@@ -51,9 +51,9 @@ Buildings use two shader programs built from the same `FC` in `buildings.js`. Th
 
 ## Vehicle materials
 
-Every vehicle uses the same material (`mat(u, tipo)` in `pipeline/gerador/js/frota/index.js`) and the same reflection (`pipeline/gerador/js/frota/rua.js`): a fake street with the current sky, houses, asphalt and poles, rebuilt along with the sky. It costs nothing per frame. A vehicle that builds its own material goes through `comRua(material)` and puts `fl: BRILHO` in the hook.
+Every vehicle uses the same material (`mat(u, tipo)` in `pipeline/gerador/js/frota/index.js`) and the same reflection (`pipeline/gerador/js/frota/street.js`): a fake street with the current sky, houses, asphalt and poles, rebuilt along with the sky. It costs nothing per frame. A vehicle that builds its own material goes through `comRua(material)` and puts `fl: BRILHO` in the hook.
 
-In the generator (`pipeline/frota/assa.js`, table `T`) choose by name, without inventing metal colors:
+In the generator (`pipeline/frota/build.js`, table `T`) choose by name, without inventing metal colors:
 
 - `pintura`: varnish over the color in the spec. A metallic color goes in the spec's `metal` list.
 - `cromo`: bumper, trim, hubcap, headlight ring. `cromoR`: worn chrome. `espelho`: only the mirror glass.
@@ -62,13 +62,13 @@ In the generator (`pipeline/frota/assa.js`, table `T`) choose by name, without i
 - `borracha`, `plastico`, `preto`, `grade`, `pneu`: matte, without varnish.
 - Type 22: varnished wood, for dashboard trim (example in `fusca_dentro.js`).
 
-The fourth byte of each vertex color stores occlusion: how much sky that corner sees (on glass it is the opacity). `npm run assa` computes it by itself; to redo only that on a finished car, `node pipeline/frota/oclusao.mjs nome`. With `--panels` it only redoes the corners of panels wider than the rays reach (a truck box, for example) and gives the far mesh the mean shade of the near one, so the colour does not change with the distance. Then run `recompress.py` on the file and `versao.mjs`. The tire sits at least 1 cm inside the arch: adjust `AXLE.xd` and `AXLE.xt` in `nome_forma.js` and repeat the value in `ficha.eixo`, which is only used for drawing.
+The fourth byte of each vertex color stores occlusion: how much sky that corner sees (on glass it is the opacity). `npm run assa` computes it by itself; to redo only that on a finished car, `node pipeline/frota/occlusion.mjs nome`. With `--panels` it only redoes the corners of panels wider than the rays reach (a truck box, for example) and gives the far mesh the mean shade of the near one, so the colour does not change with the distance. Then run `recompress.py` on the file and `versao.mjs`. The tire sits at least 1 cm inside the arch: adjust `AXLE.xd` and `AXLE.xt` in `nome_forma.js` and repeat the value in `ficha.eixo`, which is only used for drawing.
 
 To check, take a photo inside the game, on a street: against an empty background, chrome has nothing to reflect and comes out white.
 
 ## Car seen from inside
 
-The game has an interior camera, so the interior is seen from about 30 cm. The format is in "Vehicle interior", at the end, and the examples are `fusca_dentro.js` and `gol_dentro.js`: `carro(0)` also returns `interior`, `volante`, `limpadores` and `vivo`, and `npm run assa` writes everything to the `.bin`. The game draws the gauge faces, needles, mirrors and raindrops (`pipeline/gerador/js/cabine.js`). A car without `vivo` opens the camera the same way, without needles or mirrors. Check with `tests/foto.sh tests/cenarios/dentro.js saida.jpg`.
+The game has an interior camera, so the interior is seen from about 30 cm. The format is in "Vehicle interior", at the end, and the examples are `fusca_dentro.js` and `gol_dentro.js`: `carro(0)` also returns `interior`, `volante`, `limpadores` and `vivo`, and `npm run assa` writes everything to the `.bin`. The game draws the gauge faces, needles, mirrors and raindrops (`pipeline/gerador/js/cabin.js`). A car without `vivo` opens the camera the same way, without needles or mirrors. Check with `tests/foto.sh tests/cenarios/dentro.js saida.jpg`.
 
 ## Vehicle spec
 
@@ -77,35 +77,35 @@ Applies to `game/js/frota/catalogo.js` and the files next to it. Field names are
 ```text
 Catalog of the in-house fleet. Each vehicle lives in a file next to the catalog and in two .bin files in data/frota: nome.bin (what is seen from the street) and nome.perto.bin (detail and interior), which pipeline/frota writes together.
 New vehicle: just replace its file, which is already in the list (null = does not exist yet). Everything that belongs to it goes in there, sound and gauges included, so two people never touch the same file.
-Check with node pipeline/frota/confere.mjs nome. A name not in the list: one file and one line here.
+Check with node pipeline/frota/check.mjs nome. A name not in the list: one file and one line here.
 The room (servidor/src/sala.js) also reads from here: no three and no DOM in this file or in the vehicle files.
 The name is lowercase, starts with a letter and has 2 to 12 letters or digits; it cannot be moto, bici or pm, which are built in.
 Traffic, parking spots, map letter, sound and room read from here; the model is only downloaded when the first one appears.
   ficha    dimensions and physics. eixo = [half track at the front, at the rear]; zf = z of the front wheel; wb = wheelbase; r and tw = tire radius and width. The wheels come from here, not from the .bin
-           jeito = { … } is the character: what differs from PADRAO, in fisica.js (suspension, gears, torque, brakes, steering, turbo, 4x4). Every vehicle has a strength and a weakness; tests/cenarios/carros.js compares them all
+           jeito = { … } is the character: what differs from PADRAO, in physics.js (suspension, gears, torque, brakes, steering, turbo, 4x4). Every vehicle has a strength and a weakness; tests/cenarios/carros.js compares them all
   lugares  where each person sits, in meters from the car: em = body root (x, floor, hip z); quadril = hip height; costas = how far they recline; curva = how much the spine curls;
            pe = [spread, floor, ankle z, toe up]; volante = [x, y, z, radius]. 0 drives, the others are passengers
   rua      weight in traffic and parking spots (0 = does not appear by itself), up to .3; the Fusca, always on the street, goes up to .6     letra  mark on the map
-  pickup: gl and sg cover only the cab; cacamba in ficha says where people can stand (format in game/js/cacamba.js)
+  pickup: gl and sg cover only the cab; cacamba in ficha says where people can stand (format in pipeline/gerador/js/dumpster.js)
   painel   in ficha: [x, y, half distance] of the two gauges, for vehicles that use type 5
   motor    what it sounds like (the fields of TIPOS, in som/motor.js) and giro = [idle, rev limit, volume]; or som = name of an existing type
-  mostrador  design of the dashboard seen from inside (the fields of ESTILO, in cabine.js)       moto    1 = two wheels, with a rider
+  mostrador  design of the dashboard seen from inside (the fields of ESTILO, in cabin.js)       moto    1 = two wheels, with a rider
 ```
 
 ## Vehicle interior
 
-What `pipeline/frota/dentro.js` expects from each car.
+What `pipeline/frota/interior.js` expects from each car.
 
 ```text
 carro(0) returns, besides corpo and roda:
   interior    { material: mesh }  everything that stays still in the cabin: dashboard, seats, doors, lining, pedals, levers. Holds up when seen from 30 cm
   volante     { material: mesh }  in place, in meters from the car; rotates around vivo.volante
   limpadores  [{ material: mesh }, ...]  one per wiper blade, lying at rest, in place
-  vivo        what the game needs to know, written to the .bin header and read by pipeline/gerador/js/cabine.js:
+  vivo        what the game needs to know, written to the .bin header and read by pipeline/gerador/js/cabin.js:
     olho         [x, y, z] of the driver's eye; the passengers' come from here and from `lugares`
     volante      { c: center, n: axis pointing at the driver }
     limpadores   [{ p: pivot on the glass, n: outward normal of the glass, e: direction of the blade at rest, r: [start, end of the rubber], ang: how far it sweeps }]; a negative ang sweeps the other way
-    mostradores  [{ t, c, n, r, ... }] face turned toward n. t: vel (max, passo), giro (max in thousands), gas, temp; a = [angle at zero, at the end] in radians from the top, clockwise; estilo: see ESTILO in cabine.js
+    mostradores  [{ t, c, n, r, ... }] face turned toward n. t: vel (max, passo), giro (max in thousands), gas, temp; a = [angle at zero, at the end] in radians from the top, clockwise; estilo: see ESTILO in cabin.js
                  t: 'bordo', w, h (half width and half height): trip computer; cor: 'ambar' (default) or 'vermelho'
                  t: 'luz', q: pisca | farol | oleo | bateria | freio;  t: 'lcd', w, h: orange display with the speed in digits, the fuel and the temperature
     espelhos     [{ c, n, w, h, o (1 = oval), olha: [sideways, up, field of view in degrees] }] the inside one first; olha is measured from behind the car

@@ -1,6 +1,6 @@
 import fs from 'fs'; import zlib from 'zlib'; import { fileURLToPath } from 'url'; import { open } from '../dados/pln.mjs';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)), MUTATED = process.argv.includes('--muta');
-const { PLANTA } = await import(ROOT + 'pipeline/gerador/js/praca_planta.js');
+const { PLANTA } = await import(ROOT + 'pipeline/gerador/js/square_plan.js');
 const res = [], report = (expected, id, v, claim, r = []) => res.push({ expected, id, v: v === true ? 'PROVED' : v === false ? 'REFUTED' : v, claim: claim + (r.length ? ` (${r.slice(0, 4).join('; ')})` : '') });
 const insidePolygon = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const [xi, zi, xj, zj] = [p[i], p[i + 1], p[j], p[j + 1]]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
 let w = fs.readFileSync(ROOT + 'game/data/world.json'); if (w[0] === 31) w = zlib.gunzipSync(w); const W = JSON.parse(w);

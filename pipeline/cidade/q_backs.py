@@ -1,4 +1,4 @@
-from bairro import *
+from district import *
 F_ = json.load(open(FICHAS + 'barbara_backs.json')); EX = F_['eixo']; S_ = dict(e3=(50, 61), e4=(61, 73.5), e5=(73.5, 87), e6=(87, 103), e7=(103, 117), e8=(117, 123.6), e9=(123.6, 138), e10=(190.6, 205)); LT = [l | dict(s=S_.get(l['id'], l['s'])) for l in F_['lotes'] if l['id'] not in ('e1', 'e11', 'e12', 'e13', 'd1', 'd7')]; BC, PT_ = 0xe4e4e0, 0x26282a; MARR = 0x6b4a36
 B1 = District(__name__, eixo=EX, lotes=LT, seed=4, limits=(34.6, 138), sides='e', overrides={
     'e2': dict(barra=0, tipo='alvenaria', volume='gar', telhado='f2', tel='velha', cor=0xe6e3dc, jan='f', jc=BC, muro='gradil', mc=0xdedbd2, mbase=1., gh=.7, gc=BC, garagem='porta', gcor=BC, portao='r', pc=BC, x=['antena'], jardim='limpo'),

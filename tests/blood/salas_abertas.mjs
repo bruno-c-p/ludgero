@@ -40,7 +40,9 @@ await caio.locator('#slu').evaluate(e => e.click()); confere(await vem(caio.loca
 await caio.locator('#slu').evaluate(e => e.click()); await vem(caio.locator('#slun', { hasText: 'só entra quem tem o código' })); await caio.waitForTimeout(300); confere(!(await (await fetch(BASE + '/salas')).json()).salas.some(x => x.sala === privada), 'back to private, and out of the list');
 await painel(beto); confere(await beto.locator('#slu').isDisabled() && await beto.locator('#slg button').count() === 0, 'someone who did not create it changes nothing and removes nobody');
 await ana.keyboard.press('Escape'); await ana.waitForFunction("document.getElementById('menu').classList.contains('on')", null, { timeout: 15000 }); await ana.locator('.abas [data-tab=sla]').click(); const tira = ana.locator('#slg button'); await tira.waitFor(); await tira.click(); confere(await tira.textContent() === 'Tirar?', 'removing someone asks for a second tap'); await foto(ana, 'computador-6-tirar'); await tira.click();
-confere(await some(ana.locator('.amigo')) && await beto.locator('#slf').waitFor({ state: 'attached' }).then(() => beto.evaluate("!document.getElementById('social').classList.contains('on')")), 'the creator removes the other person');
+// Ana's page hears it first. A dropped connection also takes Beto out for a moment, so his page has to say why, too
+const removed = p => p.waitForFunction(() => !document.getElementById('social').classList.contains('on') && document.getElementById('toast').textContent.includes('te tirou dela'), null, { timeout: 15000, polling: 50 }).then(() => true, () => false);
+confere(await some(ana.locator('.amigo')) && await removed(beto), 'the creator removes the other person');
 
 const videos = [ana, beto].map(p => [p.nome, p.video(), p.t0]); for (const p of [ana, beto, caio]) await p.context().close();
 if (FOTOS) for (const [n, v, t] of videos) { fs.renameSync(await v.path(), path.join(FOTOS, `video-${n}.webm`)); console.log(`video-${n}.webm começou ${t}`); }

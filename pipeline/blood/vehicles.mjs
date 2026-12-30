@@ -25,34 +25,38 @@ async function lenses(name, isMoto, S) {
   const F = [1, -1].flatMap(e => { let p = measure(G.inteiro1, e) || measure(G.vidro1, e); if (e > 0 && G.garfo0 && measure(G.garfo0, e)) turns = 1; return p || [isMoto ? 0 : S.hx * .7, isMoto ? .8 : .7, (S.L / 2 - .08) * e]; });
   return `, lentes: ${list(F, 6)}, farol_vira: ${!!turns}`;
 }
-const DEFAULTS = { mola: 74, amort: 6.2, curso: .085, mergulho: 1, rola: 1, treme: 1, peso: 0, cg: .5, inercia: 1, freio: 1, volante: 1, frente: 1, tras: 1, solta: .8, morro: 0, alta: 0, piso: 1, vao: .15, quatro: 0, folga: 1.05, cambio: .17, resiste: 1 };
+const DEFAULTS = { mola: 74, amort: 6.2, curso: .085, mergulho: 1, rola: 1, treme: 1, peso: 0, cg: .5, inercia: 1, freio: 1, volante: 1, frente: 1, tras: 1, solta: .8, morro: 0, alta: 0, piso: 1, vao: .15, quatro: 0, kick: 0, folga: 1.05, cambio: .17, resiste: 1 };
 const n = x => { const s = String(+(+x).toFixed(5)); return /[.e]/.test(s) ? s : s + '.0'; }, list = (L, t, f = 0) => '[' + Array.from({ length: t }, (_, i) => f ? '0x' + (L[i] ?? 0).toString(16).toUpperCase().padStart(6, '0') : n(L[i] ?? 0)).join(', ') + ']';
 const BIKE = { nome: 'Bicicleta', L: 1.7, w: .30, hx: .30, wb: 1.07, zf: .55, r: .335, h: 1.0, v: 9.5, acc: 2.3, grip: .95, m: 95, idade: .3, caida: .10, garfo: { pv: [.84, .36], rk: .31 }, pedala: {}, grau: { eq: .80, raspa: 1.50, sobe: 7.6, cai: 4.8, segura: 3.2 }, pose: { punho: [.312, 1.172, .325], pe: [.15, .312, .127], senta: [1.035, -.285], tronco: .34, bb: [.29, -.06], pv: .172, chao: [.30, -.10] } };
 const ALL = { ...FROTA, bici: { ficha: { ...BIKE, cols: [0x2f6f8f, 0xa02820, 0x1c1d20, 0x3f7a4a, 0xc9c6bc] }, moto: 1 }, barra: { ficha: { ...BIKE, cols: [0x24406e, 0x7a1a20, 0x202226, 0x5f6b3a] }, moto: 1 }, caixote: { ficha: { ...BIKE, cols: [0xb86a1c, 0x1f5a5c, 0x8b8f94] }, moto: 1 } };
 const rows = [], names = [], titles = []; for (const [k, c] of Object.entries(ALL)) {
   const S = c.ficha, J = { ...DEFAULTS, ...S.jeito }, hz = S.L / 2, wb = S.wb || 2.4, zf = S.zf ?? wb / 2, a = J.peso ? wb * (1 - J.peso) : S.cm ?? zf, ex = S.eixo || [S.hx * .82, S.hx * .82], m = J.marchas || [], t = J.torque || [.7, .92, 1, .96, .82], tb = J.turbo || { ganho: 0, atraso: 1 };
-  const F = { v: S.v, acc: S.acc, grip: S.grip || 1, hx: S.hx, hz, h: S.h, wb, zf, a, ef: ex[0], et: ex[1], r: S.r, massa: S.m, k2: ((2 * hz) ** 2 + (2 * S.hx) ** 2) / 12 * J.inercia, terra: S.terra || .62, rua: c.rua || 0, ganho: tb.ganho, atraso: tb.atraso, idade: S.idade ?? .3, relogio: S.relogio || 140, capo: S.gl ? S.gl[1] - .28 : 0, eixo3: S.eixo3 || 0, teto: c.caminhao ? S.teto : S.h };
-  for (const q of ['mola', 'amort', 'curso', 'mergulho', 'rola', 'treme', 'cg', 'freio', 'volante', 'frente', 'tras', 'solta', 'morro', 'alta', 'piso', 'vao', 'folga', 'cambio', 'resiste']) F[q] = J[q];
+  const F = { v: S.v, acc: S.acc, grip: S.grip || 1, hx: S.hx, hz, h: S.h, wb, zf, a, ef: ex[0], et: ex[1], r: S.r, massa: S.m, load: S.load || 0, k2: ((2 * hz) ** 2 + (2 * S.hx) ** 2) / 12 * J.inercia, terra: S.terra || .62, rua: c.rua || 0, ganho: tb.ganho, atraso: tb.atraso, idade: S.idade ?? .3, relogio: S.relogio || 140, capo: S.gl ? S.gl[1] - .28 : 0, eixo3: S.eixo3 || 0, teto: c.caminhao ? S.teto : S.h };
+  for (const q of ['mola', 'amort', 'curso', 'mergulho', 'rola', 'treme', 'cg', 'freio', 'volante', 'frente', 'tras', 'solta', 'morro', 'alta', 'piso', 'vao', 'folga', 'cambio', 'resiste', 'kick']) F[q] = J[q];
+  // How hard each centimeter of tire is pressed, against a Gol. Trucks run four rear tires per axle at about four times the pressure.
+  const tires = c.moto ? 2 : c.caminhao ? (S.eixo3 ? 10 : 6) : 4, press = (F.massa + F.load) / (tires * S.tw) / (c.caminhao ? 4 : 1) / 1391; F.squash = c.moto ? 1 : Math.min(1.25, Math.max(.75, Math.sqrt(press)));
+  // How the game's own drivers feel this vehicle: weight on the axles, height, power, brakes and rear grip. Their distances were tuned with these.
+  const C = { a: F.a, cg: F.cg, acc: F.acc, freio: F.freio, tras: F.tras, cambio: F.cambio, gears: 1, ...S.traffic };
   const D = S.garfo || { pv: [0, 0], rk: 0 }, P = S.pose || { punho: [0, 0, 0], pe: [0, 0, 0], senta: [0, 0], tronco: 0, chao: [0, 0] }, B = P.bb || [0, 0], W = { eq: .80, raspa: 1.10, sobe: 8, cai: 5, segura: 3.2, min: 1.5, ...(S.pedala ? { min: 1 } : {}), ...S.grau };
   Object.assign(F, { rt: S.rt ?? S.r, gy: D.pv[0], gz: D.pv[1], rk: D.rk, caida: S.caida ?? .2, parado: P.parado ?? .07, tronco: P.tronco, bby: B[0], bbz: B[1], pv: P.pv ?? 0, geq: W.eq, graspa: W.raspa, gsobe: W.sobe, gcai: W.cai, gsegura: W.segura, gmin: W.min });
   const L0 = c.moto ? null : c.lugares[0];
   const V3 = `pezinho: ${list(S.pezinho || [], 3)}, punho: ${list(P.punho, 3)}, pe: ${list(P.pe, 3)}, senta: ${list(P.senta, 2)}, chao: ${list(P.chao, 2)}, passa: ${list(P.passa || [.72, 1.02], 2)}, tanque: ${list(P.tanque || [.06, 1, .2], 3)}, cacamba: ${list(S.cacamba ? [S.cacamba.x, S.cacamba.z0, S.cacamba.z1, S.cacamba.y, S.cacamba.borda, ...S.cacamba.roda, S.cacamba.cabine, S.cacamba.capo] : [], 11)}, banco: ${list(L0 ? [L0.em[0], L0.quadril, L0.em[2], L0.costas, L0.curva, ...L0.pe] : [], 9)}, volta: ${list(L0 ? [...L0.volante || [0, 0, 0, 0], ...await normal(k)] : [], 7)}, eletrica: ${!!S.eletrica}, pedala: ${!!S.pedala}`;
   const seat = l => l ? [l.em[0], l.quadril, l.em[2], l.costas, l.curva, ...l.pe] : [], capacity = Math.min(4, c.lugares?.length || 1), G3 = `, cabem: ${capacity}, caronas: [${[1, 2, 3].map(k => list(c.moto ? [] : seat(c.lugares[k]), 9)).join(', ')}], senta2: ${list(P.senta2 || [], 2)}, pe2: ${list(P.pe2 || [], 3)}, mao2: ${list(P.mao2 || [], 3)}`;
   F.puxa = J.quatro || (S.dianteira ? 1 : 0); const met = (S.metal || []).reduce((s, x) => s | 1 << S.cols.indexOf(x), 0);
-  rows.push(`    Ficha { ${Object.entries(F).map(([a, b]) => `${a}: ${n(b)}`).join(', ')}, moto: ${!!c.moto}, caminhao: ${!!c.caminhao}, marchas: ${list(m, 6)}, nm: ${m.length}, torque: ${list(t, 5)}, cores: ${list(S.cols, 11, 1)}, dentro: ${list(S.cols.slice(0, 11).map(c => S.dentro?.[c] ?? 0x1b1c1e), 11, 1)}, nc: ${Math.min(11, S.cols.length)}, metal: ${met}, ${V3}${G3}${await lenses(k, c.moto, S)} },`); names.push(k); titles.push(S.nome);
+  rows.push(`    Ficha { ${Object.entries(F).map(([a, b]) => `${a}: ${n(b)}`).join(', ')}, moto: ${!!c.moto}, caminhao: ${!!c.caminhao}, marchas: ${list(m, 6)}, nm: ${m.length}, torque: ${list(t, 5)}, calm: ${list([C.a, C.cg, C.acc, C.freio, C.tras, C.cambio], 6)}, calm_gears: ${!!C.gears}, cores: ${list(S.cols, 11, 1)}, dentro: ${list(S.cols.slice(0, 11).map(c => S.dentro?.[c] ?? 0x1b1c1e), 11, 1)}, nc: ${Math.min(11, S.cols.length)}, metal: ${met}, ${V3}${G3}${await lenses(k, c.moto, S)} },`); names.push(k); titles.push(S.nome);
 }
 const N = names.length; fs.writeFileSync(new URL('../../blood/jogo/frota.blood', import.meta.url), `namespace jogo
 
 @derive(Copy)
 pub struct Ficha {
     pub v: f32, pub acc: f32, pub grip: f32, pub hx: f32, pub hz: f32, pub h: f32, pub wb: f32, pub zf: f32, pub a: f32, pub ef: f32, pub et: f32, pub r: f32
-    pub massa: f32, pub k2: f32, pub terra: f32, pub rua: f32, pub ganho: f32, pub atraso: f32, pub idade: f32, pub relogio: f32
+    pub massa: f32, pub load: f32, pub k2: f32, pub terra: f32, pub rua: f32, pub ganho: f32, pub atraso: f32, pub idade: f32, pub relogio: f32
     pub mola: f32, pub amort: f32, pub curso: f32, pub mergulho: f32, pub rola: f32, pub treme: f32, pub cg: f32, pub freio: f32, pub volante: f32
-    pub frente: f32, pub tras: f32, pub solta: f32, pub morro: f32, pub alta: f32, pub piso: f32, pub vao: f32, pub folga: f32, pub cambio: f32, pub resiste: f32, pub puxa: f32
+    pub frente: f32, pub tras: f32, pub solta: f32, pub morro: f32, pub alta: f32, pub piso: f32, pub vao: f32, pub folga: f32, pub cambio: f32, pub resiste: f32, pub kick: f32, pub squash: f32, pub puxa: f32
     pub rt: f32, pub gy: f32, pub gz: f32, pub rk: f32, pub caida: f32, pub parado: f32, pub tronco: f32, pub bby: f32, pub bbz: f32, pub pv: f32
     pub geq: f32, pub graspa: f32, pub gsobe: f32, pub gcai: f32, pub gsegura: f32, pub gmin: f32
     pub pezinho: [f32; 3], pub punho: [f32; 3], pub pe: [f32; 3], pub senta: [f32; 2], pub chao: [f32; 2], pub passa: [f32; 2], pub tanque: [f32; 3], pub cacamba: [f32; 11], pub banco: [f32; 9], pub volta: [f32; 7], pub eletrica: bool, pub pedala: bool
-    pub moto: bool, pub marchas: [f32; 6], pub nm: u64, pub torque: [f32; 5], pub cores: [u32; 11], pub dentro: [u32; 11], pub nc: u32, pub metal: u32
+    pub moto: bool, pub marchas: [f32; 6], pub nm: u64, pub torque: [f32; 5], pub calm: [f32; 6], pub calm_gears: bool, pub cores: [u32; 11], pub dentro: [u32; 11], pub nc: u32, pub metal: u32
     pub cabem: u32, pub caronas: [[f32; 9]; 3], pub senta2: [f32; 2], pub pe2: [f32; 3], pub mao2: [f32; 3]
     pub capo: f32
     pub eixo3: f32, pub teto: f32, pub caminhao: bool

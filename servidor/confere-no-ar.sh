@@ -11,7 +11,7 @@ matches() {
   if grep -q immutable "$2/_headers" 2>/dev/null; then
     cache_header() { curl -fsSI --retry 2 --max-time 30 "$1" | grep -i '^cache-control' || true; }
     for f in blood/ blood/ponte.js js/menu.js menu.css; do [[ $(cache_header "$1/$f") != *immutable* ]] || { echo "cached for a year: $f"; return 1; }; done
-    for f in blood/jogo.wasm data/world.json; do [[ $(cache_header "$1/$f") == *immutable* ]] || { echo "not cached: $f"; return 1; }; done
+    for f in blood/jogo.wasm blood/mundo.json data/world.json; do [[ $(cache_header "$1/$f") == *immutable* ]] || { echo "not cached: $f"; return 1; }; done
   fi
   [[ $(curl -fsS --max-time 30 "$1/sala/") == '{"gtasl":1}' ]] || { echo 'the rooms do not answer'; return 1; }
 }

@@ -1,3 +1,4 @@
+import { SMALL } from './drawing.js?v=';
 import { SOMAS, CEDO, CEDO_CELULAR, CEDO_COMPUTADOR, WASM } from './somas.js?v=';
 const base = new URL('.', import.meta.url), qs = new URLSearchParams(location.search), sem = (qs.get('sem') || '').split(',');
 const somas = new Map(); for (const [pasta, l] of Object.entries(SOMAS)) for (const x of l.split('|')) { const [n, s] = x.split(' '); somas.set(pasta + n, s); }
@@ -54,7 +55,7 @@ const comeca = c => { indo++; traz(c).then(() => { indo--; faltam[c.g]--; ultimo
 const anda = () => { while (indo < JUNTOS && espera.length) { const c = espera[0]; if (faltam.slice(0, c.g).some(n => n > 2)) return; espera.shift(); comeca(c); } };
 export function busca(u, k = 0) { const c = adiantados.get(u); if (!c || k) return baixa(u, k); adiantados.delete(u); return c.p; }
 if (!sem.includes('cedo')) {
-  const celular = matchMedia('(pointer:coarse)').matches || qs.has('toque') || qs.has('leve'), so = celular ? CEDO_CELULAR : CEDO_COMPUTADOR;
+  const celular = SMALL, so = celular ? CEDO_CELULAR : CEDO_COMPUTADOR;
   for (const [letra, turnos] of /** @type {[string, string[]][]} */ ([['D', CEDO], [celular ? 'L' : 'P', so]])) turnos.forEach((x, g) => { if (x) x.split(';').forEach((t, i) => {
     const l = t.split('|').map(u => { const a = /** @type {{ u: string, p: Promise<Blob>, ok: (b: Blob) => void, nao: (x: unknown) => void }} */ ({ u }); a.p = new Promise((ok, nao) => { a.ok = ok; a.nao = nao; }); a.p.catch(() => { }); adiantados.set(u, a); return a; });
     for (const c of l.length > 1 && sem.includes('pacotes') ? l.map(a => [a]) : [l]) { espera.push({ l: c, g, nome: `pac/${letra}${g}.${i}.bin` }); faltam[g]++; }

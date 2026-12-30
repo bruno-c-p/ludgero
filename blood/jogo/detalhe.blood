@@ -308,7 +308,10 @@ priv fn Detalhe.anda_bloco(mut t: Detalhe, mut folhas: Folhas, m: Mundo, mede: u
             q.fatias = fa
             q.partes = pd
         } else { q.fatias = q.f.ordena() }
-    } else if q.passo > 5 {
+    } else if q.passo == 6 {
+        let i = std.mem.take(mut q.f.i)
+        q.f = q.f.so_com(move i, q.fatias.cuts(FAIXAS))
+    } else if q.passo > 6 {
         t.partes[q.qual] = q.partes.clone()
         for s in q.tampas { t.tampas.push((q.qual, s)) }
         t.blocos[q.qual].peca = Peca { fase: .Pronta, vaga: folhas.poe(q.f.v, q.f.i), fatias: q.fatias, caixa: b.peca.caixa, ..Peca.vazia() }

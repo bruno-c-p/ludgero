@@ -253,6 +253,15 @@ The world is cut into 512 m chunks, and the game only keeps in memory the ones a
 
 Nothing that depends on ground height can be assembled before `Mundo.tem` says the chunk is there. These stay whole in memory: the lists of buildings and streets, the walls that stop whoever hits them, the list of hand-placed plants, the aerial photo and the woods mask.
 
+## Far versions
+
+- **Buildings.** Each block has a near mesh and a far one, and its triangles come in five size bands, dropped one by one with distance. Beyond `BOX_FROM` (`jogo/quadro.blood`) a building is its plain box, already on the GPU, even when the block's mesh is loaded.
+- **Poles and cows** have a second, coarse mesh: `far_pole` (`jogo/ruas.blood`) and `Malha.clustered` (`jogo/malha.blood`).
+- **Order of the points.** `Malha.so_com` stores the points in the order they are drawn and repeats the ones shared by two ranges, so drawing part of a mesh reads one short run of points.
+- **What stays loaded.** `Jogo.near_scale` and `Jogo.far_reach` (`jogo/jogo.blood`) bring those distances closer on phones, and closer still on weak ones, because small triangles stop being drawn sooner there.
+
+Distances are multiplied by the weight (`peso`), so a weak phone changes version sooner.
+
 ## Occlusion buffer and SIMD
 
 Blood turns WebAssembly SIMD on by default, and `jogo.wasm` has always needed it to load. Vector code goes in Blood itself, with `std.simd`: a separate module would add a crossing between memories and gain nothing. `BLOOD_CPU=-mno-simd128` builds the whole game without SIMD, but the page does not ship that build.

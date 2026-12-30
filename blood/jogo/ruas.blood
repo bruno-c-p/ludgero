@@ -10,8 +10,11 @@ pub const AGUA: u32 = 48
 pub const POSTE: u32 = 49
 pub const LUZ: u32 = 50
 
+/// A pole and its two meshes: the full one and `far`, a few flat pieces.
 @derive(Copy)
-pub struct Bloco { pub ini: u32, pub fim: u32, pub agua_ini: u32, pub agua_fim: u32, pub caixa: Caixa }
+pub struct Pole { pub x: f32, pub y: f32, pub z: f32, pub start: u32, pub end: u32, pub far_start: u32, pub far_end: u32 }
+
+pub struct Bloco { pub poles: Vec<Pole>, pub caixa: Caixa }
 
 pub struct Rua {
     pub p: Vec<f32>, pub larg: f32, pub piso: u8, pub nome: str, pub carro: bool, pub ponte: bool, pub principal: bool
@@ -200,19 +203,30 @@ pub fn Ruas.vaos(r: Ruas, mut m: Mundo) {
 }
 
 pub fn bloco(mut f: Malha, m: Mundo, r: Ruas, bi: u64, bj: u64) -> Bloco {
-    let ini = f.i.len().to_u32()
-    let v0 = f.conta()
     let x0 = X0 + bi.to_f32() * 256.0
     let z0 = Z0 + bj.to_f32() * 256.0
+    let here: Vec<u64> = []
     for k in 0..r.postes.len() / 6 {
-        let x = r.postes[k * 6]
-        let z = r.postes[k * 6 + 2]
-        if x >= x0 && x < x0 + 256.0 && z >= z0 && z < z0 + 256.0 { poste(mut f, x, r.postes[k * 6 + 1], z, r.postes[k * 6 + 3], r.postes[k * 6 + 4], r.postes[k * 6 + 5]) }
+        let (x, z) = (r.postes[k * 6], r.postes[k * 6 + 2])
+        if x >= x0 && x < x0 + 256.0 && z >= z0 && z < z0 + 256.0 { here.push(k * 6) }
     }
-    let agua = f.i.len().to_u32()
+    let poles: Vec<Pole> = []
     let caixa = Caixa.vazia()
-    for k in v0..f.conta() { caixa.junta(f.x(k), f.y(k), f.z(k)) }
-    Bloco { ini, fim: agua, agua_ini: agua, agua_fim: f.i.len().to_u32(), caixa }
+    for k in here {
+        let (x, y, z) = (r.postes[k], r.postes[k + 1], r.postes[k + 2])
+        let (start, v0) = (f.i.len().to_u32(), f.conta())
+        poste(mut f, x, y, z, r.postes[k + 3], r.postes[k + 4], r.postes[k + 5])
+        for q in v0..f.conta() { caixa.junta(f.x(q), f.y(q), f.z(q)) }
+        poles.push(Pole { x, y, z, start, end: f.i.len().to_u32(), far_start: 0, far_end: 0 })
+    }
+    // together at the end, so the far poles of a street join into few draws
+    for n in 0..here.len() {
+        let k = here[n]
+        poles[n].far_start = f.i.len().to_u32()
+        far_pole(mut f, r.postes[k], r.postes[k + 1], r.postes[k + 2], r.postes[k + 3], r.postes[k + 4], r.postes[k + 5])
+        poles[n].far_end = f.i.len().to_u32()
+    }
+    Bloco { poles, caixa }
 }
 
 pub fn tabuleiro(r: Rua, t: f32) -> f32 {
@@ -266,6 +280,22 @@ priv fn viga(mut f: Malha, x: f32, y: f32, z: f32, c: f32, h: f32, l: f32, bx: f
         f.face([ox - px, y - b, oz - pz, ox + px, y - b, oz + pz, ox + px, y + b, oz + pz, ox - px, y + b, oz - pz], [0.0, 0.0, c, 0.0, c, h, 0.0, h], t, x, y, z)
         f.face([x - px - dx, y + b * s, z - pz - dz, x + px - dx, y + b * s, z + pz - dz, x + px + dx, y + b * s, z + pz + dz, x - px + dx, y + b * s, z - pz + dz], [0.0, 0.0, c, 0.0, c, l, 0.0, l], t, x, y, z)
     }
+}
+
+priv fn flat(mut f: Malha, xa: f32, ya: f32, za: f32, xb: f32, yb: f32, zb: f32, h: f32, t: Tinta) {
+    let l = hip(xb - xa, zb - za)
+    f.face([xa, ya, za, xb, yb, zb, xb, yb + h, zb, xa, ya + h, za], [0.0, 0.0, l, 0.0, l, h, 0.0, h], t, xa, ya, za)
+}
+
+priv fn far_pole(mut f: Malha, x: f32, y: f32, z: f32, bx: f32, bz: f32, luck: f32) {
+    cano(mut f, x, y - 0.3, z, x, y + 9.0, z, 0.17, 0.11, 4, Tinta { tipo: POSTE, cor: 0x909DA3 })
+    if luck < 0.16 { flat(mut f, x - bx * 0.75 - bz * 0.2, y + 6.3, z - bz * 0.75 + bx * 0.2, x - bx * 0.15 + bz * 0.2, y + 6.3, z - bz * 0.15 - bx * 0.2, 1.1, Tinta { tipo: 22, cor: 0xA2A09A }) }
+    let wood = Tinta { tipo: 13, cor: 0x46515D }
+    flat(mut f, x - bx * 0.975, y + 8.54, z - bz * 0.975, x + bx * 0.975, y + 8.54, z + bz * 0.975, 0.115, wood)
+    flat(mut f, x - bx * 0.75, y + 7.85, z - bz * 0.75, x + bx * 0.75, y + 7.85, z + bz * 0.75, 0.10, wood)
+    let arm = Tinta { tipo: 22, cor: 0xB0ACA8 }
+    flat(mut f, x, y + 6.96, z, x + bx * 1.9, y + 7.68, z + bz * 1.9, 0.07, arm)
+    flat(mut f, x + bx * 1.82, y + 7.65, z + bz * 1.82, x + bx * 2.38, y + 7.65, z + bz * 2.38, 0.13, Tinta { tipo: LUZ, cor: 0xD0CCC8 })
 }
 
 priv fn poste(mut f: Malha, x: f32, y: f32, z: f32, bx: f32, bz: f32, sorte: f32) {

@@ -1114,7 +1114,12 @@ priv fn monta(mut j: Jogo) needs { placa.Gl } {
         4 => if !b.ordem.anda(mut b.malha, b.cortes) {
             b.fatias = b.ordem.fatias
             b.partes = std.mem.take(mut b.ordem.partes)
-            b.passo = if b.longe { 7 } else { 5 }
+            b.passo = if b.longe { 11 } else { 5 }
+        }
+        11 => {
+            let i = std.mem.take(mut b.malha.i)
+            b.malha = b.malha.so_com(move i, b.fatias.cuts(FAIXAS))
+            b.passo = 7
         }
         5 => {
             let (f, l) = (b.fatias, std.mem.take(mut b.partes))
@@ -1127,8 +1132,8 @@ priv fn monta(mut j: Jogo) needs { placa.Gl } {
         }
         6 => {
             let q = b.repartida.len()
-            b.repartida.push(b.malha.so_com(b.soltos[q]))
-            b.soltos[q] = []
+            let i = std.mem.take(mut b.soltos[q])
+            b.repartida.push(b.malha.so_com(move i, if q == 0 { b.fatias.cuts(GROSSAS) } else { b.ini_miudos[q - 1].to_vec() }))
             if q == 2 {
                 b.malha = Malha.nova()
                 b.passo = 7
@@ -1586,6 +1591,7 @@ priv fn assenta_mundo(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     j.p.relevo(j.m, inclina)
     j.p.mata(j.m, mut j.mascara)
     j.mascara = []
+    j.folhas.gap = range_gap()
     let cobertos = j.cid.lista(mut j.tons, std.mem.take(mut j.lista))
     j.fundo = Peca { vaga: j.folhas.poe(j.cid.fundo.v, j.cid.fundo.i), fase: .Pronta, ..Peca.vazia() }
     j.cid.fundo = Malha.nova()
@@ -1616,7 +1622,7 @@ priv fn assenta_mundo(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
         }
     }
     guarda_fusca(mut j)
-    for b in 0..CZ.to_u64() * 2 { for a in 0..CX.to_u64() * 2 { j.ruas3d.push(Rua3d { peca: Peca.vazia(), b: Bloco { ini: 0, fim: 0, agua_ini: 0, agua_fim: 0, caixa: Caixa.vazia() }, i: a, j: b }) } }
+    for b in 0..CZ.to_u64() * 2 { for a in 0..CX.to_u64() * 2 { j.ruas3d.push(Rua3d { peca: Peca.vazia(), b: Bloco { poles: [], caixa: Caixa.vazia() }, i: a, j: b }) } }
 }
 
 pub fn Jogo.pisa_em(mut j: Jogo, x: f32, z: f32, de: f32) -> f32 {

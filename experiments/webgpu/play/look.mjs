@@ -9,16 +9,21 @@ export function describe({ w, h, v }) {
 }
 export const plausible = d => d.colors > 150 && d.commonest < .6 && d.mean > .02 && d.mean < .98 && d.spread > .04;
 
+/** The presented picture has its top row first and the drawn one its bottom row. `off` counts texels, not their components. */
+export function compareShown(drawn, last) {
+  const size = `${last.w}x${last.h}`; if (last.w !== drawn.w || last.h !== drawn.h) return { size, off: last.w * last.h }; let off = 0;
+  for (let y = 0; y < last.h; y++) for (let x = 0; x < last.w; x++) { const a = (y * last.w + x) * 4, b = ((last.h - 1 - y) * last.w + x) * 4; if ([0, 1, 2].some(k => Math.abs(last.v[a + k] - drawn.v[b + k]) > 1.5 / 255)) off++; }
+  return { size, off };
+}
+
 /** Waits for the game's next frame, and fails if none comes. `patience` is in ms. */
-const nextFrame = (patience, f) => new Promise((ok, no) => { const real = E.jogo_passo, late = setTimeout(() => no(new Error(`the game drew no frame in ${patience / 1000} s`)), patience); E.jogo_passo = (...a) => { const r = real(...a); clearTimeout(late); E.jogo_passo = real; try { ok(f()); } catch (x) { no(x); } return r; }; });
+const nextFrame = (patience, f) => new Promise((ok, no) => { const { E } = window, real = E.jogo_passo, late = setTimeout(() => no(new Error(`the game drew no frame in ${patience / 1000} s`)), patience); E.jogo_passo = (...a) => { const r = real(...a); clearTimeout(late); E.jogo_passo = real; try { ok(f()); } catch (x) { no(x); } return r; }; });
 
 export async function look(patience) {
   const b = window.RENDER.backend; let shot, shown = null;
   if (b) {
-    const read = await nextFrame(patience, () => { b.flush(); return readGpu(b, { texture: b.screenTexture() }); }); b.submit(); shot = await read();
-    if (b.canvas.read) { // what was presented has to be the same picture, turned over
-      const last = await b.canvas.read(); let off = 0; for (let y = 0; y < shot.h; y++) for (let x = 0; x < shot.w * 4; x++) if (x % 4 < 3 && Math.abs(last.v[y * shot.w * 4 + x] - shot.v[(shot.h - 1 - y) * shot.w * 4 + x]) > 1.5 / 255) off++; shown = { size: `${last.w}x${last.h}`, off };
-    }
+    // Both copies are asked for inside the same frame. The answers take a while, and the game goes on drawing meanwhile.
+    const [drawn, presented] = await nextFrame(patience, () => { b.flush(); const read = readGpu(b, { texture: b.screenTexture() }); b.submit(); return [read(), b.canvas.read?.()]; }); shot = await drawn; if (presented) shown = compareShown(shot, await presented);
   } else shot = await nextFrame(patience, () => { const gl = document.getElementById('tela').getContext('webgl2'), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, u = new Uint8Array(w * h * 4), was = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, u); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, was); return { w, h, v: Float32Array.from(u, x => x / 255) }; });
   const d = describe(shot); return { ...d, plausible: plausible(d), shown, png: picture(shot) };
 }

@@ -102,11 +102,15 @@ To add a readout, write the arm with a free number and its comment (an arm with 
 
 ## Rooms
 
-Up to 6 friends in the same city, on the same server as the JavaScript game (`servidor/src/sala.js`). `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
+Up to 6 friends in the same city, on the server in `servidor/src/sala.js`. `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
 
-Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. The panel has a list (`data-sub`) with `slo` (code), `slcr` (create a room, or join the invite) and `sld` (the room). `mostra()` picks which one opens on joining and leaving, and draws the six slots with the look that `ola` and `chega` bring. `node tests/roda.mjs "código da sala"` checks this.
+Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. The panel has a list (`data-sub`) with `slo` (code), `slab` (open rooms), `slcr` (create a room, or join the invite) and `sld` (the room). `mostra()` picks which one opens on joining and leaving, and draws the six slots with the look that `ola` and `chega` bring. `node tests/roda.mjs "código da sala"` checks this.
 
-Only the host changes the time and the rain. The host is whoever created the room and, once they leave, whoever has been in it the longest. The server decides (`host`, in `sala.js`), ignores the message from anyone else, and tells the page in `ola`, `chega` and `tchau`.
+Only the host changes the time and the rain. The host is whoever created the room and, while they are away, whoever has been in it the longest. A creator who returns from the same page is the host again. The server decides (`host`, in `sala.js`), ignores the message from anyone else, and tells the page in `ola`, `chega` and `tchau`.
+
+A room starts private. If its creator makes it public, it appears in "Salas abertas" (Open rooms), which comes from `GET /salas`: `{ salas: [{ sala, n, cheia, ha }] }`, with `ha` in seconds and at most 50 rooms. A single object, `servidor/src/indice.js`, keeps the list. A public room reports when it opens, closes or its head count changes, renews every 2 minutes, and drops out after 5 minutes without renewing. Each IP address can request the list 60 times per minute. The page asks every 10 seconds, only while the list is visible.
+
+The host also switches the room between public and private, and removes people. Someone removed cannot come back without reloading the page; after reloading, they can. The nickname filter is `servidor/src/apelido.js`. `node tests/roda.mjs "salas abertas"` checks this.
 
 ### The version of the room
 

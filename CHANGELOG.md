@@ -37,6 +37,11 @@
 - As 15 pessoas agora valem também para quem joga sozinho. Antes só dava para escolher ao entrar numa sala.
 - Na sala dá para trocar sem sair dela. Os amigos veem o corpo novo quando tu sai da aba.
 
+**Salas abertas**
+- Na aba Sala há uma lista das salas públicas, com o código, quantas pessoas têm e há quanto tempo existem. Um toque entra.
+- Quem cria a sala escolhe se ela é pública, e pode mudar depois. Ela nasce privada, e sala privada não aparece na lista.
+- Quem criou a sala pode tirar alguém dela. Apelido com palavrão aparece como Visitante.
+
 **Oficina, garagem e balcão**
 - A oficina tem a cara da pausa: a lista de partes de um lado, os ajustes do outro, as opções em cartas embaixo e o carro inteiro no meio, em qualquer tamanho de janela. Antes a câmera podia abrir perto demais, com Rodas e Neon na borda.
 - Dá para usar tudo com teclado ou controle, do começo ao fim, e sair com Esc ou B. Antes o controle abria a oficina e não conseguia mais nada.

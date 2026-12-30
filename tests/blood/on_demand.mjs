@@ -19,10 +19,8 @@ const photo = `(()=>{const c=document.getElementById('tela'),o=document.createEl
 /** The clock stands still, because the game draws lots by the second it opened in, and pigeons, clothes and gestures would differ. Both pages draw the same number of frames after the place is ready, or the player would be caught in another gesture. One page goes through every scene in the same order, so that the weather and the traffic of one do not leak into the comparison. */
 async function album(hold, broken = false) {
   const p = await b.newPage({ viewport: { width: 960, height: 540 } }); p.on('pageerror', x => errors.push(String(x))); p.on('console', m => m.type() === 'error' && !/favicon|\/sala\//.test(m.location().url) && errors.push(m.text().slice(0, 300)));
-  await p.addInitScript(([hold, now, broken]) => {
-    const G = WebGL2RenderingContext.prototype, held = new WeakSet(), link = G.linkProgram, ask = G.getProgramParameter; Date.now = () => now; window.HELD = 0; window.LINKED = 0;
-    G.linkProgram = function (q) { LINKED++; if (window.READY && hold) { held.add(q); HELD++; } return link.call(this, q); };
-    G.getProgramParameter = function (q, k) { return k === 0x91B1 && held.has(q) ? false : ask.call(this, q, k); };
+  await p.addInitScript(([now, broken]) => {
+    const G = WebGL2RenderingContext.prototype, link = G.linkProgram; Date.now = () => now; window.LINKED = 0; G.linkProgram = function (q) { LINKED++; return link.call(this, q); };
     if (!broken) return;
     // `BREAK` tells which programs draw nothing in the scene. The street lamps are off in all of them
     window.BREAK = null; const source = G.shaderSource, attach = G.attachShader, use = G.useProgram, text = new WeakMap(), parts = new WeakMap(); let gone = false;
@@ -30,11 +28,11 @@ async function album(hold, broken = false) {
     G.useProgram = function (q) { gone = !!BREAK && !!q && BREAK.test(parts.get(q)); return use.call(this, q); };
     for (const k of ['drawElements', 'drawElementsInstanced', 'drawArrays']) { const draw = G[k]; G[k] = function (...a) { if (!gone) return draw.apply(this, a); }; }
     const ext = G.getExtension; G.getExtension = function (n) { return n === 'WEBGL_multi_draw' ? null : ext.call(this, n); };
-  }, [hold, NOW, broken]);
-  await p.goto(`http://127.0.0.1:${server.address().port}/blood/?teste&mudo&q=2&escala=1`); await p.waitForFunction('window.T?.jogo', null, { timeout: 60000, polling: 50 }); await p.evaluate(`T.pronto(60000,undefined,${!hold})`); const shots = [];
+  }, [NOW, broken]);
+  await p.goto(`http://127.0.0.1:${server.address().port}/blood/?teste&mudo&q=2&escala=1${hold ? '&late=0' : ''}`); await p.waitForFunction('window.T?.jogo', null, { timeout: 60000, polling: 50 }); await p.evaluate(`T.pronto(60000,undefined,${!hold})`); const shots = [];
   for (const [, how, , , wrong] of SCENES) shots.push(await p.evaluate(`(async()=>{${broken && wrong instanceof RegExp ? 'BREAK=' + wrong + ';' : broken ? 'BREAK=null;' : ''}const nap=t=>new Promise(r=>setTimeout(r,t)),j=T.jogo;let wet=0,fallen=0;window.PARADO=1;T.e.jogo_estado(j,1);T.e.jogo_rua_vazia(j);${broken && typeof wrong === 'string' ? how.replace(wrong, '') : how};await T.pronto(40000,undefined,false);
-    const settle=async(n,dt=.0005)=>{for(let i=0;i<n;i++){T.quadro(dt);if(i%4===0)await nap(1)}};if(wet)await settle(150,.05);if(fallen){await settle(30,.05);for(let i=0;i<1500&&T.n(T.GAME.fallenPartCount)>0;i++){T.quadro(.1);if(i%20===0)await nap(1)}}T.e.jogo_rua_vazia(j);await settle(100);while(${!hold}&&T.missing)await nap(20);await settle(120);return ${photo}})()`));
-  const count = await p.evaluate('[LINKED,HELD]'); await p.close(); return { shots, count };
+    const settle=async(n,dt=.0005)=>{for(let i=0;i<n;i++){T.quadro(dt);if(i%4===0)await nap(1)}};if(wet)await settle(150,.05);if(fallen){await settle(30,.05);for(let i=0;i<1000;i++){T.quadro(.1);if(i%20===0)await nap(1)}if(T.n(T.GAME.fallenPartCount))throw Error('the fallen parts are still there')}T.e.jogo_rua_vazia(j);await settle(100);T.e.jogo_idade(j,9000,300);while(${!hold}&&T.missing)await nap(20);T.e.jogo_idade(j,9000,300);await settle(120);return ${photo}})()`));
+  const count = await p.evaluate('[LINKED,T.missing]'); await p.close(); return { shots, count };
 }
 const [early, all, wrong] = [await album(true), await album(false), await album(true, true)]; let bad = 0;
 const keep = (n, u) => { if (OUT) { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, n.replaceAll(' ', '-') + '.jpg'), Buffer.from(u.split(',')[1], 'base64')); } };
@@ -44,5 +42,5 @@ for (const [i, [name, , mean, worst]] of SCENES.entries()) {
   const same = m <= mean && w <= worst && light > 8, caught = bm > mean || bw > worst; if (!same || !caught) bad++;
   console.log(same && caught ? 'ok' : 'FAILED', `${name}: mean difference ${m.toFixed(2)} (up to ${mean}), worst block ${w.toFixed(1)} (up to ${worst}), light ${light.toFixed(0)}; wrong on purpose ${bm.toFixed(2)} and ${bw.toFixed(1)}${caught ? '' : ', and the limits let it through'}`);
 }
-if (!early.count[1] || all.count[0] < early.count[0] + 10) { bad++; console.log('FAILED no program was held back, so the photos prove nothing'); } if (errors.length) { bad++; console.log('FAILED', errors.slice(0, 3).join(' | ')); }
-console.log(`${early.count[0]} programs asked for while ${early.count[1]} was held back, ${all.count[0]} in the other page`); await b.close(); server.closeAllConnections(); server.close(); process.exit(bad ? 1 : 0);
+if (!early.count[1] || all.count[1] || all.count[0] < early.count[0] + 10) { bad++; console.log('FAILED the late programs were not kept out of one page and let into the other, so the photos prove nothing'); } if (errors.length) { bad++; console.log('FAILED', errors.slice(0, 3).join(' | ')); }
+console.log(`${early.count[0]} programs built with ${early.count[1]} kept out, ${all.count[0]} in the other page`); await b.close(); server.closeAllConnections(); server.close(); process.exit(bad ? 1 : 0);

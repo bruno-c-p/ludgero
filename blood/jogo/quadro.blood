@@ -310,6 +310,7 @@ priv fn Jogo.planta_na_luz(j: Jogo, refaz: [bool; 3], reparte: bool) -> (Vec<[f3
 priv fn Jogo.vivas(j: Jogo, refaz: [bool; 3]) -> [bool; 3] {
     let fraco = j.peso > 2.5
     let n = j.dobra.inteiros
+    if j.simple_shadows { return [refaz[0], refaz[1], false] }
     [refaz[0] || !fraco || j.depressa() || n % 2 == 0, refaz[1] || (if fraco { n % 4 == 1 } else { n % 2 == 0 }), false]
 }
 
@@ -882,6 +883,10 @@ priv fn sombras(mut j: Jogo, x: f32, z: f32, refaz: [bool; 3], vivas: [bool; 3],
         if vivas[k] || (nova && k == 1) {
             let m = j.sombras[k]
             copia_guardada(j, vaga, j.p.a_sombra[k])
+            if j.simple_shadows {
+                for i in 0..16u64 { j.tabela[40 + k * 16 + i] = m[i] }
+                continue
+            }
             placa.Gl.usa(j.p.sombra.p)
             placa.Gl.um4(j.p.sombra.ul, m)
             so_costas(true)

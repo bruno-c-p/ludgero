@@ -119,6 +119,13 @@ const CASOS = {
     await abre(p); assert.equal(await light(), false); await grupo(p, 'graficos'); assert.equal(await note(), false); await level(0); assert.equal(await note(), true); await denovo(p); assert.equal(await light(), true); assert.equal(await p.evaluate(() => document.body.classList.contains('dedo')), false, 'no touch controls');
     await grupo(p, 'graficos'); assert.equal(await note(), false); await level(2); assert.equal(await note(), true); await denovo(p); assert.equal(await light(), false); return j;
   },
+  async 'Ultra Leve: opens on a computer and on a phone, keeps the controls of each, and stays after a reload'() {
+    let j; for (const [device, touch] of [[{}, false], [TOQUE, true]]) {
+      if (j) await j.cx.close(); j = await jogador(device, { gtasl_opt: JSON.stringify({ q: -1 }) }); const { p } = j; await p.addInitScript(() => { window.MATTE = 0; const P = WebGL2RenderingContext.prototype, f = P.shaderSource; P.shaderSource = function (s, t) { if (t.includes('#define ULTRA')) MATTE++; return f.call(this, s, t); }; }); await abre(p); const look = () => p.evaluate(() => [window.PLACA().includes('ultra leve') && MATTE > 50, document.body.classList.contains('dedo')]);
+      assert.deepEqual(await look(), [true, touch]); await grupo(p, 'graficos'); assert.equal(await p.locator('#ops [data-q].on').getAttribute('data-q'), '-1'); assert.equal(await p.locator('#recarrega').isVisible(), false);
+      await denovo(p); assert.deepEqual(await look(), [true, touch]); assert.equal((await opt(p)).q, -1);
+    } return j;
+  },
   async 'o menu cabe na tela em cada grupo, com alvo de toque grande'() {
     let j; for (const [n, tela] of [['computador', { viewport: { width: 1440, height: 810 } }], ['celular', TOQUE], ['celular-em-pe', { viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true }]]) {
       if (j) await j.cx.close(); j = await jogador(tela); const { p } = j; await vai(p, '?mudo'); await p.locator('#menu.on').waitFor();

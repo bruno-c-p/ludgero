@@ -149,10 +149,11 @@ export class Backend {
   }
 
   // ---- buffers ----
+  /** `bytes` is the content, or a size for a buffer of zeros: a new one, because WebGPU already delivers it that way. */
   bufferData(target, bytes) {
-    const b = target === GL.INDEX ? this.vao.index : this.arrayBuffer, size = Math.max(16, up(bytes.byteLength, 4));
-    if (!b.gpu || b.size !== size || b.used === this.epoch) { if (b.gpu) this.garbage.push(b.gpu), this.commands(); b.gpu = this.device.createBuffer({ size, usage: BU.VERTEX | BU.INDEX | BU.COPY_DST | BU.COPY_SRC }); b.size = size; b.used = 0; }
-    this.writeBuffer(b.gpu, 0, bytes);
+    const empty = typeof bytes === 'number', b = target === GL.INDEX ? this.vao.index : this.arrayBuffer, size = Math.max(16, up(empty ? bytes : bytes.byteLength, 4));
+    if (empty || !b.gpu || b.size !== size || b.used === this.epoch) { if (b.gpu) this.garbage.push(b.gpu), this.commands(); b.gpu = this.device.createBuffer({ size, usage: BU.VERTEX | BU.INDEX | BU.COPY_DST | BU.COPY_SRC }); b.size = size; b.used = 0; }
+    if (!empty) this.writeBuffer(b.gpu, 0, bytes);
   }
   writeBuffer(gpu, offset, bytes) { const n = bytes.byteLength & ~3; if (n) this.queue.writeBuffer(gpu, offset, bytes.buffer, bytes.byteOffset, n); if (n !== bytes.byteLength) { const last = new Uint8Array(4); last.set(new Uint8Array(bytes.buffer, bytes.byteOffset + n, bytes.byteLength - n)); this.queue.writeBuffer(gpu, offset + n, last); } }
 
@@ -326,7 +327,7 @@ export const CALLS = {
   gl_um4: (b, _, l, m) => b.uniform(l, (k, at) => k.floats.set(m, at)), gl_uv4: (b, _, l, v) => b.uniform(l, (k, at) => k.floats.set(v.length > k.floats.length - at ? v.subarray(0, k.floats.length - at) : v, at)),
   gl_buffer: (b, r) => { b.put(r, {}); }, gl_apaga_buffer: (b, _, o) => { if (b.arrayBuffer === b.objects[o]) b.arrayBuffer = null; b.drop(o); },
   gl_liga_buffer: (b, _, target, o) => { const x = o ? b.objects[o] : null; if (target === GL.INDEX) { b.vao.index = x; } else b.arrayBuffer = x; },
-  gl_dados: (b, _, target, d) => b.bufferData(target, d), gl_dados_f: (b, _, target, d) => b.bufferData(target, d), gl_reserva: (b, _, target, n) => b.bufferData(target, new Uint8Array(n)),
+  gl_dados: (b, _, target, d) => b.bufferData(target, d), gl_dados_f: (b, _, target, d) => b.bufferData(target, d), gl_reserva: (b, _, target, n) => b.bufferData(target, n),
   gl_dados_em: (b, _, target, offset, d) => {
     const o = target === GL.INDEX ? b.vao.index : b.arrayBuffer; if (o.used !== b.epoch) return b.writeBuffer(o.gpu, offset, d);
     const from = b.device.createBuffer({ size: up(d.byteLength, 4), usage: BU.COPY_SRC, mappedAtCreation: true }); new Uint8Array(from.getMappedRange()).set(new Uint8Array(d.buffer, d.byteOffset, d.byteLength)); from.unmap(); b.applyClear(); b.endPass(); b.commands().copyBufferToBuffer(from, 0, o.gpu, offset, up(d.byteLength, 4)); b.garbage.push(from);

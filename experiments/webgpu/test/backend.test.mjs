@@ -46,3 +46,7 @@ test('behind the cover a mesh waits for its pipeline, and in the game it never d
   t.draw(); assert.deepEqual([t.b.count.waited, t.b.count.draws, t.b.count.pipelines], [1, 0, 0]);
   t.b.hidden = false; t.draw(); assert.deepEqual([t.b.count.draws, t.b.count.pipelines], [1, 1]);
 });
+test('reserving a buffer sends nothing and never keeps what an old one held', () => {
+  const s = scene(), old = s.b.objects[5].gpu; let sent = 0; const write = s.b.queue.writeBuffer; s.b.queue.writeBuffer = (...a) => { sent++; return write(...a); };
+  s.call('gl_reserva', 0, ARRAY, 64); assert.equal(sent, 0); assert.notEqual(s.b.objects[5].gpu, old); assert.equal(s.b.objects[5].size, 64);
+});

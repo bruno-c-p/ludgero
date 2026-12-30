@@ -33,7 +33,7 @@ pub struct Alguem {
     pub sv: f32 = 0.0, pub pv: f32 = 1.2
     pub faz: Faz = .Calcada
     pub corpo: Corpo = Corpo {}, pub camisa: u32 = 0, pub pele: u64 = 0
-    pub dist: f32 = 999.0, pub visto: bool = false, pub nova: bool = true
+    pub dist: f32 = 999.0, pub visto: bool = false, pub nova: bool = true, pub stale: bool = true
     pub t: f32 = 0.0, pub espera: f32 = 0.0, pub conversa: bool = false, pub vez: f32 = 0.0
     pub rua: u64 = 0, pub d: f32 = 0.0, pub dir: f32 = 1.0, pub lado: f32 = 1.0
     pub papel: u64 = 0, pub alvo: u64 = 0, pub ponto: u64 = 0, pub falta: u64 = 0, pub volta_: bool = false, pub lider: u32 = 0

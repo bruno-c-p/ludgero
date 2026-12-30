@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as Pc from './pecas.js'; import * as M from './molde.js'; import F, { AXLE, CUTS, MAC, topEdgeT } from './ecosport_forma.js'; import { inside } from './ecosport_dentro.js';
+import * as g from './geo.js'; import * as Pc from './pieces.js'; import * as M from './mold.js'; import F, { AXLE, CUTS, MAC, topEdgeT } from './ecosport_forma.js'; import { inside } from './ecosport_dentro.js';
 const { add, norm, mix, smoothstep } = g, { roundedPolygon, symmetric, sideOf, frontView, rearView, seenFrom } = M;
 const vD = sideOf(roundedPolygon([[-.271, 1.531], [-.092, 1.537], [.120, 1.533], [.239, 1.501], [.350, 1.441], [.460, 1.364], [.560, 1.286], [.672, 1.216], [.735, 1.150], [.752, 1.100], [.745, 1.064], [.518, 1.071], [.195, 1.083], [-.200, 1.092], [-.214, 1.104], [-.248, 1.265]], .012));
 const vT = sideOf(roundedPolygon([[-.428, 1.532], [-.700, 1.523], [-.925, 1.512], [-.990, 1.469], [-1.022, 1.360], [-1.038, 1.226], [-1.036, 1.106], [-1.022, 1.100], [-.699, 1.096], [-.392, 1.092], [-.384, 1.102], [-.407, 1.316]], .012));

@@ -1,5 +1,5 @@
-from leve import *
-import leve, inspect
+from lightweight import *
+import lightweight, inspect
 R = Street((10, -214), (-52, -151)); REMOVED = [[-20.2, -214.5], [-33.5, -204.2], [-42.9, -194.8], [-3.1, -176.1], [-11.2, -161.3], [8.0, -161.9]]
 J = lambda x, y, w, h, **k: dict(t='j', x=x, y=y, w=w, h=h, **{'fino': 1, **k})
 MR = 0x6a4632; CR = 0xe3d9c6; CZ = 0x9fa1a2; CH = 0x44474d; BC = 0xe5e4e0
@@ -7,8 +7,8 @@ sides = lambda l: [dict(n=2, cq=CI) | v | dict(t='s') if v['t'] == 'j' else v fo
 PF = lambda x, w=.9, c=0xb9bcbe: J(x, .04, w, 2.1, n=1, cq=c, ps=0)
 O_ = lambda x, y, w, h, d, vs=(), **k: dict(t='o', x=x, y=y, w=w, h=h, d=d, vs=list(vs), **k)
 FN = {k: '/usr/share/fonts/' + v for k, v in dict(serif='truetype/crosextra/Caladea-Bold.ttf', gorda='opentype/inter/Inter-Black.otf', ital='opentype/inter/Inter-ExtraBoldItalic.otf', fina='opentype/inter/Inter-Medium.otf', reta='opentype/inter/Inter-Bold.otf').items()}
-leve.FONT_ = ''; exec(inspect.getsource(leve.texto).replace('def texto', 'def texto_').replace('2 if h > .5 else 1', '4 if h > .5 else 3 if h > .25 else 2 if h > .14 else 1').replace('cu.body = s;', 'cu.body = s; cu.font = casas.bpy.data.fonts.load(FONT_, check_existing=True);'), leve.__dict__)
-def texto(p, s, x, y, h, z, c, f='reta', **k): leve.FONT_ = FN[f]; leve.texto_(p, s, x, y, h, z, c, **k)
+lightweight.FONT_ = ''; exec(inspect.getsource(lightweight.texto).replace('def texto', 'def texto_').replace('2 if h > .5 else 1', '4 if h > .5 else 3 if h > .25 else 2 if h > .14 else 1').replace('cu.body = s;', 'cu.body = s; cu.font = houses.bpy.data.fonts.load(FONT_, check_existing=True);'), lightweight.__dict__)
+def texto(p, s, x, y, h, z, c, f='reta', **k): lightweight.FONT_ = FN[f]; lightweight.texto_(p, s, x, y, h, z, c, **k)
 def balusters(p, x0, x1, y, h, z, c, passo=.17):
     p.mat('reboco', c); p.cx(x0, x1, y + h - .1, y + h, z - .08, z + .08, 0, ''); p.cx(x0, x1, y, y + .07, z - .07, z + .07, 0, 'b'); n = max(2, round((x1 - x0) / passo)); H = h - .17
     def f(): p.mat('reboco', c); p.tube([(0, 0, 0), (0, H * .3, 0), (0, H * .72, 0), (0, H, 0)], [.04, .062, .03, .045], 5)
@@ -20,7 +20,7 @@ def guard_rail(p, x0, x1, y, h, z, c, n=3, tipo='h', post=1.6):
 def poster(p, x0, x1, y0, y1, z, c, bands=()):
     p.mat('liso', c); p.cx(x0, x1, y0, y1, z, z + .02, 0, 't'); w, h = x1 - x0, y1 - y0
     for a, b, e, f, k in bands: p.mat('liso', k); p.cx(x0 + a * w, x0 + b * w, y0 + e * h, y0 + f * h, z + .02, z + .027, 0, 't')
-def reflector(p, xs, y, z): [pecas.floodlight(p, x, y, z, .8, .45) for x in xs]
+def reflector(p, xs, y, z): [pieces.floodlight(p, x, y, z, .8, .45) for x in xs]
 def vase(p, x, z, t, s, c=0xe3e2de, r=.24, h=.5, y=0):
     p.mat('reboco', c); p.cx(x - r, x + r, y, y + h, z - r, z + r, 0, 'b'); boxwood(p, x, y + h + r * .75, z, r * 1.15) if t == 'buxinho' else plan(p, t, x, z, s); solid(p, x - r, x + r, z - r, z + r, y - 1, y + h)
 def clean(s): return (6.5, 20.5, 28.5, 32.5, 46.5, 54.5, 61.5)[int(s) % 7]
@@ -41,7 +41,7 @@ def hedge(p, x0, x1, y, h, z0, z1):
     for i in range(n): p.piece(('sebe', round(h, 2), round(d, 2)), x0 + (x1 - x0) * (i + .5) / n - .4, y, z0, f)
 def boxwood(p, x, y, z, r=.2):
     def f():
-        casas.ball(p, 0, 0, 0, r * .86, 0x3d5228, 'grama', 8); q = np.random.default_rng(1)
+        houses.ball(p, 0, 0, 0, r * .86, 0x3d5228, 'grama', 8); q = np.random.default_rng(1)
         for i in range(70):
             a, b = float(q.uniform(0, 6.28)), math.asin(float(q.uniform(-.8, 1))); n = np.array([math.cos(a) * math.cos(b), math.sin(b), math.sin(a) * math.cos(b)]); u = nz(np.cross(n, [.3, 1, .2])); v = np.cross(n, u); o = n * r; p.mat('grama', GREENS[i % 4]); p.quad(o - u * .05, o - v * .03 + n * .02, o + u * .05, o + v * .03 + n * .02)
     p.piece(('buxo', r), x, y, z, f)

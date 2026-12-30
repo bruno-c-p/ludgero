@@ -1,5 +1,5 @@
 import fs from 'fs'; import { fileURLToPath } from 'url';
-import { readVehicle } from '../../pipeline/frota/arquivo.mjs';
+import { readVehicle } from '../../pipeline/frota/vehicle_file.mjs';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)), MUTATED = process.argv.includes('--muta');
 const fleet = fs.readFileSync(ROOT + 'blood/jogo/frota.blood', 'utf8'), gauges = fs.readFileSync(ROOT + 'blood/jogo/relogios.blood', 'utf8');
 const NAMES = [...fleet.match(/NOMES: \[str; \d+\] = \[(.*?)\]/)[1].matchAll(/"([^"]+)"/g)].map(m => m[1]);

@@ -1,10 +1,10 @@
 import { comprimeAlvo } from './astc.js'; import { THREE, U, Geo, hash2 } from './core.js';
 import { W, H, surf, mask, addSolid, along, ground, near } from './world.js';
-import { isOccluded } from './tapado.js'; import { byGroups } from './lote.js';
+import { isOccluded } from './occlusion.js'; import { byGroups } from './batch.js';
 import { atlas } from './veg_atlas.js';
-import { plantModels, TYPES, GROW_1 } from './veg_modelos.js';
-import { leafMatTwoPass, addPrepass } from './veg_luz.js'; import { isTouch } from './efeitos.js';
-import { tallGrass, FallenLeaves } from './veg_chao.js';
+import { plantModels, TYPES, GROW_1 } from './veg_models.js';
+import { leafMatTwoPass, addPrepass } from './veg_light.js'; import { isTouch } from './effects.js';
+import { tallGrass, FallenLeaves } from './veg_ground.js';
 import { treeGLB, treeMaterials } from './veg_glb.js';
 export { TYPES };
 const I = Object.fromEntries(TYPES.map((t, i) => [t, i])), SIDES = 8;

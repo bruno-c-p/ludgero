@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as Q from './quadrado.js'; import * as B from './bx.js'; import * as Pc from './pecas.js'; import { inside, MATERIALS } from './bx_dentro.js'; import { fn } from './quadrado_forma.js'; import { S, AXLE, ARCH, BOX, PAR } from './voyage_forma.js';
+import * as g from './geo.js'; import * as Q from './boxy.js'; import * as B from './bx.js'; import * as Pc from './pieces.js'; import { inside, MATERIALS } from './bx_dentro.js'; import { fn } from './boxy_shape.js'; import { S, AXLE, ARCH, BOX, PAR } from './voyage_forma.js';
 const { smoothstep, mix } = g;
 const sidePanel = Q.sideOf([[-.605, .918], [-.95, .915], [-1.290, .919], [-1.330, .930], [-1.345, .950], [-1.340, .978], [-1.225, 1.115], [-1.108, 1.232], [-1.060, 1.256], [-1.010, 1.264], [-.80, 1.271], [-.555, 1.273], [-.542, 1.262], [-.565, 1.100], [-.588, .945], [-.594, .926]], .018);
 const rearWindow = Q.fromFace(Q.symmetric([[0, .958], [.35, .954], [.632, .943], [.646, .954], [.566, 1.105], [.492, 1.258], [.470, 1.271], [.25, 1.280], [0, 1.283]]), .018, -1.0);

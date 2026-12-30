@@ -1,4 +1,4 @@
-import { acha } from '../gerador/acha.mjs';
+import { acha } from '../gerador/find.mjs';
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { pack } from '../pack.mjs';
 const ROOT = path.resolve(new URL('../../game', import.meta.url).pathname), OUT_DIR = path.join(ROOT, 'blood');
 const MIME = { html: 'text/html', js: 'text/javascript', json: 'application/json', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', css: 'text/css', wasm: 'application/wasm' };
@@ -17,7 +17,7 @@ const o = JSON.parse(await page.evaluate(async () => {
   const { W } = await import('/js/world.js'), fence = W.clear, cleared = [], allPlants = () => { v.cells.clear(); const m = []; for (let i = Math.floor(W.X0 / 64); i <= (W.X0 + 8128) / 64; i++) for (let j = Math.floor(W.Z0 / 64); j <= (W.Z0 + 8128) / 64; j++) { m.push(...v.cell(i, j)); v.cells.clear(); } return m; };
   const pk = W.d.peak, withClearing = new Set(allPlants().map(c => c[0] + ',' + c[2])); W.clear = (x, z) => { const dx = x - pk[0], dz = z - pk[1], d = Math.hypot(dx, dz); return d < 34 || Math.hypot(x - 10, z + 30) < 62 || d < 130 && (dx * -pk[0] + dz * -pk[1]) / (d * Math.hypot(...pk)) > .72; };
   for (const c of allPlants()) if (!withClearing.has(c[0] + ',' + c[2])) cleared.push([+c[0].toFixed(2), +c[2].toFixed(2)]); W.clear = fence;
-  return JSON.stringify({ limpos: cleared, l, tipos: v.tr.map((t, i) => ({ nome: Object.keys({}).length ? '' : t.nome || '', w: t.w, h: t.h, raio: t.raio || 0, arv: +!!t.arv, linha: v.linha[i], pronta: +!!t.glb, l: t.glb ? null : t.l.map(g) })), nomes: (await import('/js/veg_modelos.js')).TYPES, f: [await toWebp(window.ATLAS[0], N, N, true, .82), await toWebp(window.ATLAS[1], N, N, false, .8), await toWebp(...r0, true, .85), await toWebp(...r1, true, .85)] });
+  return JSON.stringify({ limpos: cleared, l, tipos: v.tr.map((t, i) => ({ nome: Object.keys({}).length ? '' : t.nome || '', w: t.w, h: t.h, raio: t.raio || 0, arv: +!!t.arv, linha: v.linha[i], pronta: +!!t.glb, l: t.glb ? null : t.l.map(g) })), nomes: (await import('/js/veg_models.js')).TYPES, f: [await toWebp(window.ATLAS[0], N, N, true, .82), await toWebp(window.ATLAS[1], N, N, false, .8), await toWebp(...r0, true, .85), await toWebp(...r1, true, .85)] });
 }));
 await browser.close(); S.close();
 const s8 = x => Math.max(-127, Math.min(127, Math.round(x * 127))) & 255, c8 = x => Math.round(Math.max(0, Math.min(1, x)) * 255), s16 = x => Math.max(-32767, Math.min(32767, Math.round(x))) & 65535, P = [], I = [], kinds = []; let nv = 0, uv = 0;

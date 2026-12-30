@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as F from './fusca_forma.js'; import * as Pc from './pecas.js'; import * as D from './dentro.js'; import { write } from './oficina.js';
+import * as g from './geo.js'; import * as F from './fusca_forma.js'; import * as Pc from './pieces.js'; import * as D from './interior.js'; import { write } from './workshop.js';
 const { add, mul, norm, mix, clamp } = g, { stick, body } = F, { bl, rotate, button } = D;
 const VC = [.30, .955, .30], VN = norm([0, .50, -.86]), VR = .195, PN = norm([0, .155, -.99]);
 const faceZ = y => mix(.548, .572, (y - .845) / .155), face = (x, y, e = 0) => add([x, y, faceZ(y) - .05 * (x / .62) ** 4], PN, e);

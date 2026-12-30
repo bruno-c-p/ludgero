@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as F from './p307_forma.js'; import * as Pc from './pecas.js'; import * as D from './dentro.js';
+import * as g from './geo.js'; import * as F from './p307_forma.js'; import * as Pc from './pieces.js'; import * as D from './interior.js';
 const { add, mul, norm, mix, clamp, sub } = g, { S } = F, { bl, rotate, button } = D, P = Pc.aim;
 const VC = [.36, .985, .440], VN = norm([0, .44, -.90]), VR = .188, BX = .36, PN = norm([0, .30, -1]), CN = norm([0, .11, -1]);
 const wall = (z, y, s) => S.raio([s * 1.2, y, z], [-s, 0, 0]), roof = (x, z) => S.raio([x, 1.8, z], [0, -1, 0]), glass = (x, y) => S.raio([x, y, 1.95], [0, 0, -1]);

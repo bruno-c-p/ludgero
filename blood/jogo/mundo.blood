@@ -170,11 +170,12 @@ pub fn Mundo.centra(mut m: Mundo, x: f32, z: f32) {
     }
 }
 
-pub fn Mundo.falta(mut m: Mundo, x: f32, z: f32) -> u32 {
+/// The nearest missing chunk under a circle of `reach` meters, marked as requested.
+pub fn Mundo.falta(mut m: Mundo, x: f32, z: f32, reach: f32) -> u32 {
     let melhor: f32 = 1.0e9
     let qual = NA_JANELA
     for k in 0..NA_JANELA {
-        if m.vagas[k].id == SEM_CHUNK || m.vagas[k].cheio || m.vagas[k].pedido { continue }
+        if m.vagas[k].id == SEM_CHUNK || m.vagas[k].cheio || m.vagas[k].pedido || !chunk_touches(m.vagas[k].id, x, z, reach) { continue }
         let i = m.vagas[k].id.to_i32() % CX
         let j = m.vagas[k].id.to_i32() / CX
         let d = hip(X0 + (i.to_f32() + 0.5) * LADO_CHUNK - x, Z0 + (j.to_f32() + 0.5) * LADO_CHUNK - z)
@@ -252,14 +253,15 @@ pub fn Mundo.tem_em(m: Mundo, x0: f32, x1: f32, z0: f32, z1: f32) -> bool {
     true
 }
 
+pub fn chunk_touches(id: u32, x: f32, z: f32, r: f32) -> bool {
+    let x0 = X0 + (id.to_i32() % CX).to_f32() * LADO_CHUNK
+    let z0 = Z0 + (id.to_i32() / CX).to_f32() * LADO_CHUNK
+    x + r >= x0 && x - r <= x0 + LADO_CHUNK && z + r >= z0 && z - r <= z0 + LADO_CHUNK
+}
+
 /// Whether some ground under this circle is inside the window and still on its way. Ground outside the window stays coarse for good.
 pub fn Mundo.awaits(m: Mundo, x: f32, z: f32, r: f32) -> bool {
-    for v in m.vagas {
-        if v.cheio || v.id == SEM_CHUNK { continue }
-        let x0 = X0 + (v.id.to_i32() % CX).to_f32() * LADO_CHUNK
-        let z0 = Z0 + (v.id.to_i32() / CX).to_f32() * LADO_CHUNK
-        if x + r >= x0 && x - r <= x0 + LADO_CHUNK && z + r >= z0 && z - r <= z0 + LADO_CHUNK { return true }
-    }
+    for v in m.vagas { if !v.cheio && v.id != SEM_CHUNK && chunk_touches(v.id, x, z, r) { return true } }
     false
 }
 

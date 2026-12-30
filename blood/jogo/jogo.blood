@@ -1600,7 +1600,7 @@ priv fn traz_chao(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     j.m.centra(x, z)
     let max: u32 = if j.pronto { 6 } else { 16 }
     while j.chao_pedido < max {
-        let k = j.m.falta(x, z)
+        let k = j.m.falta(x, z, if j.ja_abriu { 1.0e9 } else { STARTUP_GROUND }) // farther ground would take the network from what startup waits for
         if k == SEM_CHUNK { break }
         j.chao_pedido += 1
         placa.Pagina.pede(PEDACO + k, "chao/$k.bin")

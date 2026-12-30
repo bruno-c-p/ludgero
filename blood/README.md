@@ -8,9 +8,9 @@ It opens at `/blood/`. `?medir` runs through seven scenes by itself and shows th
 
 The browser only lets WebAssembly reach the GPU, the network and the keyboard through JavaScript. That is why `game/blood/ponte.js` exists, and it only relays: it calls WebGL2, fetches files, opens images and delivers key presses. Map, meshes, physics, camera, sky, shadows, what to draw and the shaders are in Blood.
 
-`game/blood/rede.js` does the downloading. Every address carries the file's hash (`game/blood/somas.js`), which is why `game/_headers` tells the device to keep the data for a year: the second visit only asks for the page and the `.js` and `.css` files. `pipeline/blood/versao.mjs` recomputes the hashes and must run whenever a file in `game/` changes; for a conflict in `somas.js` or in `?v=`, just run it again. What startup needs is requested as soon as jogo.wasm arrives, following the list in `pipeline/blood/cedo.json`, which `pipeline/blood/cedo.mjs` rebuilds, in three waves: the world, then streets and blocks, then photos and vehicles. The world is assembled while the last wave arrives, and so are streets and blocks on computers (`assemble`, in `jogo.blood`). On phones they wait for the end of it, so they do not add to the photos at the memory peak. The world moves and consumes random numbers while it loads: a block or pavement that startup leaves for later changes how many frames the first jump waits, and with it the traffic. Every device opens with the materials in `mat/c`, and on computers the ones in `mat/m` replace them, one at a time, after opening. Photos the game uses at a smaller size are already downloaded smaller: `pipeline/blood/reduzidas.py` (materials, clothes, undergrowth and ground maps) and `pipeline/blood/modelos.py` (trees, church and objects) make the copies, and must run when the original changes. After `detalhe.mjs` or `pele.mjs`, run `pipeline/blood/reparte.py`, which separates what startup uses from what only appears far from the square. `world.json`, `roads.bin` and `arv/q/lista.json` belong to the JavaScript version: `pipeline/blood/mundo.mjs` extracts from them only what this one uses (`mundo.json`, `guias.bin` and `quadras.json`). Finally, `pipeline/blood/espreme.py` compresses every changed `.bin` better, without touching its contents.
+`game/blood/rede.js` does the downloading. Every address carries the file's hash (`game/blood/somas.js`), which is why `game/_headers` tells the device to keep the data for a year: the second visit only asks for the page and the `.js` and `.css` files. `pipeline/blood/versao.mjs` recomputes the hashes and must run whenever a file in `game/` changes; for a conflict in `somas.js` or in `?v=`, just run it again. What startup needs is requested as soon as jogo.wasm arrives, following the list in `pipeline/blood/cedo.json`, which `pipeline/blood/cedo.mjs` rebuilds, in three waves: the world, then streets and blocks, then photos and vehicles. The world is assembled while the last wave arrives, and so are streets and blocks on computers (`assemble`, in `jogo.blood`). On phones they wait for the end of it, so they do not add to the photos at the memory peak. The world moves and consumes random numbers while it loads: a block or pavement that startup leaves for later changes how many frames the first jump waits, and with it the traffic. Every device opens with the materials in `mat/c`, and on computers the ones in `mat/m` replace them, one at a time, after opening. Photos the game uses at a smaller size are already downloaded smaller: `pipeline/blood/small_copies.py` (materials, clothes, undergrowth and ground maps) and `pipeline/blood/models.py` (trees, church and objects) make the copies, and must run when the original changes. After `detail.mjs` or `skin.mjs`, run `pipeline/blood/split_chunks.py`, which separates what startup uses from what only appears far from the square. `world.json`, `roads.bin` and `arv/q/lista.json` belong to the JavaScript version: `pipeline/blood/world.mjs` extracts from them only what this one uses (`mundo.json`, `guias.bin` and `quadras.json`). Finally, `pipeline/blood/recompress.py` compresses every changed `.bin` better, without touching its contents.
 
-On a PR, CI runs `node pipeline/blood/origens.mjs <base>`: if the PR changes something a generator in `pipeline/blood` reads and does not change the output that comes from it, the check fails and names the command that rebuilds it (the table is `pipeline/blood/origens.json`). If the change does not affect the output, put the line `Gerado-ok: <generator>: <why>` in one of the PR's commits. Two things go unseen: a change only in a module of the old game that the generator does not name in the table, and a file those modules download that the table does not list.
+On a PR, CI runs `node pipeline/blood/origins.mjs <base>`: if the PR changes something a generator in `pipeline/blood` reads and does not change the output that comes from it, the check fails and names the command that rebuilds it (the table is `pipeline/blood/origins.json`). If the change does not affect the output, put the line `Gerado-ok: <generator>: <why>` in one of the PR's commits. Two things go unseen: a change only in a module of the old game that the generator does not name in the table, and a file those modules download that the table does not list.
 
 A file that stops halfway, arrives wrong or never arrives is requested again, and if that fails the screen says so; `node tests/blood/rede_ruim.mjs` checks each case.
 
@@ -57,22 +57,23 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/relato.blood` | what the page needs to know to play sound (`game/blood/som.js` uses the current game's sounds) |
 | `jogo/equilibrio.blood`, `motos.blood` | leaning, wheelies, falling and the rider's body |
 | `jogo/transito.blood`, `vida.blood`, `povo.blood`, `gente.blood` | traffic, parked cars and people |
-| `jogo/piso.blood`, `pele.blood` | asphalt, sidewalk, curb, road markings, river and grass with the game's mesh and shaders, recorded by `pipeline/blood/pele.mjs`. The street uses the fine mesh, which in the game only exists near the viewer |
+| `jogo/piso.blood`, `pele.blood` | asphalt, sidewalk, curb, road markings, river and grass with the game's mesh and shaders, recorded by `pipeline/blood/skin.mjs`. The street uses the fine mesh, which in the game only exists near the viewer |
 | `jogo/noite.blood` | light from each street lamp and headlight, glow around the lamps, and eyes adapting to the dark |
 | `jogo/turnos.blood` | daytime programs, without the street lamp calculation, and night ones, compiled with the game open and swapped one per frame |
 | `jogo/capim.blood` | mown grass in the city and tall grass in the wild, around the camera |
-| `jogo/beira.blood` | tufts at the edge of the sidewalk and median, fallen leaves and the carpet of leaves under the canopy; the grass strips come from `beira.bin`, made by `pipeline/blood/beira.mjs` |
+| `jogo/beira.blood` | tufts at the edge of the sidewalk and median, fallen leaves and the carpet of leaves under the canopy; the grass strips come from `beira.bin`, made by `pipeline/blood/verges.mjs` |
 | `jogo/treino.blood` | gyms: the equipment, the exercises, the bar, and the body that gains and loses muscle |
 | `jogo/comercio.blood`, `bebida.blood` | places to use on foot, money and drinks |
+| `jogo/stagger.blood` | on which frames a far body gets a new pose. Hidden bodies wait and are posed on the frame they come into view; only rows with a new pose go to the GPU |
 | `jogo/pombos.blood` | pigeons in the square: they peck, walk, and take flight when someone runs or a car passes |
 | `jogo/cabine.blood` | inside the car: mirrors, water on the glass, wiper and rosary |
-| `jogo/relogios.blood` | dashboard gauges, recorded by `pipeline/blood/relogios.mjs` from `pipeline/gerador/js/cabine.js` |
-| `jogo/serra.blood` | mountains around the map, prebuilt in `serra.bin` by `pipeline/blood/serra.mjs` |
+| `jogo/relogios.blood` | dashboard gauges, recorded by `pipeline/blood/gauges.mjs` from `pipeline/gerador/js/cabine.js` |
+| `jogo/serra.blood` | mountains around the map, prebuilt in `serra.bin` by `pipeline/blood/hills.mjs` |
 | `jogo/cantos.blood` | shadow in the corners and reflections on wet ground |
 | `jogo/junta.blood` | on computers: temporal accumulation of frames, contact shadows, light in the air, sun rays, motion blur, bloom, and eyes adapting to brightness |
-| `jogo/tons.blood`, `parede.blood` | walls, roofs, glass and shop windows with the game's shader, recorded by `pipeline/blood/parede.mjs` |
-| `jogo/detalhe.blood` | downtown, square, street furniture and wires, recorded by `pipeline/blood/detalhe.mjs` |
-| `jogo/lugares.blood` | places recorded by `pipeline/blood/lugares.mjs` |
+| `jogo/tons.blood`, `parede.blood` | walls, roofs, glass and shop windows with the game's shader, recorded by `pipeline/blood/wall.mjs` |
+| `jogo/detalhe.blood` | downtown, square, street furniture and wires, recorded by `pipeline/blood/detail.mjs` |
+| `jogo/lugares.blood` | places recorded by `pipeline/blood/places.mjs` |
 
 `jogo/praca_planta.blood` copies the measurements in `pipeline/gerador/js/praca_planta.js`: if the square changes there, it changes here too.
 
@@ -102,11 +103,15 @@ To add a readout, write the arm with a free number and its comment (an arm with 
 
 ## Rooms
 
-Up to 6 friends in the same city, on the same server as the JavaScript game (`servidor/src/sala.js`). `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
+Up to 6 friends in the same city, on the server in `servidor/src/sala.js`. `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
 
-Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. The panel has a list (`data-sub`) with `slo` (code), `slcr` (create a room, or join the invite) and `sld` (the room). `mostra()` picks which one opens on joining and leaving, and draws the six slots with the look that `ola` and `chega` bring. `node tests/roda.mjs "código da sala"` checks this.
+Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. The panel has a list (`data-sub`) with `slo` (code), `slab` (open rooms), `slcr` (create a room, or join the invite) and `sld` (the room). `mostra()` picks which one opens on joining and leaving, and draws the six slots with the look that `ola` and `chega` bring. `node tests/roda.mjs "código da sala"` checks this.
 
-Only the host changes the time and the rain. The host is whoever created the room and, once they leave, whoever has been in it the longest. The server decides (`host`, in `sala.js`), ignores the message from anyone else, and tells the page in `ola`, `chega` and `tchau`.
+Only the host changes the time and the rain. The host is whoever created the room and, while they are away, whoever has been in it the longest. A creator who returns from the same page is the host again. The server decides (`host`, in `sala.js`), ignores the message from anyone else, and tells the page in `ola`, `chega` and `tchau`.
+
+A room starts private. If its creator makes it public, it appears in "Salas abertas" (Open rooms), which comes from `GET /salas`: `{ salas: [{ sala, n, cheia, ha }] }`, with `ha` in seconds and at most 50 rooms. A single object, `servidor/src/indice.js`, keeps the list. A public room reports when it opens, closes or its head count changes, renews every 2 minutes, and drops out after 5 minutes without renewing. Each IP address can request the list 60 times per minute. The page asks every 10 seconds, only while the list is visible.
+
+The host also switches the room between public and private, and removes people. Someone removed cannot come back without reloading the page; after reloading, they can. The nickname filter is `servidor/src/apelido.js`. `node tests/roda.mjs "salas abertas"` checks this.
 
 ### The version of the room
 
@@ -227,7 +232,7 @@ The hit appears as a ring around the crosshair (`#marca`) and plays a short soun
 
 ## Gyms
 
-The body goes from -1 (lean) to 1 (muscular), in `Jogo.forma`, and each piece of equipment is a line of `ESTACOES` in `jogo/treino.blood`. How much each point of the mesh grows or shrinks comes from `game/gente/musculo/<body>.bin`, made by `python3 pipeline/musculo.py` followed by `python3 pipeline/blood/espreme.py game/gente/musculo`. The file, 4 to 7 KB, is only requested when someone with that body has muscle. The `.1` in the people shader must equal `ALCANCE` in the script. Test: `npx wrangler dev --port 8799` in `servidor/` and `node tests/blood/academia.mjs`.
+The body goes from -1 (lean) to 1 (muscular), in `Jogo.forma`, and each piece of equipment is a line of `ESTACOES` in `jogo/treino.blood`. How much each point of the mesh grows or shrinks comes from `game/gente/musculo/<body>.bin`, made by `python3 pipeline/muscle.py` followed by `python3 pipeline/blood/recompress.py game/gente/musculo`. The file, 4 to 7 KB, is only requested when someone with that body has muscle. The `.1` in the people shader must equal `ALCANCE` in the script. Test: `npx wrangler dev --port 8799` in `servidor/` and `node tests/blood/academia.mjs`.
 
 ## Map in chunks
 
@@ -235,10 +240,10 @@ The world is cut into 512 m chunks, and the game only keeps in memory the ones a
 
 | File | Contents | Made by |
 |---|---|---|
-| `game/blood/chao/N.bin` | terrain, ground type, woods, dirt, distance to the street and grass of one chunk | `pipeline/blood/pedacos.py` |
-| `game/blood/chao/longe.bin` | coarse terrain of the whole world, for what is seen far away and while the chunk has not arrived | `pipeline/blood/pedacos.py` |
-| `game/blood/detalhe/N.bin` | walls, wires, road markings and shops of one neighborhood | `pipeline/blood/reparte.py` |
-| `game/blood/piso/N.bin` | asphalt and sidewalk | `pele.mjs` and `reparte.py` |
+| `game/blood/chao/N.bin` | terrain, ground type, woods, dirt, distance to the street and grass of one chunk | `pipeline/blood/ground_tiles.py` |
+| `game/blood/chao/longe.bin` | coarse terrain of the whole world, for what is seen far away and while the chunk has not arrived | `pipeline/blood/ground_tiles.py` |
+| `game/blood/detalhe/N.bin` | walls, wires, road markings and shops of one neighborhood | `pipeline/blood/split_chunks.py` |
+| `game/blood/piso/N.bin` | asphalt and sidewalk | `skin.mjs` and `split_chunks.py` |
 
 Nothing that depends on ground height can be assembled before `Mundo.tem` says the chunk is there. These stay whole in memory: the lists of buildings and streets, the walls that stop whoever hits them, the list of hand-placed plants, the aerial photo and the woods mask.
 

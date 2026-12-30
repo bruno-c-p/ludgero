@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { pack } from '../aperta.mjs'; import { medianRoads } from './canteiro.mjs';
+import { readFileSync, writeFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { pack } from '../pack.mjs'; import { medianRoads } from './medians.mjs';
 const GAME = new URL('../../game/', import.meta.url), w = JSON.parse(readFileSync(new URL('data/world.json', GAME))), r = gunzipSync(readFileSync(new URL('data/roads.bin', GAME)));
 const g = gunzipSync(readFileSync(new URL('data/height.bin', GAME))), CX = 2049, nh = g.length / 2, CZ = nh / CX, H = new Uint16Array(nh);
 for (let z = 0, k = 0; z < CZ; z++) for (let x = 0, q = 0; x < CX; x++, k++) { const e = g[k] | g[k + nh] << 8; q += (e >> 1) ^ -(e & 1); H[k] = (z ? H[k - CX] : 0) + q; }

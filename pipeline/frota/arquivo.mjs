@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { pathToFileURL } from 'node:url'; import { pack, unpack } from '../aperta.mjs';
+import { readFileSync, writeFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { pathToFileURL } from 'node:url'; import { pack, unpack } from '../pack.mjs';
 export const FOLDER = new URL('../../game/data/frota/', import.meta.url);
 export const LIMITS = { car: { all: 306, mid: 33, far: 4.5, street: .75, total: 2.4 }, motorbike: { all: 112, mid: 21, far: 3, street: .35, total: .8 } };
 export const isStreetPart = name => !name.endsWith('0') && !['roda0t', 'pezinho'].includes(name);

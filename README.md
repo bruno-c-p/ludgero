@@ -24,7 +24,7 @@ Open http://localhost:8000 on a computer, with keyboard and mouse or a gamepad, 
 
 ## Playing with friends
 
-In the published version, the menu has a **Com amigos** (With friends) tab: pick a nickname and a character, create a room and send the link. A room holds 6 players. Everyone sees everyone else on foot and in any vehicle, you can ride along (F at a friend's car), and time and weather are shared. In a room, opening the pause menu does not stop the world. Traffic, parked cars, pedestrians, cows and police are the same for everyone, and the police only chase whoever caused trouble.
+In the published version, the menu has a **Com amigos** (With friends) tab: pick a nickname and a character, create a room and send the link, or join one of the open rooms. A room holds 6 players. Everyone sees everyone else on foot and in any vehicle, you can ride along (F at a friend's car), and time and weather are shared. In a room, opening the pause menu does not stop the world. Traffic, parked cars, pedestrians, cows and police are the same for everyone, and the police only chase whoever caused trouble.
 
 The server lives in `servidor/`: a Cloudflare Worker that serves the `game/` folder, plus one Durable Object per room. To run it locally with Node 22:
 
@@ -91,24 +91,24 @@ The world is 8192 m from west to east and 10240 m from north to south, in meters
 
 ```sh
 pip install -r pipeline/requirements.txt
-pipeline/gerar.sh        # uses the map stored in pipeline/raw
-pipeline/gerar.sh mapa   # downloads the current map first (release in OVERTURE=YYYY-MM-DD.N)
+pipeline/generate.sh        # uses the map stored in pipeline/raw
+pipeline/generate.sh mapa   # downloads the current map first (release in OVERTURE=YYYY-MM-DD.N)
 ```
 
 Terrain and satellite data are downloaded the first time. Old Overture releases go offline, so the map in use is stored in `pipeline/raw/`.
 
 | File | What it does |
 |---|---|
-| `q.py`, `sat.py`, `dem.py` | downloads the map; downloads the satellite image; reads the terrain |
+| `overture.py`, `sat.py`, `dem.py` | downloads the map; downloads the satellite image; reads the terrain |
 | `build.py` | generates terrain, streets, buildings and the ground texture |
-| `margem.py` | river bed, banks, level and waterline, on top of what `build.py` wrote |
-| `sul.py` | joins the strip south of z = 4228, made by `build.py` with `MUNDO_Z0=-1148`; afterwards `blood/emenda_sul.mjs` merges the ground, the details and the undergrowth |
-| `perfil_ruas.py` | smooths the profile of all streets together in `height.bin` and fixes the bridge approaches; runs after `margem.py` |
-| `barranco.py` | softens the roadside embankment where it is much steeper than the measured hill; runs once, after `perfil_ruas.py` |
-| `avatares.py` | packs the Rocketbox (MIT) avatars and movements into `game/gente`; needs the GLB files and Node |
-| `atos.py` | retargets the CMU action movements (BVH) to the game's skeleton and writes them to `game/gente/gente.bin`; runs after `avatares.py` and takes the BVH folder |
-| `rosto.py` | adds to the output of `avatares.py` the facial expressions, where hair and beard grow, and each person's skin and hair color; runs after it and needs the Rocketbox `*_facial.fbx` files |
-| `vaca.py` | generates the cow |
+| `banks.py` | river bed, banks, level and waterline, on top of what `build.py` wrote |
+| `south.py` | joins the strip south of z = 4228, made by `build.py` with `MUNDO_Z0=-1148`; afterwards `blood/join_south.mjs` merges the ground, the details and the undergrowth |
+| `street_profiles.py` | smooths the profile of all streets together in `height.bin` and fixes the bridge approaches; runs after `banks.py` |
+| `embankments.py` | softens the roadside embankment where it is much steeper than the measured hill; runs once, after `street_profiles.py` |
+| `avatars.py` | packs the Rocketbox (MIT) avatars and movements into `game/gente`; needs the GLB files and Node |
+| `actions.py` | retargets the CMU action movements (BVH) to the game's skeleton and writes them to `game/gente/gente.bin`; runs after `avatars.py` and takes the BVH folder |
+| `faces.py` | adds to the output of `avatars.py` the facial expressions, where hair and beard grow, and each person's skin and hair color; runs after it and needs the Rocketbox `*_facial.fbx` files |
+| `cow.py` | generates the cow |
 
 ## Tests
 
@@ -158,6 +158,7 @@ node tests/blood/roubo_sala.mjs   # two players steal the same car (with `npm ru
 node tests/blood/codigo_sala.mjs  # one creates the room, the other joins by typing the code; wrong code, full room, old version and phone keyboard (with `npm run dev` in servidor/)
 node tests/blood/test_hooks.mjs   # ?teste opens the test hooks on localhost and on no other address (with `npm run dev` in servidor/)
 node tests/blood/room_time.mjs    # only the host of the room changes the time and the rain (with `npm run dev` in servidor/)
+node tests/blood/salas_abertas.mjs # one creates a public room, the other finds it in the list and joins; a private one does not show up; the creator removes someone (with `npm run dev` in servidor/)
 node tests/blood/coleta.mjs       # telemetry on for everyone: first-visit notice, turning it off in Opções, and an invite that does not carry the choice
 node tests/blood/telemetria.mjs --jogo   # telemetry from start to finish: crashing tabs, no internet, and nothing sent in the game with collection off (with `npm ci` in servidor/)
 node --test tests/roda.teste.mjs  # roda.mjs itself: what it repeats, reuses and forgets (no browser)

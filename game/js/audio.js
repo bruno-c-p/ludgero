@@ -78,6 +78,9 @@ class Corneta {
   aperta(nome, v) { const b = BUF[nome], s = this.src = A.createBufferSource(), g = this.g = gn(v); s.buffer = b; s.loop = true; s.loopStart = b.duration - 1; s.loopEnd = b.duration; s.connect(g); g.connect(this.dst); s.onended = () => g.disconnect(); s.start(); }
   solta() { const t = A.currentTime; this.g.gain.setTargetAtTime(0, t, .035); this.src.playbackRate.setTargetAtTime(.95, t, .06); this.src.stop(t + .35); }
 }
+let driven = null;
+/** Lets go of the horns that are sounding, or only the driver's, without waiting for a frame: a hidden page draws none. The next frame starts again any that should still sound. */
+export function releaseHorns(mine = false) { for (const h of BZ) if (h.car && (!mine || h.car === driven)) { h.l.solta(); h.car = null; } }
 const BUZINA = { passeio: .5, fusca: .34, moto: .36, caminhao: .6 }, buzinaDe = c => c.moto ? 'moto' : c.kind === 'fusca' ? 'fusca' : FROTA[c.kind]?.caminhao ? 'caminhao' : 'passeio';
 class Leito {
   constructor(nome, grupo = 'amb') { this.lp = A.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.lp.Q.value = .5; this.lp.connect(G[grupo]); this.l = []; for (const p of [-.65, .65]) { const sp = A.createStereoPanner ? A.createStereoPanner() : gn(); if (sp.pan) sp.pan.value = p; sp.connect(this.lp); this.l.push(new Laco(nome, sp)); } }
@@ -136,7 +139,7 @@ function veiculos(o, dt) {
     for (const c of quer) { if (SL.some(s => s.car === c)) continue; const s = SL.slice(1).find(q => !q.car); if (!s) break; s.car = c; trocaTipo(s, tipoDe(c)); s.fogo.setValueAtTime(1, t); s.arr.setValueAtTime(0, t); s.rpm.setValueAtTime(GIRO[s.tipo][0], t); s.v.poe(c.x, c.y + .6, c.z, { ja: 1 }); }
   }
   for (let i = 1; i < 5; i++) { const s = SL[i], c = s.car; if (!c) continue; if (c.gone || !tipoDe(c)) { s.g.gain.setTargetAtTime(0, t, .1); s.rol.vol(0, .2); s.car = null; continue; } poeCarro(s.v, c); set(s.g.gain, GIRO[s.tipo][2] * .8, .15); set(s.rpm, giroDe(s, c), .05); set(s.carga, clamp(c.th || 0), .05); s.rol.vol(clamp(c.speed / 30) ** 1.2 * .7, .15, .6 + c.speed / 40); }
-  const bz = []; if (o.estado === 'play') { for (const c of o.carros || []) if (c.buz && c !== v) { const d = Math.hypot(c.x - L.x, c.z - L.z); if (d < 260) bz.push([d, c]); } bz.sort((a, b) => a[0] - b[0]); bz.forEach((q, i) => { bz[i] = q[1]; }); } if (v && o.buzina) bz.unshift(v);
+  driven = v; const bz = []; if (o.estado === 'play') { for (const c of o.carros || []) if (c.buz && c !== v) { const d = Math.hypot(c.x - L.x, c.z - L.z); if (d < 260) bz.push([d, c]); } bz.sort((a, b) => a[0] - b[0]); bz.forEach((q, i) => { bz[i] = q[1]; }); } if (v && o.buzina) bz.unshift(v);
   for (const h of BZ) if (h.car && !bz.includes(h.car)) { h.l.solta(); h.car = null; }
   for (const c of bz) { if (c.bici) { if (!c._tr) toca('campainha', c.x, c.y + 1, c.z, { vol: .5, grupo: 'veic', ref: 5, jit: .01 }); continue; } if (BZ.some(h => h.car === c)) continue; const h = BZ.find(q => !q.car), n = buzinaDe(c); if (!h) break; if (!BUF['buzina_' + n]) continue; h.car = c; h.v.poe(c.x, c.y + .7, c.z, { ja: 1 }); h.l.aperta('buzina_' + n, BUZINA[n]); }
   for (const c of o.carros || []) if (c.bici) c._tr = bz.includes(c);

@@ -17,11 +17,11 @@ export class Path {
   target(x, z, look) {
     let g = 0; for (;;) { const [px, pz, tx, tz] = along(this.r, this.d); const o = laneOffset(this.r), X = px - tz * this.dir * o, Z = pz + tx * this.dir * o; const D = Math.hypot(X - x, Z - z); if (D > look || g++ > 60) { return [X, Z]; } this.d += this.dir * 1.2; const left = this.dir > 0 ? this.r.len - this.d : this.d; if (left < 14 && !this.nx) this.nx = this.pick() || [this.r, this.dir > 0 ? 1 : 0, -1]; if (left <= 0) { const n = this.nx || this.pick() || [this.r, this.dir > 0 ? 1 : 0, -1]; this.r = n[0]; this.dir = n[1] ? -1 : 1; this.d = n[1] ? this.r.len - .5 : .5; this.nx = null; this.saiu = n[2]; this.lado = n[3] || 0; } }
   }
-  get feito() { return this.dir > 0 ? this.d : this.r.len - this.d; }
-  get direita() { return (this.nx ? this.nx[3] || 0 : this.feito < 9 ? this.lado || 0 : 0) > .4; }
-  get volta() { return this.saiu === -1 && this.feito < 14; }
+  get isDone() { return this.dir > 0 ? this.d : this.r.len - this.d; }
+  get rightSide() { return (this.nx ? this.nx[3] || 0 : this.isDone < 9 ? this.lado || 0 : 0) > .4; }
+  get volta() { return this.saiu === -1 && this.isDone < 14; }
   get slow() {
-    const r = this.r, made = this.feito, a = along(r, clamp(this.d - this.dir * 9, 0, r.len)), b = along(r, clamp(this.d + this.dir * 6, 0, r.len));
+    const r = this.r, made = this.isDone, a = along(r, clamp(this.d - this.dir * 9, 0, r.len)), b = along(r, clamp(this.d + this.dir * 6, 0, r.len));
     return Math.min(this.nx ? this.nx[2] : 1, made < 9 ? this.saiu ?? 1 : 1, a[2] * b[2] + a[3] * b[3]);
   }
 }

@@ -31,7 +31,7 @@ const T = [], NOTHING = []; let together = 0, nT = 0, boxes = [], trunks = [], w
 function join(x, z, r, y0, y1) {
   nT = 0; together++; const a0 = Math.floor((x - r) / BLOCK), a1 = Math.floor((x + r) / BLOCK), b0 = Math.floor((z - r) / BLOCK), b1 = Math.floor((z + r) / BLOCK);
   for (let A = a0; A <= a1; A++) for (let B = b0; B <= b1; B++) { const list = cityBlocks.get(key(A, B)); if (list) for (let n = 0; n < list.length; n++) {
-    const e = list[n]; if (e.junto === together) continue; e.junto = together;
+    const e = list[n]; if (e.together === together) continue; e.together = together;
     if (e.off || x + r < e.x0 || x - r > e.x1 || z + r < e.z0 || z - r > e.z1 || y1 < e.y0 || y0 > e.y1) continue; if (!e.ok) indexUp(e); e.visto = turn; const p = e.p, i0 = Math.floor((x - r) / CEL), j0 = Math.floor((z - r) / CEL), i1 = Math.floor((x + r) / CEL), j1 = Math.floor((z + r) / CEL);
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const l = e.cel.get(key(i, j)); if (l) for (let k = 0; k < l.length; k += 3) {
       const a = l[k], b = l[k + 1], c = l[k + 2], ya = p[a + 1], yb = p[b + 1], yc = p[c + 1]; if (ya > y1 && yb > y1 && yc > y1 || ya < y0 && yb < y0 && yc < y0) continue; const xa = p[a], xb = p[b], xc = p[c]; if (xa > x + r && xb > x + r && xc > x + r || xa < x - r && xb < x - r && xc < x - r) continue; const za = p[a + 2], zb = p[b + 2], zc = p[c + 2]; if (za > z + r && zb > z + r && zc > z + r || za < z - r && zb < z - r && zc < z - r) continue;
@@ -74,12 +74,12 @@ function support(x, z, y) {
     if (h <= lim && h > meshData) meshData = h;
   }
   if (meshData > g) g = meshData; for (const s of near(x, z)) if (s.top !== undefined && !s.tree && !s.pole && inside(s, x, z)) { let t = s.top; if (s.rh) t += s.rh * clamp(1 - Math.abs(-(x - s.x) * s.s + (z - s.z) * s.c) / s.hz); if (t <= lim && t > g && meshData < t - 1.7) g = t; }
-  for (const v of boxes) { if (v.morador) continue; if (v.S?.cacamba) { const t = standOn(v, x, z, lim); if (t > g) { overY = g = t; over = v; } continue; } const a = Math.sin(v.yaw), b = Math.cos(v.yaw), X = x - v.x, Z = z - v.z, t = v.y + v.m.h; if (t <= lim && t > g && Math.abs(X * b - Z * a) < v.hx + .1 && Math.abs(X * a + Z * b) < v.hz * .6) { overY = g = t; over = v; } }
+  for (const v of boxes) { if (v.resident) continue; if (v.S?.cacamba) { const t = standOn(v, x, z, lim); if (t > g) { overY = g = t; over = v; } continue; } const a = Math.sin(v.yaw), b = Math.cos(v.yaw), X = x - v.x, Z = z - v.z, t = v.y + v.m.h; if (t <= lim && t > g && Math.abs(X * b - Z * a) < v.hx + .1 && Math.abs(X * a + Z * b) < v.hz * .6) { overY = g = t; over = v; } }
   return g;
 }
 let over = null, overY = 0;
 export function floorAt(x, z, y) { soVer = 1; join(x, z, .4, y - 3, y + 2); soVer = 0; return support(x, z, y); }
-const VOLTA = { T, n: 0, troncos: trunks }; export function faces(x, y, z, r) { soVer = 1; join(x, z, r, y - r, y + r); soVer = 0; VOLTA.n = nT; VOLTA.troncos = trunks; return VOLTA; }
+const VOLTA = { T, n: 0, trunkList: trunks }; export function faces(x, y, z, r) { soVer = 1; join(x, z, r, y - r, y + r); soVer = 0; VOLTA.n = nT; VOLTA.trunkList = trunks; return VOLTA; }
 const around = (x, z) => cityBlocks.get(key(Math.floor(x / BLOCK), Math.floor(z / BLOCK))) || [], covers = (e, x, z) => !e.off && x > e.x0 && x < e.x1 && z > e.z0 && z < e.z1;
 G.pronto = (x, z) => around(x, z).every(e => e.ok || !covers(e, x, z));
 G.roda = (x, z, g, lim) => {
@@ -97,15 +97,15 @@ function attempt(p, x, z, groundY) {
   p.x = X; p.z = Z; p.y = y; return true;
 }
 function detach(p) { join(p.x, p.z, 4.5, p.y - 3, p.y + 5); for (const dy of [0, .5, 1.2]) for (let r = 0; r < 4; r += .25) for (let a = 0; a < (r ? 12 : 1); a++) { const x = p.x + Math.cos(a * .5236) * r, z = p.z + Math.sin(a * .5236) * r; if (!release(x, z, p.y + dy, .3)) continue; const X = lx, Z = lz, g = Math.max(p.y + dy, support(X, Z, p.y + dy)); if (trespass(X, Z, g, BODY_RADIUS) <= SLACK) { p.x = X; p.z = Z; p.y = g; return true; } } return false; }
-const R = { chao: false, piso: 0, bateu: 0, queda: 0, sobre: null };
+const R = { chao: false, piso: 0, hitForce: 0, queda: 0, standingOn: null };
 export function walk(p, dt, o = {}) {
   const onGround = o.chao && !o.nada;
-  const dx = p.vx * dt, dz = p.vz * dt, L = Math.hypot(dx, dz), dy = o.nada ? 0 : p.vy * dt; prepareBodies(p.x, p.z); over = null; R.bateu = R.queda = 0; const faceMask = o.chao || o.nada ? 1 : 15, r = BODY_RADIUS + L + .5; join(p.x, p.z, r, p.y + Math.min(0, dy) - faceMask, p.y + Math.max(0, dy) + BODY_HEIGHT + .9);
+  const dx = p.vx * dt, dz = p.vz * dt, L = Math.hypot(dx, dz), dy = o.nada ? 0 : p.vy * dt; prepareBodies(p.x, p.z); over = null; R.hitForce = R.queda = 0; const faceMask = o.chao || o.nada ? 1 : 15, r = BODY_RADIUS + L + .5; join(p.x, p.z, r, p.y + Math.min(0, dy) - faceMask, p.y + Math.max(0, dy) + BODY_HEIGHT + .9);
   if (trespass(p.x, p.z, p.y, BODY_RADIUS) > SLACK) { if (release(p.x, p.z, p.y)) { p.x = lx; p.z = lz; } else if (detach(p)) join(p.x, p.z, r, p.y + Math.min(0, dy) - faceMask, p.y + Math.max(0, dy) + BODY_HEIGHT + .9); }
   const x0 = p.x, z0 = p.z, n = Math.max(1, Math.ceil(L / .12)), sx = dx / n, sz = dz / n; for (let i = 0; i < n && L > 1e-6; i++) {
     if (attempt(p, p.x + sx, p.z + sz, onGround)) continue; let ok = 0; for (const a of [.5, -.5, 1, -1, 1.4, -1.4]) { const c = Math.cos(a), s = Math.sin(a); if (attempt(p, p.x + (sx * c - sz * s) * c, p.z + (sx * s + sz * c) * c, onGround)) { ok = 1; break; } } if (!ok) break;
   }
-  if (L > 1e-6) { const v = L / dt; let ax = (p.x - x0) / dt, az = (p.z - z0) / dt; const a = Math.hypot(ax, az); if (a > v) { ax *= v / a; az *= v / a; } const f = (ax * dx + az * dz) / L; if (f < v * .97) { R.bateu = v - f; if (f < 0) ax = az = 0; p.vx = ax; p.vz = az; } }
+  if (L > 1e-6) { const v = L / dt; let ax = (p.x - x0) / dt, az = (p.z - z0) / dt; const a = Math.hypot(ax, az); if (a > v) { ax *= v / a; az *= v / a; } const f = (ax * dx + az * dz) / L; if (f < v * .97) { R.hitForce = v - f; if (f < 0) ax = az = 0; p.vx = ax; p.vz = az; } }
   if (o.nada) { R.chao = false; R.piso = support(p.x, p.z, p.y); return R; }
   let groundY = false; const m = Math.max(1, Math.ceil(Math.abs(dy) / .2)); for (let i = 0; i < m; i++) {
     const y = p.y + dy / m; if (dy > 0) { if (!release(p.x, p.z, y, .12)) { p.vy = 0; break; } p.x = lx; p.z = lz; p.y = y; continue; }
@@ -113,7 +113,7 @@ export function walk(p, dt, o = {}) {
     if (!release(p.x, p.z, y, .35)) { groundY = true; break; } p.x = lx; p.z = lz; p.y = y; { const h = support(lx, lz, y); if (h > y && trespass(lx, lz, h, BODY_RADIUS) <= SLACK) { p.y = h; groundY = true; break; } }
   }
   const t = H(p.x, p.z); if (p.y < t - .02) { p.y = ground(p.x, p.z, p.y, true); groundY = true; } if (groundY) { R.queda = p.vy; p.vy = 0; }
-  R.chao = groundY; R.sobre = null; if (groundY) { R.piso = p.y; over = null; support(p.x, p.z, p.y); if (over && Math.abs(overY - p.y) < .05) R.sobre = over; } else R.piso = Math.max(support(p.x, p.z, p.y), -1e9); return R;
+  R.chao = groundY; R.standingOn = null; if (groundY) { R.piso = p.y; over = null; support(p.x, p.z, p.y); if (over && Math.abs(overY - p.y) < .05) R.standingOn = over; } else R.piso = Math.max(support(p.x, p.z, p.y), -1e9); return R;
 }
 
 const RA = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]], tr = new Float64Array(5), LT = [], SEEN = new Set(); const WIDE = .2;

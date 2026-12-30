@@ -1,5 +1,5 @@
 import fs from 'node:fs'; import { gzipSync } from 'node:zlib'; import { pathToFileURL } from 'node:url';
-import '../frota/tres.mjs'; import { le } from '../frota/arquivo.mjs'; import { arvore, acha } from '../frota/oclusao.mjs'; import { FROTA } from '../../game/js/frota/catalogo.js';
+import '../frota/tres.mjs'; import { readVehicle } from '../frota/arquivo.mjs'; import { buildTree, castRay } from '../frota/oclusao.mjs'; import { FROTA } from '../../game/js/frota/catalogo.js';
 const DEPTH = .23;
 const OUTLINE = { ecosport: [[-.345, 1.566], [-.121, 1.572], [.072, 1.568], [.265, 1.532], [.459, 1.434], [.624, 1.317], [.755, 1.194], [.796, 1.125], [.822, .971], [.830, .706], [.809, .567], [.778, .452], [.750, .412], [.720, .404], [.258, .408], [-.250, .413], [-.248, .661], [-.234, .729], [-.262, .795], [-.281, 1.093], [-.330, 1.317]],
   kombi: [[1.419, .773], [1.388, .786], [1.326, .794], [1.245, .797], [.815, .798], [.805, .804], [.801, .815], [.801, .824], [.803, 1.209], [.811, 1.712], [.813, 1.720], [.822, 1.727], [1.615, 1.721], [1.604, 1.685], [1.739, 1.345], [1.768, 1.321], [1.813, 1.313], [1.823, 1.297], [1.839, 1.279], [1.869, 1.254], [1.887, 1.235], [1.918, 1.195], [1.928, 1.177], [1.943, 1.144], [1.952, 1.114], [1.960, 1.078], [1.972, .992], [1.980, .851], [1.983, .700], [1.981, .629], [1.977, .590], [1.965, .522], [1.952, .462], [1.945, .452], [1.939, .449], [1.621, .452], [1.612, .453], [1.606, .457], [1.600, .466], [1.582, .505], [1.536, .634], [1.510, .689], [1.495, .711], [1.471, .737], [1.444, .759]],
@@ -11,7 +11,7 @@ const FRAMELESS = ['opala'];
 const HAS_CORNER = ['golq', 'parati', 'saveiro', 'voyage', 'palio', 's10'];
 const DASH_END = { golq: .42, parati: .42, saveiro: .42, voyage: .42, palio: .42 };
 export function openPiece(file, name) {
-  const { J, corpo: body } = le(file), q = J.pecas.find(q => q.nome === name); if (!q) return null; const b = Uint8Array.from(body).buffer, k = J.L / 32767;
+  const { J, body } = readVehicle(file), q = J.pecas.find(q => q.nome === name); if (!q) return null; const b = Uint8Array.from(body).buffer, k = J.L / 32767;
   const P = new Int16Array(b, q.p, q.n * 4), N = new Int16Array(b, q.q, q.n * 4), C = new Uint8Array(b, q.c, q.n * 4), A = new Uint8Array(b, q.a, q.n * 4), I = q.n < 65536 ? new Uint16Array(b, q.i, q.ni) : new Uint32Array(b, q.i, q.ni);
   const id = new Map(), w = new Int32Array(q.n); for (let i = 0; i < q.n; i++) { const c = (P[i * 4] + 32768) * 4294967296 + (P[i * 4 + 1] + 32768) * 65536 + P[i * 4 + 2] + 32768; let g = id.get(c); if (g === undefined) id.set(c, g = i); w[i] = g; }
   return { nome: name, P, N, C, A, I, k, w, n: q.n };
@@ -190,7 +190,7 @@ export function skinOf(d) {
 }
 function sheetOf(d) {
   const g = d.c0, T = []; for (const q of groups(g.n, g.I, g.w)) { const [a, b] = bounds(g, q); if (b[1] - a[1] < .4 && b[2] - a[2] < .5) continue; for (const t of q.t) for (let e = 0; e < 3; e++) for (let k = 0; k < 3; k++) T.push(g.P[g.I[t + e] * 4 + k] * g.k); }
-  const A = arvore(Float32Array.from(T)), ray = (y, z) => 1.5 - acha(A, 1.5, y, z, -1, 0, 0, 1.2); d.hasSheet = (y, z, x) => Math.abs(ray(y, z) - x) < .018;
+  const A = buildTree(Float32Array.from(T)), ray = (y, z) => 1.5 - castRay(A, 1.5, y, z, -1, 0, 0, 1.2); d.hasSheet = (y, z, x) => Math.abs(ray(y, z) - x) < .018;
   return (y, z) => { const x = ray(y, z), p = d.skin(y, z); return Math.abs(x - p) < .06 ? x : p; };
 }
 function sillOf(d) {
@@ -198,9 +198,9 @@ function sillOf(d) {
 }
 function viewOf(d) {
   const T = []; for (const g of [d.c0, openPiece(d.nome + '.perto.bin', 'interior0')]) if (g) for (const i of g.I) T.push(g.P[i * 4] * g.k, g.P[i * 4 + 1] * g.k, g.P[i * 4 + 2] * g.k);
-  const A = arvore(Float32Array.from(T)), [x, y, z] = le(d.nome + '.perto.bin').J.vivo.olho, L = FROTA[d.nome].lugares, eyes = [];
+  const A = buildTree(Float32Array.from(T)), [x, y, z] = readVehicle(d.nome + '.perto.bin').J.vivo.olho, L = FROTA[d.nome].lugares, eyes = [];
   for (const l of L) for (const [a, b, c] of [[0, 0, 0], [.08, 0, 0], [-.08, 0, 0], [0, .04, 0], [0, -.12, 0], [0, 0, .12], [0, 0, -.10]]) eyes.push([Math.sign(l.em[0]) * x + a, y + b, z + l.em[2] - L[0].em[2] + c]);
-  return (px, py, pz) => eyes.some(o => { const u = [o[0] - px, o[1] - py, o[2] - pz], m = Math.hypot(...u); return acha(A, px, py, pz, u[0] / m, u[1] / m, u[2] / m, m) >= m; });
+  return (px, py, pz) => eyes.some(o => { const u = [o[0] - px, o[1] - py, o[2] - pz], m = Math.hypot(...u); return castRay(A, px, py, pz, u[0] / m, u[1] / m, u[2] / m, m) >= m; });
 }
 const RUBBER_SEAL = ['santana', 'passat'];
 const SWEEP = { rua: ['.bin', ['corpo1', 'vidro1']], perto: ['.perto.bin', ['corpo0', 'interior0', 'vidro0']] };

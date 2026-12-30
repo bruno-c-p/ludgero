@@ -51,7 +51,7 @@ export function passes(M, lin, q) {
       for(int i=0;i<NB;i++){if(i>=n)break;float k=(float(i)+.5+j)/float(n)*2.-1.;vec2 u=vUv+m*k*.5/uC;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)continue;vec4 b=texture2D(tV,u);float d=abs(k)*L*.5,lb=min(length(b.xy*uC*uOb),42.),f=clamp(1.-(b.z-z)/(.05*z+.05),0.,1.),t2=clamp(1.-(z-b.z)/(.05*z+.05),0.,1.);
         float g=f*clamp(1.-d*2./max(lb,.5)+1.,0.,1.)/max(lb,.5)+t2*clamp(1.-d*2./l+1.,0.,1.)/l;s+=texture2D(t,u).rgb*g;w+=g;}
       gl_FragColor=vec4(s/w,1.);}`, { t: T(), tV: T(), tM: T(), uC: V2(), uOb: F(1), uFr: F(0) }, { defines: { NB: [6, 10, 16][q] } }),
-    esp: M(`uniform sampler2D t,tV;uniform vec2 uPx;void main(){gl_FragColor=vec4(min(texture2D(t,vUv).rgb,vec3(60.)),texture2D(tV,(floor(vUv/uPx)+.5)*uPx).b);}`, { t: T(), tV: T(), uPx: V2() }),
+    reflective: M(`uniform sampler2D t,tV;uniform vec2 uPx;void main(){gl_FragColor=vec4(min(texture2D(t,vUv).rgb,vec3(60.)),texture2D(tV,(floor(vUv/uPx)+.5)*uPx).b);}`, { t: T(), tV: T(), uPx: V2() }),
     olho: M(`uniform sampler2D t,tH;uniform float uE,uK;void main(){float s=0.,w=0.;for(int y=0;y<9;y++)for(int x=0;x<14;x++){vec2 u=(vec2(x,y)+.5)/vec2(14.,9.);vec2 d=u-vec2(.5,.45);float k=exp(-dot(d,d)*5.);s+=k*log2(clamp(dot(texture2D(t,u).rgb,vec3(.3,.6,.1))*uE,.004,8.));w+=k;}s/=w;float a=texture2D(tH,vec2(.5)).r;float k=uK>=1.?1.:1.-pow(1.-uK,s>a?1.8:1.);gl_FragColor=vec4(mix(a,s,k),0.,0.,1.);}`, { t: T(), tH: T(), uE: U.uExp, uK: F(1) }),
   };
 }

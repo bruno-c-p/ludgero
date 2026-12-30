@@ -5,8 +5,8 @@ const MASS = [11, 9, 17, 5.5, 2.2, 1.7, 2.2, 1.7, 8.5, 3.4, 1.2, 8.5, 3.4, 1.2];
 const INERTIA = [.12, .075, .22, .034, .020, .018, .020, .018, .135, .052, .009, .135, .052, .009];
 export const PARENT = [0, 1, 2, 2, 4, 2, 6, 0, 8, 9, 0, 11, 12], CHILD = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 const un = (x, y, z) => { const l = hypot(x, y, z); return [x / l, y / l, z / l]; };
-const SPINE = { b: [0, 1, 0], c: un(0, 1, .20), abre: .40, torce: .30 }, SHOULDER = s => ({ b: [0, -1, 0], c: un(.70 * s, -.30, .65), abre: 1.70, torce: 1.15 }), HIPS = s => ({ b: [0, -1, 0], c: un(.17 * s, -.68, .71), abre: 1.05, torce: .55 }), ANKLE = { b: [0, 0, 1], c: un(0, -.30, .95), abre: .55, torce: .25 }, ELBOW = { de: -2.45, ate: -.03 }, KNEE = { de: .03, ate: 2.35 };
-export const JOINT_LIMIT = [SPINE, SPINE, { b: [0, 1, 0], c: un(0, 1, .12), abre: .72, torce: .95 }, SHOULDER(1), ELBOW, SHOULDER(-1), ELBOW, HIPS(1), KNEE, ANKLE, HIPS(-1), KNEE, ANKLE];
+const SPINE = { b: [0, 1, 0], c: un(0, 1, .20), swingLimit: .40, twistLimit: .30 }, SHOULDER = s => ({ b: [0, -1, 0], c: un(.70 * s, -.30, .65), swingLimit: 1.70, twistLimit: 1.15 }), HIPS = s => ({ b: [0, -1, 0], c: un(.17 * s, -.68, .71), swingLimit: 1.05, twistLimit: .55 }), ANKLE = { b: [0, 0, 1], c: un(0, -.30, .95), swingLimit: .55, twistLimit: .25 }, ELBOW = { de: -2.45, ate: -.03 }, KNEE = { de: .03, ate: 2.35 };
+export const JOINT_LIMIT = [SPINE, SPINE, { b: [0, 1, 0], c: un(0, 1, .12), swingLimit: .72, twistLimit: .95 }, SHOULDER(1), ELBOW, SHOULDER(-1), ELBOW, HIPS(1), KNEE, ANKLE, HIPS(-1), KNEE, ANKLE];
 const BRAKE = [9, 9, 1.6, 2.2, 1.1, 2.2, 1.1, 6.5, 3.2, .7, 6.5, 3.2, .7];
 
 let X = 0, Y = 0, Z = 0;
@@ -27,8 +27,8 @@ function pose([ba, pe, ca], [of, ol], co, [qf, ql], jo, to) {
 }
 export const POSE = {
   voa: pose([.10, .12, .22], [1.25, .50], .85, [.60, .14], .80, .30),
-  encolhe: pose([.20, .22, .42], [1.95, .22], 2.0, [1.00, .10], 1.35, .35),
-  mole: pose([.03, .03, .05], [.12, .42], .40, [.16, .15], .28, .45),
+  curlUp: pose([.20, .22, .42], [1.95, .22], 2.0, [1.00, .10], 1.35, .35),
+  ragdoll: pose([.03, .03, .05], [.12, .42], .40, [.16, .15], .28, .45),
 };
 const FORCE = [3.2, 3.2, .55, 1, .7, 1, .7, 2.6, 1.5, .25, 2.6, 1.5, .25];
 
@@ -57,24 +57,24 @@ export class Ragdoll {
     this.e = leftSide; this.s = s; const P = PART_COUNT; this.x = new Float64Array(P * 3); this.q = new Float64Array(P * 4); this.v = new Float64Array(P * 3); this.w = new Float64Array(P * 3); this.px = new Float64Array(P * 3); this.pq = new Float64Array(P * 4); this.im = new Float64Array(P); this.ii = new Float64Array(P);
     for (let i = 0; i < P; i++) { this.im[i] = 1 / (MASS[i] * s * s * s); this.ii[i] = 1 / (INERTIA[i] * s ** 5); this.q[i * 4 + 3] = 1; }
     this.an = leftSide.an.map(a => a * s); this.eo = leftSide.es.o.map(a => a * s); this.er = leftSide.es.r.map(a => a * s); this.ep = leftSide.es.parte; this.ede = leftSide.es.de;
-    this.alvo = new Float64Array(JOINT_COUNT * 4); for (let j = 0; j < JOINT_COUNT; j++) this.alvo[j * 4 + 3] = 1; this.k = new Float64Array(JOINT_COUNT); this.fr = new Float64Array(JOINT_COUNT); this.tor = JOINT_LIMIT.map(l => { if (!l.c) return null; const [bx, by, bz] = l.b, [cx, cy, cz] = l.c, d = 1 + bx * cx + by * cy + bz * cz, q = [by * cz - bz * cy, bz * cx - bx * cz, bx * cy - by * cx, d], n = hypot(...q); wheel(q.map(v => v / n), 0, bz ? 0 : 1, bz ? 1 : 0, 0); return [X, Y, Z]; });
-    let a = Math.floor(seed * 4294967295) >>> 0; this.sorte = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; this.jeito = Float64Array.from({ length: JOINT_COUNT }, () => .65 + this.sorte() * .7);
-    this.vale = 0; this.t = 0; this.ar = 0; this.quieto = 0; this.dorme = 0; this.toca = 0; this.baque = 0; this.onde = -1; this.vivo = 1; this.tonus = 1; this.c = new Float64Array(SPHERE_COUNT * 3);
+    this.goalPoint = new Float64Array(JOINT_COUNT * 4); for (let j = 0; j < JOINT_COUNT; j++) this.goalPoint[j * 4 + 3] = 1; this.k = new Float64Array(JOINT_COUNT); this.fr = new Float64Array(JOINT_COUNT); this.tor = JOINT_LIMIT.map(l => { if (!l.c) return null; const [bx, by, bz] = l.b, [cx, cy, cz] = l.c, d = 1 + bx * cx + by * cy + bz * cz, q = [by * cz - bz * cy, bz * cx - bx * cz, bx * cy - by * cx, d], n = hypot(...q); wheel(q.map(v => v / n), 0, bz ? 0 : 1, bz ? 1 : 0, 0); return [X, Y, Z]; });
+    let a = Math.floor(seed * 4294967295) >>> 0; this.randomNext = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; this.jeito = Float64Array.from({ length: JOINT_COUNT }, () => .65 + this.randomNext() * .7);
+    this.vale = 0; this.t = 0; this.ar = 0; this.quietTime = 0; this.dorme = 0; this.touchState = 0; this.baque = 0; this.hitPart = -1; this.vivo = 1; this.tonus = 1; this.c = new Float64Array(SPHERE_COUNT * 3);
     this.T = new Float64Array(MT * 9); this.TN = new Float64Array(MT * 3); this.nt = 0; this.lt = new Int32Array(SPHERE_COUNT * POR); this.ll = new Int8Array(SPHERE_COUNT * POR); this.ln = new Int32Array(SPHERE_COUNT); this.gh = new Float64Array(SPHERE_COUNT).fill(-1e9); this.gn = new Float64Array([0, 1, 0]); this.gx = new Float64Array(SPHERE_COUNT * 2); this.agua = -1e9;
   }
   meio() { const x = this.x; return [x[0], x[1], x[2]]; }
   vel() { let a = 0, b = 0, c = 0, M = 0; for (let i = 0; i < PART_COUNT; i++) { const m = 1 / this.im[i]; M += m; a += this.v[i * 3] * m; b += this.v[i * 3 + 1] * m; c += this.v[i * 3 + 2] * m; } return [a / M, b / M, c / M]; }
-  lanca(vx, vy, vz, wx = 0, wy = 0, wz = 0) { const x = this.x; for (let i = 0; i < PART_COUNT; i++) { const a = x[i * 3] - x[0], b = x[i * 3 + 1] - x[1], c = x[i * 3 + 2] - x[2]; this.v[i * 3] = vx + wy * c - wz * b; this.v[i * 3 + 1] = vy + wz * a - wx * c; this.v[i * 3 + 2] = vz + wx * b - wy * a; this.w[i * 3] = wx; this.w[i * 3 + 1] = wy; this.w[i * 3 + 2] = wz; } }
-  empurra(i, jx, jy, jz, X0, Y0, Z0) { const m = this.im[i], I = this.ii[i]; this.v[i * 3] += jx * m; this.v[i * 3 + 1] += jy * m; this.v[i * 3 + 2] += jz * m; if (X0 !== undefined) { const a = X0 - this.x[i * 3], b = Y0 - this.x[i * 3 + 1], c = Z0 - this.x[i * 3 + 2]; this.w[i * 3] += (b * jz - c * jy) * I; this.w[i * 3 + 1] += (c * jx - a * jz) * I; this.w[i * 3 + 2] += (a * jy - b * jx) * I; } this.acorda(); }
-  acorda() { this.dorme = 0; this.quieto = 0; }
+  launch(vx, vy, vz, wx = 0, wy = 0, wz = 0) { const x = this.x; for (let i = 0; i < PART_COUNT; i++) { const a = x[i * 3] - x[0], b = x[i * 3 + 1] - x[1], c = x[i * 3 + 2] - x[2]; this.v[i * 3] = vx + wy * c - wz * b; this.v[i * 3 + 1] = vy + wz * a - wx * c; this.v[i * 3 + 2] = vz + wx * b - wy * a; this.w[i * 3] = wx; this.w[i * 3 + 1] = wy; this.w[i * 3 + 2] = wz; } }
+  pushPart(i, jx, jy, jz, X0, Y0, Z0) { const m = this.im[i], I = this.ii[i]; this.v[i * 3] += jx * m; this.v[i * 3 + 1] += jy * m; this.v[i * 3 + 2] += jz * m; if (X0 !== undefined) { const a = X0 - this.x[i * 3], b = Y0 - this.x[i * 3 + 1], c = Z0 - this.x[i * 3 + 2]; this.w[i * 3] += (b * jz - c * jy) * I; this.w[i * 3 + 1] += (c * jx - a * jz) * I; this.w[i * 3 + 2] += (a * jy - b * jx) * I; } this.wakeUp(); }
+  wakeUp() { this.dorme = 0; this.quietTime = 0; }
   perto(x, y, z) { let b = 0, d = 1e9; for (let n = 0; n < SPHERE_COUNT; n++) { const e = hypot(this.c[n * 3] - x, this.c[n * 3 + 1] - y, this.c[n * 3 + 2] - z) - this.er[n]; if (e < d) { d = e; b = this.ep[n]; } } return [b, d]; }
-  quer(P, f, k = 1) { const A = this.alvo; for (let j = 0; j < JOINT_COUNT; j++) { const i = j * 4, s = A[i] * P[i] + A[i + 1] * P[i + 1] + A[i + 2] * P[i + 2] + A[i + 3] * P[i + 3] < 0 ? -k : k, a = A[i] * (1 - k) + P[i] * s, b = A[i + 1] * (1 - k) + P[i + 1] * s, c = A[i + 2] * (1 - k) + P[i + 2] * s, d = A[i + 3] * (1 - k) + P[i + 3] * s, l = 1 / hypot(a, b, c, d); A[i] = a * l; A[i + 1] = b * l; A[i + 2] = c * l; A[i + 3] = d * l; this.k[j] += (f * FORCE[j] * this.jeito[j] - this.k[j]) * k; } }
-  relativo(o = new Float64Array(JOINT_COUNT * 4)) { const q = this.q; for (let j = 0; j < JOINT_COUNT; j++) { const a = PARENT[j] * 4, b = CHILD[j] * 4; o.set(quatVezes([-q[a], -q[a + 1], -q[a + 2], q[a + 3]], [q[b], q[b + 1], q[b + 2], q[b + 3]]), j * 4); } return o; }
-  esferas() { const c = this.c, q = this.q, x = this.x, o = this.eo; for (let n = 0; n < SPHERE_COUNT; n++) { const i = this.ep[n]; wheel(q, i * 4, o[n * 3], o[n * 3 + 1], o[n * 3 + 2]); c[n * 3] = x[i * 3] + X; c[n * 3 + 1] = x[i * 3 + 1] + Y; c[n * 3 + 2] = x[i * 3 + 2] + Z; } }
+  quer(P, f, k = 1) { const A = this.goalPoint; for (let j = 0; j < JOINT_COUNT; j++) { const i = j * 4, s = A[i] * P[i] + A[i + 1] * P[i + 1] + A[i + 2] * P[i + 2] + A[i + 3] * P[i + 3] < 0 ? -k : k, a = A[i] * (1 - k) + P[i] * s, b = A[i + 1] * (1 - k) + P[i + 1] * s, c = A[i + 2] * (1 - k) + P[i + 2] * s, d = A[i + 3] * (1 - k) + P[i + 3] * s, l = 1 / hypot(a, b, c, d); A[i] = a * l; A[i + 1] = b * l; A[i + 2] = c * l; A[i + 3] = d * l; this.k[j] += (f * FORCE[j] * this.jeito[j] - this.k[j]) * k; } }
+  toRelative(o = new Float64Array(JOINT_COUNT * 4)) { const q = this.q; for (let j = 0; j < JOINT_COUNT; j++) { const a = PARENT[j] * 4, b = CHILD[j] * 4; o.set(quatVezes([-q[a], -q[a + 1], -q[a + 2], q[a + 3]], [q[b], q[b + 1], q[b + 2], q[b + 3]]), j * 4); } return o; }
+  sphereList() { const c = this.c, q = this.q, x = this.x, o = this.eo; for (let n = 0; n < SPHERE_COUNT; n++) { const i = this.ep[n]; wheel(q, i * 4, o[n * 3], o[n * 3 + 1], o[n * 3 + 2]); c[n * 3] = x[i * 3] + X; c[n * 3 + 1] = x[i * 3 + 1] + Y; c[n * 3 + 2] = x[i * 3 + 2] + Z; } }
 
   cerca(amb, dt) {
-    this.esferas(); const c = this.c, v = this.v, w = this.w, x = this.x, er = this.er; let V = 0; for (let i = 0; i < PART_COUNT; i++) V = max(V, hypot(v[i * 3], v[i * 3 + 1], v[i * 3 + 2])); this.vale = V < 3 ? 1 : 0; const slack = V * dt * (1 + this.vale) + .05, N = amb.normal(x[0], x[2]); this.gn[0] = N[0]; this.gn[1] = N[1]; this.gn[2] = N[2]; this.agua = amb.agua ? amb.agua(x[0], x[2]) : -1e9;
-    let R = 0; for (let n = 0; n < SPHERE_COUNT; n++) { const i = this.ep[n] * 3, X = c[n * 3] + v[i] * dt * .5, Z = c[n * 3 + 2] + v[i + 2] * dt * .5; if (this.toca || c[n * 3 + 1] - er[n] - slack - .3 < this.gh[n] || this.gh[n] < -1e8 || n < 1) { this.gh[n] = amb.chao(X, Z, c[n * 3 + 1]); } else this.gh[n] = this.gh[0]; this.gx[n * 2] = X; this.gx[n * 2 + 1] = Z; R = max(R, hypot(c[n * 3] - x[0], c[n * 3 + 1] - x[1], c[n * 3 + 2] - x[2]) + er[n]); }
+    this.sphereList(); const c = this.c, v = this.v, w = this.w, x = this.x, er = this.er; let V = 0; for (let i = 0; i < PART_COUNT; i++) V = max(V, hypot(v[i * 3], v[i * 3 + 1], v[i * 3 + 2])); this.vale = V < 3 ? 1 : 0; const slack = V * dt * (1 + this.vale) + .05, N = amb.normal(x[0], x[2]); this.gn[0] = N[0]; this.gn[1] = N[1]; this.gn[2] = N[2]; this.agua = amb.agua ? amb.agua(x[0], x[2]) : -1e9;
+    let R = 0; for (let n = 0; n < SPHERE_COUNT; n++) { const i = this.ep[n] * 3, X = c[n * 3] + v[i] * dt * .5, Z = c[n * 3 + 2] + v[i + 2] * dt * .5; if (this.touchState || c[n * 3 + 1] - er[n] - slack - .3 < this.gh[n] || this.gh[n] < -1e8 || n < 1) { this.gh[n] = amb.chao(X, Z, c[n * 3 + 1]); } else this.gh[n] = this.gh[0]; this.gx[n * 2] = X; this.gx[n * 2 + 1] = Z; R = max(R, hypot(c[n * 3] - x[0], c[n * 3 + 1] - x[1], c[n * 3 + 2] - x[2]) + er[n]); }
     this.R = R; const F = amb.faces(x[0], x[1], x[2], R + slack); this.nt = 0; this.ln.fill(0); for (let k = 0; k < F.n && this.nt < MT; k++) this.face(F.T[k], slack);
   }
   face(t, slack) {
@@ -86,13 +86,13 @@ export class Ragdoll {
     if (uses) { for (let i = 0; i < 9; i++) this.T[k * 9 + i] = t[i]; this.TN[k * 3] = nx; this.TN[k * 3 + 1] = ny; this.TN[k * 3 + 2] = nz; this.nt++; }
   }
 
-  precisa() { return --this.vale < 0; }
+  needsSort() { return --this.vale < 0; }
   passo(amb, dt, n, seen) {
-    if (this.dorme) return; if (!seen) this.cerca(amb, dt); this.baque = 0; this.onde = -1; this.toca = 0; const h = dt / n; for (let i = 0; i < n; i++) this.sub(amb, h, (i + 1) / n, dt); this.t += dt; this.ar = this.toca ? 0 : this.ar + dt; this.esferas();
-    let e = 0; for (let i = 0; i < PART_COUNT; i++) e = max(e, hypot(this.v[i * 3], this.v[i * 3 + 1], this.v[i * 3 + 2]) + .12 * hypot(this.w[i * 3], this.w[i * 3 + 1], this.w[i * 3 + 2])); this.agita = e; this.quieto = this.toca && e < .32 ? this.quieto + dt : 0;
+    if (this.dorme) return; if (!seen) this.cerca(amb, dt); this.baque = 0; this.hitPart = -1; this.touchState = 0; const h = dt / n; for (let i = 0; i < n; i++) this.sub(amb, h, (i + 1) / n, dt); this.t += dt; this.ar = this.touchState ? 0 : this.ar + dt; this.sphereList();
+    let e = 0; for (let i = 0; i < PART_COUNT; i++) e = max(e, hypot(this.v[i * 3], this.v[i * 3 + 1], this.v[i * 3 + 2]) + .12 * hypot(this.w[i * 3], this.w[i * 3 + 1], this.w[i * 3 + 2])); this.shakeAll = e; this.quietTime = this.touchState && e < .32 ? this.quietTime + dt : 0;
   }
   sub(amb, h, f, dt) {
-    const { x, q, v, w, px, pq, im, ii, an, k: K, alvo: target } = this, water = this.agua, ih = 1 / h;
+    const { x, q, v, w, px, pq, im, ii, an, k: K, goalPoint: target } = this, water = this.agua, ih = 1 / h;
     for (let i = 0; i < PART_COUNT; i++) {
       const a = i * 3, b = i * 4; let g = -9.81, fr = 1 - .035 * h; if (x[a + 1] < water) { const u = min(1, (water - x[a + 1]) / .12); g += 10.6 * u; fr = 1 - 2.6 * u * h; w[a] *= fr; w[a + 1] *= fr; w[a + 2] *= fr; } v[a] *= fr; v[a + 1] = (v[a + 1] + g * h) * fr; v[a + 2] *= fr;
       px[a] = x[a]; px[a + 1] = x[a + 1]; px[a + 2] = x[a + 2]; pq[b] = q[b]; pq[b + 1] = q[b + 1]; pq[b + 2] = q[b + 2]; pq[b + 3] = q[b + 3]; x[a] += v[a] * h; x[a + 1] += v[a + 1] * h; x[a + 2] += v[a + 2] * h; spin(q, b, w[a] * h, w[a + 1] * h, w[a + 2] * h);
@@ -104,10 +104,10 @@ export class Ragdoll {
         spin(q, a, -ex * s * iA, -ey * s * iA, -ez * s * iA); spin(q, b, ex * s * iB, ey * s * iB, ez * s * iB);
       }
       if (L.c) {
-        wheel(q, a, L.c[0], L.c[1], L.c[2]); const cx = X, cy = Y, cz = Z; wheel(q, b, L.b[0], L.b[1], L.b[2]); const bx = X, by = Y, bz = Z, d = cx * bx + cy * by + cz * bz, nx = cy * bz - cz * by, ny = cz * bx - cx * bz, nz = cx * by - cy * bx, sn = sqrt(nx * nx + ny * ny + nz * nz), e = atan2(sn, d) - L.abre;
+        wheel(q, a, L.c[0], L.c[1], L.c[2]); const cx = X, cy = Y, cz = Z; wheel(q, b, L.b[0], L.b[1], L.b[2]); const bx = X, by = Y, bz = Z, d = cx * bx + cy * by + cz * bz, nx = cy * bz - cz * by, ny = cz * bx - cx * bz, nz = cx * by - cy * bx, sn = sqrt(nx * nx + ny * ny + nz * nz), e = atan2(sn, d) - L.swingLimit;
         if (e > 0 && sn > 1e-6) { const s = min(e, .03) / (sn * S); spin(q, a, nx * s * iA, ny * s * iA, nz * s * iA); spin(q, b, -nx * s * iB, -ny * s * iB, -nz * s * iB); }
         let mx = cx + bx, my = cy + by, mz = cz + bz; const ml = sqrt(mx * mx + my * my + mz * mz); if (ml > .2) {
-          mx /= ml; my /= ml; mz /= ml; const T = this.tor[j]; wheel(q, a, T[0], T[1], T[2]); let g = X * mx + Y * my + Z * mz; const ux = X - mx * g, uy = Y - my * g, uz = Z - mz * g; if (L.b[2]) wheel(q, b, 0, 1, 0); else wheel(q, b, 1, 0, 0); g = X * mx + Y * my + Z * mz; const vx = X - mx * g, vy = Y - my * g, vz = Z - mz * g, an_ = atan2((uy * vz - uz * vy) * mx + (uz * vx - ux * vz) * my + (ux * vy - uy * vx) * mz, ux * vx + uy * vy + uz * vz), p = an_ > L.torce ? an_ - L.torce : an_ < -L.torce ? an_ + L.torce : 0;
+          mx /= ml; my /= ml; mz /= ml; const T = this.tor[j]; wheel(q, a, T[0], T[1], T[2]); let g = X * mx + Y * my + Z * mz; const ux = X - mx * g, uy = Y - my * g, uz = Z - mz * g; if (L.b[2]) wheel(q, b, 0, 1, 0); else wheel(q, b, 1, 0, 0); g = X * mx + Y * my + Z * mz; const vx = X - mx * g, vy = Y - my * g, vz = Z - mz * g, an_ = atan2((uy * vz - uz * vy) * mx + (uz * vx - ux * vz) * my + (ux * vy - uy * vx) * mz, ux * vx + uy * vy + uz * vz), p = an_ > L.twistLimit ? an_ - L.twistLimit : an_ < -L.twistLimit ? an_ + L.twistLimit : 0;
           if (p) { const s = max(-.03, min(.03, p)) / S; spin(q, a, mx * s * iA, my * s * iA, mz * s * iA); spin(q, b, -mx * s * iB, -my * s * iB, -mz * s * iB); }
         }
       } else {
@@ -120,7 +120,7 @@ export class Ragdoll {
       const cx = ay * dz - az * dy, cy = az * dx - ax * dz, cz = ax * dy - ay * dx, ex = by * dz - bz * dy, ey = bz * dx - bx * dz, ez = bx * dy - by * dx, iA = ii[A], iB = ii[B], p = l / (im[A] + im[B] + iA * (cx * cx + cy * cy + cz * cz) + iB * (ex * ex + ey * ey + ez * ez)), mA = p * im[A], mB = p * im[B];
       x[a] += dx * mA; x[a + 1] += dy * mA; x[a + 2] += dz * mA; x[b] -= dx * mB; x[b + 1] -= dy * mB; x[b + 2] -= dz * mB; spin(q, A * 4, cx * p * iA, cy * p * iA, cz * p * iA); spin(q, B * 4, -ex * p * iB, -ey * p * iB, -ez * p * iB);
     }
-    nc = 0; const c = this.c, er = this.er, ep = this.ep, eo = this.eo, gh = this.gh, gn = this.gn, gx = this.gx, cars = amb.carros, balls = amb.bolas, poles = amb.postes, boxes = amb.caixas;
+    nc = 0; const c = this.c, er = this.er, ep = this.ep, eo = this.eo, gh = this.gh, gn = this.gn, gx = this.gx, cars = amb.carros, balls = amb.ballList, poles = amb.postes, boxes = amb.caixas;
     for (let n = 0; n < SPHERE_COUNT; n++) { const i = ep[n]; wheel(q, i * 4, eo[n * 3], eo[n * 3 + 1], eo[n * 3 + 2]); c[n * 3] = x[i * 3] + X; c[n * 3 + 1] = x[i * 3 + 1] + Y; c[n * 3 + 2] = x[i * 3 + 2] + Z; }
     for (let p = 0; p < PAIRS.length; p += 2) {
       const s = PAIRS[p], t = PAIRS[p + 1], A = ep[s], B = ep[t], R = (er[s] + er[t]) * .92; let dx = c[t * 3] - c[s * 3], dy = c[t * 3 + 1] - c[s * 3 + 1], dz = c[t * 3 + 2] - c[s * 3 + 2]; const d2 = dx * dx + dy * dy + dz * dz; if (d2 >= R * R || d2 < 1e-8) continue; const d = sqrt(d2), a = min(R - d, PUSH_OUT * h * 2); dx /= d; dy /= d; dz /= d; const wA = im[A], wB = im[B], P = a / (wA + wB), I = ii[A] * P, J = ii[B] * P;
@@ -128,7 +128,7 @@ export class Ragdoll {
     }
     for (let n = 0; n < SPHERE_COUNT; n++) {
       const i = ep[n], m = n * 3, r = er[n]; wheel(q, i * 4, eo[m], eo[m + 1], eo[m + 2]); c[m] = x[i * 3] + X; c[m + 1] = x[i * 3 + 1] + Y; c[m + 2] = x[i * 3 + 2] + Z;
-      { const d = (c[m + 1] - gh[n] + (gn[0] * (c[m] - gx[n * 2]) + gn[2] * (c[m + 2] - gx[n * 2 + 1])) / gn[1]) * gn[1] - r; if (d < 0) this.bate(n, i, gn[0], gn[1], gn[2], -d, 0, 0, 0, amb.atrito ?? .72, h); }
+      { const d = (c[m + 1] - gh[n] + (gn[0] * (c[m] - gx[n * 2]) + gn[2] * (c[m + 2] - gx[n * 2 + 1])) / gn[1]) * gn[1] - r; if (d < 0) this.bate(n, i, gn[0], gn[1], gn[2], -d, 0, 0, 0, amb.floorFriction ?? .72, h); }
       for (let l = 0, F = this.ln[n]; l < F; l++) {
         const t = this.lt[n * POR + l], s = this.ll[n * POR + l], N = t * 3, g = s < 0 ? -1 : 1, T = this.T, U = this.TN, d = ((c[m] - T[t * 9]) * U[N] + (c[m + 1] - T[t * 9 + 1]) * U[N + 1] + (c[m + 2] - T[t * 9 + 2]) * U[N + 2]) * g; if (d > r) continue;
         if (g * s === 2) { this.bate(n, i, U[N] * g, U[N + 1] * g, U[N + 2] * g, r - d, 0, 0, 0, .3, h); continue; }
@@ -141,7 +141,7 @@ export class Ragdoll {
         this.bate(n, i, nu * p[2] - nv * p[3], ny, nu * p[3] + nv * p[2], d, 0, 0, 0, .62, h);
       }
       if (balls) for (const p of balls) { const t = dt * (f - 1), a = c[m] - p[0] - p[4] * t, b = c[m + 1] - p[1] - p[5] * t, e = c[m + 2] - p[2] - p[6] * t, R = p[3] + r, D = a * a + b * b + e * e; if (D < R * R && D > 1e-9) { const d = sqrt(D); this.bate(n, i, a / d, b / d, e / d, (R - d) * p[7], p[4], p[5], p[6], .3, h); } }
-      if (cars) for (const p of cars) if (p.toca(c[m], c[m + 1], c[m + 2], r, dt * (f - 1))) this.bate(n, i, p.nx, p.ny, p.nz, p.f, p.vx, p.vy, p.vz, .32, h);
+      if (cars) for (const p of cars) if (p.touchState(c[m], c[m + 1], c[m + 2], r, dt * (f - 1))) this.bate(n, i, p.nx, p.ny, p.nz, p.f, p.vx, p.vy, p.vz, .32, h);
     }
     for (let i = 0; i < PART_COUNT; i++) {
       const a = i * 3, b = i * 4; v[a] = (x[a] - px[a]) * ih; v[a + 1] = (x[a + 1] - px[a + 1]) * ih; v[a + 2] = (x[a + 2] - px[a + 2]) * ih; const x0 = -pq[b], y0 = -pq[b + 1], z0 = -pq[b + 2], w0 = pq[b + 3], x1 = q[b], y1 = q[b + 1], z1 = q[b + 2], w1 = q[b + 3], s = w1 * w0 - x1 * x0 - y1 * y0 - z1 * z0 < 0 ? -2 * ih : 2 * ih; w[a] = (w1 * x0 + x1 * w0 + y1 * z0 - z1 * y0) * s; w[a + 1] = (w1 * y0 - x1 * z0 + y1 * w0 + z1 * x0) * s; w[a + 2] = (w1 * z0 + x1 * y0 - y1 * x0 + z1 * w0) * s;
@@ -151,9 +151,9 @@ export class Ragdoll {
       const i = cb[n], a = i * 3, k = n * 3, rx = cr[k], ry = cr[k + 1], rz = cr[k + 2], nx = cn[k], ny = cn[k + 1], nz = cn[k + 2], I = ii[i], M = im[i]; let ux = v[a] + w[a + 1] * rz - w[a + 2] * ry - cs[k], uy = v[a + 1] + w[a + 2] * rx - w[a] * rz - cs[k + 1], uz = v[a + 2] + w[a] * ry - w[a + 1] * rx - cs[k + 2]; const un_ = ux * nx + uy * ny + uz * nz, target_ = cv[n] < -.8 ? -cv[n] * cq[n] : 0, dn = target_ - un_; let jx = 0, jy = 0, jz = 0;
       { const tx = ux - nx * un_, ty = uy - ny * un_, tz = uz - nz * un_, vt = sqrt(tx * tx + ty * ty + tz * tz); if (vt > 1e-6) { const cx = ry * tz - rz * ty, cy = rz * tx - rx * tz, cz = rx * ty - ry * tx, wt = M + I * (cx * cx + cy * cy + cz * cz) / (vt * vt), p = min(cm_[n] * cl[n] * ih, vt / wt) / vt; jx -= tx * p; jy -= ty * p; jz -= tz * p; } }
       { const cx = ry * nz - rz * ny, cy = rz * nx - rx * nz, cz = rx * ny - ry * nx, p = dn / (M + I * (cx * cx + cy * cy + cz * cz)); jx += nx * p; jy += ny * p; jz += nz * p; }
-      v[a] += jx * M; v[a + 1] += jy * M; v[a + 2] += jz * M; w[a] += (ry * jz - rz * jy) * I; w[a + 1] += (rz * jx - rx * jz) * I; w[a + 2] += (rx * jy - ry * jx) * I; if (-cv[n] > this.baque) { this.baque = -cv[n]; this.onde = ce[n]; }
+      v[a] += jx * M; v[a + 1] += jy * M; v[a + 2] += jz * M; w[a] += (ry * jz - rz * jy) * I; w[a + 1] += (rz * jx - rx * jz) * I; w[a + 2] += (rx * jy - ry * jx) * I; if (-cv[n] > this.baque) { this.baque = -cv[n]; this.hitPart = ce[n]; }
     }
-    if (nc) this.toca = 1;
+    if (nc) this.touchState = 1;
     for (let i = 0; i < PART_COUNT; i++) { const a = i * 3; let l = v[a] * v[a] + v[a + 1] * v[a + 1] + v[a + 2] * v[a + 2]; if (l > VMAX * VMAX) { l = VMAX / sqrt(l); v[a] *= l; v[a + 1] *= l; v[a + 2] *= l; } l = w[a] * w[a] + w[a + 1] * w[a + 1] + w[a + 2] * w[a + 2]; if (l > WMAX * WMAX) { l = WMAX / sqrt(l); w[a] *= l; w[a + 1] *= l; w[a + 2] *= l; } }
   }
   bate(n, i, nx, ny, nz, d, sx, sy, sz, friction, h) {

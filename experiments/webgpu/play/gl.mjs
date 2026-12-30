@@ -2,7 +2,7 @@
 // go straight to the backend (start.mjs), so every other call here does nothing.
 import { CALLS } from '../replay/backend.mjs';
 
-const EXTENSIONS = { EXT_clip_control: { LOWER_LEFT_EXT: 0x8CA1, ZERO_TO_ONE_EXT: 0x935F, NEGATIVE_ONE_TO_ONE_EXT: 0x935E, clipControlEXT() {} }, EXT_color_buffer_float: {}, OES_texture_float_linear: {}, EXT_texture_filter_anisotropic: { TEXTURE_MAX_ANISOTROPY_EXT: 0x84FE, MAX_TEXTURE_MAX_ANISOTROPY_EXT: 0x84FF }, WEBGL_debug_renderer_info: { UNMASKED_RENDERER_WEBGL: 0x9246 } };
+const EXTENSIONS = { EXT_clip_control: { LOWER_LEFT_EXT: 0x8CA1, ZERO_TO_ONE_EXT: 0x935F, NEGATIVE_ONE_TO_ONE_EXT: 0x935E, clipControlEXT() {} }, EXT_color_buffer_float: {}, OES_texture_float_linear: {}, KHR_parallel_shader_compile: { COMPLETION_STATUS_KHR: 0x91B1 } /* so that nothing waits for the GPU after each program */, EXT_texture_filter_anisotropic: { TEXTURE_MAX_ANISOTROPY_EXT: 0x84FE, MAX_TEXTURE_MAX_ANISOTROPY_EXT: 0x84FF }, WEBGL_debug_renderer_info: { UNMASKED_RENDERER_WEBGL: 0x9246 } };
 
 /** Longer than any frame should take, and than the 10 s after which Chromium gives up on a GPU by itself. Counts only time the page spent
  * asking, at most a second at a time: a laptop that slept or a tab in the background is not a lost GPU. */

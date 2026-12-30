@@ -6,9 +6,28 @@ pub struct Prog { pub p: u32, pub uc: i32, pub uj: i32, pub ul: i32, pub um: i32
 const FOTOS: [str; 19] = ["uCor", "uNor", "uOrm", "uSombra", "uEnv", "uLamp", "uRuido", "uMatA", "uMatB", "uAlt", "uMata", "uFoto", "tA", "tB", "uPos", "uEc", "uIrr", "uPoste", "uFolha"]
 pub const FOTO_FOLHA: u32 = 18
 
-pub fn Prog.novo(vs: [str], fs: [str]) -> Prog needs { placa.Gl } {
-    Prog.de(placa.Gl.programa(cabeca("", vs), cabeca("", fs)))
-}
+/// When a program is needed (game/blood/programs.js).
+pub const LOADING: u32 = 0
+pub const PASS: u32 = 1
+pub const SCENE: u32 = 2
+pub const LATER: u32 = 3
+pub const DAY: u32 = 4
+
+/// The first image passes through it.
+pub fn Prog.novo(vs: [str], fs: [str]) -> Prog needs { placa.Gl } { Prog.na_vez(PASS, "", vs, fs) }
+
+/// An effect that can wait some frames: until it is ready, it draws nothing.
+pub fn Prog.depois(vs: [str], fs: [str]) -> Prog needs { placa.Gl } { Prog.na_vez(LATER, "", vs, fs) }
+
+pub fn Prog.na_vez(turn: u32, marca: str, vs: [str], fs: [str]) -> Prog needs { placa.Gl } { Prog.de(placa.Gl.programa(cabeca(marca, vs), cabeca(marca, fs), turn)) }
+
+/// Whether something on screen can use it now. If not, it is built next.
+pub fn Prog.usable(p: Prog) -> bool needs { placa.Gl } { placa.Gl.programa_usable(p.p) == 1 }
+
+pub fn Prog.pronto(p: Prog) -> bool needs { placa.Gl } { placa.Gl.programa_pronto(p.p) == 1 }
+
+/// A program this device never uses.
+pub fn Prog.nenhum() -> Prog { Prog { p: 0, uc: 0, uj: 0, ul: 0, um: 0, ut: 0, ue: 0 } }
 
 pub fn cabeca(marca: str, l: [str]) -> str {
     let t = CABECA.clone()
@@ -189,43 +208,45 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     let tela = VS_TELA.replace("ZTELA", "0.")
     let tela_fundo = VS_TELA.replace("ZTELA", "float(1-CONTRARIO)*.9999999")
     let sombra_mod = "#define SOMBRA\n"
-    let inteiro = de_dia(T_CARRO)
+    let rapido = placa.Pagina.celular() == 1
+    // The complete car program draws every car. The two cheaper ones take their places when they arrive (turnos.blood)
+    let inteiro = de_noite(T_TUDO)
     let p = Pintor {
-        cidade: de_dia(T_CIDADE),
-        peca: de_dia(T_PECA),
-        clarao: Prog.novo([VS_CLARAO], [FS_CLARAO]),
-        parede: de_dia(T_PAREDE),
+        cidade: de_noite(T_CIDADE),
+        peca: de_noite(T_PECA),
+        clarao: Prog.depois([VS_CLARAO], [FS_CLARAO]),
+        parede: de_noite(T_PAREDE),
         longe: [],
-        vitrine: de_dia(T_VITRINE),
-        chao: de_dia(T_CHAO),
-        modelo: de_dia(T_MODELO),
-        mato: de_dia(T_MATO),
+        vitrine: de_noite(T_VITRINE),
+        chao: de_noite(T_CHAO),
+        modelo: de_noite(T_MODELO),
+        mato: de_noite(T_MATO),
         sombra_mato: Prog.novo([sombra_mod.clone(), VS_MATO], [RAMO, FS_SOMBRA_MATO]),
-        retrato: de_dia(T_RETRATO),
-        recorta: Prog.novo([tela.clone()], [FS_RECORTA]),
+        retrato: de_noite(T_RETRATO),
+        recorta: Prog.na_vez(LOADING, "", [tela.clone()], [FS_RECORTA]),
         carro: inteiro,
-        trajes: [inteiro, de_dia(T_LATA), de_dia(T_TUDO)],
+        trajes: [inteiro, inteiro, inteiro],
         ceu: Prog.novo([tela_fundo], [CEU]),
         ambiente: Prog.novo([tela.clone()], ["#define AMB\n", GRAO, CEU]),
         irradia: Prog.novo([tela.clone()], [FS_IRRADIA]),
         borra: Prog.novo([tela.clone()], [GRAO, FS_ASPERO]),
         ambiente_rua: Prog.novo([tela.clone()], ["#define AMB\n#define RUA_\n", GRAO, CEU]),
-        junta: Prog.novo([tela.clone()], [FS_JUNTA]),
-        corta: Prog.novo([tela.clone()], [FS_CORTA]),
-        desce: Prog.novo([tela.clone()], [FS_DESCE]),
-        final_: Prog.novo([tela.clone()], [FS_FINAL]),
+        junta: Prog.na_vez(LOADING, "", [tela.clone()], [FS_JUNTA]),
+        corta: Prog.na_vez(LOADING, "", [tela.clone()], [FS_CORTA]),
+        desce: if rapido { Prog.novo([tela.clone()], [FS_DESCE]) } else { Prog.nenhum() },
+        final_: if rapido { Prog.novo([tela.clone()], [FS_FINAL]) } else { Prog.nenhum() },
         sombra: Prog.novo([LUGAR, VS_SOMBRA], [FS_NADA]),
-        sombra_lata: Prog.novo(["#define AMASSADO\n", LUGAR, AMASSA, VS_SOMBRA], [FS_NADA]),
+        sombra_lata: Prog.depois(["#define AMASSADO\n", LUGAR, AMASSA, VS_SOMBRA], [FS_NADA]),
         sombra_modelo: Prog.novo([sombra_mod.clone(), VS_MODELO], [RAMO, FS_SOMBRA]),
-        gente: de_dia(T_GENTE),
+        gente: de_noite(T_GENTE),
         sombra_gente: Prog.novo([sombra_mod, VS_GENTE], [FS_NADA]),
-        copia: Prog.novo([tela.clone()], [FS_COPIA]),
+        copia: Prog.na_vez(LOADING, "", [tela.clone()], [FS_COPIA]),
         guarda: Prog.novo([tela.clone()], [FS_SOMBRA_GUARDADA]),
-        risco: Prog.novo([VS_RISCO], [FS_RISCO]),
-        grao: Prog.novo([VS_GRAO], [FS_GRAO]),
-        chuva: Prog.novo([NAVE, VS_CHUVA], [FS_CHUVA]),
-        nave: de_dia(T_NAVE),
-        pingo: Prog.novo([VS_PINGO], [FS_PINGO]),
+        risco: Prog.depois([VS_RISCO], [FS_RISCO]),
+        grao: Prog.depois([VS_GRAO], [FS_GRAO]),
+        chuva: Prog.depois([NAVE, VS_CHUVA], [FS_CHUVA]),
+        nave: de_noite(T_NAVE),
+        pingo: Prog.depois([VS_PINGO], [FS_PINGO]),
         carta: Prog.novo([VS_CARTA], [FS_CARTA]),
         nada: placa.Gl.vao(), grade: 0, quadro: 0, copias: placa.Gl.buffer(),
         t_alt: 0, t_pende: 0, t_rua_perto: 0, paginas: [], t_mata: 0, t_foto: 0, t_ruido: 0, t_lamp: 0, t_poste: 0, t_ceu: [0u32; 6], ceus: [0u32; 3], env: [0u32; 2], a_env: 0, ceu_cru: 0, a_ceu_cru: 0, irr: [0u32; 2], a_irr: [0u32; 2], t_rua: 0, mat_a: 0, mat_b: 0, tiras: [0u32; 31],

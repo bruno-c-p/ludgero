@@ -22,9 +22,10 @@ for (const atraso of ATRASOS.length ? ATRASOS : [0, 40, -40, 200]) {
       let c=0;for(let i=0;i<T.n(T.GAME.vehicleCount);i++)if(!a.has(V(i,T.VEHICLE.id))&&V(i,T.VEHICLE.model)===1)c=V(i,T.VEHICLE.id);const acha=()=>{for(let i=0;i<T.n(T.GAME.vehicleCount);i++)if(V(i,T.VEHICLE.id)===c)return i;return -1};
       for(k=0;k<200;k++){const i=acha();if(i<0)return 0;if(V(i,T.VEHICLE.driver)===2)T.e.jogo_empurra(T.jogo,i,0);if(V(i,T.VEHICLE.roomId)>0)return V(i,T.VEHICLE.roomId);await d(30)}return 0})()`);
     if (!n) continue;
+    let visto = false; for (let t = 0; t < 48 && !(visto = await A.evaluate(`I(${n})>=0`)); t++) await dorme(250); if (!visto) { porque = 'Ana did not see the spawned car'; continue; }
     for (const p of P) await p.evaluate(`clearInterval(window.S);window.S=setInterval(()=>{const m=I(${n});if(m>=0)for(let i=0;i<T.n(T.GAME.vehicleCount);i++)if(V(i,T.VEHICLE.simulatedBy)===0&&V(i,T.VEHICLE.driver)===2&&Math.hypot(V(i,T.VEHICLE.x)-V(m,T.VEHICLE.x),V(i,T.VEHICLE.z)-V(m,T.VEHICLE.z))<70)T.e.jogo_empurra(T.jogo,i,0)},15)`);
     for (let t = 0; t < 8 && !alvo; t++) {
-      const onde = await A.evaluate(`(()=>{const i=I(${n});return i<0?null:[V(i,T.VEHICLE.x),V(i,T.VEHICLE.z),V(i,T.VEHICLE.heading)]})()`); if (!onde) { porque = 'Ana did not see the spawned car'; await dorme(500); continue; } const [x, z, yaw] = onde;
+      const onde = await A.evaluate(`(()=>{const i=I(${n});return i<0?null:[V(i,T.VEHICLE.x),V(i,T.VEHICLE.z),V(i,T.VEHICLE.heading)]})()`); if (!onde) { porque = 'the spawned car is gone'; break; } const [x, z, yaw] = onde;
       const vai = () => Promise.all(P.map((p, k) => p.evaluate(`T.e.jogo_vai(T.jogo,${x + (k ? -1 : 1) * 1.7 * Math.cos(yaw)},${z - (k ? -1 : 1) * 1.7 * Math.sin(yaw)},0,15)`))); await vai(); await dorme(1500); await vai(); await dorme(400);
       const v = await Promise.all(P.map(p => p.evaluate(`(()=>{const i=I(${n});return i<0?[]:[T.n(T.GAME.nearVehicle)===i,V(i,T.VEHICLE.driver)===2,V(i,T.VEHICLE.driverBody)>=0,V(i,T.VEHICLE.openDoorSide)!==0,V(i,T.VEHICLE.driverSeed),T.n(T.GAME.fallen)<=0]})()`)));
       if (v.every(q => q.length && q[0] && q[1] && q[2] && q[3] && q[5]) && v[0][4] === v[1][4]) alvo = [n, x, z, v[0][4]]; else porque = 'the spawned car did not fit: ' + JSON.stringify(v);

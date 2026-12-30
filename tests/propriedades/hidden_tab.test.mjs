@@ -1,4 +1,4 @@
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import { abreSala, importa, paraTodo } from './base.mjs';
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { abreJogo, abreSala, importa, paraTodo } from './base.mjs'; import { GAME, PERSON } from '../../game/js/readouts.js';
 import { TO_PLAYERS, problem } from '../../pipeline/blood/protocol.mjs';
 
 const START = 1.79e12, HIDE = { t: 'fora' };
@@ -104,10 +104,10 @@ test('a room that slept still knows who is hidden', async () => {
 });
 
 test('a tab that connects or reconnects while hidden tells the room right after joining', async () => {
-  const names = ['document', 'location', 'history', 'setInterval', 'setTimeout', 'fetch', 'window', 'MutationObserver', 'WebSocket', 'TELA'], before = names.map(n => Object.getOwnPropertyDescriptor(globalThis, n)), nothing = () => { }, timers = [], sockets = [], els = {};
+  const names = ['document', 'location', 'history', 'setInterval', 'setTimeout', 'fetch', 'window', 'MutationObserver', 'WebSocket', 'TELA', 'matchMedia', 'addEventListener', 'localStorage'], before = names.map(n => Object.getOwnPropertyDescriptor(globalThis, n)), nothing = () => { }, timers = [], sockets = [], els = {};
   const element = () => { const e = { dataset: {}, style: { setProperty: nothing }, classList: { add: nothing, remove: nothing, toggle: nothing, contains: () => false }, children: [], value: '', textContent: '', firstChild: { textContent: '', remove: nothing }, append: nothing, replaceChildren: nothing, remove: nothing, focus: nothing, click: nothing, addEventListener: nothing, setAttribute: nothing }; return e; };
   const page = { hidden: true, getElementById: i => els[i] ??= element(), createElement: element, querySelector: element, querySelectorAll: () => [], addEventListener: nothing, body: element(), documentElement: element() };
-  const values = { document: page, location: { protocol: 'https:', host: 'x', search: '', href: 'https://x/blood/' }, history: { replaceState: nothing }, setInterval: () => 0, setTimeout: f => timers.push(f), fetch: async () => new Response('{"gtasl":1}'), window: {}, MutationObserver: class { observe() { } }, TELA: { w: 800, h: 400 }, WebSocket: class { constructor() { this.readyState = 1; this.sent = []; sockets.push(this); } send(s) { this.sent.push(s); } close() { this.readyState = 3; } } };
+  const values = { document: page, location: { protocol: 'https:', host: 'x', search: '', href: 'https://x/blood/' }, history: { replaceState: nothing }, setInterval: () => 0, setTimeout: f => timers.push(f), fetch: async () => new Response('{"gtasl":1}'), window: {}, MutationObserver: class { observe() { } }, TELA: { w: 800, h: 400 }, matchMedia: () => ({ matches: false }), addEventListener: nothing, localStorage: { getItem: () => null, setItem: nothing }, WebSocket: class { constructor() { this.readyState = 1; this.sent = []; sockets.push(this); } send(s) { this.sent.push(s); } close() { this.readyState = 3; } } };
   for (const n of names) Object.defineProperty(globalThis, n, { value: values[n], configurable: true, writable: true });
   const settle = async () => { for (let i = 0; i < 20; i++) await new Promise(ok => setImmediate(ok)); }, hello = JSON.stringify({ t: 'ola', i: 1, n: 'Ana', host: 1, pub: 0, g: [], c: [], vs: [], h: 9, ch: 0, ha: 0 }), facts = w => w.sent.filter(s => s !== '.').map(s => JSON.parse(s).t);
   try {
@@ -116,4 +116,15 @@ test('a tab that connects or reconnects while hidden tells the room right after 
     timers.length = 0; sockets[0].onclose(); for (const f of timers.splice(0)) f(); await settle(); assert.equal(sockets.length, 2, 'the page did not try to come back'); sockets[1].onopen(); sockets[1].onmessage({ data: hello }); assert.deepEqual(facts(sockets[1]), ['oi', 'fora']);
     page.hidden = false; timers.length = 0; sockets[1].onclose(); for (const f of timers.splice(0)) f(); await settle(); sockets[2].onopen(); sockets[2].onmessage({ data: hello }); assert.deepEqual(facts(sockets[2]), ['oi'], 'a visible tab said it was hidden');
   } finally { names.forEach((n, i) => before[i] ? Object.defineProperty(globalThis, n, before[i]) : delete globalThis[n]); }
+});
+
+test('two real engines: whoever comes back sees the friend where they stopped, even if the friend hid too', async () => {
+  const [a, b] = [0, 1].map(() => { const g = abreJogo(); g.e.jogo_estado(g.j, 1); g.passo(); return g; }), { entra } = await abreSala(a.agora);
+  for (const [i, g] of [a, b].entries()) { g.vai(30 + i * 3, 20); g.sai.length = 0; g.e.jogo_sala(g.j, 1, i + 6, 1000 + i); g.c = entra('J' + i, { a: i + 6 }); }
+  const step = (games, n, dt = 1 / 30) => { for (let k = 0; k < n; k++) { for (const g of games) { g.e.jogo_perdoa(g.j); g.passo(dt); for (const s of g.sai.splice(0)) g.c.diz(s); } for (const g of games) for (const m of g.c.msgs.splice(0)) g.recado(JSON.stringify(m)); } };
+  const gap = () => { const i = Array.from({ length: b.n(GAME.personCount) }, (_, i) => i).find(i => b.e.jogo_alguem(b.j, i, PERSON.friendNumber) > 0); return i === undefined ? Infinity : Math.hypot(b.e.jogo_alguem(b.j, i, PERSON.x) - a.n(GAME.x), b.e.jogo_alguem(b.j, i, PERSON.z) - a.n(GAME.z)); };
+  step([a, b], 60); assert.ok(gap() < .5, `the friend is ${gap().toFixed(2)} m off before anyone hides: the case proves nothing`);
+  b.c.diz(HIDE); a.vai(60, 45); step([a], 600); a.c.diz(HIDE); assert.ok(gap() > 10, 'the friend did not go anywhere: the case proves nothing');
+  assert.deepEqual(b.c.msgs.filter(m => m.t === 'e' && !m.c.length), [], 'positions still reach the hidden tab');
+  b.passo(20); for (const s of b.sai.splice(0)) b.c.diz(s); step([b], 10); assert.ok(gap() < .5, `after coming back the friend is ${gap().toFixed(2)} m off`);
 });

@@ -5,6 +5,10 @@
 **Abertura**
 - O jogo abre mais rápido no computador, principalmente no Firefox, e a página não fica mais parada na logo nem em 92% enquanto a placa de vídeo prepara os desenhos. A tela mostra quantos já ficaram prontos.
 - No celular a página também não fica mais parada na logo enquanto a placa prepara os desenhos. E se a placa nunca responder, o jogo para de esperar e abre assim mesmo.
+- Se a placa de vídeo parar enquanto o jogo abre, a tela mostra o motivo e o botão Tentar de novo. Antes a capa abria por cima e dizia que ainda estava carregando.
+
+**Salas mais justas**
+- A sala não aceita mais o que o jogo não faz: tiro de longe demais ou rápido demais, carro puxado do outro lado da cidade e gente que atravessa o mapa de repente. Quem joga com internet ruim não perde nada com isso, e o "Ir pra lá" do mapa segue valendo.
 
 **Carro dos amigos**
 - O carro de um amigo não dá mais tranco quando a internet de um dos dois é lenta ou perde dados. Antes ele parava e pulava umas duas vezes por segundo com 300 ms de ping.
@@ -98,6 +102,7 @@
 - As avenidas com canteiro voltam a ter um sentido em cada pista, e as ruas comuns, os dois. Desde que o mapa cresceu, 54 pistas estavam trocadas.
 - Do alto do morro ou do drone, as casas de bairro sem oitão, quase um terço delas, aparecem também a mais de 800 m.
 - O trânsito não trava mais com o tempo: a bicicleta que passa na praça não empurra mais as motos estacionadas para o meio da avenida, e os carros contornam quem ficou caído na pista e a bicicleta parada, saem do lado de um veículo estacionado em vez de esperar por ele, e o caminhão encostado num poste ou muro dá ré reta e segue.
+- Caminhão faz a curva fechada manobrando, em vez de ficar indo e voltando contra o poste. Quem dirige não se enfia mais entre um carro largado e um poste: vai pelo outro lado, espera ou manobra para sair. As rotatórias têm mão única para o trânsito, e carro que para no meio da ladeira consegue arrancar.
 - Na sala, quem está no volante continua nele quando todos escondem a aba. Antes o carro sumia ou voltava vazio para a vaga, e quem chegava podia levar.
 - Tiro também estraga o carro: fica o furo na lata, o vidro da porta e o de trás estouram, e o para-brisa trinca e cai no terceiro. Os da polícia também.
 - Batida violenta de frente joga quem dirige pelo para-brisa: contra muro ou poste, a uns 60 km/h para cima; contra outro carro parado, que cede, a uns 90. Vale também para o trânsito e para quem vai de carona.

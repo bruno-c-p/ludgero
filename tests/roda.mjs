@@ -21,7 +21,8 @@ const FIXOS = [
   T('trânsito com carro parado', 'parado.mjs', ['24', '--ate=2']), T('benchmark', 'benchmark.mjs', [], { gb: 2 }), T('pausa', 'pausa.mjs'), T('slow shaders', 'slow_shaders.mjs', [], { gb: 3, usa: ['tests/blood/slow_gpu.mjs'] }), T('slow shaders on a phone', 'slow_shaders.mjs', ['--touch'], { gb: 3, usa: ['tests/blood/slow_gpu.mjs'] }), T('stuck shaders', 'slow_shaders.mjs', ['--stuck'], { gb: 3, usa: ['tests/blood/slow_gpu.mjs'] }), ...['', ' on a phone'].map(c => T('loading screen' + c, 'loading_screen.mjs', c ? ['--touch', '--gpu=0'] : [], { gb: 3, usa: ['tests/blood/slow_gpu.mjs'] })), T('lost GPU', 'lost_gpu.mjs'), T('desbugar', 'desbuga.mjs', [], { vagas: 2, gb: 4 }), T('quadro dobrado', 'dobra.mjs', [], { vagas: 2 }), T('oficina', 'oficina.mjs', [], { sala: true, gb: 6.5 }), T('destruição', 'destroi.mjs', [], { sala: true, gb: 6.5 }), T('bebida', 'bebida.mjs', [], { gb: 5 }), T('buzina', 'buzina.mjs'), T('horn release', 'horn_release.mjs'), T('animal sounds', 'animal_sounds.mjs'), T('roubo', 'roubo.mjs'), T('parkour', 'parkour.mjs', [], { gb: 3 }), T('entrega', 'entrega.mjs'),
   T('android', 'android.mjs', [], { vagas: 2, gb: 4 }), T('árvores de perto', 'arvores.mjs', [], { vagas: 2, gb: 4 }), T('programas dos carros', 'trajes.mjs', [], { vagas: 2, gb: 4, minutos: 25 }), T('far vehicle colour', 'far_colour.mjs', [], { gb: 3 }), T('detalhe de longe', 'detalhe.mjs', [], { gb: 3 }), T('oficina no toque', 'oficina_toque.mjs', [], { gb: 3 }), T('pacotes', 'pacotes.mjs', [], { gb: 0.5 }),
   T('render worker', 'render_worker.mjs', [], { vagas: 3, gb: 5.5 }), T('opções', 'opcoes.mjs', [], { vagas: 2, gb: 4 }), T('menu', 'menu.mjs', [], { vagas: 2, gb: 4 }), T('mapa', 'mapa.mjs', [], { vagas: 2, gb: 4 }), T('mapa em sala', 'map_room.mjs', [], { sala: true, gb: 4.5 }), T('character screen', 'character.mjs', [], { vagas: 2, gb: 4 }), T('coleta', 'coleta.mjs', [], { vagas: 2, gb: 4 }), T('sessões no navegador', 'telemetria_sessoes.mjs', [], { portas: [8794] }), N('sessões no servidor', 'servidor/teste-telemetria-sessoes.mjs'), N('ambiente do navegador', 'tests/blood/ambiente.mjs'),
-  T('telemetria', 'telemetria.mjs', ['--jogo'], { portas: [8795], gb: 4 }), N('servidor', 'servidor/teste.mjs', { sala: true }), N('telemetria no servidor', 'servidor/teste-telemetria.mjs', { pasta: 'servidor', portas: [8796, 8797], usa: ['servidor/telemetria.mjs'] }),
+  T('telemetria', 'telemetria.mjs', ['--jogo'], { portas: [8795], gb: 4 }), N('servidor', 'servidor/teste.mjs', { sala: true }), N('telemetria no servidor', 'servidor/teste-telemetria.mjs', { pasta: 'servidor', portas: [8796, 8797], usa: ['servidor/telemetria.mjs', 'servidor/visit-lines.mjs'] }),
+  N('visit report', 'tests/blood/visit.mjs'),
   N('executor: affected tests', 'tests/affected.test.mjs', { usa: ['tests', 'game/blood', 'game/js', 'servidor/src'] }),
   N('comparação de quadros', 'tests/quadros/teste.mjs', { usa: ['tests/quadros'] }), N('executor', 'tests/roda.teste.mjs', { vagas: 2, usa: ['tests/roda.mjs', 'tests/blood'] }),
   ...fs.readdirSync(path.join(RAIZ, 'tests/propriedades')).filter(f => f.endsWith('.test.mjs')).map(f => N('propriedades: ' + f.slice(0, -9), 'tests/propriedades/' + f, { gb: 1, minutos: 10, usa: ['tests/propriedades', 'blood/jogo', 'pipeline/blood', 'pipeline/frota', 'pipeline/pack.mjs'] })),
@@ -89,6 +90,19 @@ async function roda(t, vez) {
   const r = { ok: codigo === 0 && !vazio && !pulou, segundos: Math.round((Date.now() - t0) / 1000), registro, texto, motivo: estourou ? `passou de ${t.minutos} min` : codigo === 0 && vazio ? 'não segurou nenhum arquivo' : codigo === 0 && pulou ? 'pulou uma parte sem testar' : 'saiu com ' + codigo };
   console.log(`${r.ok ? 'ok        ' : 'RUIM      '} ${t.nome}, ${r.segundos} s${r.ok ? '' : ` (${r.motivo})`}${/^\d+ batidas em \d+/m.exec(texto)?.[0].replace(/^/, ', ') ?? ''}`); return r;
 }
+// The second pass of a complete startup holds only the files that failed: the others passed on this same commit. It stops at the first group that fails again.
+// The whole test runs again when the first pass did not get to the end, or when a file was not held this time.
+async function again(t) {
+  const { texto } = resultado.get(t), files = [...texto.matchAll(/^RUIM (\/\S+) /gm)].map(m => m[1]);
+  if (!COMPLETA.includes(t) || !files.length || +/^(\d+) travaram$/m.exec(texto)?.[1] !== files.length) return roda(t, 2);
+  const options = t.argumentos.filter(a => a.startsWith('--')); let r;
+  for (let i = 0; i < files.length; i += 4) {
+    const group = files.slice(i, i + 4); r = await roda({ ...t, nome: `${t.nome}, files that failed ${i + 1} to ${i + group.length} of ${files.length}`, argumentos: [...options, ...group] }, 2);
+    if (/^RUIM \//m.test(r.texto)) return r;
+    if (!r.ok || !group.every(f => r.texto.includes(`\nok ${f} `))) return roda(t, 2);
+  }
+  return r;
+}
 const ocupada = porta => new Promise(r => { const s = net.connect(porta, '127.0.0.1'); s.on('connect', () => { s.destroy(); r(true); }); s.on('error', () => r(false)); });
 async function conferePlaca() {
   let placa; try {
@@ -138,7 +152,7 @@ await new Promise(pronto => {
 });
 const caidos = fila.filter(t => !resultado.get(t).ok), ruins = [], instaveis = [];
 if (caidos.length) console.log('De novo, um de cada vez:');
-for (const t of caidos) { const r = await roda(t, 2); (r.ok ? instaveis : ruins).push(t); }
+for (const t of caidos) { const r = await again(t); (r.ok ? instaveis : ruins).push(t); }
 
 for (const t of [...ruins, ...instaveis]) { const r = resultado.get(t); console.log(`\n${ruins.includes(t) ? 'FALHOU' : 'INSTÁVEL'}  ${t.nome} (${r.motivo})\n${r.texto.split('\n').filter(l => /RUIM|PULA|Error|not ok|travaram/.test(l)).slice(0, 8).join('\n') || r.texto.slice(-600)}\nregistro: ${r.registro}`); }
 const s = Math.round((Date.now() - t0) / 1000), passaram = fila.length - ruins.length - instaveis.length;

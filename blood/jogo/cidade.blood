@@ -250,9 +250,13 @@ pub enum Shown { Near, Far, Boxes, Nothing }
 /// The two fields of every block that each view reads, packed in the order of `quadras`. Only `Cidade.put_piece` writes them after startup.
 pub struct BlockViews { pub shown: Vec<Shown>, pub bounds: Vec<Caixa> }
 
-pub struct Cidade { pub quadras: Vec<Quadra>, pub views: BlockViews, pub paredes: Paredes, pub fundo: Malha, pub rampas: Vec<f32> }
+/// The plain boxes of one block: their range in the shared mesh, the exact space they fill, and `outer`, the space of the block grown to hold them, which tells their distance.
+@derive(Copy)
+pub struct BlockBoxes { pub block: u64, pub start: u32, pub end: u32, pub bounds: Caixa, pub outer: Caixa }
 
-pub fn Cidade.nova() -> Cidade { Cidade { quadras: [], views: BlockViews { shown: [], bounds: [] }, paredes: Paredes.novas(), fundo: Malha.nova(), rampas: [] } }
+pub struct Cidade { pub quadras: Vec<Quadra>, pub views: BlockViews, pub boxes: Vec<BlockBoxes>, pub paredes: Paredes, pub fundo: Malha, pub rampas: Vec<f32> }
+
+pub fn Cidade.nova() -> Cidade { Cidade { quadras: [], views: BlockViews { shown: [], bounds: [] }, boxes: [], paredes: Paredes.novas(), fundo: Malha.nova(), rampas: [] } }
 
 priv fn Quadra.view(q: Quadra) -> (Shown, Caixa) {
     if q.perto.fase == .Pronta { return (if q.perto.vaga.ni == 0 { .Nothing } else { .Near }, q.perto.caixa) }
@@ -307,7 +311,42 @@ pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, move d: Vec<u8>) -> Vec<(f32,
         c.views.bounds.push(bounds)
         c.quadras.push(quadra)
     }
+    c.sort_boxes()
     cobertos
+}
+
+/// Interleaves the bits of the 64 m cell of a point, so places close on the ground get close numbers.
+priv fn ground_order(x: f32, z: f32) -> u32 {
+    let a = (limita(x - X0, 0.0, 65535.0) / 64.0).to_u32()
+    let b = (limita(z - Z0, 0.0, 65535.0) / 64.0).to_u32()
+    let order: u32 = 0
+    for k in 0..10u32 { order |= (a >> k & 1) << (k * 2) | (b >> k & 1) << (k * 2 + 1) }
+    order
+}
+
+/// Neighbouring blocks become neighbours in the index buffer, so the ones in view join into few draws.
+priv fn Cidade.sort_boxes(mut c: Cidade) {
+    let order: Vec<(u32, u64)> = []
+    for i in 0..c.quadras.len() { if c.quadras[i].fundo_fim > c.quadras[i].fundo_ini { order.push((ground_order(c.quadras[i].x, c.quadras[i].z), i)) } }
+    order.sort_by { a, b => if a.0 < b.0 { .Less } else if a.0 > b.0 { .Greater } else { .Equal } }
+    let sorted: Vec<u32> = Vec.with_capacity(c.fundo.i.len())
+    for (_, block) in order {
+        let (from, to) = (c.quadras[block].fundo_ini, c.quadras[block].fundo_fim)
+        let start = sorted.len().to_u32()
+        let bounds = Caixa.vazia()
+        for k in from.to_u64()..to.to_u64() {
+            let v = c.fundo.i[k]
+            bounds.junta(c.fundo.x(v), c.fundo.y(v), c.fundo.z(v))
+            sorted.push(v)
+        }
+        c.quadras[block].fundo_ini = start
+        c.quadras[block].fundo_fim = sorted.len().to_u32()
+        let outer = c.quadras[block].caixa
+        outer.junta(bounds.x0, bounds.y0, bounds.z0)
+        outer.junta(bounds.x1, bounds.y1, bounds.z1)
+        c.boxes.push(BlockBoxes { block, start, end: sorted.len().to_u32(), bounds, outer })
+    }
+    c.fundo.i = sorted
 }
 
 priv fn assenta(j: Json, o: u64) -> Obra {
@@ -762,4 +801,30 @@ test "the packed arrays follow each block through install, empty reply and evict
     assert c.views.shown[1] == .Nothing
     c.put_piece(1, false, Peca.vazia())
     assert c.views.shown[1] == .Boxes && c.views.bounds[1].x1 == 9.0 && c.views.shown[0] == .Nothing
+}
+
+test "sorting the boxes keeps every triangle with its block and puts neighbours together" {
+    let c = Cidade.nova()
+    let places: [f32; 4] = [0.0, 2000.0, 70.0, 2070.0]
+    for k in 0..4u64 {
+        let first = c.fundo.conta()
+        for (x, y) in [(0.0f32, 0.0f32), (9.0, 0.0), (0.0, 5.0)] { c.fundo.v.append_copy([(places[k] + x).to_bits(), y.to_bits(), 0u32, 0u32, 0u32, 0u32, 0u32]) }
+        let start = c.fundo.i.len().to_u32()
+        c.fundo.tri(first, first + 1, first + 2)
+        c.quadras.push(Quadra {
+            nome: "q", x: places[k], z: 0.0, r: 1.0, bairro: true, obras: [], perto: Peca.vazia(), longe: Peca.vazia(), volumes: [], partes: Partes.vazias(), partes_longe: Partes.vazias(), miudos: [Vaga {}; 2], ini_miudos: [[0u32; 3]; 2], tem: 0, pedindo: false,
+            fundo_ini: start, fundo_fim: start + 3, grossa: false, caixa: Caixa { x0: places[k] - 1.0, x1: places[k] + 1.0, y0: 0.0, y1: 1.0, z0: -1.0, z1: 1.0 },
+        })
+    }
+    c.sort_boxes()
+    assert c.boxes.len() == 4 && c.fundo.i.len() == 12
+    let end: u32 = 0
+    for b in c.boxes {
+        assert b.start == end && b.end == end + 3 && b.start == c.quadras[b.block].fundo_ini && b.end == c.quadras[b.block].fundo_fim
+        assert c.fundo.i[b.start.to_u64()] == b.block.to_u32() * 3
+        assert b.bounds.x0 == places[b.block] && b.bounds.x1 == places[b.block] + 9.0 && b.bounds.y1 == 5.0
+        assert b.outer.x0 == places[b.block] - 1.0 && b.outer.x1 == b.bounds.x1 && b.outer.y1 == 5.0 && b.outer.z0 == -1.0
+        end = b.end
+    }
+    assert c.boxes[0].block + c.boxes[1].block == 2 && c.boxes[2].block + c.boxes[3].block == 4
 }

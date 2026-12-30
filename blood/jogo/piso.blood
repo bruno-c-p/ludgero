@@ -41,7 +41,7 @@ pub fn Piso.liga(mut p: Piso) needs { placa.Gl, placa.Pagina } {
         p.folhas.push(Folhas.nova(k))
     }
     p.quintal = placa.Gl.textura()
-    placa.Pagina.pede_foto(541, if placa.Pagina.celular() == 1 { "quintal.m.webp" } else { "quintal.webp" }, p.quintal, placa.RG8)
+    placa.Pagina.pede_foto(541, "light/yard.webp", p.quintal, placa.RG8)
 }
 
 priv fn pedaco(d: [u8], base: u64, j: Json, q: u64) -> Vec<u8> {

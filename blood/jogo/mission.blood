@@ -33,7 +33,7 @@ const LEGS: [Leg; 3] = [
 
 pub struct Mission {
     leg: Option<u64> = .None
-    failed: bool = false, completed: u32 = 0
+    failed: bool = false, done: bool = false, pub rewarded: bool = false
     lines: Vec<str> = [], said: u64 = 0
     title: str = "", title_t: f32 = 0.0
 }
@@ -52,7 +52,7 @@ priv fn Mission.show(mut m: Mission, title: str) {
 
 pub fn Mission.banner(m: Mission) -> str { if m.title_t > 0.0 { m.title.clone() } else { "" } }
 
-priv fn reward(completed: u32) -> i32 { if completed == 0 { REWARD } else { 0 } }
+priv fn reward(rewarded: bool, in_room: bool) -> i32 { if rewarded || in_room { 0 } else { REWARD } }
 
 priv fn verdict(care: f32) -> str {
     if care >= 0.7 { "Padre: Inteirinha! Isso aí já é meio milagre." } else if care >= 0.3 { "Padre: Amassou um pouco. Na fila ninguém repara." } else { "Padre: Isso era uma cuca? Bom... Deus vê a intenção." }
@@ -75,7 +75,7 @@ pub fn Jogo.offer_mission(j: Jogo, mut l: Vec<Opcao>, p: Ponto) {
         l.push(Opcao { codigo: QUIT, nome: "Desistir da missão" })
         return
     }
-    let verb = if j.mission.failed { "Tentar de novo" } else if j.mission.completed > 0 { "Repetir a missão" } else { "Missão" }
+    let verb = if j.mission.failed { "Tentar de novo" } else if j.mission.done || j.mission.rewarded { "Repetir a missão" } else { "Missão" }
     l.push(Opcao { codigo: START, nome: "$verb: $TITLE" })
 }
 
@@ -120,12 +120,15 @@ pub fn Jogo.finish_leg(mut j: Jogo) {
         return
     }
     j.mission.leg = .None
-    let pay = reward(j.mission.completed)
-    j.mission.completed += 1
-    if pay > 0 { j.ganha(pay) }
+    let pay = reward(j.mission.rewarded, j.sala.on)
+    j.mission.done = true
+    if pay > 0 {
+        j.mission.rewarded = true
+        j.ganha(pay)
+    }
     j.mission.say([verdict(care)])
     j.mission.say(l.thanks)
-    j.mission.show(if pay > 0 { "ok|MISSÃO CUMPRIDA|R$ $pay e um pedaço de cuca" } else { "ok|MISSÃO CUMPRIDA|Desta vez o pagamento é em cuca" })
+    j.mission.show(if pay > 0 { "ok|MISSÃO CUMPRIDA|R$ $pay e um pedaço de cuca" } else if j.sala.on && !j.mission.rewarded { "Na sala é só pela cuca. O pagamento é jogando sozinho" } else { "ok|MISSÃO CUMPRIDA|Desta vez o pagamento é em cuca" })
     j.eco(SINO, 0.0, 0.0, 0.0, 0.0)
 }
 
@@ -166,8 +169,11 @@ pub fn Jogo.step_mission(mut j: Jogo, dt: f32) {
     j.avisa(line)
 }
 
-test "only the first completion pays" {
-    assert reward(0) == REWARD && reward(1) == 0 && reward(7) == 0
+@export("jogo_mission_rewarded")
+pub fn mission_rewarded(h: u64) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.mission.rewarded = true } }
+
+test "only the first solo completion pays" {
+    assert reward(false, false) == REWARD && reward(true, false) == 0 && reward(false, true) == 0 && reward(true, true) == 0
 }
 
 test "one shop gives the mission" {

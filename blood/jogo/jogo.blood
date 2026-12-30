@@ -2073,6 +2073,7 @@ priv fn painel(mut j: Jogo) needs { placa.Pagina } {
         if j.treinando() { 1.0 } else { 0.0 }, j.treino.feitas.to_f32(), j.treino.ritmo, j.forma,
         if l.marca_t < DURA_MARCA { l.marca.to_f32() } else { 0.0 }, l.marca_t / DURA_MARCA,
     ] { q.push(x) }
+    placa.Pagina.texto(16, if j.mission.rewarded { "1" } else { "" })
     placa.Pagina.relato(4, q)
     placa.Pagina.texto(14, j.ent.ficha)
     placa.Pagina.texto(15, j.mission.banner())

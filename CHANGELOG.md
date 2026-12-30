@@ -5,7 +5,7 @@
 **Primeira missão: A Cuca e o Sino**
 - A Dona Zélia, do Quiosque da praça, precisa de uma cuca pra festa. Procura o M verde no mapa, chega no quiosque, aperta E e escolhe a missão.
 - São três paradas: Museu da Colonização, Reinaldão e Igreja Matriz. Cada uma tem seu tempo, e batida amassa a encomenda.
-- Terminar pela primeira vez paga R$ 150. Quem perde ou desiste recomeça no quiosque, e dá pra repetir quando quiser. O jogo livre continua igual.
+- Terminar pela primeira vez, jogando sozinho, paga R$ 150, uma vez só. Quem perde ou desiste recomeça no quiosque, e dá pra repetir quando quiser. O jogo livre continua igual.
 
 **Abertura com menos espera**
 - O jogo baixa uns 13 MB a menos antes de abrir no computador, e uns 11 MB a menos no celular. As fotos começam menores e ganham nitidez uma a uma, com o jogo já aberto.

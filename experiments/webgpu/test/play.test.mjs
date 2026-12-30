@@ -21,6 +21,7 @@ test('the game waits for a slow GPU however long, and one that never answers cou
     answers[0](); await null; await null; assert.equal(gl.getSyncParameter(first), gl.SIGNALED); assert.equal(b.ahead, 1); assert.deepEqual(stops, []); ask(second, 61); assert.equal(stops.length, 1); assert.match(stops[0], /did not answer in 60 s/);
   } finally { performance.now = clock; }
 });
+test('Leve on a computer stays on WebGL 2, even when WebGPU is asked for', () => { assert.match(ask('', { light: true }), /Leve/); assert.match(ask('render=webgpu', { light: true }), /Leve/); assert.equal(ask('', { light: false }), ''); });
 test('ponte.js gives up waiting on WebGL only', () => {
   const t = patchForPlay(fs.readFileSync(new URL('../../../game/blood/ponte.js', import.meta.url), 'utf8'), { defines: [] }), body = /function cheia\(\) \{.*\}/.exec(t)[0];
   const run = (webgpu, SIMULATED, waiting = 3) => { const SIGNALED = 1, cercas = Array(waiting).fill(0), gl = { getSyncParameter: () => 0, SIGNALED, deleteSync() {} }; return Function('webgpu', 'cercas', 'gl', 'window', 'pesa', `let esperou = 0, esperas = 0; const semFila = false, LEVA = 1; ${body}; let drawn = 0; for (let i = 0; i < 1000; i++) if (!cheia()) { drawn++; cercas.push(0, 0, 0); } return drawn;`)(webgpu, cercas, gl, { READY: true, SIMULATED }, () => 0); };

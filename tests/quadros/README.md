@@ -21,6 +21,31 @@ The command, its options, the scene names and the fields in the JSON files are i
 
 The page clock is fixed. The game uses the minute to draw which models are in traffic, and without that two sessions would have different cars.
 
+## Where the time of a frame goes
+
+`node tests/quadros/split.mjs` opens the game with the settings of a weak laptop, in Firefox by default, and separates simulation, JavaScript, calls sent to the GPU and the wait for it. It counts the real calls: Firefox has no `WEBGL_multi_draw`, so what the game counts as one draw can be several there. `--parts` shows what each part of the picture costs the GPU. The options are at the top of the file. It alternates its sets, but refuses nothing: read the load it prints before trusting a number.
+
+What each thing saved, in % of the frame, on a Mac mini M4 shared with other tests (load 5 to 9 on 10 cores), median places: the avenue and the square, 10 adjacent pairs each. `computer` is the default options at 1920×950 in Chromium without multi-draw, about 11 ms per frame. `phone` is a mid-range phone, 1237×557 with multi-draw, about 7 ms. Differences under about 5% are within the noise: turning off the light in the air, which phones do not draw, came out as 5.5% on the average of the two places.
+
+| | computer | phone | what the player loses | automatic step |
+|---|---|---|---|---|
+| simple meshes everywhere (weight 4) | 13.6 | 13.9 | almost nothing: far corners, wheels and leaves get simpler | 1st |
+| no corner shadows and no bloom, on top of it | 9.7 | 2.6 | soft shadow under cars and in corners, glow around lights | 2nd, computers only |
+| resolution at 72% | 13.4 | 8.9 | sharpness | last |
+| resolution at 85% | 4.3 | 4.2 | some sharpness | no, under the 6% a step has to save |
+| fewer cars and people (Médio to Leve) | 5.0 | 3.3 | a third of the cars and people | last, computers only |
+| no light in the air | 4.3 | not drawn | sun rays | no, only 14 of 20 pairs were faster |
+| shadow map at 1024 | 3.9 | 0.9 | sharp shadow edges | no, only 9 of 20 pairs were faster |
+| street surface drawn closer | 3.8 | 2.1 | cracks and paint far away | no |
+| nearer plants, 56 m | 3.1 | 2.1 | bushes far away | no |
+| draw distance of 600 m | 2.7 | 3.1 | the skyline | no |
+| no fine grass | 0.3 | not drawn | grass | no |
+| shadows up to 120 m | -0.3 | 0.3 | shadows far away | no |
+| no motion blur | -1.6 | not drawn | motion blur, which these two places do not use | no |
+| meshes of only buildings, vehicles, people, street objects, ground or shadows | 3.6, 3.5, 1.1, 1.0, 0.9, -0.1 | 4.0, 2.0, -1.3, -0.8, 2.6, -0.8 | | no, only all together |
+
+The last line, the draw distance and the grass needed knobs in the engine that did not pay and are gone. They are in commit `fe17004b`. The simpler materials of Leve need a reload, so they are not an automatic step.
+
 ## The numbers
 
 **Startup.** Milliseconds from the start of the page to each step of `?tempos`. The verdict uses only `aberto`, shown as startup. The files come from the computer itself, so a player's network time does not appear.

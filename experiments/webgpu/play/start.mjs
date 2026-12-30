@@ -9,10 +9,11 @@ const REFUSED = 'ludgero_webgpu_refused';
 const remembered = () => { try { return sessionStorage[REFUSED] || ''; } catch { return ''; } }, remember = why => { try { sessionStorage[REFUSED] = why; } catch { /* the next load tries WebGPU again */ } };
 
 /** Why this visit should not even try, or ''. Exported for the tests. */
-export function whyNot(query, { touch, userAgent, refused }) {
+export function whyNot(query, { touch, userAgent, refused, light = false }) {
   if (query.get('render') === 'webgl') return 'asked for WebGL 2';
   if (query.get('render') === 'worker') return 'the render worker draws with WebGL 2';
   if (touch || query.has('toque') || query.has('leve') || query.has('fraco') || /Android|iPhone|iPad|Mobile/i.test(userAgent)) return 'phones and weak devices use WebGL 2';
+  if (light) return 'Leve on a computer uses the shaders of phones, which are not translated';
   if (['custo', 'partes', 'medir'].some(k => query.has(k))) return 'the benchmarks time WebGL 2';
   return refused && query.get('render') !== 'webgpu' ? refused : '';
 }
@@ -30,7 +31,8 @@ const badge = text => { const d = document.createElement('div'); d.id = 'render'
 export async function start(tela, { defines, manifest }) {
   const query = new URLSearchParams(location.search); window.SIMULATED = query.has('software'); // bridge.mjs then keeps one frame on the GPU at a time, on either backend
   const refuse = why => { console.warn('WebGPU not used:', why); badge('WebGL 2'); window.RENDER = { name: 'webgl2', why }; return null; };
-  const why = whyNot(query, { touch: matchMedia('(pointer:coarse)').matches, userAgent: navigator.userAgent, refused: remembered() }); if (why) return refuse(why);
+  const { LIGHT } = await import('/blood/drawing.js');
+  const why = whyNot(query, { light: LIGHT, touch: matchMedia('(pointer:coarse)').matches, userAgent: navigator.userAgent, refused: remembered() }); if (why) return refuse(why);
   const marks = { asked: performance.now() }, mark = name => { marks[name] = performance.now(); }; let device, adapter, programs, recipes;
   // both files are asked for before the GPU answers, and thrown away if it says no
   const files = [manifest, manifest.replace('shaders.json', 'recipes.json')].map(f => fetch(f).then(a => { if (!a.ok) throw new Error(`no shaders: ${a.status}`); return a.json(); })); files.forEach(f => f.catch(() => {}));

@@ -5,6 +5,10 @@
 **Abertura com menos espera**
 - O jogo baixa uns 13 MB a menos antes de abrir no computador, e uns 11 MB a menos no celular. As fotos começam menores e ganham nitidez uma a uma, com o jogo já aberto.
 
+**Computador fraco**
+- O gráfico Leve ficou leve de verdade no computador: usa o desenho feito para celular fraco, com menos detalhe nas paredes, nas árvores e no mato. Quem já joga no Leve recebe isso ao abrir o jogo. Quem trocar em Opções precisa recarregar.
+- A resolução automática virou Qualidade automática e agora vale em qualquer aparelho: se o jogo não segura o limite de quadros, ele simplifica a imagem sozinho, e volta quando sobra folga. Nunca passa do que foi escolhido em Opções, onde dá para desligar.
+
 **Abertura**
 - O jogo abre mais rápido no computador, principalmente no Firefox, e a página não fica mais parada na logo nem em 92% enquanto a placa de vídeo prepara os desenhos. A tela mostra quantos já ficaram prontos.
 - No celular a página também não fica mais parada na logo enquanto a placa prepara os desenhos. E se a placa nunca responder, o jogo para de esperar e abre assim mesmo.

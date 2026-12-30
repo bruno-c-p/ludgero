@@ -51,15 +51,39 @@ One launch of each, with other work on the machine, so take the times as an orde
 | Frames of a 15 s drive at 60 Hz, p99 | 16.8 ms | 16.8 ms |
 | Page thread a frame | 2.1 ms | 3.3 ms |
 | of which `jogo.wasm` | 1.4 ms | 1.4 ms |
-| GPU process | 1195 MB | 1653 MB |
 
 - Along the route (walking, driving, night, rain), at worst 0.28% of the pixels are off by more than 8/255.
 - The opening took 10.9 s in the run before, which waited for the pipelines, on a busier machine. In this one they were ready in 1.1 s and no draw had to wait, so the gain is not all from building them in parallel.
 - The GPU spent 10 ms on a WebGPU frame, 3.7 of them on the scene. WebGL has no timer to compare with, and at 60 Hz the GPU may run at a lower clock.
-- The game itself holds about 710 MB on WebGPU. Where the other 940 MB of the process go is not known.
+
+## Memory
+
+`check-memory.mjs` reads the system's own ledger of the GPU process and counts what the page allocates, each backend in its own browser. The same moment of the same trip, on the avenue at night, Mac mini M4, 29 December 2026:
+
+| MB | WebGL 2 | WebGPU, before | WebGPU, now |
+|---|---|---|---|
+| What the page holds | 697 | 708 | 710 |
+| Chromium's own heap | 84 | 409 | 85 |
+| Unnamed mappings | 18 | 95 | 97 |
+| The whole process | 1139 | 1539 | 1232 |
+
+- The two backends hold the same on the GPU. The difference was Chromium keeping the parsed form of every shader module that the page still held. `releaseModules()` lets go of them when the pipelines are ready.
+- Four trips and eight changes of size move the total by less than 30 MB on either side.
+- When the device is lost, the GPU part goes at once. The heap goes when the page reloads, and the process ends at 1199 MB on WebGL 2.
+- About 90 MB remain, nearly all in mappings that the system does not name.
+- The opening still peaks higher than WebGL 2: 1567 MB against 1160 MB.
+
+## Browsers
+
+| Browser | Result on macOS 26 |
+|---|---|
+| Chromium 161 and Chrome 159 | the whole check passes |
+| Firefox 162, from Playwright, without a window | no WebGPU adapter. The match plays on WebGL 2 |
+| Safari 27.2 | not tested: its remote automation is off on the test Mac |
+
+Two players in a room, one on each backend, see each other, and the one on WebGPU comes back to the room on WebGL 2 after losing the device (`check-rooms.mjs`).
 
 ## Known gaps
 
-- Rooms were not tested here: `play.mjs` has no room server.
 - Chromium's simulated GPU on headless Linux loses the device about 3 frames after a page draws on a WebGPU canvas. An empty page is enough (`probe-device.mjs`), and drawing on a texture is fine. So CI plays with `?offscreen`, which leaves out only the last copy to the canvas.
-- Chromium on Apple GPUs is all that was tried. Safari, Firefox, Windows and phones were not.
+- Only Apple GPUs were tried. Windows, Linux with a real GPU and phones were not.

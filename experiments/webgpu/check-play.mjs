@@ -1,5 +1,5 @@
 // Plays the WebGPU game that play.mjs serves, and checks that it always ends on something playable. Run build-wgsl.mjs first.
-//   node experiments/webgpu/check-play.mjs [--seconds=20] [--size=1280x720] [--compare] [--profile] [--browser=chromium|chrome|firefox] [--software] [--save=folder] [--out=folder]
+//   node experiments/webgpu/check-play.mjs [--seconds=20] [--size=1280x720] [--compare] [--profile] [--browser=chromium|chrome|firefox] [--headed] [--software] [--save=folder] [--out=folder]
 // --profile then drives a little more and lists what takes the time of the page's thread and, on WebGPU, of the GPU.
 // --compare also plays the same route on WebGL 2 and prints both. Times mean nothing on a busy or simulated GPU.
 import { execFileSync } from 'node:child_process';
@@ -11,10 +11,10 @@ import { HARDWARE, SOFTWARE, launch } from './browser.mjs';
 import { servePlay } from './play.mjs';
 import { PROFILES } from './shaders/capture.mjs';
 
-const { values: o } = parseArgs({ options: { seconds: { type: 'string', default: '20' }, size: { type: 'string', default: '1280x720' }, compare: { type: 'boolean' }, profile: { type: 'boolean' }, browser: { type: 'string', default: 'chromium' }, software: { type: 'boolean' }, save: { type: 'string', default: path.join(import.meta.dirname, 'out/play') }, out: { type: 'string' } } });
+const { values: o } = parseArgs({ options: { seconds: { type: 'string', default: '20' }, size: { type: 'string', default: '1280x720' }, compare: { type: 'boolean' }, profile: { type: 'boolean' }, browser: { type: 'string', default: 'chromium' }, headed: { type: 'boolean' }, software: { type: 'boolean' }, save: { type: 'string', default: path.join(import.meta.dirname, 'out/play') }, out: { type: 'string' } } });
 const [width, height] = o.size.split('x').map(Number), slow = o.software ? 6 : 1; let bad = 0; const check = (ok, name, more = '') => { console.log(ok ? 'ok  ' : 'FAIL', name, more); if (!ok) bad++; };
 fs.mkdirSync(o.save, { recursive: true });
-const site = await servePlay({ out: o.out }), browser = await launch(o.browser, o.software ? SOFTWARE : HARDWARE), firefox = o.browser === 'firefox'; console.log(`${o.browser} ${browser.version()}`);
+const site = await servePlay({ out: o.out }), browser = await launch(o.browser, o.software ? SOFTWARE : HARDWARE, !o.headed), firefox = o.browser === 'firefox'; console.log(`${o.browser} ${browser.version()}`);
 
 async function visit(query, { before, touch } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: !!touch, ...!firefox && { isMobile: !!touch } }), page = await context.newPage(), problems = []; page.on('pageerror', x => problems.push(String(x).slice(0, 300))); page.on('console', m => { if (m.type() === 'error' && /WebGPU stopped/.test(m.text())) console.log('    ', m.text().slice(0, 500)); });
@@ -80,7 +80,7 @@ async function whole(name, query) {
   console.log(`     opened in ${seconds.toFixed(1)} s. Frame p50 ${m.p50}, p95 ${m.p95}, p99 ${m.p99} ms, ${m.long} over 50 ms. GPU process ${mb ?? '?'} MB${m.holds ? ` (the game holds ${Object.entries(m.holds).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}, wasm ${m.wasm} MB${m.late.length ? `. New pipelines during play: ${m.late.map(l => `${l.made} at ${l.at} ms (frame of ${l.frame})`).join(', ')}` : ''}`); if (o.profile && !firefox) report[name].profile = await profile(page); return { page, close };
 }
 try {
-  const { page, close } = await whole('webgpu', 'q=1');
+  const { page, close } = await whole('webgpu', 'q=1'); if (bad && await page.evaluate('RENDER.name') !== 'webgpu') throw new Error('this browser did not open WebGPU here. The page above is WebGL 2, and the rest of the check has nothing to test');
   await page.waitForTimeout(1500 * slow); const was = await page.evaluate(() => { const at = { x: N(3), z: N(4), name: RENDER.name, why: RENDER.why }; if (RENDER.backend) { window.OLD = 1; RENDER.backend.device.destroy(); } return at; }); check(was.name === 'webgpu', 'still on WebGPU after the match', was.why);
   await page.waitForFunction('!window.OLD && window.RENDER', null, { timeout: 30000 * slow, polling: 100 }); const next = await drawn(page); check(next.name === 'webgl2' && /device lost/.test(next.why), 'a lost device reopens the page with WebGL 2', next.why);
   await opened(page); await there(page, 'the place after the loss'); const now = await page.evaluate(() => ({ x: N(3), z: N(4), real: !!document.getElementById('tela').getContext('webgl2') })), far = Math.hypot(now.x - was.x, now.z - was.z);

@@ -7,7 +7,7 @@ pipeline/blood/adopt.mjs
 pipeline/blood/pacotes.mjs
 pipeline/blood/pacotes.json
 pipeline/blood/cedo.json
-pipeline/blood/contrato.mjs
+pipeline/blood/contract.mjs
 pipeline/blood/protocol.mjs
 pipeline/blood/room_relay.json
 pipeline/blood/readouts.mjs

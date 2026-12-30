@@ -40,12 +40,12 @@ Os scripts leem as constantes direto dos arquivos-fonte. As provas de `server.mj
 | S12 | Todo vivo que o dono tirou sai da sala | rede.blood 736, 1207-1215, 1539; vacas.blood 134; sala.js 142 | **LATENT** | sala de verdade: 401 tirados, 1 fica | server.mjs |
 | S13 | O aviso do jogo cabe nas 200000 letras da sala, sem a lista `r` | sala.js 85; rede.blood 1601-1698 | PROVED | teto de 111356, com cada número de |x| < 1e6 | server.mjs |
 | S14 | Duas páginas numa sala nunca têm a mesma sessão | rede.blood 411; ponte.js 276 | **LATENT** | sorte 0 e 16777200 dão sessão 9 | server.mjs |
-| M1 | `na_sala` do modelo responde como `estado` da sala | roubo_tests.blood 143-168; sala.js 125-151 | PROVED | 1081 passos da sala de verdade contra o modelo Blood | pipeline/blood/sala_tabela.mjs e blood/prova/sala_tests.blood |
-| M2 | `Nota` do modelo faz o que `sai` faz | roubo_tests.blood 276-290; sala.js 186-190 | PROVED | 1081 passos da sala de verdade contra o modelo Blood | pipeline/blood/sala_tabela.mjs e blood/prova/sala_tests.blood |
-| M3 | `Volta` do modelo manda o mesmo ola que `entra` | roubo_tests.blood 291-296; sala.js 109-123 | PROVED | 1081 passos da sala de verdade contra o modelo Blood | pipeline/blood/sala_tabela.mjs e blood/prova/sala_tests.blood |
+| M1 | `na_sala` do modelo responde como `estado` da sala | roubo_tests.blood 143-168; sala.js 125-151 | PROVED | 1081 passos da sala de verdade contra o modelo Blood | pipeline/blood/room_table.mjs e blood/prova/sala_tests.blood |
+| M2 | `Nota` do modelo faz o que `sai` faz | roubo_tests.blood 276-290; sala.js 186-190 | PROVED | 1081 passos da sala de verdade contra o modelo Blood | pipeline/blood/room_table.mjs e blood/prova/sala_tests.blood |
+| M3 | `Volta` do modelo manda o mesmo ola que `entra` | roubo_tests.blood 291-296; sala.js 109-123 | PROVED | 1081 passos da sala de verdade contra o modelo Blood | pipeline/blood/room_table.mjs e blood/prova/sala_tests.blood |
 | M1b | A sala repassa o carro como o dono mandou | sala.js 134, 139, 140 | **LATENT** | um carro com dirige de quem está fora dele, que `manda` não gera | server.mjs |
 
-M1, M2 e M3 saem de uma tabela: `sala_tabela.mjs` roda a sala de verdade em cada estado com cada mensagem, e `sala_tests.blood` exige que o modelo Blood faça igual. Nas colunas, com p quem age e q o outro: antes (existe, dono, mot, entrando, p1 e p2 na sala, p1 e p2 disseram que estão no volante), ação (0 estado, 1 sai, 2 volta; p, tem, toma, dirige, entrando, pessoa), depois (como antes), recado para p e recado para q (tipo na ordem de `Tipo`, tem, dirige, entrando, pessoa, dono). Fica de fora o segundo jogador que volta para uma sala vazia, porque ele vira o primeiro.
+M1, M2 e M3 saem de uma tabela: `room_table.mjs` roda a sala de verdade em cada estado com cada mensagem, e `sala_tests.blood` exige que o modelo Blood faça igual. Nas colunas, com p quem age e q o outro: antes (existe, dono, mot, entrando, p1 e p2 na sala, p1 e p2 disseram que estão no volante), ação (0 estado, 1 sai, 2 volta; p, tem, toma, dirige, entrando, pessoa), depois (como antes), recado para p e recado para q (tipo na ordem de `Tipo`, tem, dirige, entrando, pessoa, dono). Fica de fora o segundo jogador que volta para uma sala vazia, porque ele vira o primeiro.
 
 ## REFUTED e LATENT
 
@@ -77,7 +77,7 @@ Uma observação sem veredito: `texto(m.n, 16)` na sala corta em unidades de UTF
 node provas/protocolo/tables.mjs
 node provas/protocolo/bits.mjs
 node provas/protocolo/server.mjs
-node pipeline/blood/sala_tabela.mjs --confere && (cd blood && blood test prova)
+node pipeline/blood/room_table.mjs --confere && (cd blood && blood test prova)
 node provas/protocolo/mutate.mjs          # quebra cada prova dos scripts uma vez (34 mutações)
 node provas/protocolo/mutate_blood.mjs    # quebra cada teste de Blood uma vez (7)
 export BLOOD_CC=/opt/homebrew/opt/llvm@20/bin/clang PATH=$HOME/.blood/toolchains/v0.0.20:$PATH

@@ -1,4 +1,4 @@
-import fs from 'fs'; import path from 'path'; import { createHash } from 'crypto'; import { fileURLToPath } from 'url'; import { packs } from './pacotes.mjs'; import { protoModule } from './contrato.mjs'; import { readoutsModule } from './readouts.mjs'; import { GENERATED, blank, isStamped } from './adopt.mjs'; import { staleWasm } from './built.mjs';
+import fs from 'fs'; import path from 'path'; import { createHash } from 'crypto'; import { fileURLToPath } from 'url'; import { packs } from './pacotes.mjs'; import { protoModule } from './contract.mjs'; import { readoutsModule } from './readouts.mjs'; import { GENERATED, blank, isStamped } from './adopt.mjs'; import { staleWasm } from './built.mjs';
 // Writes proto.js, readouts.js, the packs and somas.js, and keeps hashes out of the files git keeps.
 //   --confere   writes nothing and fails when something is out of date. Checks jogo.wasm too
 //   --publish   also fills in the hash of every ?v=, the import map and the preload list. Only for a folder that will be published and never committed

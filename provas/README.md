@@ -29,7 +29,7 @@ A proof fails when its verdict changes. Fixed a defect? Change the expected verd
 | S-SONO-FANTASMA | a pedestrian of someone who left right after the room woke up stands still forever | `rede.blood`, `tchau` | on `tchau`, remove what belonged to whoever left |
 | S-POLICIA | whoever hides the tab during a chase comes back with police their friends cannot see | `rede.blood`, `tira_vivo` | on the `some` of something of mine, `avisei = false` |
 | S7 | a very hard head-on crash reaches the other player cut to 60 | `sala.js:99` | a ceiling of about 130 |
-| O4, O5 | `gerar.sh` rebuilds a world 2 km smaller and without the ravine woods | `pipeline/gerar.sh` | call `sul.py` and `grotas.py` |
+| O4, O5 | `generate.sh` rebuilds a world 2 km smaller and without the ravine woods | `pipeline/generate.sh` | call `south.py` and `gullies.py` |
 | A3 | near Estádio Mar Grosso the place name comes out wrong | `marcos.blood` | one line in `LUGARES` |
 | B3c | pulsing neon needlessly turns on the drawing of separate wheels | `oficina.blood:40` | mask `0x1DFFF` |
 | R4 | 13 streets are outside the network: the route to them is a straight line | `rota.blood` | connect the streets in the data |

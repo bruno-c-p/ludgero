@@ -5,7 +5,7 @@ const NAMES = ['fusca', 'cuca', 'praca', 'matriz', 'ponte', 'sino', 'morro', 'po
 const drawLot = () => { const n = crypto.getRandomValues(new Uint32Array(2)); return `${NAMES[n[0] % NAMES.length]}-${1000 + n[1] % 9000}`; };
 const link = s => { const u = new URL(location.href); u.search = ''; u.hash = ''; if (s) u.searchParams.set('sala', s); return u.href; };
 
-export async function setupMenu({ store, joga: play, estado: state, cidade: city }) {
+export async function setupMenu({ store, onPlay: play, estado: state, cidade: city }) {
   try { const r = await fetch('./sala/', { cache: 'no-store' }); if (!r.ok || (await r.json()).gtasl !== 1) return; } catch { return; }
   let av = store.get('av', 6), invite = code(new URLSearchParams(location.search).get('sala') || ''), busy = 0; if (!PEOPLE.includes(av)) av = 6;
   const says = t => $('slm').textContent = t; $('amg').hidden = false; $('sln').value = store.get('nome', '');

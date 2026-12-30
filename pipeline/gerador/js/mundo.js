@@ -8,7 +8,7 @@ const LETTER = { ...Object.fromEntries(Object.entries(FROTA).map(([k, c]) => [k,
 export const mundo = {
   L: {}, t: 0,
   init() {
-    this.veiculos(); this.marcas();
+    this.veiculos(); this.markBits();
   },
   veiculos() {
     const L = this.L, put = (k, x, z, yaw, color, id = k) => { if (G.cars.some(v => v.fix === id && !v.gone)) return; const v = new Veh(k, x, z, yaw, color); v.keep = 1; v.fix = id; };
@@ -20,6 +20,6 @@ export const mundo = {
     put('hilux', m.x - Math.sin(m.yaw) * 8 - Math.cos(m.yaw) * 2.8, m.z - Math.cos(m.yaw) * 8 + Math.sin(m.yaw) * 2.8, m.yaw - .87, CORES_HILUX.prata);
     const b = side(LM.praca.x + 6, LM.praca.z + 30); put('bici', b.x, b.z, b.yaw, 0x2f6f8f); const b2 = side(LM.igreja.x + 18, LM.igreja.z + 30); put('bici', b2.x, b2.z, b2.yaw, 0xa02820, 'bici2');
   },
-  marcas() { G.marks = G.cars.filter(v => v.fix && !v.drv).map(v => ({ x: v.x, z: v.z, sq: 1, s: 6, c: '#e8ece6', l: LETTER[v.fix], n: '' })); },
-  update(dt) { if ((this.t -= dt) > 0) return; this.t = 2; for (const v of G.cars) if (v.fix && !v.remoto && v.dmg >= 1 && Math.hypot(v.x - G.P.pos[0], v.z - G.P.pos[2]) > 200) { v.keep = 0; v.fix = 0; this.veiculos(); break; } this.marcas(); },
+  markBits() { G.marks = G.cars.filter(v => v.fix && !v.drv).map(v => ({ x: v.x, z: v.z, sq: 1, s: 6, c: '#e8ece6', l: LETTER[v.fix], n: '' })); },
+  update(dt) { if ((this.t -= dt) > 0) return; this.t = 2; for (const v of G.cars) if (v.fix && !v.remoto && v.dmg >= 1 && Math.hypot(v.x - G.P.pos[0], v.z - G.P.pos[2]) > 200) { v.keep = 0; v.fix = 0; this.veiculos(); break; } this.markBits(); },
 };

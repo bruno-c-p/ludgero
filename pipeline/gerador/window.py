@@ -1,5 +1,5 @@
 """Cuts one 8192 m square out of the published map, the size the old game can load.
-Usage: python3 window.py north|south OUT_FOLDER. The south window starts 2048 m further south, like the one sul.py writes."""
+Usage: python3 window.py north|south OUT_FOLDER. The south window starts 2048 m further south, like the one south.py writes."""
 import gzip, json, os, sys
 import numpy as np
 from PIL import Image

@@ -41,7 +41,7 @@ export function riparianWoods(veg) {
       let t, s, d; if (k < 3) { d = .5 + a * 2.6; if (c > [.75, .92, .6][type]) continue; t = b < .10 ? 'touceira' : b < .74 ? 'arb' : b < .86 ? 'samambaia' : 'tufo'; s = t === 'arb' ? .7 + a * .75 : t === 'tufo' ? 2 : 1 + a * .7; }
       else if (k < 5) { d = 2.2 + a * 5; if (c > [.55, .72, .22][type]) continue; t = b < .42 ? 'ligustro' : b < .74 ? 'mata2' : b < .82 ? 'bana' : 'arb'; s = t === 'mata2' ? .5 + a * .28 : t === 'ligustro' ? .75 + a * .45 : t === 'arb' ? 1.5 : 1; }
       else { d = 3 + a * 4.5; if (type ? c > .22 || k === 6 : c > .8) continue; t = type ? 'mata2' : 'bambu'; s = type ? .7 + a * .3 : 1 + a * .45; }
-      const X = x + nx * d - nz * v, Z = z + nz * d + nx * v, T = veg.tr[veg.indice(t)], r = t === 'bambu' ? 4.2 : T.arv ? 3.6 : 1.3; if (!free(X, Z, T.arv ? 2.4 : .9) || !fits(X, Z, r)) continue;
+      const X = x + nx * d - nz * v, Z = z + nz * d + nx * v, T = veg.tr[veg.indexOfType(t)], r = t === 'bambu' ? 4.2 : T.arv ? 3.6 : 1.3; if (!free(X, Z, T.arv ? 2.4 : .9) || !fits(X, Z, r)) continue;
       const y = H(X, Z); if (y < riverY(X, Z) + .12) continue; veg.pe(X, Z, t, s, T.arv); }
     for (let k = 0; k < (isTouch ? 0 : 7); k++) { const a = hash2(x * 2.9 + k * 7, z * 3.7 - k), b = hash2(x * 4.3 - k * 3, z * 1.3 + k * 11), c = hash2(x + k * 19, z - k * 23), d = .5 + a * 7.5, v = (b - .5) * 6, X = x + nx * d - nz * v, Z = z + nz * d + nx * v; if (c > .85 || !free(X, Z, .8) || H(X, Z) < riverY(X, Z) + .1) continue; { const s = c < .16 ? .7 + a * .5 : 1.7 + b * 1.7, r = s * .3, y = H(X, Z), lo = Math.min(H(X + r, Z), H(X - r, Z), H(X, Z + r), H(X, Z - r)); if (y - lo > r * 1.6) continue; veg.pe(X, Z, c < .16 ? 'touceira' : 'tufo', s, false, undefined, lo - .06); } } }
 }

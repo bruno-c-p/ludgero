@@ -119,13 +119,13 @@ The host also switches the room between public and private, and removes people. 
 
 ### The version of the room
 
-`PROTO` (`game/js/proto.js`) says which pages can play together. When it changes, everyone in a room has to reload after the deploy, so it changes only when the two sides would stop understanding each other. `pipeline/blood/contrato.mjs` makes it from:
+`PROTO` (`game/js/proto.js`) says which pages can play together. When it changes, everyone in a room has to reload after the deploy, so it changes only when the two sides would stop understanding each other. `pipeline/blood/contract.mjs` makes it from:
 
 - `pipeline/blood/protocol.mjs`, the only place that declares the messages: kinds, fields, positions, limits, and what the bits and codes mean. The positions that `sala.js` reads (`CAR.driving`, `PLAYER.seat`) and the types of the messages come from it too.
-- what the real room answers, recorded by `pipeline/blood/sala_tabela.mjs` in `blood/prova/sala_tabela.blood` (who gets each car) and `pipeline/blood/room_relay.json` (who hears each message).
+- what the real room answers, recorded by `pipeline/blood/room_table.mjs` in `blood/prova/sala_tabela.blood` (who gets each car) and `pipeline/blood/room_relay.json` (who hears each message).
 - the tables that ids point into: the order of the models, the parking spots, the people with a role, and the roads.
 
-A comment, a refactor, a server limit such as how far a player sees, or a physics change leaves it alone. To change a message, edit `protocol.mjs` and the code, then run `sala_tabela.mjs` and `versao.mjs`. Changing only the code fails in `tests/protocol.test.mjs` or `tests/propriedades/protocol.test.mjs`.
+A comment, a refactor, a server limit such as how far a player sees, or a physics change leaves it alone. To change a message, edit `protocol.mjs` and the code, then run `room_table.mjs` and `versao.mjs`. Changing only the code fails in `tests/protocol.test.mjs` or `tests/propriedades/protocol.test.mjs`.
 
 ## Graphics failure recovery
 

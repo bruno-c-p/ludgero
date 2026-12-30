@@ -105,7 +105,7 @@ Element ids and classes, environment variables and command options are internal,
 
 Some scripts read other source files with regular expressions. A rename or a translated comment can break them, or worse, make them match nothing.
 
-- `pipeline/blood/contrato.mjs` reads tables by name (`NOMES`, `VAGAS`, `PAPEIS`, `PATIOS`, `FIXOS`, `CARGAS`, `SALA`), and stops when it does not find one. A comment or a rename of anything else does not change `PROTO`.
+- `pipeline/blood/contract.mjs` reads tables by name (`NOMES`, `VAGAS`, `PAPEIS`, `PATIOS`, `FIXOS`, `CARGAS`, `SALA`), and stops when it does not find one. A comment or a rename of anything else does not change `PROTO`.
 - `tests/protocol.test.mjs` compares exact lines of `rede.blood`, `vida.blood`, `vacas.blood` and `treino.blood` with `pipeline/blood/protocol.mjs`.
 - `tests/regras.mjs` searches for `m.altura`, `m.chao`, `T.pronto(` and file names, with an exact count per file.
 - `tests/propriedades/defeitos.test.mjs` reads `defeitos.tsv`.

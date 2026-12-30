@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import * as protocol from '../pipeline/blood/protocol.mjs'; import { contract } from '../pipeline/blood/contrato.mjs';
+import * as protocol from '../pipeline/blood/protocol.mjs'; import { contract } from '../pipeline/blood/contract.mjs';
 const ROOT = path.resolve(import.meta.dirname, '..'), { ROWS, OBJECTS, TO_SERVER, TO_PLAYERS, LIMITS, VALUES, IDS, problem } = protocol, files = new Map(), read = f => { if (!files.has(f)) files.set(f, fs.readFileSync(path.join(ROOT, f), 'utf8')); return files.get(f); };
 const NOW = contract(read), ENGINE = 'blood/jogo/rede.blood', SERVER = 'servidor/src/sala.js', FLEET = 'blood/jogo/frota.blood', PLACES = 'blood/jogo/lugares.blood', MARKS = 'blood/jogo/marcos.blood';
 const edited = (file, from, to) => { const s = read(file); assert.ok(s.includes(from), `"${from}" is not in ${file}`); return contract(f => f === file ? s.replace(from, () => to) : read(f)); };
@@ -7,11 +7,11 @@ const edited = (file, from, to) => { const s = read(file); assert.ok(s.includes(
 const small = new Map([['game/blood/mundo.json', JSON.stringify({ roads: JSON.parse(read('game/blood/mundo.json')).roads.slice(0, 2) })], ['blood/prova/sala_tabela.blood', 'SALA: x = [[1], [2]]'], ['pipeline/blood/room_relay.json', '[]']]), few = f => small.get(f) ?? read(f), FEW = contract(few);
 const withDeclaration = change => { const p = JSON.parse(JSON.stringify({ ...protocol })); change(p); return contract(few, p); };
 
-// The room of this code with one edit, in a folder of its own: records its answers again, as sala_tabela.mjs does, and takes the version from them.
+// The room of this code with one edit, in a folder of its own: records its answers again, as room_table.mjs does, and takes the version from them.
 function serverWith(...edits) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'protocol-')); try {
-    const put = (f, s) => { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), s); }; for (const f of ['game/js/proto.js', 'pipeline/blood/protocol.mjs', 'pipeline/blood/sala_tabela.mjs', 'servidor/src/apelido.js', 'servidor/src/indice.js']) put(f, read(f)); fs.mkdirSync(path.join(dir, 'blood/prova'), { recursive: true }); fs.symlinkSync(path.join(ROOT, 'game/js/frota'), path.join(dir, 'game/js/frota'));
-    let s = read(SERVER); for (const [from, to] of edits) { assert.ok(s.includes(from), `"${from}" is not in ${SERVER}`); s = s.replaceAll(from, () => to); } put(SERVER, s); execFileSync(process.execPath, ['pipeline/blood/sala_tabela.mjs'], { cwd: dir, stdio: 'pipe' });
+    const put = (f, s) => { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), s); }; for (const f of ['game/js/proto.js', 'pipeline/blood/protocol.mjs', 'pipeline/blood/room_table.mjs', 'servidor/src/apelido.js', 'servidor/src/indice.js']) put(f, read(f)); fs.mkdirSync(path.join(dir, 'blood/prova'), { recursive: true }); fs.symlinkSync(path.join(ROOT, 'game/js/frota'), path.join(dir, 'game/js/frota'));
+    let s = read(SERVER); for (const [from, to] of edits) { assert.ok(s.includes(from), `"${from}" is not in ${SERVER}`); s = s.replaceAll(from, () => to); } put(SERVER, s); execFileSync(process.execPath, ['pipeline/blood/room_table.mjs'], { cwd: dir, stdio: 'pipe' });
     return contract(f => fs.existsSync(path.join(dir, f)) ? fs.readFileSync(path.join(dir, f), 'utf8') : read(f));
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }

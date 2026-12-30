@@ -6,7 +6,7 @@ registerHooks({
 globalThis.WebSocketRequestResponsePair = class { };
 const { Sala } = await import('../../servidor/src/sala.js'), { CAR: FIELD, PROTO } = await import('../../game/js/proto.js'); import { ANSWERS } from './protocol.mjs';
 // Records what the real room answers, in two files: who gets each car (the model in blood/prova has to decide the same) and who hears each message.
-// contrato.mjs reads both, so a room that decides differently changes the version. Then run versao.mjs.
+// contract.mjs reads both, so a room that decides differently changes the version. Then run versao.mjs.
 const OUTPUT = new URL('../../blood/prova/sala_tabela.blood', import.meta.url), RELAY = new URL('room_relay.json', import.meta.url), CAR = 'a-1', ENTERING = FIELD.marks, B = [0, 1], T = { none: 0, state: 1, tchau: 2, deny: 3, ola: 4, teu: 5 };
 
 function openRoom() {
@@ -79,6 +79,6 @@ function relay() {
 const relayed = `[\n${relay().map(l => JSON.stringify(l)).join(',\n')}\n]\n`, outputs = [[OUTPUT, text], [RELAY, relayed]];
 if (process.argv.includes('--confere')) {
   const stale = outputs.filter(([f, t]) => !fs.existsSync(f) || fs.readFileSync(f, 'utf8') !== t); for (const [f] of stale) console.log(`servidor/src/sala.js no longer answers what ${f.pathname.split('/').pop()} says.`);
-  if (stale.length) { console.log('Run node pipeline/blood/sala_tabela.mjs, node pipeline/blood/versao.mjs and blood test prova: the model has to follow, and the version of the room changes.'); process.exit(1); }
+  if (stale.length) { console.log('Run node pipeline/blood/room_table.mjs, node pipeline/blood/versao.mjs and blood test prova: the model has to follow, and the version of the room changes.'); process.exit(1); }
 } else for (const [f, t] of outputs) fs.writeFileSync(f, t);
 console.log(`${seen.size} states, ${rows.length} steps of the real room`);

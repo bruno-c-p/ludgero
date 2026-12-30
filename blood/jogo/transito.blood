@@ -148,7 +148,7 @@ pub fn cor_do_sinal(g: u32, t: f32) -> u32 {
     if q < 19.0 { 0 } else if q < 22.0 { 1 } else { 2 }
 }
 
-priv fn sinal_fechado(c: Carrinho, hz: f32, s: f32, co: f32, t: f32) -> f32 {
+priv fn sinal_fechado(c: Carrinho, hz: f32, s: f32, co: f32, t: f32, grip: f32) -> f32 {
     let x = c.x - SINAL_X
     let z = c.z - SINAL_Z
     if x * x + z * z > 4900.0 { return -1.0 }
@@ -157,7 +157,7 @@ priv fn sinal_fechado(c: Carrinho, hz: f32, s: f32, co: f32, t: f32) -> f32 {
         let f = 0.0f32 - (x * dx + z * dz) - para - hz
         if f < -1.2 || modulo(x * dz - z * dx) > 9.0 { continue }
         let k = cor_do_sinal(g, t)
-        if k == 0 || (k == 1 && f < modulo(c.vf) * 0.9) { return -1.0 }
+        if k == 0 || (k == 1 && f < modulo(c.vf) * 0.9 / grip) { return -1.0 }
         return std.f32.max(0.0, f)
     }
     -1.0
@@ -166,28 +166,30 @@ priv fn sinal_fechado(c: Carrinho, hz: f32, s: f32, co: f32, t: f32) -> f32 {
 @derive(Copy)
 pub struct Vulto { pub x: f32, pub z: f32, pub s: f32, pub c: f32, pub hx: f32, pub hz: f32, pub v: f32, pub re: bool, pub fora: bool, pub freia: f32, pub dono: Dono }
 
+pub fn careful(grip: f32) -> f32 { std.f32.sqrt(grip) }
+
 pub fn vulto_de(c: Carrinho, q: Motorista) -> Vulto {
     let fi = FROTA[c.tipo]
     let (s, co) = std.f32.sin_cos(c.yaw)
-    Vulto { x: c.x, z: c.z, s, c: co, hx: fi.hx, hz: fi.hz, v: c.rapidez(), re: q.re > 0.0, fora: q.fora > 0.0, freia: 4.4f32 * fi.grip * std.f32.min(1.0, if c.dono == .Jogador || fi.moto { fi.freio } else { fi.calm[3] }), dono: if c.entrando { .Jogador } else { c.dono } }
+    Vulto { x: c.x, z: c.z, s, c: co, hx: fi.hx, hz: fi.hz, v: c.rapidez(), re: q.re > 0.0, fora: q.fora > 0.0, freia: 4.4f32 * fi.grip * (1.0f32 - c.slick) * std.f32.min(1.0, if c.dono == .Jogador || fi.moto { fi.freio } else { fi.calm[3] }), dono: if c.entrando { .Jogador } else { c.dono } }
 }
 
 priv fn Vulto.ate_parar(v: Vulto, d: f32) -> f32 { std.f32.sqrt(2.0f32 * v.freia * std.f32.max(0.0, d)) }
 
-priv fn freia(v: Vulto, x: f32, z: f32, w: f32, comp: f32, ate: f32, anda: f32, mut sp: f32, mut cabe: f32) -> (bool, bool) {
+priv fn freia(v: Vulto, x: f32, z: f32, w: f32, comp: f32, ate: f32, grip: f32, anda: f32, mut sp: f32, mut cabe: f32) -> (bool, bool) {
     let dx = x - v.x
     let dz = z - v.z
     let f = dx * v.s + dz * v.c - v.hz - comp
     if f > -0.5 && f < 45.0 && modulo(dx * v.c - dz * v.s) < w {
         cabe = std.f32.min(cabe, anda + v.ate_parar(f - 1.6))
         if f >= ate { return (false, false) }
-        sp = std.f32.min(sp, std.f32.max(0.0, (f - 1.6) * 0.9))
+        sp = std.f32.min(sp, std.f32.max(0.0, (f - 1.6) * 0.9 * grip))
         return (true, f < 3.0)
     }
     (false, false)
 }
 
-pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f32], r: Ruas, m: Mundo, w: Paredes, mut so: Sorte, mut search: Search, perto_: bool, calma: f32, t: f32, dt: f32, mut perto: Vec<u32>) {
+pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f32], r: Ruas, m: Mundo, w: Paredes, mut so: Sorte, mut search: Search, perto_: bool, t: f32, dt: f32, mut perto: Vec<u32>) {
     let v = vs[eu]
     let s = v.s
     let co = v.c
@@ -212,8 +214,10 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
     }
     q.gd = q.d
     q.gy = c.yaw
-    let sp = q.vmax * calma * (if q.susto > 0.0 { 1.45f32 } else { 1.0f32 })
-    if reta < 0.8 { sp = std.f32.min(sp, mistura(4.2, 9.0, limita(reta, 0.0, 1.0))) }
+    let grip = std.f32.min(1.0f32 - c.slick, if m.wet > 0.0 { m.wet_grip(m.piso_de(tx, tz, c.y), c.rapidez()) } else { 1.0f32 })
+    let calm = careful(grip)
+    let sp = q.vmax * calm * (if q.susto > 0.0 { 1.45f32 } else { 1.0f32 })
+    if reta < 0.8 { sp = std.f32.min(sp, mistura(4.2, 9.0, limita(reta, 0.0, 1.0)) * calm) }
     if torto { sp = std.f32.min(sp, 3.5) }
     if perto_ || q.re > 0.0 { w.perto(c.x, c.z, v.hz + 4.0, mut perto) }
     if q.saiu == -1.0 && q.feito(r) < 14.0 {
@@ -233,10 +237,10 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
         }
     }
     let lom = lombada(c.x, c.z, s, co)
-    if lom < 26.0 { sp = std.f32.min(sp, 4.6f32 + lom * 0.4) }
-    let sem = if q.susto > 0.0 { -1.0f32 } else { sinal_fechado(c, v.hz, s, co, t) }
+    if lom < 26.0 { sp = std.f32.min(sp, 4.6f32 + lom * 0.4 * grip) }
+    let sem = if q.susto > 0.0 { -1.0f32 } else { sinal_fechado(c, v.hz, s, co, t, grip) }
     if sem >= 0.0 {
-        sp = std.f32.min(sp, if sem < 0.4 { 0.0f32 } else { sem * 0.8 })
+        sp = std.f32.min(sp, if sem < 0.4 { 0.0f32 } else { sem * 0.8 * grip })
         q.trava = 0.0
         q.preso = 0.0
         q.ignora = 0.0
@@ -251,7 +255,7 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
             q.livre = 3.0
         }
     }
-    let ate = 4.5f32 + vf * 1.15
+    let ate = 4.5f32 + vf * 1.15 / grip
     let blk = false
     let queued = false
     let tras = false
@@ -334,12 +338,12 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
             }
             continue
         }
-        let (_, b) = freia(v, o.x, o.z, v.hx + o.hx + (if igual > 0.6 { -0.1f32 } else { 0.15f32 }), if modulo(igual) > 0.6 { o.hz } else { o.hx }, ate, if igual > 0.6 { o.v } else { 0.0f32 }, mut sp, mut cabe)
+        let (_, b) = freia(v, o.x, o.z, v.hx + o.hx + (if igual > 0.6 { -0.1f32 } else { 0.15f32 }), if modulo(igual) > 0.6 { o.hz } else { o.hx }, ate, grip, if igual > 0.6 { o.v } else { 0.0f32 }, mut sp, mut cabe)
         if b { blk = true }
     }
     for k in 0..gente.len() / 3 {
         if modulo(gente[k * 3] - c.x) > 25.0 || modulo(gente[k * 3 + 2] - c.y) > 4.0 { continue }
-        let (_, b) = freia(v, gente[k * 3], gente[k * 3 + 1], v.hx + 0.5, 0.3, ate, 0.0, mut sp, mut cabe)
+        let (_, b) = freia(v, gente[k * 3], gente[k * 3 + 1], v.hx + 0.5, 0.3, ate, grip, 0.0, mut sp, mut cabe)
         if b { blk = true }
     }
     if q.advanced > 6.0 || sem >= 0.0 {
@@ -410,7 +414,7 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
         }
         coming = andando
         if (narrow && vao > 0.0) || (vem && vao > 0.0 && !(firme && segue) && (q.livre <= 0.0 || andando)) {
-            sp = std.f32.min(sp, std.f32.max(0.0, (vao - 1.6) * 0.9))
+            sp = std.f32.min(sp, std.f32.max(0.0, (vao - 1.6) * 0.9 * grip))
             if vao < 3.0 { blk = true }
         } else {
             q.fora = 1.5
@@ -422,7 +426,7 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
             let lo = igual * o.hz + cr * o.hx
             let f = dx * s + dz * co - v.hz - lo
             let a = modulo(dx * co - dz * s)
-            sp = if f < 0.7 && f > 0.0f32 - v.hz - 2.0 * lo && a < v.hx + igual * o.hx + cr * o.hz + 0.04 { 0.0f32 } else { std.f32.min(sp, std.f32.max(3.6, (vao - 5.0) * 0.9)) }
+            sp = if f < 0.7 && f > 0.0f32 - v.hz - 2.0 * lo && a < v.hx + igual * o.hx + cr * o.hz + 0.04 { 0.0f32 } else { std.f32.min(sp, std.f32.max(3.6, (vao - 5.0) * 0.9 * grip)) }
             blk = false
             if sp == 0.0 && vf < 0.5 { q.re = 1.0f32 + std.f32.max(0.0, v.hz - 2.9) * 2.5 }
         }

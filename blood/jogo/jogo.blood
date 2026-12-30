@@ -690,6 +690,7 @@ priv fn mede(j: Jogo, k: u32) -> f64 {
         28 => j.drone.z.to_f64() // droneZ
         29 => j.hora.to_f64() // hour: 0 to 24
         30 => j.tempo_.alvo.to_f64() // rainTarget: the rain the weather is moving to
+        35 => j.m.wet.to_f64() // wetness: how wet the ground is, 0 dry to 1 soaked
         31 => j.sala.am.len().to_f64() // friendCount: other players in the room
         32 => (match j.em() { // heading: of the player, or of the vehicle they are in
             .Some(c) => j.carros[c].yaw
@@ -2142,6 +2143,7 @@ priv fn mexe(mut j: Jogo, dt: f32) {
     j.hora += dt / 200.0 * anda * (if j.estado == JOGANDO || j.sala.on { 1.0f32 } else { 0.2f32 })
     if j.hora >= 24.0 { j.hora -= 24.0 }
     if j.tempo_.passa(dt, mut j.vida.so) { j.eco(TROVAO, 0.0, 0.0, 0.0, 0.0) }
+    j.m.soak(j.tempo_.alvo, dt)
     j.assopra(dt)
     if j.hora.to_u32() != j.sino {
         if j.sino != 99 && hip(j.eu.x, j.eu.z) < 700.0 { j.eco(SINO, 0.0, 0.0, 0.0, 0.0) }

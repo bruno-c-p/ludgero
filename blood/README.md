@@ -218,6 +218,17 @@ The player's tires grip less per kilo the more load they carry (`rende`, in `jog
 
 Every vehicle has a spec of its own: weight, share on each axle, height, springs, brakes, power and tires. In first gear `kick` is the clutch being dropped, on top of the engine. When the driven tires are asked for more than they hold and the steering is near full lock, they spin and barely grip sideways: that is how the Fusca does donuts. Loaded trucks take longer to stop. The game's own drivers do not feel any of this: their distances were tuned with the values in `traffic`, in the same spec, so a change to how a vehicle handles for the player leaves traffic as it was. `node --test tests/propriedades/handling.test.mjs` checks what the specs promise.
 
+## Wet roads
+
+`Mundo.wet` says how wet the ground is, from 0 to 1. `Mundo.soak` fills it in 60 s of rain and dries it in 75 s, and nothing else in the game changes it except a room. `WET_GRIP`, in `jogo/mundo.blood`, is the share of its dry grip that each surface keeps when soaked: 0.72 on asphalt, 0.55 on a dirt road. `Carrinho.passo` multiplies the grip under each axle by it, so the weight, the driven wheels and the brakes of each spec decide what the rain does to that vehicle. With the ground dry the factor is exactly 1. In mud the loss is smaller at walking pace, or half of the fleet could not start on an 18% climb.
+
+- **Motorcycles** also lose side grip when the player brakes or accelerates while leaning (`WET_GREED`, in `jogo/motos.blood`). The slide ends as soon as they let go.
+- **Traffic** goes slower by the square root of the grip, so its braking distances stay the ones it was tuned for, and leaves more room (`careful`, in `jogo/transito.blood`). Patrol cars slow down the same way.
+- **Rooms:** everyone fills `wet` from the rain of the host. Whoever joins cannot know since when it rains, so `oi`, `m` and `ola` carry it in `w`.
+- `Tempo.molhado` is only the look of the ground and the rain on screen, and it changes in a few seconds.
+
+`node --test tests/propriedades/wet_handling.test.mjs tests/propriedades/wet_traffic.test.mjs` checks this.
+
 ## Suspension
 
 Each wheel of a car or truck has its own spring (`Carrinho.suspende`, in `jogo/fisica.blood`): the ground under that wheel pushes the corner of the body above it. The result adds to the roll and dive caused by weight, which stay in `Carrinho.mola`; on flat ground it is zero. `mola`, `amort` and `curso` come from the spec. `carga` says how hard each wheel presses on the ground, and for the player it changes the grip of the axle: coming off a speed bump the tires grip less. Motorcycles keep their own calculation. Nothing new travels through the room: each screen works out the ground under each wheel from the height and tilt that already arrive. `node --test tests/propriedades/suspensao.test.mjs` checks this.

@@ -50,7 +50,7 @@ const HANDS_OFF: f32 = 9.0
 
 /// O pneu segura menos por quilo quanto mais carregado. `n` é a carga do eixo (1 é metade do carro) e `d` quanto dela passou para a roda de fora.
 /// Só para quem joga: o trânsito anda abaixo do limite, e a direção dele foi acertada sem isto.
-priv fn rende(n: f32, d: f32) -> f32 { 1.0f32 - CARGA * (n * (1.0f32 + d * d) - 1.0) }
+priv fn rende(squash: f32, n: f32, d: f32) -> f32 { 1.0f32 - CARGA * squash * (n * (1.0f32 + d * d) - 1.0) }
 
 pub fn Carrinho.sofre(mut c: Carrinho, d: f32) { c.dano = limita(c.dano + d / FROTA[c.tipo].resiste, 0.0, 1.0) }
 
@@ -142,14 +142,18 @@ priv fn Carrinho.rodar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, mut_: f32, 
     let nf = (G * b / fi.wb - tr) * (if eu { (c.carga[0] + c.carga[1]) * 0.5 } else { 1.0f32 })
     let nt = (G * a / fi.wb + tr) * (if eu { (c.carga[2] + c.carga[3]) * 0.5 } else { 1.0f32 })
     let joga = modulo(c.lado) * fi.cg / G
-    let af = mu * (if eu { rende(nf / G * 2.0, std.f32.min(1.0, joga / fi.ef)) } else { 1.0f32 })
-    let at = mut_ * (if eu { rende(nt / G * 2.0, std.f32.min(1.0, joga / fi.et)) } else { 1.0f32 })
+    let af = mu * (if eu { rende(fi.squash, nf / G * 2.0, std.f32.min(1.0, joga / fi.ef)) } else { 1.0f32 })
+    let at = mut_ * (if eu { rende(fi.squash, nt / G * 2.0, std.f32.min(1.0, joga / fi.et)) } else { 1.0f32 })
     let ff: f32 = 0.0
     let ft: f32 = 0.0
     let frente = th > 0.0 && f > -0.5
+    // Near full steering lock, where a driver means to spin the car. A tap on the keys never gets here.
+    let lock = limita((modulo(c.volante) - 0.35) * 5.0, 0.0, 1.0)
     let re = th < 0.0 && f < 0.6
     if frente {
         ft = c.motor(fi, f, th, vm) * (1.0f32 + fi.morro * limita(dh * 4.0, 0.0, 1.0)) * (if fora { std.f32.min(1.0, 0.8 * fi.piso * fi.piso) } else { 1.0f32 }) * (if c.corte > 0.0 { 0.1f32 } else { 1.0f32 })
+        // Dropping the clutch in first gear hits the driven tires harder than the engine alone can.
+        if eu && c.marcha == 0 { ft *= 1.0f32 + fi.kick * lock * limita(1.5 - f * 0.12, 0.0, 1.0) }
     } else if re {
         ft = fi.acc * 1.1 * std.f32.max(0.0, 1.0f32 + f / 9.0) * th
         c.marcha = 0
@@ -176,7 +180,9 @@ priv fn Carrinho.rodar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, mut_: f32, 
     let mf = af * fi.frente * nf
     let mt = at * fi.tras * (1.0f32 - fi.alta * limita((f - 22.0) / 16.0, 0.0, 1.0)) * nt
     ff = limita(ff, 0.0f32 - mf, mf)
-    if !mao { ft = limita(ft, 0.0f32 - mt, mt) }
+    // Driven tires asked for more than they hold spin, and a spinning tire barely grips sideways.
+    let spin = if eu && !mao && frente { limita((ft / mt - 1.0) * 2.0, 0.0, 1.0) * lock } else { 0.0f32 }
+    if !mao { ft = limita(ft, 0.0f32 - mt, mt) * (1.0f32 - 0.3 * spin) }
     let ul = f * cs + (l + a * w) * sn
     let ua = 0.0f32 - f * sn + (l + a * w) * cs
     let kill = modulo(ua) / dt / (1.0f32 + a * a / k2)
@@ -201,7 +207,7 @@ priv fn Carrinho.rodar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, mut_: f32, 
     } else {
         let g = x / mt
         let abusa = if eu && th > 0.0 { limita(c.volante * sinal(ut) * -10.0, 0.0, 1.0) * (1.0f32 - limita((modulo(desvio) - 0.35) * 2.5, 0.0, 1.0)) } else { 0.0f32 }
-        y = 0.0f32 - pneu(std.f32.atan2(ut, modulo(f) + 0.4)) * mt * std.f32.sqrt(std.f32.max(0.2, 1.0f32 - g * g * mistura(0.7, 0.9, abusa)))
+        y = 0.0f32 - pneu(std.f32.atan2(ut, modulo(f) + 0.4)) * mt * std.f32.sqrt(std.f32.max(0.2, 1.0f32 - g * g * mistura(0.7, 0.9, abusa))) * (1.0f32 - 0.8 * spin)
         let power = std.f32.min(1.0, g * g * g * g)
         if modulo(desvio) > 0.16 { y *= mistura(1.0, fi.solta, abusa * power) }
         y = limita(y, 0.0f32 - kt, kt)
@@ -269,6 +275,15 @@ pub fn Carrinho.assenta(mut c: Carrinho, m: Mundo, w: Paredes) {
 
 pub fn Carrinho.anda(mut c: Carrinho, m: Mundo, p: Paredes, dt: f32, longe: bool, mut perto: Vec<u32>) -> f32 {
     let fi = c.ficha()
+    if c.dono != .Jogador && !fi.moto {
+        fi.a = fi.calm[0]
+        fi.cg = fi.calm[1]
+        if fi.calm[2] != FROTA[c.tipo].acc { fi.acc = fi.calm[2] }
+        fi.freio = fi.calm[3]
+        fi.tras = fi.calm[4]
+        fi.cambio = fi.calm[5]
+        if !fi.calm_gears { fi.nm = 0 }
+    }
     if c.pm {
         fi.v = 42.0
         fi.acc = 4.4
@@ -469,6 +484,8 @@ pub fn Carrinho.solido(c: Carrinho) -> Solido {
 pub fn trombada(mut a: Carrinho, mut b: Carrinho) -> f32 {
     let fa = FROTA[a.tipo]
     let fb = FROTA[b.tipo]
+    if a.dono == .Jogador { fa.massa += fa.load }
+    if b.dono == .Jogador { fb.massa += fb.load }
     let r = fa.hz + fb.hz + 0.5
     if modulo(a.x - b.x) > r || modulo(a.z - b.z) > r || hip(a.x - b.x, a.z - b.z) > r || modulo(a.y - b.y) > 1.5 { return 0.0 }
     let t = a.toque(fa, b.solido())

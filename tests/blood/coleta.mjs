@@ -11,7 +11,7 @@ await new Promise(r => srv.listen(0, '127.0.0.1', r)); const BASE = `http://127.
 async function jogador({ sinais = {}, tela = { width: 900, height: 500 }, ...mais } = {}) {
   const cx = await b.newContext({ viewport: tela, ...mais }), lotes = [], quebras = []; cx.setDefaultTimeout(+process.env.ESPERA || 90e3);
   await cx.addInitScript(s => { for (const [k, v] of Object.entries({ webdriver: false, ...s })) Object.defineProperty(Navigator.prototype, k, { get: () => v, configurable: true }); for (const k of ['drawElementsInstanced', 'drawElements', 'drawArrays', 'drawArraysInstanced']) WebGL2RenderingContext.prototype[k] = () => { }; const x = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { return n === 'WEBGL_multi_draw' ? null : x.call(this, n); }; }, sinais);
-  await cx.routeWebSocket(/\/sala\//, w => w.onMessage(m => { if (m === '.') w.send('.'); else if (JSON.parse(m).t === 'oi') w.send(JSON.stringify({ t: 'ola', i: 1, g: [], h: 15, c: 0 })); }));
+  await cx.routeWebSocket(/\/sala\//, w => w.onMessage(m => { if (m === '.') w.send('.'); else if (JSON.parse(m).t === 'oi') w.send(JSON.stringify({ t: 'ola', i: 1, n: JSON.parse(m).n, host: 1, pub: 0, g: [], h: 15, c: 0 })); }));
   cx.on('request', q => { if (q.url().includes('/telemetria/')) lotes.push(JSON.parse(q.postData())); });
   const abre = async (q = '?mudo') => { const p = await cx.newPage(); p.on('pageerror', x => /de propósito/.test(x) || quebras.push(String(x))); await p.goto(`${BASE}/blood/${q}`); await menu(p); return p; };
   const distintos = k => new Set(lotes.flatMap(l => l[k]).map(x => x.id)).size; // duas abas podem mandar o mesmo, e o servidor conta uma vez

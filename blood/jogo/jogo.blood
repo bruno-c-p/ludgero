@@ -372,6 +372,7 @@ pub fn enfia(h: u64, x: f32, y: f32, z: f32) { std.hot.with_box_mut<Jogo, ()>(h)
 pub fn vai(h: u64, x: f32, z: f32, yaw: f32, hora: f32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
         j.poe_de_pe(x, z, yaw)
+        j.sala.jumped = true
         j.e.yaw = yaw
         j.e.pitch = -0.12
         j.hora = hora
@@ -2277,6 +2278,7 @@ pub fn vai_direto(h: u64) {
             }
             let yaw = std.f32.atan2(mx - x, mz - z)
             j.eu = Pessoa { x, z, yaw, y: j.pisa_em(x, z, ALTO) }
+            j.sala.jumped = true
             j.corpo = Corpo { av: j.av }
             j.e.yaw = yaw
             j.e.pitch = -0.12

@@ -11,7 +11,7 @@ async function entra(s, n, extra = {}) {
 }
 const pessoa = (x = 0, carro = 0, lugar = 0) => [x, 1, 2, 0, carro ? 'sit' : 'walk', 3, 0, 0, carro, lugar];
 const carro = (id, dirige, toma, x = 5) => [id, 'fusca', 0x3b7f9e, dirige, toma, x, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-const e = (p, ...c) => ({ t: 'e', ms: 1, p, c });
+const e = (p, ...c) => ({ t: 'e', ms: 1, p, c }), jump = x => ({ ...e(pessoa(x)), j: 1 });
 
 test('join, see who is there and announce who leaves', async () => {
   const s = sala(), a = await entra(s, '  Ana\u0007  Maria com nome muito comprido '), oa = await a.espera('ola'); assert.equal(oa.i, 1); assert.deepEqual(oa.g, []); assert.equal(oa.h, 19);
@@ -50,8 +50,14 @@ test('an empty room starts over from scratch', async () => {
   const s = sala(), a = await entra(s, 'A'); await a.espera('ola'); a.diz(e(pessoa(1), carro('a-1', 0, 1))); await dorme(80); a.sai(); await dorme(150); const b = await entra(s, 'B', { h: 8 }), o = await b.espera('ola'); assert.deepEqual([o.c, o.g, o.h], [[], [], 8]); b.sai();
 });
 test('a punch reaches only its target, with capped damage; shots and time reach everyone', async () => {
-  const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'), c = await entra(s, 'C'); await c.espera('ola'); a.diz({ t: 'h', a: 2, d: 9999, x: 99, z: 0 }); const h = await b.espera('h'); assert.deepEqual([h.i, h.d, h.x], [1, 60, 6]); await c.nada('h');
+  const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'), c = await entra(s, 'C'); await c.espera('ola'); b.diz(e(pessoa(1))); await a.espera('e'); a.diz(e(pessoa(2))); a.diz({ t: 'h', a: 2, d: 9999, x: 99, z: 0 }); const h = await b.espera('h'); assert.deepEqual([h.i, h.d, h.x], [1, 60, 6]); await c.nada('h');
   a.diz({ t: 's', p: [1, 2, 3, 4, 5, 6] }); await b.espera('s'); a.diz({ t: 'm', h: 21, c: 1 }); assert.equal((await b.espera('m')).h, 21); for (const j of [a, b, c]) j.sai();
+});
+test('the room refuses what the game cannot do: hits and a parked car from 5.6 km away, a teleport, 1000 messages at once', async () => {
+  const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); b.diz(e(pessoa(0), carro('b-1', 0, 1, 1))); await a.espera('e'); a.diz(e(pessoa(5600))); await b.espera('e');
+  a.diz({ ...e(pessoa(5600)), ev: Array(40).fill({ t: 'h', a: 2, d: 60, x: 6, z: 6 }) }); await b.espera('e'); await b.nada('h'); a.diz(e(pessoa(5600), carro('b-1', 0, 1, 5600))); assert.equal((await a.espera('n')).c[5], 1); assert.deepEqual((await b.espera('e')).c, []);
+  a.diz(e(pessoa(-5600))); assert.equal((await b.espera('e')).p[0], 5600); a.diz(jump(-5600)); assert.equal((await b.espera('e')).p[0], -5600); await a.espera('acordou');
+  const closed = new Promise(ok => { a.ws.onclose = q => ok(q.code); }); for (let i = 0; i < 1000; i++) a.diz('{}'); assert.equal(await closed, 4006); await b.espera('tchau'); b.sai();
 });
 test('only whoever created the room changes the time and rain; when they leave, whoever has been there longest', async () => {
   const s = sala(), night = { t: 'm', h: 2, c: 1 }, refused = async (from, to) => { from.diz(night); from.diz({ t: 'e', ms: 1, p: pessoa(1), ev: [night] }); await to.nada('m'); };
@@ -82,8 +88,8 @@ test('the city changes owner when they hide the tab, move away or leave; their p
 test('the city goes only to whoever is near: complete on arrival, with a notice when it falls behind', async () => {
   const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); b.diz(e(pessoa(2000))); await a.espera('e'); const p1 = vivo('p1', 5, { l: { av: 3 } });
   a.diz(cid(0, [p1])); let m = await b.espera('e'); assert.equal(m.v, undefined); assert.equal(m.p[0], 0);
-  a.diz(cid(0, [vivo('p1', 6)])); await b.espera('e'); b.diz(e(pessoa(300))); assert.deepEqual((await b.espera('vs')).vs, [[1, vivo('p1', 6, { l: { av: 3 } })]]);
-  a.diz(cid(0, [vivo('p1', 7)])); assert.deepEqual((await b.espera('e')).v, [vivo('p1', 7)]); b.diz(e(pessoa(1500))); assert.deepEqual((await b.espera('some')).ids, ['p1']);
+  a.diz(cid(0, [vivo('p1', 6)])); await b.espera('e'); b.diz(jump(300)); assert.deepEqual((await b.espera('vs')).vs, [[1, vivo('p1', 6, { l: { av: 3 } })]]);
+  a.diz(cid(0, [vivo('p1', 7)])); assert.deepEqual((await b.espera('e')).v, [vivo('p1', 7)]); b.diz(jump(1500)); assert.deepEqual((await b.espera('some')).ids, ['p1']);
   a.diz(cid(0, [], { r: ['p1'] })); assert.equal((await b.espera('e')).r, undefined); a.sai(); b.sai();
 });
 test('whoever arrives receives only the city around their spawn; whoever returns, the one around where they stopped', async () => {
@@ -92,7 +98,7 @@ test('whoever arrives receives only the city around their spawn; whoever returns
 });
 test('the new owner receives what they did not know yet before learning it is theirs', async () => {
   const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); a.diz(cid(0, [vivo('p1', 5, { l: {} })])); b.diz(e(pessoa(440))); await a.espera('e'); await b.espera('e'); await dorme(450); await b.nada('vs');
-  a.diz(e(pessoa(-2000))); b.diz(e(pessoa(400))); await a.espera('e'); await b.espera('e'); await dorme(1050); b.diz(e(pessoa(340))); const vs = (await b.espera('vs')).vs; assert.equal(vs[0][1][0], 'p1'); assert.deepEqual((await b.espera('dono')).ids, ['p1']); a.sai(); b.sai();
+  a.diz(jump(-2000)); b.diz(e(pessoa(400))); await a.espera('e'); await b.espera('e'); await dorme(1050); b.diz(e(pessoa(340))); const vs = (await b.espera('vs')).vs; assert.equal(vs[0][1][0], 'p1'); assert.deepEqual((await b.espera('dono')).ids, ['p1']); a.sai(); b.sai();
 });
 test('whoever asks to simulate something the room never showed them receives it before learning it is theirs', async () => {
   const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'), p1 = vivo('p1', 5, { l: {} }); await b.espera('ola'); b.diz(e(pessoa(2000))); await a.espera('e'); a.diz(cid(-2000, [p1])); assert.equal((await b.espera('e')).v, undefined); assert.deepEqual(b.msgs, []);
@@ -100,11 +106,11 @@ test('whoever asks to simulate something the room never showed them receives it 
 });
 test('asking to simulate, hurting what belongs to another and taking a car from the street', async () => {
   const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'); await b.espera('ola'); const k = ['k-7', 'fusca', 5, 1, 2, ...Array(13).fill(0), { u: 'pk', c: 255 }]; a.diz(cid(0, [k, vivo('p1', 5, { l: {} })])); await b.espera('e');
-  b.diz({ t: 'pf', id: 'p1', d: 34, x: 2, z: 0 }); assert.equal((await a.espera('pf')).d, 34); b.diz(cid(0, [], { q: ['k-7', 'nada'] })); assert.deepEqual(await a.espera('dono'), { t: 'dono', i: 2, ids: ['k-7'] });
+  b.diz(e(pessoa(0))); b.diz({ t: 'pf', id: 'p1', d: 34, x: 2, z: 0 }); assert.equal((await a.espera('pf')).d, 34); b.diz(cid(0, [], { q: ['k-7', 'nada'] })); assert.deepEqual(await a.espera('dono'), { t: 'dono', i: 2, ids: ['k-7'] });
   a.diz({ ...e(pessoa(5, 'k-7'), carro('k-7', 1, 1)) }); await b.espera('e'); const c = await entra(s, 'C'), o = await c.espera('ola'); assert.deepEqual([o.c.map(c => c[0]), o.vs.map(v => v[1][0])], [['k-7'], ['p1']]); b.diz(cid(0, [k])); assert.deepEqual((await b.espera('some')).ids, ['k-7']); for (const j of [a, b, c]) j.sai();
 });
 test('a crash push reaches only whoever simulates the other car', async () => {
-  const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'), c = await entra(s, 'C'); await c.espera('ola'); a.diz(e(pessoa(1, 'a-1'), carro('a-1', 1, 1))); await b.espera('e'); b.diz({ t: 'bt', id: 'a-1', de: 'b-1', j: [900, -20, 5, 2, 200] }); const m = await a.espera('bt'); assert.deepEqual([m.id, m.de, m.j], ['a-1', 'b-1', [900, -20, 5, 2, 60]]); await c.nada('bt');
+  const s = sala(), a = await entra(s, 'A'), b = await entra(s, 'B'), c = await entra(s, 'C'); await c.espera('ola'); a.diz(e(pessoa(1, 'a-1'), carro('a-1', 1, 1))); await b.espera('e'); b.diz(e(pessoa(2))); b.diz({ t: 'bt', id: 'a-1', de: 'b-1', j: [900, -20, 5, 2, 200] }); const m = await a.espera('bt'); assert.deepEqual([m.id, m.de, m.j], ['a-1', 'b-1', [130, -20, 5, 2, 60]]); await c.nada('bt');
   b.diz({ t: 'bt', id: 'a-1', de: 'b-1', j: [1, 'x', 0, 0, 0] }); a.diz({ t: 'bt', id: 'a-1', de: '', j: [1, 1, 0, 0, 0] }); await a.nada('bt'); for (const j of [a, b, c]) j.sai();
 });
 test('a different version and a full room are refused', async () => {

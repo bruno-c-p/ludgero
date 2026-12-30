@@ -2,7 +2,7 @@
 import json, math, os
 import numpy as np
 from bairro_pecas import TEL
-FILE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'aereo.json'); D = json.load(open(FILE_PATH)) if os.path.isfile(FILE_PATH) else {}
+FILE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'aerial.json'); D = json.load(open(FILE_PATH)) if os.path.isfile(FILE_PATH) else {}
 COLOR_CONF, SHAPE = .3, .6
 def _cover(cor, mat):
     c = [min(232, max(56, round(int(cor[i:i + 2], 16) / 8) * 8)) for i in (1, 3, 5)]; k = f"visto{c[0]:02x}{c[1]:02x}{c[2]:02x}{mat[:1]}"; TEL.setdefault(k, (c[0] << 16 | c[1] << 8 | c[2], 'telha' if mat == 'ceramica' else 'fibro')); return k

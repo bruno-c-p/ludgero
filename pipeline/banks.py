@@ -7,7 +7,7 @@ from rasterio.features import rasterize
 from rasterio.transform import Affine
 from pyproj import Transformer
 J = '../../game/data/'; w = json.load(open(J + 'world.json'))
-if 'margem' in w: sys.exit('margem.py already ran on this data: run build.py first')
+if 'margem' in w: sys.exit('banks.py already ran on this data: run build.py first')
 X0, Z0, N, C = w['X0'], w['Z0'], w['N'], w['C']; S = (N - 1) * C; LON, LAT = -49.1761, -28.3266; KX = 111320 * math.cos(math.radians(LAT)) * 1.0011; KY = 110860
 R = np.load('relevo.npz'); PE, LG = (np.cumsum(R[k].astype(np.int32), axis=1) / 20. for k in ('perto', 'longe')); TR = Transformer.from_crs(4326, 31982, always_xy=True)
 def ground_height(x, z):

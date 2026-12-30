@@ -1,5 +1,5 @@
 import { acha } from '../gerador/acha.mjs';
-import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { pack } from '../aperta.mjs';
+import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { pack } from '../pack.mjs';
 const ROOT = path.resolve(new URL('../../game', import.meta.url).pathname), OUT_FILE = path.join(ROOT, 'blood', 'mesas.bin'), HOOK = 'let nv = 0, ni = 0; for (const [k] of L)';
 const MIME = { html: 'text/html', js: 'text/javascript', json: 'application/json', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', css: 'text/css' };
 const S = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = acha(u); if (!f) { r.writeHead(404); return r.end(); }

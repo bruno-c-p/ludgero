@@ -1,4 +1,4 @@
-// Photographed sky (CC0 HDRI, see pipeline/ceus.py), sun, weather and ambient light.
+// Photographed sky (CC0 HDRI, see pipeline/skies.py), sun, weather and ambient light.
 import { rebuildStreet, setStreetShine } from './frota/rua.js';
 import { THREE, U, clamp, lerp, sstep, dataTex, fbm, voronoi } from './core.js';
 import { SunLight } from '../vendor/SunLight.js';

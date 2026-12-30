@@ -38,7 +38,7 @@ report('PROVED', 'D1', !r.arq.length && !rp.arq.length, `the ${J.blocos.length} 
 report('PROVED', 'D2', !r.tam.length && !rp.tam.length, 'every mesh opens to exactly (nv*7+ni)*4 bytes, which is what traduz asks for, with nothing left over', [...r.tam, ...rp.tam]);
 report('PROVED', 'D3', !r.ind.length && !rp.ind.length, 'no mesh index goes past nv', [...r.ind, ...rp.ind]);
 report('PROVED', 'D4', !r.linha.length, `the ${wallPoints} wall points (da_parede in tons.blood) point to lines that exist, out of ${J.linhas.length}`, r.linha);
-report('PROVED', 'D5', !r.tipo.length, 'the line of each wall point has the same type as the point: the line swap in emenda_sul.mjs did not mix walls', r.tipo);
+report('PROVED', 'D5', !r.tipo.length, 'the line of each wall point has the same type as the point: the line swap in join_south.mjs did not mix walls', r.tipo);
 report('PROVED', 'D6', !r.mundo.length && !r.caixa.length, `every block point is in the world and less than 1 m from the block's box (worst: ${worst.toFixed(3)} m)`, [...r.mundo, ...r.caixa]);
 report('PROVED', 'D7', !rp.lista.length && !rs.length, 'the part lists have 28 bytes per part, the solids 36 and the ramps 28, all inside the world', [...rp.lista, ...rs]);
 { const f = []; used.forEach((u, k) => { if (!u) return; const s = u.indexOf(0); if (s >= 0) f.push(`${k ? 'detalhe/' + (k - 1) : 'detalhe.bin'}: byte ${s} de ${u.length} without an owner`); }); report('PROVED', 'D8', !f.length, 'every byte of detalhe.bin and of detalhe/ belongs to some stretch of the index', f); }

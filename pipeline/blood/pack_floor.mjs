@@ -1,4 +1,4 @@
-import { gzipSync } from 'node:zlib'; import { MeshoptSimplifier as Simplifier } from '../simplificador.mjs';
+import { gzipSync } from 'node:zlib'; import { MeshoptSimplifier as Simplifier } from '../simplifier.mjs';
 export const WINDOW = 32;
 export function packFloor(v, I, widths) {
   const nv = v.length / 7, nt = I.length / 3, planes = [], addPlane = (n, f, w) => { const b = Buffer.alloc(n * w); for (let k = 0; k < n; k++) for (let q = 0, x = f(k); q < w; q++) b[k + q * n] = x >>> 8 * q & 255; planes.push(b); };

@@ -107,6 +107,6 @@ It stops after the first pair if the machine is busy, and gives a verdict only w
 
 - The phone path: multisampling, block compression and the doubled frame. The backend throws on their calls. WebGPU only has 1 or 4 samples, and phones use 2 today. [PHONES.md](PHONES.md) is the plan, and no phone has been tested.
 - Texture compression on desktop, which the replay turns off on both sides. A match compresses, and `check-play.mjs` compares its memory.
-- Choosing a backend, falling back and losing the device, which `check-play.mjs` covers. Safari and Firefox, which nothing covers.
+- Choosing a backend, falling back and losing the device, which `check-play.mjs` covers. Firefox with a window, which it covers only when run by hand. Safari, which nothing covers.
 - Stutter. One frame played over and over cannot show it, and a match can.
 - `polygonOffset` units are rounded, because WebGPU only takes whole numbers (one call in the game uses 2.5).

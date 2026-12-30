@@ -45,7 +45,8 @@ export async function start(tela, { defines, manifest }) {
   /** From here on the canvas belongs to WebGPU. The page reloads through ponte.js's own recovery, which keeps the place and the room, and opens WebGL 2. */
   const stop = reason => { if (b.stopped) return; b.stopped = reason; console.error('WebGPU stopped:', reason); remember(reason); tela.dispatchEvent(new Event('webglcontextlost', { cancelable: true })); };
   device.lost.then(l => { if (!b.closing) stop(`device lost: ${l.message || l.reason}`); }); addEventListener('pagehide', () => { b.closing = true; });
-  device.onuncapturederror = e => { b.errors.push(e.error.message); stop(`refused: ${e.error.message.slice(0, 300)}`); };
+  // Firefox reports the writes to a lost device before it says that the device is lost, so the loss gets a moment to be the reason
+  device.onuncapturederror = e => { b.errors.push(e.error.message); Promise.race([device.lost, new Promise(r => setTimeout(r, 100))]).then(() => stop(`refused: ${e.error.message.slice(0, 300)}`)); };
   // The game opens while these are built. ponte.js lifts the cover only when busy() says that none is missing
   b.hidden = true; b.prepare(recipes).then(() => { mark('pipelines'); b.hidden = false; if (!query.has('keepmodules')) b.releaseModules(); // the switch is for check-memory.mjs
     if (b.errors.length) stop(b.errors[0]);  });

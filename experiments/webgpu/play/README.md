@@ -71,7 +71,8 @@ One launch of each, with other work on the machine, so take the times as an orde
 - Four trips and eight changes of size move the total by less than 30 MB on either side.
 - When the device is lost, the GPU part goes at once. The heap goes when the page reloads, and the process ends at 1199 MB on WebGL 2.
 - About 90 MB remain, nearly all in mappings that the system does not name.
-- The opening still peaks higher than WebGL 2: 1567 MB against 1160 MB.
+- The opening still peaks higher than WebGL 2. With the temporary copies capped, the page's own peak is 772 MB against 696 MB; it was 1177 MB before. The process still measured 1534 MB just after opening, against 1150 MB, and was down to 1157 MB six seconds later.
+- In that later run, on a busy machine, the process ended the trip at 1182 MB, against 1135 MB on WebGL 2.
 
 ## Browsers
 
@@ -79,6 +80,7 @@ One launch of each, with other work on the machine, so take the times as an orde
 |---|---|
 | Chromium 161 and Chrome 159 | the whole check passes |
 | Firefox 162, from Playwright, without a window | no WebGPU adapter. The match plays on WebGL 2 |
+| Firefox 162, from Playwright, with a window | plays on WebGPU, but took 51.8 s to open on a busy machine, 32.6 s of it until the pipelines were ready. Frame p99 116 ms. A lost device returned to WebGL 2 in the same place, with the wrong reason recorded |
 | Safari 27.2 | not tested: its remote automation is off on the test Mac |
 
 Two players in a room, one on each backend, see each other, and the one on WebGPU comes back to the room on WebGL 2 after losing the device (`check-rooms.mjs`).

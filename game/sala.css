@@ -2,9 +2,7 @@
 #sla .corpo{overflow-x:hidden;max-width:44em}
 .cx{display:block;width:100%;margin:.6em 0 1.4em;padding:.72em .9em;background:rgba(244,238,225,.06);border:1px solid rgba(244,238,225,.35);font:500 1.05em/1.2 Archivo,Arial,sans-serif;color:var(--cal);user-select:text;-webkit-user-select:text;transition:border-color .12s,background .12s}
 .cx::placeholder{color:rgba(244,238,225,.38)}.cx:focus{outline:none;border-color:var(--cal);box-shadow:inset 0 0 0 2px var(--cal);background:rgba(13,15,17,.85)}
-#slp{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(44px,3em),1fr));gap:.25em}#sla h3{margin-bottom:.7em}
-#slp button{aspect-ratio:1;padding:0;background:#2a2d31 url(./img/pessoas.webp) 0 0/1500% 100%;border:0;box-shadow:inset 0 0 0 1px var(--fio);cursor:pointer;opacity:.72;transition:opacity .12s,box-shadow .12s}
-#slp button:focus{outline:none}#slp button:hover{opacity:1;box-shadow:inset 0 0 0 1px var(--cal)}#slp button.on{opacity:1;box-shadow:inset 0 0 0 3px var(--siga)}html:not([data-modo=toque]) #slp button:focus{opacity:1;box-shadow:inset 0 0 0 4px var(--cal)}html:not([data-modo=toque]) #slp button.on:focus{box-shadow:inset 0 0 0 3px var(--siga),inset 0 0 0 7px var(--cal)}
+#slp{flex:none;width:3.4em;height:3.4em}#slx .par{flex-wrap:wrap;align-items:center}#slx .botao{flex:1 1 7em;min-width:0;margin:0;padding:.4em .8em;white-space:normal;line-height:1.15}#sla h3{margin-bottom:.7em}
 .par{display:flex;gap:.7em}.par .cx{flex:1;min-width:0;margin:.6em 0 0}.par .botao{margin-top:.6em}
 #slf p,#sld p{color:var(--giz)}#slt{display:block;margin-top:.15em;font:900 2.8em/1.1 Archivo,Arial,sans-serif;font-stretch:112%;overflow-wrap:anywhere;color:var(--cal);user-select:text;-webkit-user-select:text}
 /* who is in the room: the face in a paving block, ringed with that person's map color */

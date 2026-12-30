@@ -3,11 +3,11 @@ const C = new THREE.Vector3(), PM = new THREE.Matrix4(), FR = new THREE.Frustum(
 export const FRUSTUM = [];
 export const inFrustum = (p, x, y, z, r) => { for (let i = 0; i < 6; i++) { const n = p[i].normal; if (n.x * x + n.y * y + n.z * z + p[i].constant < -r) return false; } return true; };
 export function putInstances(m, l) { const n = l.length, u = m.ult ||= []; m.count = n; m.visible = n > 0; let equal = u.length === n; for (let i = 0; i < n && equal; i++) equal = u[i] === l[i]; if (equal) return; const A = m.instanceMatrix.array; u.length = n; for (let i = 0; i < n; i++) A.set((u[i] = l[i]).e, i * 16); m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, n * 16); m.instanceMatrix.needsUpdate = true; }
-export function chooseVisible(scene, cam, sun) { sun.updateMatrixWorld(); sun.shadow.updateMatrices(sun, cam); sun.shadow.fresca = true; const p = FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes; for (const f of FRUSTUM) f(cam, p, sun.shadow); }
+export function chooseVisible(scene, cam, sun) { sun.updateMatrixWorld(); sun.shadow.updateMatrices(sun, cam); sun.shadow.isFresh = true; const p = FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes; for (const f of FRUSTUM) f(cam, p, sun.shadow); }
 const inside = (p, c) => { for (let i = 0; i < 6; i++) { const n = p[i].normal; if (n.x * (n.x > 0 ? c.x1 : c.x0) + n.y * (n.y > 0 ? c.y1 : c.y0) + n.z * (n.z > 0 ? c.z1 : c.z0) + p[i].constant < 0) return false; } return true; };
 export function byGroups(o, names) {
-  const g = o.geometry, F = []; o.grupos = [];
-  o.onBeforeRender = (r, s, cam) => { const G = o.grupos; if (!G.length) return; const p = FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes; F.length = 0; let u = null;
+  const g = o.geometry, F = []; o.groupList = [];
+  o.onBeforeRender = (r, s, cam) => { const G = o.groupList; if (!G.length) return; const p = FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes; F.length = 0; let u = null;
     G.forEach((c, k) => { if (k && (!inside(p, c) || isOccluded(cam, c.x0, c.y0, c.z0, c.x1, c.y1, c.z1))) return; if (u && u[0] + u[1] === c.i) u[1] += c.n; else F.push(u = [c.i, c.n]); }); g.instanceCount = F[0][1]; };
   o.onAfterRender = (r, s, cam, _, m) => { if (F.length < 2) return; const gl = r.getContext(), A = r.properties.get(m).currentProgram.getAttributes(), L = names.filter(n => A[n]).map(n => { const a = g.attributes[n], l = A[n].location; return [l, a.itemSize, a.placa ||= gl.getVertexAttrib(l, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING)]; }), n = g.index.count, T = g.index.array.BYTES_PER_ELEMENT === 4 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
     const aim = i => { for (const [l, k, b] of L) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.vertexAttribPointer(l, k, gl.FLOAT, false, 0, i * k * 4); } }; for (let q = 1; q < F.length; q++) { aim(F[q][0]); gl.drawElementsInstanced(gl.TRIANGLES, n, T, 0, F[q][1]); r.info.update(n, gl.TRIANGLES, F[q][1]); } aim(0); }; // three.js expects the start to be zero
@@ -29,7 +29,7 @@ export class Batch extends THREE.Mesh {
   constructor(L, mat) {
     const G = new THREE.BufferGeometry(), a0 = L[0].geometry.attributes, nv = L.reduce((t, m) => t + m.geometry.attributes.position.count, 0), ni = L.reduce((t, m) => t + m.geometry.index.count, 0);
     for (const k in a0) { if (mat.userData.sem?.includes(k)) continue; const s = a0[k], A = new s.array.constructor(nv * s.itemSize); let o = 0; for (const m of L) { A.set(m.geometry.attributes[k].array, o); o += m.geometry.attributes[k].array.length; } G.setAttribute(k, new THREE.BufferAttribute(A, s.itemSize, s.normalized)); }
-    const P = G.attributes.position.array, ix = new Uint32Array(ni), de = new Uint16Array(ni / 3), sizeClass = !!L[0].porte, raro = mat.userData.liso?.raro, tp = raro && G.attributes.aP; let b = 0, o = 0;
+    const P = G.attributes.position.array, ix = new Uint32Array(ni), de = new Uint16Array(ni / 3), sizeClass = !!L[0].porte, raro = mat.userData.liso?.rareTest, tp = raro && G.attributes.aP; let b = 0, o = 0;
     L.forEach((m, im) => { const g = m.geometry, I = g.index.array, n = g.attributes.position.count, e = m.matrixWorld.elements; if (e[12] || e[13] || e[14]) for (let i = b * 3; i < (b + n) * 3; i += 3) { P[i] += e[12]; P[i + 1] += e[13]; P[i + 2] += e[14]; } for (let i = 0; i < I.length; i++) ix[o + i] = I[i] + b; de.fill(im, o / 3, (o + I.length) / 3); o += I.length; b += n; });
     const { I, q } = slice(P, ix, t => de[t], tp && (v => raro(Math.floor(tp.getX(v) + .5))), sizeClass); for (const c of q) c.m = L[c.im]; const [J, B] = mat.transparent ? [I, null] : toBlocks(I, q, sizeClass, !sizeClass || L.some(m => !m.visible)); G.setIndex(new THREE.BufferAttribute(J, 1)); super(G, mat); if (tp) { const a = shorten(tp.array); if (a) G.setAttribute('aP', new THREE.BufferAttribute(a, 1)); } this.arma(q, L[0], sizeClass); this.b = B;
     for (const x of [...Object.values(G.attributes), G.index]) x.onUpload(release);
@@ -59,8 +59,8 @@ export class Batch extends THREE.Mesh {
   onBeforeShadow(r, o, cam, sc) {
     const S = this.sombra, i = S._cameras.indexOf(sc), min = S._frustums[i].min, L = sc.right - sc.left, k = this.porte ? L > 500 ? 0 : L > 120 ? 1 : 2 : 4, T = this.T ||= queue(this), { cb, cp, de, um, ep, eb } = T; let n = 0; open(SP, S._frustums[i].planes);
     for (let b = 0, nb = de.length - 1; b < nb; b++) {
-      if (outside(SP, cb, b * 6)) continue; const m = um[b], g = b * 5, so = de[b + 1] - de[b] === 1; if (so && eb[g + 3] < min || (m ? !m.visible : !T.b[b].ms.some(enabled)) || !S.alcanca(i, eb[g], eb[g + 1], eb[g + 2], eb[g + 3], eb[g + 4])) continue;
-      for (let c = de[b]; c < de[b + 1]; c++) { const h = c * 5; if (!so && (ep[h + 3] < min || outside(SP, cp, c * 6)) || !m && !T.q[c].m.visible || !so && !S.alcanca(i, ep[h], ep[h + 1], ep[h + 2], ep[h + 3], ep[h + 4])) continue; ORDER[n] = n; QU[n] = c; KA[n++] = k; }
+      if (outside(SP, cb, b * 6)) continue; const m = um[b], g = b * 5, so = de[b + 1] - de[b] === 1; if (so && eb[g + 3] < min || (m ? !m.visible : !T.b[b].ms.some(enabled)) || !S.canReach(i, eb[g], eb[g + 1], eb[g + 2], eb[g + 3], eb[g + 4])) continue;
+      for (let c = de[b]; c < de[b + 1]; c++) { const h = c * 5; if (!so && (ep[h + 3] < min || outside(SP, cp, c * 6)) || !m && !T.q[c].m.visible || !so && !S.canReach(i, ep[h], ep[h + 1], ep[h + 2], ep[h + 3], ep[h + 4])) continue; ORDER[n] = n; QU[n] = c; KA[n++] = k; }
     }
     this.monta(n);
   }
@@ -70,7 +70,7 @@ export class Batch extends THREE.Mesh {
     this.nf = n; const g = this.geometry; g.drawRange.start = n ? ini[0] : 0; g.drawRange.count = n ? num[0] : 0; for (let i = 0; i < n; i++) ini[i] *= 4;
   }
   resto(r) { // three.js has just drawn the first block; the program and the buffers are still bound
-    const n = this.nf - 1; if (n < 1) return; const gl = r.getContext(); if (MD === undefined) MD = r.extensions.has('WEBGL_multi_draw') ? r.extensions.get('WEBGL_multi_draw') : null; const x = this.umaUma ? null : MD; let t = 0; for (let i = 1; i <= n; i++) t += this.num[i];
+    const n = this.nf - 1; if (n < 1) return; const gl = r.getContext(); if (MD === undefined) MD = r.extensions.has('WEBGL_multi_draw') ? r.extensions.get('WEBGL_multi_draw') : null; const x = this.oneByOne ? null : MD; let t = 0; for (let i = 1; i <= n; i++) t += this.num[i];
     if (x) { x.multiDrawElementsWEBGL(gl.TRIANGLES, this.num, 1, gl.UNSIGNED_INT, this.ini, 1, n); r.info.update(t, gl.TRIANGLES, 1); } else for (let i = 1; i <= n; i++) { gl.drawElements(gl.TRIANGLES, this.num[i], gl.UNSIGNED_INT, this.ini[i]); r.info.update(this.num[i], gl.TRIANGLES, 1); }
   }
   onAfterRender(r) { this.resto(r); }

@@ -148,7 +148,7 @@ node tests/blood/trajes.mjs       # intact, damaged and complete car: the three 
 node tests/blood/far_colour.mjs   # on the light path a vehicle keeps its colour when it changes to the far mesh
 node tests/blood/pausa.mjs        # when paused the game stops rendering, resumes when needed, and never stops in a room
 node tests/blood/lost_gpu.mjs     # an Android that loses the GPU while opening says so and reopens by itself
-node tests/blood/slow_shaders.mjs # the page stays alive while a slow GPU builds the programs one at a time, like Firefox on Windows
+node tests/blood/slow_shaders.mjs # the page stays alive while a slow GPU builds the programs one at a time, like Firefox on Windows; --touch as on a phone, --stuck when the GPU never answers
 node tests/blood/loading_screen.mjs # on a slow computer, the loading screen keeps changing until the game is playable, and progress never goes back (`--touch`, `--firefox`)
 node tests/startup/measure.mjs --browser=<executable> --kind=firefox   # times the startup in a real browser: screens, WebGL calls and stalls
 node tests/blood/benchmark.mjs    # the Benchmark button in Opções, from start to finish, on a simulated phone

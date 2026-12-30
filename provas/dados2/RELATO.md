@@ -57,7 +57,7 @@ Tempos com a máquina dividida: de 0,4 s a 15 s, menos `doors.mjs`, que abre os 
 
 - `game/blood/mesas.bin` é publicado e tem soma, mas o jogo pede `../arv/c/mesas.bin` ou `../arv/m/mesas.bin` (`jogo.blood:165`). Ninguém lê o de `game/blood/`.
 - `pecinhas.bin` traz `noel`, que nenhum `Chapeu` usa; MOITAS_DA_PRACA tem `buxinho`, que `praca.js` nunca planta. Ocupam lugar e não quebram nada.
-- O mapa `chao` de `pele.bin` (45 166 quadrados de 16 m) só é lido por `emenda_sul.mjs`; nenhum `.blood` o lê.
+- O mapa do chão (45 166 quadrados de 16 m) saiu de `pele.bin` para `pipeline/raw/ground.bin.gz`: só `emenda_sul.mjs` e `pedacos.py` o leem.
 - As fotos de material (500 a 530 em `jogo_foto`) e os arquivos de veículo (500 + k em `jogo_chegou`) usam os mesmos números, mas por caminhos separados em `ponte.js`: não se misturam.
 
 ## Item 1: o que guarda número de lista

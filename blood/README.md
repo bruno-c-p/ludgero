@@ -47,6 +47,7 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/mundo.blood`, `cidade.blood`, `ruas.blood`, `avulsas.blood`, `bosque.blood` | terrain, buildings, streets, trees |
 | `jogo/fisica.blood`, `frota.blood` | vehicles and the person on foot |
 | `jogo/efeitos.blood` | rain, wet ground, lightning, smoke, dust, sparks and tire marks |
+| `jogo/character.blood` | the character screen: the body that turns in front of the camera |
 | `jogo/parkour.blood` | getting over things: vaulting low walls, climbing walls and parked cars, and the poses with a hand on the edge |
 | `jogo/carta.blood` | the corner minimap and the street name |
 | `jogo/policia.blood` | crime, stars, patrol cars, officers, punching, pistol, health and waking up afterwards |
@@ -166,6 +167,37 @@ The spoiler and the new wheels only become meshes when the first car that uses t
 `game/blood/oficina.js` puts a dot over each part of the car (height, wheels, paint, glass, neon, engine, spoiler and stereo), shows the cards and settings for the chosen part, and keeps the garage in the browser (`gtasl_garagem`, with each car's photo in `gtasl_garagem_fotos`). Keyboard and gamepad arrive through `navega()`, from `game/js/menu.js`. `jogo_parte`, read after each frame, says where each part is on screen; `jogo_oficina_vao` receives the free space between the panels, and the camera frames the whole car in it. The room server must be published together with the page: the old one rejects a modified car.
 
 `node tests/blood/oficina.mjs` checks everything with three players, with `npx wrangler dev --port 8799` running in `servidor/`.
+
+## Character
+
+The Personagem (Character) tab in the pause menu shows the player's whole body, with the light and the ground of wherever they are. Dragging turns it; two fingers or the wheel zoom. `game/blood/character.js` runs the screen and saves the choice in `gtasl_av`; `currentBody()`, in `game/blood/body.js`, is the only place that reads it, alone or in a room.
+
+In the engine it is `jogo/character.blood`. `Jogo.draw_character` swaps the camera and the player only while the frame is drawn and puts everything back, so opening the screen does not touch the car, a fall or the position. The body has its own clock: when a solo player pauses, the world stays frozen and only the body breathes. The page paints again while the tab is open and rests when it closes (`descansa`, in `ponte.js`). If the player is not standing, the body appears on the nearest free ground.
+
+In a room, the body only travels in the join message (`oi`). Players can try on as many as they like; on leaving the tab the page joins again with the same key and in the same place, and friends read that they left and joined.
+
+`node --test tests/propriedades/character.test.mjs` checks the engine and `node tests/blood/character.mjs` checks the screen.
+
+### Still to do: skin, beard, hat, glasses and clothes color
+
+The engine already draws all of this from a `Jeito`. What is missing is sending it in a room. The plan is for the same `a` field to become a number with more bits, with no new field:
+
+| Bits of `a` | Meaning | Values |
+| --- | --- | --- |
+| 0-3 | body | 0 to 14, as today |
+| 4-6 | skin | 0 the body's own, 1 to 4 the other tones in `PELES` |
+| 7-8 | beard | 0 none, 1 to 3 |
+| 9-10 | head | 0 nothing, 1 cap, 2 straw hat |
+| 11-12 | glasses | 0 the body's own, 1 none, 2 and 3 the two models |
+| 13-17 | shirt | 0 the one in the photo, 1 to 16 in `CAMISAS` |
+| 18-21 | pants | 0 the ones in the photo, 1 to 8 in `CALCAS` |
+
+With the new bits at zero the look is today's, so saved choices keep working. Where to change:
+
+- `Jeito.jogador`, in `gente.blood`: reads the whole number.
+- `wear_look` and `novo_amigo` already take a finished `Jeito`. Their callers cap the number at `CORPOS - 1` and have to stop.
+- `PARTS`, in `character.js`: one line per part. The list, the strip, the keyboard and the gamepad come from it.
+- `servidor/src/sala.js`: caps `a` at 14 today and has to check each piece. That and `rede.blood` change `PROTO`, so the page and the server are published together.
 
 ## Car weight
 

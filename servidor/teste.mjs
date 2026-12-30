@@ -146,6 +146,11 @@ test('only whoever is in charge removes someone, and the removed person cannot r
   const s = sala(), a = await entra(s, 'A', { k: 'ka' }), b = await entra(s, 'B', { k: 'kb' }), c = await entra(s, 'C', { k: 'kc' }); await c.espera('ola'); b.diz({ t: 'tira', i: 3 }); await c.nada('nao'); a.diz({ t: 'tira', i: 1 }); await a.nada('nao');
   a.diz({ t: 'tira', i: 2 }); assert.equal((await b.espera('nao')).por, 'tirado'); assert.equal((await c.espera('tchau')).i, 2); const d = await entra(s, 'B', { k: 'kb' }); assert.equal((await d.espera('nao')).por, 'tirado'); const f = await entra(s, 'F', { k: 'kf' }); assert.equal((await f.espera('ola')).g.length, 2); for (const j of [a, c, f]) j.sai();
 });
+test('changing the body joins again with the same key, and neither the host nor the public list changes', async () => {
+  const s = sala(), a = await entra(s, 'A', { k: 'ka', pub: 1 }), b = await entra(s, 'B', { k: 'kb' }), c = await entra(s, 'C', { k: 'kc' }); await c.espera('ola'); await a.espera('chega'); await a.espera('chega');
+  const b2 = await entra(s, 'B', { k: 'kb', a: 7 }); assert.equal((await b2.espera('ola')).host, 1); const a2 = await entra(s, 'A', { k: 'ka', a: 9, pub: 1 }), o = await a2.espera('ola'); assert.deepEqual([o.host === o.i, o.pub], [true, 1]); assert.ok(await ate(async () => (await naLista(s))?.n === 3));
+  await dorme(150); b2.msgs.length = 0; a2.sai(); assert.equal((await b2.espera('tchau')).host, 2, 'B, who has been there longer than C, does not take over'); for (const j of [b2, c]) j.sai();
+});
 test('a nickname with a swear word becomes Visitante for everyone', async () => {
   const s = sala(), a = await entra(s, 'A'); await a.espera('ola'); const b = await entra(s, 'C4r4lh0'); assert.equal((await b.espera('ola')).n, 'Visitante'); assert.equal((await a.espera('chega')).n, 'Visitante'); a.sai(); b.sai();
   for (const n of ['puta123', 'P U T A', 'Pütaa', 'cu', 'filho da puta', 'xCARALHOx', 'm.e.r.d.a', 'viado', 'fdp']) assert.ok(feio(n), n);

@@ -144,7 +144,7 @@ The vehicle, wanted level, health, and current delivery are not restored.
 
 ## Workshop
 
-Tab, the wrench button on touch screens, or "Oficina" (Workshop) in the pause menu, with the car stopped. The parts are two 32-bit numbers per car (`ka` and `kb`), which travel in the room state along with the color. An original car has both at zero and goes through no extra calculation when drawn. The bits:
+Tab, the wrench button on touch screens, or "Oficina e garagem" (Workshop and garage) in the pause menu, with the car stopped. On foot it opens on the garage, for a player who owns a vehicle. The parts are two 32-bit numbers per car (`ka` and `kb`), which travel in the room state along with the color. An original car has both at zero and goes through no extra calculation when drawn. The bits:
 
 | Bits of `ka` | Meaning |
 | --- | --- |

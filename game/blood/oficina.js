@@ -71,20 +71,20 @@ export function ligaOficina({ e, jogo, guarda, economy, garage, withCash, tela, 
   const repair = (tipo, value) => faz(() => {
     if (!kit) return; garage.track(); const car = economy.find(tipo), result = withCash(() => economy.repair(tipo, value)); if (result !== 'repaired') return refused(result, value);
     if (isWrecked(car)) e.jogo_put_away(jogo, tipo); else e.jogo_set_damage(jogo, tipo, 0, 0);
-    toast('Consertado, novo em folha.'); monta(naGaragem);
+    toast('Conserto feito, novo em folha.'); monta(naGaragem);
   });
   const sale = (tipo, value) => faz(() => {
     if (!kit) return; selling = -1; garage.track(); const current = mine && tipo === kit.tipo, result = withCash(() => economy.sell(tipo, value)); if (result !== 'sold') return refused(result, value);
     e.jogo_put_away(jogo, tipo); if (current || !dela && !garagem().length) fecha(); else corpo(true);
-    toast(`${nomeDe(tipo)} vendido por ${reais(value)}.`);
+    toast(`Venda feita: ${nomeDe(tipo)} por ${reais(value)}.`);
   });
   const action = (data, label, main = false) => `<button type="button" class="botao${main ? ' sim' : ''}" tabindex="-1" ${data}>${label}</button>`;
   const daGaragem = () => {
     const l = garagem(), fotos = guarda.get('garagem_fotos', {}); carro = Math.max(0, Math.min(carro, l.length - 1)); if (!l.length) return ['', `<h3>Garagem vazia</h3>${offer()}`];
     const c = l[carro], solo = !economy.inRoom(), wrecked = solo && isWrecked(c), cost = repairCost(c), value = resaleOf(c), name = nomeDe(c.tipo), cards = faixa('Carros guardados', l.map((c, i) => carta(`data-carro="${i}"`, i === carro, nomeDe(c.tipo), fotos[c.tipo] ? '' : cheio(c.tipo), fotos[c.tipo] && `url(${fotos[c.tipo]})`).replace('"carta"', `"carta larga" data-tinta="${hex(c.cor)}"`)));
-    if (selling === c.tipo && solo) return [cards, `<h3>Vender ${name}?</h3><p>Tu recebe ${reais(value)}${cost ? '. Consertado, vale mais' : ''}. Ele sai da tua garagem.</p><div class="botoes">${action('data-fica', 'Ficar com ele', true)}${action(`data-vende="${value}"`, 'Vender')}</div>`];
-    const where = eEste(c) ? 'É este aqui.' : garage.out().some(o => o.tipo === c.tipo) ? 'Está na rua, onde tu deixou.' : 'Está guardado.';
-    const state = !solo ? 'Na sala ele vem inteiro, e o estrago daqui não conta.' : wrecked ? 'Destruído. Só volta a andar depois do conserto.' : cost ? `${Math.ceil(damageOf(c) * 100)}% estragado. ${where}` : `Inteiro. ${where}`;
+    if (selling === c.tipo && solo) return [cards, `<h3>Vender ${name}?</h3><p>Tu recebe ${reais(value)}, e a garagem fica sem ${name}.${cost ? ' Com o conserto, vale mais.' : ''}</p><div class="botoes">${action('data-fica', 'Não vender', true)}${action(`data-vende="${value}"`, 'Vender')}</div>`];
+    const where = eEste(c) ? 'É este aqui.' : garage.out().some(o => o.tipo === c.tipo) ? 'Na rua, onde tu deixou.' : 'Na garagem.';
+    const state = !solo ? 'Na sala vem sem estrago, e batida daqui não conta.' : wrecked ? 'Perda total. Só volta a andar depois do conserto.' : cost ? `${Math.ceil(damageOf(c) * 100)}% de estrago. ${where}` : `Sem estrago. ${where}`;
     const actions = [eEste(c) || wrecked ? '' : action(`data-traz="${carro}"`, 'Trazer', true), solo && cost ? action(`data-paga="${cost}"`, `Consertar por ${reais(cost)}`, wrecked) : '', solo ? action('data-oferece', `Vender por ${reais(value)}`) : ''].join('');
     return [cards, `<h3>${name}</h3><p><b>${state}</b></p><p>${resumo(c)}</p>${actions && `<div class="botoes">${actions}</div>`}${solo ? `<p>Tu tem ${reais(cash())}.</p>` : ''}${offer()}`];
   };
@@ -113,7 +113,7 @@ export function ligaOficina({ e, jogo, guarda, economy, garage, withCash, tela, 
   const abreParte = p => { parte = p; naGaragem = false; corpo(true); };
   const monta = g => {
     naGaragem = g || !dela; const aba = (d, n, on) => `<button type="button" role="tab" tabindex="-1" data-${d} aria-selected="${on}">${n}</button>`, ombro = (t, b) => dela ? `<kbd class="ombro" data-tecla="${t}" data-pad="${b}">${t}</kbd>` : '';
-    caixa.innerHTML = `<div class="ofv"></div>${naGaragem ? '' : pontos().map(p => `<button type="button" class="ofo" tabindex="-1" data-ponto="${p}" aria-pressed="false" hidden><i></i><span>${PARTES[p][0]}</span></button>`).join('')}<div class="casca"><header class="casca-topo">${ombro('Q', 'LB')}<div class="abas" role="tablist">${dela ? aba('oficina', 'Oficina', !naGaragem) : ''}${aba('garagem', 'Garagem', naGaragem)}</div>${ombro('E', 'RB')}<span class="ofa"></span>${dela && numero(8) > 0 ? `<button type="button" class="botao" tabindex="-1" data-conserta="${bill()}">Consertar${bill() ? ` ${reais(bill())}` : ''}</button>` : ''}<button type="button" class="botao" tabindex="-1" data-original hidden>Original</button><button type="button" class="botao sim" tabindex="-1" data-fecha>Pronto</button></header>
+    caixa.innerHTML = `<div class="ofv"></div>${naGaragem ? '' : pontos().map(p => `<button type="button" class="ofo" tabindex="-1" data-ponto="${p}" aria-pressed="false" hidden><i></i><span>${PARTES[p][0]}</span></button>`).join('')}<div class="casca"><header class="casca-topo">${ombro('Q', 'LB')}<div class="abas" role="tablist">${dela ? aba('oficina', 'Oficina', !naGaragem) : ''}${aba('garagem', 'Garagem', naGaragem)}</div>${ombro('E', 'RB')}<span class="ofa"></span>${dela && numero(8) > 0 && !(mine && naGaragem) ? `<button type="button" class="botao" tabindex="-1" data-conserta="${bill()}">Consertar${bill() ? ` ${reais(bill())}` : ''}</button>` : ''}<button type="button" class="botao" tabindex="-1" data-original hidden>Original</button><button type="button" class="botao sim" tabindex="-1" data-fecha>Pronto</button></header>
 <section class="tab on${naGaragem ? ' solta' : ''}">${naGaragem ? '' : `<div class="col"><h2>${nomeDe(kit.tipo)}</h2>${pontos().map(p => `<button type="button" class="item" tabindex="-1" data-parte="${p}"><span>${PARTES[p][0]}<small></small></span></button>`).join('')}</div>`}<div class="meio"></div><div class="lado"></div></section><footer class="dicas"></footer></div>`;
     corpo(true); dicas();
   };

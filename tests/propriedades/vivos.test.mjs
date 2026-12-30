@@ -1,18 +1,19 @@
+import { GAME, VEHICLE } from '../../game/js/readouts.js';
 import { mock, test } from 'node:test'; import assert from 'node:assert/strict'; import zlib from 'node:zlib'; import { abreJogo, importa, le, paraTodo, Sorte } from './base.mjs';
 import { anda, g, noJogo, V } from './cidade.mjs';
 
 const CAMERA = 16;
 const passos = (j, n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { j.e.jogo_perdoa(j.j); j.passo(dt); } };
 
-const quemVem = () => { for (let i = 0; i < g.n(14); i++) { if (V(i, 4) !== 2 || V(i, 3) > 60 || V(i, 5) < 6.5 || V(i, 10) !== 0) continue; const a = V(i, 2), s = Math.sin(a), c = Math.cos(a); let livre = true; for (let k = 0; k < g.n(14); k++) if (k !== i) { const x = V(k, 0) - V(i, 0), z = V(k, 1) - V(i, 1), f = x * s + z * c; if (f > -8 && f < 40 && Math.abs(x * c - z * s) < 2.6) livre = false; } if (livre) return i; } return -1; };
-const acha = n => { for (let i = 0; i < g.n(14); i++) if (V(i, 14) === n) return i; return -1; };
+const quemVem = () => { for (let i = 0; i < g.n(GAME.vehicleCount); i++) { if (V(i, VEHICLE.driver) !== 2 || V(i, VEHICLE.model) > 60 || V(i, VEHICLE.speed) < 6.5 || V(i, VEHICLE.simulatedBy) !== 0) continue; const a = V(i, VEHICLE.heading), s = Math.sin(a), c = Math.cos(a); let livre = true; for (let k = 0; k < g.n(GAME.vehicleCount); k++) if (k !== i) { const x = V(k, VEHICLE.x) - V(i, VEHICLE.x), z = V(k, VEHICLE.z) - V(i, VEHICLE.z), f = x * s + z * c; if (f > -8 && f < 40 && Math.abs(x * c - z * s) < 2.6) livre = false; } if (livre) return i; } return -1; };
+const acha = n => { for (let i = 0; i < g.n(GAME.vehicleCount); i++) if (V(i, VEHICLE.id) === n) return i; return -1; };
 let chegadas = 0; const batidas = [];
 test('970206d7: quem vem dirigindo espera atrás do carro em que alguém está entrando, sem bater nem empurrar', () => paraTodo(14, s => ({ l: s.um([[60, -85], [-42, -140], [200, -60], [41, -28]]), roda: s.inteiro(40, 90), folga: s.entre(0, 6) }), noJogo((g, { l, roda, folga }) => {
-  if (g.n(7) === 0) { g.e.jogo_carro(g.j); anda(90); } assert.equal(g.n(7), 1, 'não desceu do carro'); g.vai(...l); anda(roda, .05);
-  const q = quemVem(); if (q < 0) return; const n = V(q, 14), a = V(q, 2), D = Math.min(32, Math.max(19, 8 + V(q, 5) ** 2 / 10)) + folga, x = V(q, 0) + Math.sin(a) * D, z = V(q, 1) + Math.cos(a) * D, y = a - 1.57;
-  g.e.jogo_vai(g.j, x - Math.sin(y) * 6, z - Math.cos(y) * 6, y, 15); if (!g.e.jogo_surge(g.j, 0)) return; const u = V(g.n(14) - 1, 14); if (acha(n) < 0) return; const o = acha(u), era = [V(o, 0), V(o, 1)];
+  if (g.n(GAME.onFoot) === 0) { g.e.jogo_carro(g.j); anda(90); } assert.equal(g.n(GAME.onFoot), 1, 'não desceu do carro'); g.vai(...l); anda(roda, .05);
+  const q = quemVem(); if (q < 0) return; const n = V(q, VEHICLE.id), a = V(q, VEHICLE.heading), D = Math.min(32, Math.max(19, 8 + V(q, VEHICLE.speed) ** 2 / 10)) + folga, x = V(q, VEHICLE.x) + Math.sin(a) * D, z = V(q, VEHICLE.z) + Math.cos(a) * D, y = a - 1.57;
+  g.e.jogo_vai(g.j, x - Math.sin(y) * 6, z - Math.cos(y) * 6, y, 15); if (!g.e.jogo_surge(g.j, 0)) return; const u = V(g.n(GAME.vehicleCount) - 1, VEHICLE.id); if (acha(n) < 0) return; const o = acha(u), era = [V(o, VEHICLE.x), V(o, VEHICLE.z)];
   g.e.jogo_vai(g.j, x + Math.cos(a) * 1.9, z - Math.sin(a) * 1.9, a, 15); g.e.jogo_carro(g.j); let perto = 99, pancada = 0, caiu = false;
-  for (let i = 0; i < 55; i++) { anda(1, .033); const e = acha(u), w = acha(n); if (e < 0 || w < 0 || g.n(7) === 0) break; if (Math.hypot(V(e, 0) - era[0], V(e, 1) - era[1]) > .02) pancada = Math.max(pancada, V(e, 5)); caiu ||= g.n(49) > 0; perto = Math.min(perto, Math.hypot(V(e, 0) - V(w, 0), V(e, 1) - V(w, 1))); }
+  for (let i = 0; i < 55; i++) { anda(1, .033); const e = acha(u), w = acha(n); if (e < 0 || w < 0 || g.n(GAME.onFoot) === 0) break; if (Math.hypot(V(e, VEHICLE.x) - era[0], V(e, VEHICLE.z) - era[1]) > .02) pancada = Math.max(pancada, V(e, VEHICLE.speed)); caiu ||= g.n(GAME.fallen) > 0; perto = Math.min(perto, Math.hypot(V(e, VEHICLE.x) - V(w, VEHICLE.x), V(e, VEHICLE.z) - V(w, VEHICLE.z))); }
   if (perto > 9) return; chegadas++; if (pancada > .8) batidas.push(`empurraram o carro a ${pancada.toFixed(1)} m/s`); if (caiu) batidas.push('derrubaram quem estava entrando');
 })).then(() => { assert.ok(chegadas >= 6, `só ${chegadas} chegaram perto: o caso não prova nada`); assert.ok(batidas.length <= 1, `${batidas.length} batidas em ${chegadas}: ${batidas.join('; ')}`); }));
 
@@ -20,12 +21,12 @@ test('149e4647: carro cujo painel e volante ainda não chegaram é visto de fora
   const presos = []; let k = 600;
   const j = abreJogo({ troca: (u, b) => { if (!u.includes('.perto.bin')) return b; presos.push(b); return null; } }); j.e.jogo_estado(j.j, 1); j.passo();
   j.vai(...l, 0, 15); for (let i = 0; i < 300 && !j.e.jogo_surge(j.j, tipo); i++) passos(j, 1);
-  const num = j.e.jogo_veiculo(j.j, j.n(14) - 1, 14), V = k => { for (let i = 0; i < j.n(14); i++) if (j.e.jogo_veiculo(j.j, i, 14) === num) return j.e.jogo_veiculo(j.j, i, k); assert.fail('o veículo sumiu: o caso não prova nada'); };
-  j.e.jogo_vai(j.j, V(0) + Math.cos(V(2)) * 1.9, V(1) - Math.sin(V(2)) * 1.9, V(2), 15); passos(j, 5); j.e.jogo_carro(j.j); for (let i = 0; i < 600 && (j.n(7) !== 0 || i < 120); i++) passos(j, 1); assert.equal(j.n(7), 0, 'não entrou: o caso não prova nada');
-  const longe = () => Math.hypot(j.n(70) - V(0), j.n(72) - V(1));
+  const num = j.e.jogo_veiculo(j.j, j.n(GAME.vehicleCount) - 1, VEHICLE.id), V = k => { for (let i = 0; i < j.n(GAME.vehicleCount); i++) if (j.e.jogo_veiculo(j.j, i, VEHICLE.id) === num) return j.e.jogo_veiculo(j.j, i, k); assert.fail('o veículo sumiu: o caso não prova nada'); };
+  j.e.jogo_vai(j.j, V(VEHICLE.x) + Math.cos(V(VEHICLE.heading)) * 1.9, V(VEHICLE.z) - Math.sin(V(VEHICLE.heading)) * 1.9, V(VEHICLE.heading), 15); passos(j, 5); j.e.jogo_carro(j.j); for (let i = 0; i < 600 && (j.n(GAME.onFoot) !== 0 || i < 120); i++) passos(j, 1); assert.equal(j.n(GAME.onFoot), 0, 'não entrou: o caso não prova nada');
+  const longe = () => Math.hypot(j.n(GAME.cameraX) - V(VEHICLE.x), j.n(GAME.cameraZ) - V(VEHICLE.z));
   for (let modo = 0; modo < 3; modo++) { j.e.jogo_tecla(j.j, CAMERA, 1); j.e.jogo_tecla(j.j, CAMERA, 0); passos(j, 2); }
   passos(j, 30); assert.ok(presos.length, 'o interior não foi pedido: o caso não prova nada'); assert.ok(longe() > 2, `a câmera está a ${longe().toFixed(2)} m do meio de um carro sem painel nem volante`);
-  k += V(3); for (const b of presos) j.entrega(k, b[0] === 31 && b[1] === 139 ? zlib.gunzipSync(b) : b); passos(j, 60); assert.ok(longe() < 1.5, `com o interior em mãos a câmera ficou a ${longe().toFixed(1)} m: o caso não prova nada`);
+  k += V(VEHICLE.model); for (const b of presos) j.entrega(k, b[0] === 31 && b[1] === 139 ? zlib.gunzipSync(b) : b); passos(j, 60); assert.ok(longe() < 1.5, `com o interior em mãos a câmera ficou a ${longe().toFixed(1)} m: o caso não prova nada`);
 }));
 
 function abreFora(s, atraso) {
@@ -34,7 +35,7 @@ function abreFora(s, atraso) {
     const env = { ...imp.env }, chama = ([k, id, u]) => { const p = e.blood_alloc(u.length, 1) >>> 0; new Uint8Array(e.memory.buffer).set(u, p); imp.env[k](id, p, u.length); };
     for (const k of ['pagina_pede', 'pagina_pede_pontos']) env[k] = (id, p, n) => juntando ? fila.push([k, id, new Uint8Array(e.memory.buffer, p >>> 0, n).slice()]) : imp.env[k](id, p, n);
     e = new Era(m, { env }).exports;
-    return { exports: { ...e, jogo_aceita: null, jogo_novo: () => { const j = e.jogo_novo(); juntando = false; assert.ok(fila.length > 10, 'a abertura não pediu arquivo: o caso não prova nada'); for (let i = fila.length - 1; i > 0; i--) { const k = s.inteiro(0, i); [fila[i], fila[k]] = [fila[k], fila[i]]; } preso = fila.pop(); fila.forEach(chama); return j; }, jogo_passo: (...a) => { if (++quadros === atraso) chama(preso); e.jogo_passo(...a); if (quadros <= atraso && e.jogo_numero(a[0], 50) === 1) cedo ??= quadros; } } };
+    return { exports: { ...e, jogo_aceita: null, jogo_novo: () => { const j = e.jogo_novo(); juntando = false; assert.ok(fila.length > 10, 'a abertura não pediu arquivo: o caso não prova nada'); for (let i = fila.length - 1; i > 0; i--) { const k = s.inteiro(0, i); [fila[i], fila[k]] = [fila[k], fila[i]]; } preso = fila.pop(); fila.forEach(chama); return j; }, jogo_passo: (...a) => { if (++quadros === atraso) chama(preso); e.jogo_passo(...a); if (quadros <= atraso && e.jogo_numero(a[0], GAME.loaded) === 1) cedo ??= quadros; } } };
   };
   try { const j = abreJogo(); return { j, cedo, quadros }; } finally { WebAssembly.Instance = Era; }
 }
@@ -124,9 +125,9 @@ test('5e43674b: arquivo que não vem é pedido de novo até vir, seja erro do se
 test('a8816365: fechar o mapa da cidade devolve a memória dos desenhos feitos', async () => {
   await semRede('game/blood/mapa.js'); const $ = paginaDeMentira(), telas = []; const nada = new Proxy(function () { }, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : k === 'width' ? 9 : nada, set: () => true, apply: () => nada });
   const tela = () => { const c = Object.assign(elemento(), { width: 0, height: 0 }); c.getContext = () => new Proxy({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }, { get: (o, k) => o[k] ?? nada, set: () => true }); telas.push(c); return c; };
-  document.createElement = tela; const mapa = tela(); document.getElementById = i => i === 'map' ? mapa : $(i);
+  const mapa = Object.assign(tela(), { clientWidth: 800, clientHeight: 400 }); document.querySelectorAll = () => []; const era = elemento; const caixa = () => Object.assign(era(), { replaceChildren() { }, contains: () => false, remove() { }, prepend() { } }); document.createElement = t => t === 'canvas' ? tela() : caixa(); for (const i of ['mlista', 'mleg']) Object.assign($(i), caixa()); globalThis.getComputedStyle = () => ({ fontSize: '16px' }); document.getElementById = i => i === 'map' ? mapa : $(i);
   Object.assign(globalThis, { Path2D: class { moveTo() { } lineTo() { } closePath() { } addPath() { } }, TELA: { w: 800, h: 400, x: () => 0, y: () => 0 }, devicePixelRatio: 1, requestAnimationFrame: f => setTimeout(f, 16), addEventListener() { } });
-  const { ligaMapa } = await importa('game/blood/mapa.js'), onde = { x: 0, z: 0, yaw: 0, marcas: [] }, m = ligaMapa({ onde: () => onde, marca() { }, solta() { }, nomes: () => 'a' });
+  const { ligaMapa } = await importa('game/blood/mapa.js'), onde = { x: 0, z: 0, yaw: 0, marcas: [] }, m = ligaMapa({ onde: () => onde, marca() { }, vai() { }, nomes: () => 'a' });
   await comRede(async () => new Response(le('game/blood/mapa.bin')), async () => {
     await paraTodo(3, s => [s.entre(-900, 900), s.entre(-900, 900)], async ([x, z]) => {
       Object.assign(onde, { x, z }); telas.length = 1; let cresce; mock.timers.enable({ apis: ['setTimeout'] }); try { await m.abre(true); mock.timers.tick(120); mock.timers.tick(16); cresce = telas.length; } finally { await m.abre(false); mock.timers.reset(); }

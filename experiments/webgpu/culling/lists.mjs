@@ -36,3 +36,10 @@ export function cameraOf(view) {
   const f = new Float32Array(view.buffer, view.byteOffset, view.length), m = f.slice(26, 42), [jx, jy] = f.subarray(42, 44);
   for (let k = 0; k < 4; k++) { m[k * 4] -= jx * 2 * m[k * 4 + 3]; m[k * 4 + 1] -= jy * 2 * m[k * 4 + 3]; } return m;
 }
+
+/** Leaves that reach out of their block. The tests on the block come first, so such a leaf could be hidden while in view. Flag 2 marks a block that always draws. */
+export function outside({ blocks, leaves }) {
+  const place = (a, at) => new Float32Array(a.buffer, a.byteOffset + at * 4, 6); let n = 0;
+  for (let k = 0; k < leaves.length; k += 8) { const at = leaves[k + 6] * 10, leaf = place(leaves, k), block = place(blocks, at); n += !(blocks[at + 9] & 2) && [0, 1, 2].some(c => leaf[c] < block[c] || leaf[c + 3] > block[c + 3]); }
+  return n;
+}

@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as F from './escort_forma.js'; import * as Pc from './pecas.js'; import * as M from './oficina.js'; import { inside } from './escort_dentro.js';
+import * as g from './geo.js'; import * as F from './escort_forma.js'; import * as Pc from './pieces.js'; import * as M from './workshop.js'; import { inside } from './escort_dentro.js';
 const { add, norm, mix, smoothstep } = g, { S, AXLE, ARCH } = F, { sideOf, seenFrom, symmetric } = M;
 const dlo = sideOf([[.672, .908], [.43, 1.112], [.265, 1.250], [.130, 1.328], [-.05, 1.338], [-.46, 1.330], [-.885, 1.300], [-1.04, 1.172], [-1.22, 1.030], [-1.402, .897], [-.93, .904], [-.45, .908], [.10, .910]], .016, 1);
 const vD = sideOf([[.615, .934], [.346, 1.140], [.105, 1.300], [-.175, 1.306], [-.448, 1.300], [-.430, 1.106], [-.408, .930], [.149, .932]], .014, 1), vT = sideOf([[-1.290, .928], [-1.105, 1.085], [-.873, 1.272], [-.552, 1.292], [-.532, 1.10], [-.512, .930], [-.90, .927]], .022, 1);

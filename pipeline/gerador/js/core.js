@@ -1,5 +1,5 @@
-import { glsl } from './mat.js'; import { ESP, ESP_PARS, ESPU, FX } from './efeitos.js';
-import * as THREE from 'three'; import { abre } from './aperto.js'; import { suja, codifica } from './sujeira.js';
+import { glsl } from './mat.js'; import { SSR, SSR_PARS, SSR_UNIFORMS, FX } from './effects.js';
+import * as THREE from 'three'; import { abre } from './aperto.js'; import { isDirty, encodeHeight } from './dirt.js';
 export { THREE };
 export const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -49,7 +49,7 @@ vec3 pocas(vec3 p,vec3 n){
   float a=smoothstep(.62,1.,texture2D(uLamp,q).r)+.4*smoothstep(.7,1.,texture2D(uLamp,q2).r), f=.03+.97*pow(1.-max(-dot(v,n),0.),5.);
   return vec3(1.,.74,.46)*a*f*smoothstep(.86,.95,n.y)*uWet*uNight*1.5;
 }`;
-const LUZES = `
+const LIGHTS = `
 #if defined(FOLHA_)||defined(USE_CLEARCOAT)||defined(USE_SHEEN)||defined(USE_ANISOTROPY)||defined(USE_IRIDESCENCE)||defined(USE_RETROREFLECTION)||defined(USE_DIFFUSE_ROUGHNESS)
 #define INTEIRA_
 #endif
@@ -103,21 +103,21 @@ float ta_=1.-gEs_*.9; B0_*=ta_; B1_*=ta_;
  reflectedLight.directDiffuse+=BRDF_Lambert(material.diffuseContribution)*(E_-(E_-Ef_)*material.specularColor-Ef_*material.specularF90); }
 #endif
 `;
-const LISAS = /^(uNoise|uLamp|uVit|uPos|uEc)$/;
-function nitido(f) {
+const PLAIN = /^(uNoise|uLamp|uVit|uPos|uEc)$/;
+function sharp(f) {
   f = f.replaceAll('fwidth(', 'fw_(').replace('(fw_(x)*uLs)', '(fwidth(x)*uLs)'); let o = '', i = 0; const re = /\b(texture2D|texture|textureGrad)\(/g;
-  for (let m; (m = re.exec(f));) { let j = re.lastIndex, n = 1; const a = [j]; for (; n && j < f.length; j++) { const c = f[j]; if (c === '(' || c === '[') n++; else if (c === ')' || c === ']') n--; else if (c === ',' && n === 1) a.push(j + 1); } if (n) continue; const fim = j - 1, amostra = f.slice(a[0], a[1] - 1).trim(); if (LISAS.test(amostra) || a.length < 2) continue;
+  for (let m; (m = re.exec(f));) { let j = re.lastIndex, n = 1; const a = [j]; for (; n && j < f.length; j++) { const c = f[j]; if (c === '(' || c === '[') n++; else if (c === ')' || c === ']') n--; else if (c === ',' && n === 1) a.push(j + 1); } if (n) continue; const fim = j - 1, sample = f.slice(a[0], a[1] - 1).trim(); if (PLAIN.test(sample) || a.length < 2) continue;
     if (m[1] === 'textureGrad') { if (a.length !== 4) continue; o += f.slice(i, a[2]) + '(' + f.slice(a[2], a[3] - 1) + ')*uLs,(' + f.slice(a[3], fim) + ')*uLs'; } else if (a.length === 2) o += f.slice(i, fim) + ',uLb'; else o += f.slice(i, a[2]) + 'uLb+(' + f.slice(a[2], fim) + ')'; i = fim; }
   return o + f.slice(i);
 }
-export const SORTEIO = 'fract(52.9829189*fract(dot(gl_FragCoord.xy+uSor*5.588238,vec2(.06711056,.00583715))))';
-const POLIDO = /^(bld|rio|agua|igrvitral|vidroLoja|fusca[PVL]i?|carro[PL])$/;
+export const PIXEL_NOISE = 'fract(52.9829189*fract(dot(gl_FragCoord.xy+uSor*5.588238,vec2(.06711056,.00583715))))';
+const POLISHED = /^(bld|rio|agua|igrvitral|vidroLoja|fusca[PVL]i?|carro[PL])$/;
 let kid = 0; export const luz = { leve: false, junta: false };
 export function hook(m, o = {}) {
   const key = 'k' + (o.key || ++kid);
   m.customProgramCacheKey = () => key + (luz.leve ? 'L' : '');
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U, o.u || {}, luz.junta ? ESPU : {});
+    Object.assign(s.uniforms, U, o.u || {}, luz.junta ? SSR_UNIFORMS : {});
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uTime,uWind;\n' + (o.vp || ''))
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (o.vn || ''))
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vb || ''))
@@ -128,8 +128,8 @@ wp_=instanceMatrix*wp_;
 vWP=(modelMatrix*wp_).xyz;
 ` + (o.vw ? o.vw + '\nvec4 mvPosition=viewMatrix*vec4(vWP,1.);gl_Position=projectionMatrix*mvPosition;' : '#include <project_vertex>'));
     if (o.vw) s.vertexShader = s.vertexShader.replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(vWP,1.);');
-    const esp = luz.junta && FX.reflexo && !o.semEsp && (POLIDO.test(o.key) || m.clearcoat > 0);
-    s.fragmentShader = (luz.leve ? '#define LEVE\n' : '') + s.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS + glsl() + (luz.junta ? 'float sol_=0.;\n' + (!esp ? '' : '#define ESP_N 16\n#define ESP_K 1.42\n' + ESP_PARS + '\nfloat gEs_=0.; vec3 gPo_=vec3(0.);\n') : '') + (o.fp || ''))
+    const esp = luz.junta && FX.reflexo && !o.noReflection && (POLISHED.test(o.key) || m.clearcoat > 0);
+    s.fragmentShader = (luz.leve ? '#define LEVE\n' : '') + s.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS + glsl() + (luz.junta ? 'float sol_=0.;\n' + (!esp ? '' : '#define ESP_N 16\n#define ESP_K 1.42\n' + SSR_PARS + '\nfloat gEs_=0.; vec3 gPo_=vec3(0.);\n') : '') + (o.fp || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fc || ''))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.fr || ''))
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (o.fm || ''))
@@ -148,26 +148,26 @@ gPo_=q_;
 #ifdef STANDARD
 sol_=dot(reflectedLight.directDiffuse+reflectedLight.directSpecular,vec3(.3,.6,.1));
 #endif` : '#include <lights_fragment_begin>')
-      .replace('#include <lights_fragment_maps>', (o.fceu ? `float aspero_=material.roughness; ${o.fceu}` : '') + '\n#include <lights_fragment_maps>\n' + (esp ? ESP : ''))
+      .replace('#include <lights_fragment_maps>', (o.fceu ? `float aspero_=material.roughness; ${o.fceu}` : '') + '\n#include <lights_fragment_maps>\n' + (esp ? SSR : ''))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-${o.fceu ? "material.roughness=aspero_; // fceu só vale para o céu refletido" : ""}
+${o.fceu ? "material.roughness=aspero_; // fceu only applies to the reflected sky" : ""}
 #ifdef STANDARD
-if(uNight>.01${o.semLuz ? `&&!(${o.semLuz})` : ''}){ ${LUZES} }
+if(uNight>.01${o.semLuz ? `&&!(${o.semLuz})` : ''}){ ${LIGHTS} }
 {
 float bk_=max(-dot(wN_.xz,uSun.xz),0.); reflectedLight.indirectDiffuse+=BRDF_Lambert(material.diffuseColor)*(uBounce*(.5-.5*wN_.y)*(1.-uNight*.85*smoothstep(3.,18.,vWP.y-cameraPosition.y))+uBounceP*(.22+bk_*(1.-abs(wN_.y)*.6))); }
 #endif
 ` + (o.fl || ''))
       .replace('#include <opaque_fragment>', (o.fo || '') + `#include <opaque_fragment>
 #ifdef ALPHA_TO_COVERAGE
-if(uSor>.5){ if(gl_FragColor.a<${SORTEIO}) discard; gl_FragColor.a=1.; }
+if(uSor>.5){ if(gl_FragColor.a<${PIXEL_NOISE}) discard; gl_FragColor.a=1.; }
 #endif
 `+(luz.junta?`
 #if defined(OPAQUE)&&!defined(FOLHA2)
 gl_FragColor.a=1.-clamp(sol_/max(dot(gl_FragColor.rgb,vec3(.3,.6,.1)),1e-4),0.,1.);
 #endif
-`:'')+`gl_FragColor.rgb=atmos(gl_FragColor.rgb,vWP); uvec4 ruim_=floatBitsToUint(gl_FragColor)&0x7f800000u; // NaN e infinito pelos bits: a comparação comum o compilador do Windows joga fora, e um ponto inválido virava risco preto com halo branco
+`:'')+`gl_FragColor.rgb=atmos(gl_FragColor.rgb,vWP); uvec4 ruim_=floatBitsToUint(gl_FragColor)&0x7f800000u; // NaN and infinity by their bits: the Windows compiler throws the usual comparison away, and one invalid pixel became a black streak with a white halo
 if(any(equal(ruim_.rgb,uvec3(0x7f800000u)))||dot(gl_FragColor.rgb,vec3(1.))>1e4) gl_FragColor.rgb=${/[?&]nan\b/.test(globalThis.location?.search)?'vec3(9.,0.,9.)':'vec3(.02)'}; if(ruim_.a==0x7f800000u) gl_FragColor.a=1.;`);
-    if (luz.junta) s.fragmentShader = nitido(s.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment));
+    if (luz.junta) s.fragmentShader = sharp(s.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment));
   };
   return m;
 }
@@ -182,26 +182,26 @@ export function pnoise(x, y, P) {
 }
 export function fbm(u, v, P, o = 4) { let s = 0, a = .5; for (let i = 0; i < o; i++) { s += a * pnoise(u * P, v * P, P); P *= 2; a *= .5; } return s; }
 const VOR = new Map();
-export function vor(u, v, P) { let T = VOR.get(P); if (!T) { T = new Float64Array(P * P * 3); for (let b = 0; b < P; b++) for (let a = 0; a < P; a++) { const k = (b * P + a) * 3; T[k] = hash2(a, b * 3 + 1); T[k + 1] = hash2(a * 5 + 2, b); T[k + 2] = hash2(a + 9, b + 4); } VOR.set(P, T); }
+export function voronoi(u, v, P) { let T = VOR.get(P); if (!T) { T = new Float64Array(P * P * 3); for (let b = 0; b < P; b++) for (let a = 0; a < P; a++) { const k = (b * P + a) * 3; T[k] = hash2(a, b * 3 + 1); T[k + 1] = hash2(a * 5 + 2, b); T[k + 2] = hash2(a + 9, b + 4); } VOR.set(P, T); }
   const x = u * P, y = v * P, X = Math.floor(x), Y = Math.floor(y); let d1 = 9, d2 = 9, id = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const k = ((((Y + j) % P + P) % P) * P + ((X + i) % P + P) % P) * 3, px = X + i + T[k] - x, py = Y + j + T[k + 1] - y, d = Math.sqrt(px * px + py * py); if (d < d1) { d2 = d1; d1 = d; id = T[k + 2]; } else if (d < d2) d2 = d; } return [d1, d2 - d1, id]; }
 
 let ANISO = 8; export const setAniso = a => ANISO = a;
-const USOS = new WeakMap(); export const subiu = { f: null };
-export function ladrilha(a, n) {
-  const m = n >> 4, q = new Uint32Array(m * m), tem = new Map(), l = []; let b = new Uint8Array(256), w = new Uint32Array(b.buffer);
+const USAGES = new WeakMap(); export const onUploaded = { f: null };
+export function toTiles(a, n) {
+  const m = n >> 4, q = new Uint32Array(m * m), has = new Map(), l = []; let b = new Uint8Array(256), w = new Uint32Array(b.buffer);
   for (let v = 0; v < m; v++) for (let u = 0; u < m; u++) { for (let j = 0, o = v * 16 * n + u * 16; j < 16; j++, o += n) for (let i = 0; i < 16; i++) b[j * 16 + i] = a[o + i]; let h = 0; for (let i = 0; i < 64; i++) { h = Math.imul(h ^ w[i], 0x9E3779B1); h ^= h >>> 15; }
-    let c = tem.get(h); if (!c) tem.set(h, c = []); let k = c.find(k => l[k].every((x, i) => x === w[i])); if (k === undefined) { k = l.length; l.push(w); c.push(k); b = new Uint8Array(256); w = new Uint32Array(b.buffer); } q[v * m + u] = k; }
+    let c = has.get(h); if (!c) has.set(h, c = []); let k = c.find(k => l[k].every((x, i) => x === w[i])); if (k === undefined) { k = l.length; l.push(w); c.push(k); b = new Uint8Array(256); w = new Uint32Array(b.buffer); } q[v * m + u] = k; }
   const L = new Uint32Array(l.length * 64); l.forEach((x, k) => L.set(x, k * 64)); return [new Uint8Array(L.buffer), q];
 }
-const PEND = new Set(); let PLACA = null; export const ligaPlaca = r => PLACA = r;
-export function sobe(tudo) { if (PLACA) for (const t of [...PEND]) if (t.version > 0 && t.image && (t.userData.espera | 0) <= (tudo ? 1 : 0)) { PLACA.initTexture(t); PEND.delete(t); } }
-let fila = Promise.resolve(); export const emFila = f => fila = fila.then(f), texturas = () => fila, CRUA = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
-export function doArquivo(t, blob, o = CRUA) { emFila(async () => { t.image = await createImageBitmap(await blob, o); t.needsUpdate = true; solta(t); sobe(); }); return t; }
-export const solta = t => { PEND.add(t); const m = t.image; if (m) USOS.set(m, (USOS.get(m) || 0) + 1); t.onUpdate = () => { t.onUpdate = null; PEND.delete(t); subiu.f?.(t); const i = t.image, n = (USOS.get(i) || 1) - 1; USOS.set(i, n); t.source.data = { width: i.width, height: i.height, depth: i.depth }; t.mipmaps = []; if (n) return; if (i.close) i.close(); else if (i.getContext) i.width = i.height = 0; }; return t; };
+const PENDING = new Set(); let SIGN = null; export const setRenderer = r => SIGN = r;
+export function upload(everything) { if (SIGN) for (const t of [...PENDING]) if (t.version > 0 && t.image && (t.userData.espera | 0) <= (everything ? 1 : 0)) { SIGN.initTexture(t); PENDING.delete(t); } }
+let queue = Promise.resolve(); export const enqueue = f => queue = queue.then(f), texturesDone = () => queue, RAW_BITMAP = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
+export function fromFile(t, blob, o = RAW_BITMAP) { enqueue(async () => { t.image = await createImageBitmap(await blob, o); t.needsUpdate = true; solta(t); upload(); }); return t; }
+export const solta = t => { PENDING.add(t); const m = t.image; if (m) USAGES.set(m, (USAGES.get(m) || 0) + 1); t.onUpdate = () => { t.onUpdate = null; PENDING.delete(t); onUploaded.f?.(t); const i = t.image, n = (USAGES.get(i) || 1) - 1; USAGES.set(i, n); t.source.data = { width: i.width, height: i.height, depth: i.depth }; t.mipmaps = []; if (n) return; if (i.close) i.close(); else if (i.getContext) i.width = i.height = 0; }; return t; };
 export function dataTex(d, w, h, o = {}) {
   const t = new THREE.DataTexture(d, w, h, o.format || THREE.RGBAFormat, o.type || THREE.UnsignedByteType);
-  t.wrapS = t.wrapT = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.magFilter = o.nearest ? THREE.NearestFilter : THREE.LinearFilter; t.minFilter = o.nearest ? THREE.NearestFilter : o.nomip ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps = !o.nomip && !o.nearest; t.anisotropy = o.nomip ? 1 : ANISO; if (o.srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return solta(t);
+  t.wrapS = t.wrapT = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.magFilter = o.nearest ? THREE.NearestFilter : THREE.LinearFilter; t.minFilter = o.nearest ? THREE.NearestFilter : o.skipMips ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = !o.skipMips && !o.nearest; t.anisotropy = o.skipMips ? 1 : ANISO; if (o.srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return solta(t);
 }
 export function pbrTex(n, fn, bump = 2) {
   const c = new Uint8Array(n * n * 4), H = new Float32Array(n * n), N = new Uint8Array(n * n * 4);
@@ -238,26 +238,26 @@ export class Geo {
   }
   sph(cx, cy, cz, rx, ry = rx, rz = rx, n = 10, m = 7) { const i0 = this.p.length / 3; for (let j = 0; j <= m; j++) { const t = j / m * Math.PI, s = Math.sin(t), c = Math.cos(t); for (let k = 0; k <= n; k++) { const f = k / n * 2 * Math.PI, x = s * Math.cos(f), z = s * Math.sin(f); this.v(cx + x * rx, cy + c * ry, cz + z * rz, x / rx, c / ry, z / rz, k / n, j / m); } } for (let j = 0; j < m; j++) for (let k = 0; k < n; k++) { const a = i0 + j * (n + 1) + k, b = a + n + 1; this.i.push(a, a + 1, b, b, a + 1, b + 1); } }
   torus(cx, cy, cz, R, r, axis = 'x', n = 20, m = 10) { const i0 = this.p.length / 3; for (let j = 0; j <= n; j++) { const A = j / n * 6.28319, c = Math.cos(A), s = Math.sin(A); for (let k = 0; k <= m; k++) { const B = k / m * 6.28319, q = Math.cos(B), w = Math.sin(B); const a = [w, c * q, s * q], pz = [w * r, c * (R + q * r), s * (R + q * r)]; const M = axis === 'x' ? v => v : axis === 'z' ? v => [v[1], v[2], v[0]] : v => [v[1], v[0], -v[2]]; const p = M(pz), N = M(a); this.v(cx + p[0], cy + p[1], cz + p[2], ...N, j / n, k / m); } } for (let j = 0; j < n; j++) for (let k = 0; k < m; k++) { const a = i0 + j * (m + 1) + k, b = a + m + 1; this.i.push(a, b, a + 1, a + 1, b, b + 1); } }
-  esvazia() { this.p = []; this.n = []; this.c = []; this.u = []; this.a = []; this.i = []; }
+  clearAll() { this.p = []; this.n = []; this.c = []; this.u = []; this.a = []; this.i = []; }
   build() {
     const g = new THREE.BufferGeometry(), N = this.p.length / 3; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.p), 3)); const n = new Int8Array(N * 4), c = new Uint8Array(N * 4);
     for (let i = 0; i < N; i++) { for (let k = 0; k < 3; k++) { n[i * 4 + k] = Math.round(this.n[i * 3 + k] * 127); c[i * 4 + k] = Math.round(clamp(this.c[i * 3 + k]) * 255); } c[i * 4 + 3] = 255; }
     g.setAttribute('normal', new THREE.BufferAttribute(n, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(c, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.u), 2)); g.setAttribute('aP', new THREE.BufferAttribute(new Float32Array(this.a), 4)); g.setIndex(N > 65535 ? new THREE.BufferAttribute(new Uint32Array(this.i), 1) : new THREE.BufferAttribute(new Uint16Array(this.i), 1)); return g;
   }
 }
-class Lista { constructor(T, f) { this.d = new T(256); this.length = 0; this.f = f; }
+class List { constructor(T, f) { this.d = new T(256); this.length = 0; this.f = f; }
   cabe(n) { if (this.length + n > this.d.length) { const d = new this.d.constructor(Math.max(this.d.length * 2, this.length + n)); d.set(this.d); this.d = d; } }
   push(...v) { this.cabe(v.length); const f = this.f; for (let i = 0; i < v.length; i++) this.d[this.length++] = f ? f(v[i]) : v[i]; return this.length; } }
 const R127 = x => Math.round(x * 127), R255 = x => Math.round(clamp(x) * 255);
 export class GeoG extends Geo {
-  constructor() { super(); this.p = new Lista(Float32Array); this.n = new Lista(Int8Array, R127); this.c = new Lista(Uint8Array, R255); this.u = new Lista(Float32Array); this.a = new Lista(Float32Array); this.i = new Lista(Uint32Array); }
+  constructor() { super(); this.p = new List(Float32Array); this.n = new List(Int8Array, R127); this.c = new List(Uint8Array, R255); this.u = new List(Float32Array); this.a = new List(Float32Array); this.i = new List(Uint32Array); }
   v(x, y, z, nx, ny, nz, u = 0, v = 0) {
     if (this.m) { const e = this.m.elements, X = e[0] * x + e[4] * y + e[8] * z + e[12], Y = e[1] * x + e[5] * y + e[9] * z + e[13], Z = e[2] * x + e[6] * y + e[10] * z + e[14], a = e[0] * nx + e[4] * ny + e[8] * nz, b = e[1] * nx + e[5] * ny + e[9] * nz, c = e[2] * nx + e[6] * ny + e[10] * nz, l = 1 / (Math.sqrt(a * a + b * b + c * c) || 1); x = X; y = Y; z = Z; nx = a * l; ny = b * l; nz = c * l; }
-    const { p, n, c, u: q, a, col, par } = this, j = p.length, k = q.length, l = a.length; p.cabe(3); n.cabe(3); c.cabe(3); q.cabe(2); a.cabe(4); let d = p.d; d[j] = x; d[j + 1] = y; d[j + 2] = z; d = n.d; d[j] = Math.round(nx * 127); d[j + 1] = Math.round(ny * 127); d[j + 2] = Math.round(nz * 127); d = c.d; d[j] = Math.round(clamp(col[0]) * 255); d[j + 1] = Math.round(clamp(col[1]) * 255); d[j + 2] = Math.round(clamp(col[2]) * 255);
-    d = q.d; d[k] = u; d[k + 1] = v; d = a.d; d[l] = par[0]; d[l + 1] = par[1]; d[l + 2] = par[2]; d[l + 3] = par[3]; p.length = n.length = c.length = j + 3; q.length = k + 2; a.length = l + 4; return j / 3;
+    const { p, n, c, u: q, a, col, par: pair } = this, j = p.length, k = q.length, l = a.length; p.cabe(3); n.cabe(3); c.cabe(3); q.cabe(2); a.cabe(4); let d = p.d; d[j] = x; d[j + 1] = y; d[j + 2] = z; d = n.d; d[j] = Math.round(nx * 127); d[j + 1] = Math.round(ny * 127); d[j + 2] = Math.round(nz * 127); d = c.d; d[j] = Math.round(clamp(col[0]) * 255); d[j + 1] = Math.round(clamp(col[1]) * 255); d[j + 2] = Math.round(clamp(col[2]) * 255);
+    d = q.d; d[k] = u; d[k + 1] = v; d = a.d; d[l] = pair[0]; d[l + 1] = pair[1]; d[l + 2] = pair[2]; d[l + 3] = pair[3]; p.length = n.length = c.length = j + 3; q.length = k + 2; a.length = l + 4; return j / 3;
   }
   build() {
-    const g = new THREE.BufferGeometry(), N = this.p.length / 3, n = new Int8Array(N * 4), c = new Uint8Array(N * 4), a = this.n.d, b = this.c.d, F = (l, k) => new THREE.BufferAttribute(l.d.slice(0, l.length), k); for (let i = 0, j = 0, k = 0; i < N; i++, j += 3, k += 4) { n[k] = a[j]; n[k + 1] = a[j + 1]; n[k + 2] = a[j + 2]; c[k] = b[j]; c[k + 1] = b[j + 1]; c[k + 2] = b[j + 2]; c[k + 3] = 255; } if (this.chao) { const p = this.p.d, t = this.a.d; for (let i = 0; i < N; i++) if (suja(t[i * 4])) c[i * 4 + 3] = codifica(p[i * 3 + 1] - this.chao(p[i * 3], p[i * 3 + 2])); }
+    const g = new THREE.BufferGeometry(), N = this.p.length / 3, n = new Int8Array(N * 4), c = new Uint8Array(N * 4), a = this.n.d, b = this.c.d, F = (l, k) => new THREE.BufferAttribute(l.d.slice(0, l.length), k); for (let i = 0, j = 0, k = 0; i < N; i++, j += 3, k += 4) { n[k] = a[j]; n[k + 1] = a[j + 1]; n[k + 2] = a[j + 2]; c[k] = b[j]; c[k + 1] = b[j + 1]; c[k + 2] = b[j + 2]; c[k + 3] = 255; } if (this.chao) { const p = this.p.d, t = this.a.d; for (let i = 0; i < N; i++) if (isDirty(t[i * 4])) c[i * 4 + 3] = encodeHeight(p[i * 3 + 1] - this.chao(p[i * 3], p[i * 3 + 2])); }
     g.setAttribute('position', F(this.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(c, 4, true)); g.setAttribute('uv', F(this.u, 2)); g.setAttribute('aP', F(this.a, 4)); g.setIndex(N > 65535 ? F(this.i, 1) : new THREE.BufferAttribute(new Uint16Array(this.i.d.subarray(0, this.i.length)), 1)); return g;
   }
 }
@@ -265,5 +265,5 @@ export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * 
 const SL = x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4;
 export const hex = h => [SL((h >> 16 & 255) / 255), SL((h >> 8 & 255) / 255), SL((h & 255) / 255)];
 
-export const MARCAS = []; export const marca = n => { MARCAS.push([performance.now(), n]); if (MARCAS.length > 40) MARCAS.shift(); };
+export const MARKS = []; export const mark = n => { MARKS.push([performance.now(), n]); if (MARKS.length > 40) MARKS.shift(); };
 export async function gunzip(url, onp) { const b = await abre(url); onp && onp(); return b; }

@@ -25,8 +25,8 @@ function descreve(x, arquivo = '') {
   return { tipo: [W.RuntimeError, W.CompileError, W.LinkError].some(c => x instanceof c) ? 'wasm' : 'js', erro: ERROS.has(x?.name) ? x.name : 'outro', motivo: MOTIVOS.find(([, r]) => r.test(texto))?.[0] || 'outro', onde };
 }
 
-/** `pode` diz, a cada vez, se a pessoa deixa coletar: sem isso nada é guardado nem enviado. */
-export function liga({ versao, diz, ambiente = {}, pode = () => true }) {
+/** `pode` diz, a cada vez, se a pessoa deixa coletar: sem isso nada é guardado nem enviado. While `maySend` is false, events are stored and wait. */
+export function liga({ versao, diz, ambiente = {}, pode = () => true, maySend = () => true }) {
   const grava = (k, d) => { if (pode()) poe(k, d); };
   const sessao = { id: novo(), em: Date.now() }; let contada = false;
   const feitos = new Set(), tratados = new WeakSet(); let vista = null, acabou = false, desligada = false, enviando = false, envios = 0, faltas = 0, relogio = 0;
@@ -66,7 +66,7 @@ export function liga({ versao, diz, ambiente = {}, pode = () => true }) {
 
   const agenda = ms => { clearTimeout(relogio); if (!desligada && envios < ENVIOS) relogio = setTimeout(() => envia().catch(() => { }), ms); };
   async function envia() {
-    if (enviando || desligada || !pode() || navigator.onLine === false) return; const agora = Date.now(), fila = [], horas = em => Math.max(0, Math.floor(agora / HORA) - Math.floor(em / HORA));
+    if (enviando || desligada || !pode() || navigator.onLine === false) return; if (!maySend()) return agenda(1000); const agora = Date.now(), fila = [], horas = em => Math.max(0, Math.floor(agora / HORA) - Math.floor(em / HORA));
     for (const k of [...chaves(SESSAO), ...chaves(EVENTO)]) { const d = leia(k); if (d && agora - d.em < VALE) fila.push([k, d]); else tira(k); }
     const lote = fila.slice(0, POR_LOTE); if (!lote.length) return; enviando = true; envios++; let status = 0;
     try {

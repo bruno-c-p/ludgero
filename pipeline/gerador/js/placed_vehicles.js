@@ -1,0 +1,25 @@
+import { clamp } from './core.js'; import { W, surf, along, nearestRoad } from './world.js'; import { G, Veh } from './veh.js'; import { LM } from './landmarks.js'; import { FROTA } from './frota/catalogo.js'; import { CORES as CORES_FOCUS } from './frota/focus.js'; import { CORES as CORES_GOL } from './frota/gol.js'; import { CORES as CORES_HILUX } from './frota/hilux.js'; import { CORES as CORES_OPALA } from './frota/opala.js'; import { CORES as CORES_MOT } from './frota/motorizada.js'; import { CORES_BIZ } from './frota/biz.js'; import { CORES as CORES_307 } from './frota/p307.js'; import { CORES as CORES_SANDERO } from './frota/sandero.js'; import { CORES as CORES_ONIX } from './frota/onix.js';
+const side = (x, z) => {
+  const n = nearestRoad(x, z, r => r.car && r.c !== 'service' && r.c !== 'unknown'), q = along(n.r, clamp(n.t, 5, Math.max(5, n.r.len - 5))), o = n.r.w / 2 - 1;
+  const a = (x - q[0]) * -q[3] + (z - q[1]) * q[2] > 0 ? 1 : -1;
+  return { x: q[0] - q[3] * o * a, z: q[1] + q[2] * o * a, yaw: Math.atan2(q[2] * a, q[3] * a) };
+};
+const LETTER = { ...Object.fromEntries(Object.entries(FROTA).map(([k, c]) => [k, c.letra])), moto: 'M', bici: 'b', bici2: 'b' };
+export const mundo = {
+  L: {}, t: 0,
+  init() {
+    this.veiculos(); this.markBits();
+  },
+  veiculos() {
+    const L = this.L, put = (k, x, z, yaw, color, id = k) => { if (G.cars.some(v => v.fix === id && !v.gone)) return; const v = new Veh(k, x, z, yaw, color); v.keep = 1; v.fix = id; };
+    const s = side(LM.praca.x + 30, LM.praca.z + 25); put('fusca', s.x, s.z, s.yaw, 0x7fb6c8); put('gol', s.x - Math.sin(s.yaw) * 10 + Math.cos(s.yaw) * .5, s.z - Math.cos(s.yaw) * 10 - Math.sin(s.yaw) * .5, s.yaw, CORES_GOL.verde); put('opala', s.x + Math.sin(s.yaw) * 10, s.z + Math.cos(s.yaw) * 10, s.yaw, CORES_OPALA.vermelho);
+    put('sandero', s.x - Math.sin(s.yaw) * 20 + Math.cos(s.yaw) * .5, s.z - Math.cos(s.yaw) * 20 - Math.sin(s.yaw) * .5, s.yaw, CORES_SANDERO.vermelho);
+    put('p307', s.x + Math.sin(s.yaw) * 27, s.z + Math.cos(s.yaw) * 27, s.yaw, CORES_307.prata); put('focus', s.x + Math.sin(s.yaw) * 36.5, s.z + Math.cos(s.yaw) * 36.5, s.yaw, CORES_FOCUS.prata);
+    put('onix', s.x + Math.sin(s.yaw) * 52, s.z + Math.cos(s.yaw) * 52, s.yaw, CORES_ONIX.prata);
+    const m = side(LM.praca.x - 25, LM.praca.z + 10); [['eletrica', 0x7fb8a8], ['moto', 0xa81418], ['xre', 0x9c1008], ['motorizada', CORES_MOT.azul], ['biz', CORES_BIZ.vermelho]].forEach(([k, color], i) => { const d = (1 - i) * 1.7; put(k, m.x + Math.sin(m.yaw) * d, m.z + Math.cos(m.yaw) * d, m.yaw + .87, color); });
+    put('hilux', m.x - Math.sin(m.yaw) * 8 - Math.cos(m.yaw) * 2.8, m.z - Math.cos(m.yaw) * 8 + Math.sin(m.yaw) * 2.8, m.yaw - .87, CORES_HILUX.prata);
+    const b = side(LM.praca.x + 6, LM.praca.z + 30); put('bici', b.x, b.z, b.yaw, 0x2f6f8f); const b2 = side(LM.igreja.x + 18, LM.igreja.z + 30); put('bici', b2.x, b2.z, b2.yaw, 0xa02820, 'bici2');
+  },
+  markBits() { G.marks = G.cars.filter(v => v.fix && !v.drv).map(v => ({ x: v.x, z: v.z, sq: 1, s: 6, c: '#e8ece6', l: LETTER[v.fix], n: '' })); },
+  update(dt) { if ((this.t -= dt) > 0) return; this.t = 2; for (const v of G.cars) if (v.fix && !v.remoto && v.dmg >= 1 && Math.hypot(v.x - G.P.pos[0], v.z - G.P.pos[2]) > 200) { v.keep = 0; v.fix = 0; this.veiculos(); break; } this.markBits(); },
+};

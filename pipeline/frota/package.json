@@ -1,1 +1,1 @@
-{ "name": "frota", "private": true, "type": "module", "scripts": { "assa": "node --import ./tres.mjs assa.js" }, "dependencies": { "meshoptimizer": "^1.3.0" } }
+{ "name": "frota", "private": true, "type": "module", "scripts": { "assa": "node --import ./three_hook.mjs build.js" }, "dependencies": { "meshoptimizer": "^1.3.0" } }

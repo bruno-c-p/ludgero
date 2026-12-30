@@ -1,5 +1,5 @@
-from bairro import *
-from dest2_pecas import *
+from district import *
+from highlight2_pieces import *
 AM, BC_ = 0xe0b93a, 0xe8e6de
 def gas_station(p):
     L = p.L; ground_mat(p, 0, L, -18.8, .02, 'concreto', 0xa3a097, .16, 5)

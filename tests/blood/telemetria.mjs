@@ -9,11 +9,11 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', 
 const PAGINA = '<!doctype html><title>x</title><script type="module">import { liga } from "/blood/telemetria.js"; const v = new URLSearchParams(location.search).get("v"); window.tel = liga({ versao: v, diz: () => ({ etapa: "jogando", fase: 4, aparelho: "computador", q: 1, fps: 58.6, baixo: 31, wasm: 210.4 }) }); addEventListener("error", e => tel.erro(e)); addEventListener("unhandledrejection", e => tel.erro(e)); window.PRONTA = 1;</script>';
 const guardados = p => p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('ludgero_tel_') && !k.startsWith('ludgero_tel_s_')).map(k => k.slice(0, 14)).sort());
 const vistas = async (p, n) => { for (let i = 0; i < 60; i++) { if ((await guardados(p)).filter(k => k === 'ludgero_tel_v_').length === n) return; await dorme(50); } assert.fail(`esperava ${n} vistas, há ${await guardados(p)}`); };
-let nv = 0;
+let nv = 0; const VERSION = /src="ponte\.js\?v=(\w*)"/.exec(fs.readFileSync(path.join(SERVIDOR, '../game/blood/index.html'), 'utf8'))[1]; // empty until the site is published
 async function cenario(prepara) {
   const v = (++nv).toString(16).padStart(12, '0'), cx = await b.newContext({ viewport: { width: 160, height: 90 } }), pedidos = [], todos = [], quebras = []; cx.setDefaultTimeout(10e3);
   await cx.route(u => u.pathname === '/blood/leve.html', r => r.fulfill({ contentType: 'text/html', body: PAGINA })); await prepara?.(cx);
-  cx.on('request', q => { if (!q.url().includes('/telemetria/')) return; todos.push(q); if (JSON.parse(q.postData()).eventos.length) pedidos.push(q); });
+  cx.on('request', q => { if (!q.url().includes('/telemetria/')) return; todos.push(q); if (JSON.parse(q.postData()).eventos?.length) pedidos.push(q); });
   const abre = async () => { const p = await cx.newPage(); p.on('pageerror', x => quebras.push(String(x))); await p.goto(`${BASE}/blood/leve.html?v=${v}&sala=sala-secreta`); await p.waitForFunction('window.PRONTA'); return p; };
   const cai = async p => { const caiu = new Promise(ok => p.on('crash', ok)); p.goto('chrome://crash').catch(() => { }); await caiu; await p.close().catch(() => { }); };
   const chegaram = async () => (await (await fetch(BASE + '/telemetria/resumo?dias=14', { headers: { Authorization: 'Bearer local' } })).json()).grupos.filter(g => g.versao === v);
@@ -76,9 +76,9 @@ if (process.argv.includes('--jogo')) CASOS['no jogo: nada com a coleta desligada
   const resumo = async () => (await (await fetch(BASE + '/telemetria/resumo?dias=14', { headers: { Authorization: 'Bearer local' } })).json()).grupos.filter(g => !g.versao.startsWith('0000000')), ate = async (tipo, situacao) => { for (let i = 0; i < 100; i++) { const g = (await resumo()).find(g => g.tipo === tipo && g.situacao === situacao); if (g) return g; await dorme(100); } assert.fail('não chegou ' + tipo); };
   await Promise.all([
     (async () => { const p = await jogo(sem, ''); assert.deepEqual(await guardados(p), []); assert.equal(sem.todos.length, 0); assert.equal(await p.evaluate(() => performance.getEntriesByType('resource').some(r => /telemetria/.test(r.name))), false); await sem.cx.close(); })(),
-    (async () => { const p = await jogo(c, ''); await p.evaluate(() => { T.quadro(.03); T.quadro(.03); new Uint8Array(T.e.memory.buffer).fill(255, 1 << 20); setTimeout(() => T.quadro(.03)); }); const g = await ate('wasm', 'confirmada'); console.log('    ' + JSON.stringify(g)); assert.match(g.versao, /^[0-9a-f]{12}$/); assert.match(g.onde, /^jogo\.wasm:\d+(<\d+){3}$/); assert.ok(g.mediana.wasm > 0); await p.close({ runBeforeUnload: true }); })(),
+    (async () => { const p = await jogo(c, ''); /* All in one go: a file that arrives between the damage and the frame crashes first, in blood_alloc, two functions deep. */ await p.evaluate(() => { setTimeout(() => { T.quadro(.03); T.quadro(.03); new Uint8Array(T.e.memory.buffer).fill(255, 1 << 20); T.quadro(.03); }); }); const g = await ate('wasm', 'confirmada'); console.log('    ' + JSON.stringify(g)); assert.equal(g.versao, VERSION); assert.match(g.onde, /^jogo\.wasm:\d+(<\d+){3}$/); assert.ok(g.mediana.wasm > 0); await p.close({ runBeforeUnload: true }); })(),
   ]);
-  const p = await jogo(c, '&toque'); await p.evaluate(() => { const m = T.e.memory.buffer, era = new Uint8Array(m).slice(); new Uint8Array(m).fill(255, 1 << 20); setTimeout(() => { try { T.n(0); } finally { new Uint8Array(m).set(era); } }); }); await ate('wasm', 'erro');
+  const p = await jogo(c, '&toque'); await p.evaluate(() => { const m = T.e.memory.buffer, era = new Uint8Array(m).slice(); new Uint8Array(m).fill(255, 1 << 20); setTimeout(() => { try { T.n(T.GAME.placeReady); } finally { new Uint8Array(m).set(era); } }); }); await ate('wasm', 'erro');
   await p.evaluate(() => { T.gl.getExtension('WEBGL_lose_context').loseContext(); }); const g = await ate('placa', 'confirmada'); console.log('    ' + JSON.stringify(g)); assert.equal(g.aparelho, 'toque'); assert.ok(g.mediana.placa > 0 && g.mediana.pico >= g.mediana.placa); await p.close();
   assert.equal((await resumo()).some(g => g.tipo === 'encerrou'), false); return c;
 };

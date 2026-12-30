@@ -1,6 +1,6 @@
 import { read, mod, finish, ROOT } from './_room.mjs';
 
-const fleet = read('blood/jogo/frota.blood'), net = read('blood/jogo/rede.blood'), roomJs = read('game/blood/sala.js'), server = read('servidor/src/sala.js');
+const fleet = read('blood/jogo/frota.blood'), net = read('blood/jogo/rede.blood'), roomJs = read('game/blood/sala.js');
 const list = (s, re) => JSON.parse('[' + s.match(re)[1].replace(/'/g, '"') + ']');
 const NAMES = list(fleet, /pub const NOMES: \[str; \d+\] = \[([^\]]*)\]/);
 const BIKES = +fleet.match(/pub const BICIS: u64 = (\d+)/)[1];
@@ -20,7 +20,7 @@ const keys = Object.keys(FROTA), mismatched = NAMES.slice(0, BIKES).map((n, i) =
 put('T3', mismatched.length === 0 && keys.length === BIKES, 'PROVED', `NOMES[0..${BIKES}) in frota.blood equals, in order, the ${keys.length} keys of FROTA in catalogo.js${mismatched.length ? `; it differs at ${mismatched.slice(0, 3)}` : ''}`);
 
 const POSES = list(net, /const POSES: \[str; \d+\] = \[([^\]]*)\]/);
-const ROOM_POSES = JSON.parse(server.match(/const POSES = new Set\((\[[^\]]*\])\)/)[1].replace(/'/g, '"'));
+const { POSES: ROOM_POSES } = await import(ROOT + 'game/js/proto.js');
 const person = pose => [0, 0, 0, 0, pose, 0, 0, 0, 0, 0];
 const unknownPoses = POSES.filter(p => !mod.lePessoa(person(p)));
 put('T4', unknownPoses.length === 0 && POSES.length === ROOM_POSES.length && ROOM_POSES.every(p => POSES.includes(p)), 'PROVED', `the ${POSES.length} poses of the game and of the room are the same`);

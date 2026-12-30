@@ -70,10 +70,10 @@ git grep -cIE "$A|$P" 48389e5a6 -- tests/blood
 | `servidor` | names, comments, tests, scripts | errors a player can see, and the old address page |
 | `tests` | names, test titles, assertion messages, runner options, `defeitos.tsv` | labels the tests look for on screen |
 | `provas` | seven reports, proofs, mutation scripts | labels quoted from the game |
-| `pipeline`, except `gerador` | names, comments, script output, `origens.json` | signs and lettering, voice lines, place names |
+| `pipeline`, except `gerador` | names, comments, script output, `origins.json` | signs and lettering, voice lines, place names |
 | `pipeline/gerador` | the old three.js game, kept as a recording tool | text it records into the map |
 
-JSON is not in the table, because most of it is data. `pipeline/blood/origens.json`, `pacotes.json` and `cedo.json` are first-party configuration and belong to the pipeline batch.
+JSON is not in the table, because most of it is data. `pipeline/blood/origins.json`, `pacotes.json` and `cedo.json` are first-party configuration and belong to the pipeline batch.
 
 ### Excluded
 
@@ -95,6 +95,7 @@ Something outside the source file depends on these names. Renaming one takes a c
 | Published addresses | `/sala/*`, `/telemetria/*`, every file under `game/` | cached pages request files that no longer exist |
 | WebAssembly exports | 77 distinct `jogo_*` names in `blood/` | the page, tests and proofs that call them |
 | Data formats | `.bin` headers (`vivo`, `mostradores`), `catalogo.js` fields | generators, page and Blood must change together |
+| Build scripts run on other commits | `pipeline/blood/compila.sh`, `pipeline/blood/versao.mjs` | `publicar.yml` and `game_at.mjs` run them by path on older commits, which have the old names |
 | Required checks | job ids `regras` and `origens` | pull requests wait forever for a check that never reports |
 | Commit trailer | `Gerado-ok:` | the generated-data check stops accepting it |
 
@@ -104,7 +105,8 @@ Element ids and classes, environment variables and command options are internal,
 
 Some scripts read other source files with regular expressions. A rename or a translated comment can break them, or worse, make them match nothing.
 
-- `pipeline/blood/contrato.mjs` hashes `servidor/src/sala.js`, `rede.blood`, `lugares.blood`, `marcos.blood`, `posse.blood`, part of `frota.blood` and `destroco.blood`, and three lines of `blood/README.md` into `PROTO`. It ignores whole-line `//` comments in the first five, and nothing else. That is why `blood/README.md` keeps three Portuguese lines in an HTML comment.
+- `pipeline/blood/contrato.mjs` reads tables by name (`NOMES`, `VAGAS`, `PAPEIS`, `PATIOS`, `FIXOS`, `CARGAS`, `SALA`), and stops when it does not find one. A comment or a rename of anything else does not change `PROTO`.
+- `tests/protocol.test.mjs` compares exact lines of `rede.blood`, `vida.blood`, `vacas.blood` and `treino.blood` with `pipeline/blood/protocol.mjs`.
 - `tests/regras.mjs` searches for `m.altura`, `m.chao`, `T.pronto(` and file names, with an exact count per file.
 - `tests/propriedades/defeitos.test.mjs` reads `defeitos.tsv`.
 - Several generators in `pipeline/blood` extract code and shaders from `pipeline/gerador`.
@@ -152,7 +154,7 @@ One pull request per row, or several where the row says so. Every batch keeps be
 
 Rules for ordering:
 
-- A change to code hashed by `contrato.mjs` changes `PROTO`. Group those files in one pull request: `sala.js` from batch 7 with `rede.blood`, `posse.blood`, `lugares.blood` and `marcos.blood` from batch 9. Point `contrato.mjs` at code instead of `blood/README.md` in that same change, and remove the three hidden lines.
+- Renames in `sala.js` and `rede.blood` do not change `PROTO`. Message kinds and keys do: they are in `pipeline/blood/protocol.mjs`, and belong to batch 13.
 - `pipeline/cidade` has 1,092 files, most of them small and alike. Rename the shared kits with a script that also updates every caller, and commit the script's command in the pull request.
 - Batch 13 comes last because moving files makes every other open branch conflict.
 

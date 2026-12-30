@@ -1,4 +1,4 @@
-import { norm } from './geo.js'; import { cabin } from './molde_dentro.js'; import { create } from './palio_painel.js';
+import { norm } from './geo.js'; import { cabin } from './mold_interior.js'; import { create } from './palio_painel.js';
 const X0 = .350, pe = x => 1.050 - .012 * (x / .6) ** 2, PA = create({ zf: .435, y: 1.010, x: X0, w: .690, pe });
 export const inside = (F, C, X) => cabin(F, C, X, { painel: PA.painel, pe, vc: [X0, .905, .255], vn: norm([0, .42, -.90]), vr: .188, radii: [[1.70, .034], [-1.70, .034], [3.14, .040]], cubo: [.066, .078, -.008], piso: .278, lp: .745, top: .880, paint: .930, doors: [.620, -.300], sidePanels: [-.325, -1.05], cinto: [-.370, 1.250], arm: .665, doorFabric: 'tecido', crank: [.06, .690], crankT: [-.62, .700],
   mats: ['tecido', 'plasticoB', 'tecidoE'], seats: { x: X0, y: .435, z: -.170, w: .245, f: .245, alt: .300, recline: .28 }, tras: { y: .435, z: -.920, w: .575, f: .225, alt: .280 }, parcelShelf: [.950, -1.16, -1.66, .575], cz: .20, manopla: [0, .655, .130], fundo: .80, pz: .58, tunnel: [.100, .090],

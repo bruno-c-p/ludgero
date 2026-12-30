@@ -1,5 +1,5 @@
-from bairro import *
-from dest8_pecas import *
+from district import *
+from highlight8_pieces import *
 B = District(__name__, ficha='zezo_dacio', limits=(0, 95), seed=59, skip_list=['casa d1', 'frente d1'])
 REMOVED, WORKS = B.build()
 REMOVED.append([round(v, 1) for v in world_().b[4263][3]]); GA, GB, GD, GY = (1495.5, 324.1), (1531.5, 321.5), 22, 54.6

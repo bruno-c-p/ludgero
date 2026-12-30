@@ -26,6 +26,15 @@ async function player(nick, query) {
 }
 /** Both a time and a number of frames of the game, because a simulated GPU draws less than one a second. */
 const frames = async (p, n, ms) => { const from = await p.evaluate('FRAMES'); await rest(ms); await p.waitForFunction(n => FRAMES >= n, from + n, { timeout: 60000 * slow, polling: 50 }); };
+/** Waits for the page that follows a loss. If it does not come, says which step it is on: the reload, the choice of a backend or the opening. */
+async function reopened(p, limit) {
+  const start = Date.now(), steps = [['reloaded', '!window.OLD'], ['chose a backend', '!window.OLD && window.RENDER'], ['opened', '!window.OLD && window.READY']], took = [];
+  for (const [name, ready] of steps) {
+    try { await p.waitForFunction(ready, null, { timeout: Math.max(1, limit - (Date.now() - start)), polling: 200 }); took.push(`${name} after ${((Date.now() - start) / 1000).toFixed(0)} s`); }
+    catch { const now = await Promise.race([p.evaluate(() => ({ old: !!window.OLD, render: window.RENDER?.name, why: window.RENDER?.why || RENDER?.backend?.stopped, text: document.getElementById('load')?.textContent, frames: window.FRAMES, hidden: document.hidden, recovery: sessionStorage.ludgero_recovery })), rest(20000).then(() => 'the page does not answer')]).catch(x => x.message); throw new Error(`the page after the loss never ${name} in ${limit / 1000} s: ${took.join(', ') || 'nothing before that'}. ${JSON.stringify(now)}`); }
+  }
+  return took.join(', ');
+}
 const inRoom = p => p.waitForFunction("document.getElementById('social').classList.contains('on')", null, { timeout: 20000 * slow }), friends = (p, n) => p.waitForFunction(n => document.querySelectorAll('.amigo').length === n, n, { timeout: 20000 * slow }).then(() => true, () => false);
 const join = async p => { await p.locator('#slv').click(); await inRoom(p); await rest(900); if (!await p.evaluate("document.body.classList.contains('jogando')")) await p.locator('#sai').click(); if (!await p.evaluate("document.body.classList.contains('jogando')")) await p.locator('#play').click(); }, place = p => p.evaluate(() => [N(3), N(4)]);
 try {
@@ -41,7 +50,7 @@ try {
     check(d.plausible && (!d.shown || d.shown.size === d.size && !d.shown.off), `${name} drew a picture of the city`, JSON.stringify(d)); if (!o.software) await p.screenshot({ path: path.join(o.save, `${name}.png`) }); // the canvas as the player sees it
   }
   const b = await ana.evaluate(() => { const b = RENDER.backend; return { errors: b?.errors, stopped: b?.stopped, missing: b?.missing }; }); check(!b.stopped && !b.errors?.length && !b.missing?.length, 'no refused command with a friend on the screen', b.stopped || b.errors?.[0] || '');
-  await rest(1200); const was = await place(ana); await ana.evaluate(() => { window.OLD = 1; RENDER.backend.device.destroy(); }); await ana.waitForFunction('!window.OLD && window.RENDER && window.READY', null, { timeout: 90000 * slow, polling: 200 });
-  check(await ana.evaluate('RENDER.name') === 'webgl2', 'after losing the device, Ana is on WebGL 2'); await inRoom(ana).then(() => check(true, 'and back in the room by herself'), () => check(false, 'and back in the room by herself')); check(await friends(ana, 1) && await friends(beto, 1), 'they see each other again'); const now = await place(ana); check(Math.hypot(now[0] - was[0], now[1] - was[1]) < 10, 'in the same place', `${Math.hypot(now[0] - was[0], now[1] - was[1]).toFixed(1)} m away`);
+  const ahead = await ana.evaluate('RENDER.backend.mostAhead'); console.log(`     at most ${ahead} submits waiting for the GPU, opening included`); await rest(1200); const was = await place(ana); await ana.evaluate(() => { window.OLD = 1; RENDER.backend.device.destroy(); }); const steps = await reopened(ana, 90000 * slow);
+  check(await ana.evaluate('RENDER.name') === 'webgl2', 'after losing the device, Ana is on WebGL 2', steps); await inRoom(ana).then(() => check(true, 'and back in the room by herself'), () => check(false, 'and back in the room by herself')); check(await friends(ana, 1) && await friends(beto, 1), 'they see each other again'); const now = await place(ana); check(Math.hypot(now[0] - was[0], now[1] - was[1]) < 10, 'in the same place', `${Math.hypot(now[0] - was[0], now[1] - was[1]).toFixed(1)} m away`);
 } catch (x) { check(false, 'finished', x.stack.slice(0, 700)); } finally { await browser.close(); site.close(); }
 console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);

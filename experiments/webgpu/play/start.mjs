@@ -51,7 +51,7 @@ export async function start(tela, { defines, manifest }) {
     if (b.errors.length) stop(b.errors[0]);  });
   badge('WebGPU experimental'); window.RENDER = { name: 'webgpu', backend: b, stop, marks };
   const squeezer = new Squeezer(b), compressor = squeezer.blocks ? Object.assign((t, image, color, two) => { try { return squeezer.photo(t.texture, image, color, two); } catch (x) { stop(`compression: ${x.message}`); return true; } }, { tipo: 'BC', motivo: '' }) : null;
-  return { busy: () => b.hidden && !b.stopped, gl: pageGl(b, `WebGPU ${info.vendor} ${info.architecture}`), compressor, wrap: (env, page) => wrap(b, query.has('solta') ? null : squeezer, stop, env, page) };
+  return { busy: () => b.hidden && !b.stopped, gl: pageGl(b, `WebGPU ${info.vendor} ${info.architecture}`, stop), compressor, wrap: (env, page) => wrap(b, query.has('solta') ? null : squeezer, stop, env, page) };
 }
 
 /** ponte.js still answers these: they give out or take back object numbers, or count the bytes sent while the game opens. */

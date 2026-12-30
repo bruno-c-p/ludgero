@@ -14,5 +14,8 @@ export const patchForPlay = (source, options) => change(source, [
   ['compressorDe(gl, gl.compressor)', 'webgpu ? webgpu.compressor : compressorDe(gl, gl.compressor)'],
   ['ajudantes.forEach(lend); await buildEarly(program);', 'ajudantes.forEach(lend); if (!webgpu) await buildEarly(program);'],
   ['return !!window.PARADO || cercas.length < 2;', 'return !!window.PARADO || !webgpu?.busy() && cercas.length < 2;'],
+  // After 120 screen refreshes ponte.js stops waiting for the GPU and draws anyway. WebGL calls block by themselves when the GPU is far
+  // behind. WebGPU's do not, so a GPU that takes longer than that per frame would fall further behind with every frame. gl.mjs decides when a GPU that does not answer is lost.
+  ['|| ++esperou > 120) { if (esperou > 120) {', '|| !webgpu && ++esperou > 120) { if (esperou > 120) {'],
   [IMPORTS, '{ env: webgpu ? webgpu.wrap(env, { O, memory: () => e.memory.buffer }) : env })).exports'],
 ]);

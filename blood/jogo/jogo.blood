@@ -1938,7 +1938,8 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
             for k in j.vida.elenco { j.pede_carro(k) }
             for k in j.vida.motos { j.pede_carro(k) }
         }
-        j.escolhe_caminhoes(agora)
+        let (x, _, z) = j.onde_esta()
+        j.vida.escolhe_caminhoes(x, z, j.peso > 2.5, agora)
         for k in j.vida.caminhoes { if !j.frota[k].pedido && j.caminhoes_vindo() < 2 { j.pede_carro(k) } }
         povoa(mut j, false, Ceu.as(j.hora, 0.0).noite)
     }

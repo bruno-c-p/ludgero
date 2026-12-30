@@ -174,6 +174,7 @@ pub fn foto(h: u64, id: u32, ok: u32) needs { placa.Gl, placa.Pagina } {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
         if j.p.awaits(id) {
             j.p.sharpen(j.vida.q == 2 && !j.p.rapido)
+            if id < 106 { j.ceu_visto = -999.0 }
             refine(mut j)
             return
         }
@@ -1501,7 +1502,9 @@ priv fn topo_de(m: Modelo, f: Malha) -> f32 {
 const MODEL_PHOTOS: [u32; 7] = [200, 220, 240, 260, 280, 300, 310]
 const MODEL_NAMES: [str; 7] = ["arvores", "sibipiruna", "jeriva", "igreja", "canteiro", "objetos", "mesas"]
 
-/// Asks for the next real photo: first the ones of Pintor.refine, then the ones of the models.
+const YARD_PHOTO: u32 = 541
+
+/// Asks for the next real photo: first the ones of Pintor.refine, then the ones of the models, then the yard map.
 priv fn refine(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     if j.p.refining() {
         j.p.refine()
@@ -1512,7 +1515,12 @@ priv fn refine(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
         j.model_at += 1
         j.model_photo = 0
     }
-    if j.model_at >= 7 { return }
+    if j.model_at > 7 { return }
+    if j.model_at == 7 {
+        j.model_sharp = placa.Gl.textura()
+        placa.Pagina.pede_foto(YARD_PHOTO, if j.p.rapido { "quintal.m.webp" } else { "quintal.webp" }, j.model_sharp, placa.RG8)
+        return
+    }
     let q = j.modelos[j.model_at].photos[j.model_photo]
     let size = if j.p.rapido { "c" } else { "m" }
     let name = MODEL_NAMES[j.model_at]
@@ -1520,13 +1528,19 @@ priv fn refine(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     placa.Pagina.pede_foto(model_photo_id(j), "../arv/photos/$size/$name${q.image}.webp", j.model_sharp, if q.kind == 1 { placa.SRGBA8 } else { placa.RGBA8 })
 }
 
-priv fn model_photo_id(j: Jogo) -> u32 { MODEL_PHOTOS[j.model_at] + j.modelos[j.model_at].photos[j.model_photo].image }
+priv fn model_photo_id(j: Jogo) -> u32 { if j.model_at == 7 { YARD_PHOTO } else { MODEL_PHOTOS[j.model_at] + j.modelos[j.model_at].photos[j.model_photo].image } }
 
 priv fn sharpen_model(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     let k = j.model_at
-    let q = j.modelos[k].photos[j.model_photo]
     let t = j.model_sharp
     j.model_sharp = 0
+    if k == 7 {
+        placa.Gl.apaga_tex(j.piso.quintal)
+        j.piso.quintal = t
+        j.model_at = 8
+        return
+    }
+    let q = j.modelos[k].photos[j.model_photo]
     j.model_photo += 1
     if q.kind == 0 {
         placa.Gl.apaga_tex(j.modelos[k].nor[q.material])

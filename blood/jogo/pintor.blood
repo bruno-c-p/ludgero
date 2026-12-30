@@ -53,7 +53,8 @@ const PILHA: u64 = 31
 const BODIES: u64 = 30
 const PLANTS: u64 = BODIES + PILHA
 const SIGNS: u64 = PLANTS + 4
-const PHOTOS: u64 = SIGNS + 4
+const SKIES: u64 = SIGNS + 4
+const PHOTOS: u64 = SKIES + 3
 const CEUS: [str; 3] = ["dia", "tarde", "poente"]
 
 const MATERIAL_INTEIRO: u32 = 560
@@ -255,7 +256,7 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     for k in 0..3u64 {
         p.t_ceu[k * 2] = placa.Gl.textura()
         p.t_ceu[k * 2 + 1] = placa.Gl.textura()
-        placa.Pagina.pede_foto((100 + k * 2).to_u32(), "../ceu/${CEUS[k]}.webp", p.t_ceu[k * 2], placa.RGBA8)
+        placa.Pagina.pede_foto((100 + k * 2).to_u32(), "light/sky$k.webp", p.t_ceu[k * 2], placa.RGBA8)
         placa.Pagina.pede_foto((101 + k * 2).to_u32(), "../ceu/${CEUS[k]}_g.webp", p.t_ceu[k * 2 + 1], placa.RGBA8)
     }
     for k in 0..PILHA {
@@ -299,6 +300,7 @@ pub fn Pintor.refine(mut p: Pintor) needs { placa.Gl, placa.Pagina } {
     }
     else if k < SIGNS { placa.Pagina.pede_foto((144 + k - PLANTS).to_u32(), foto_do_mato(k - PLANTS), p.sharp, placa.RGBA8) }
     else if k < SIGNS + 2 { placa.Pagina.pede_foto((141 + k - SIGNS).to_u32(), "placas${k - SIGNS}.webp", p.sharp, placa.SRGBA8) }
+    else if k >= SKIES { placa.Pagina.pede_foto((100 + (k - SKIES) * 2).to_u32(), "../ceu/${CEUS[k - SKIES]}.webp", p.sharp, placa.RGBA8) }
     else if k == SIGNS + 2 { placa.Pagina.pede_foto(FOTO_CHAPAS, "chapas.webp", p.sharp, placa.SRGBA8) }
     else { placa.Pagina.pede_foto(140, "../data/ground.jpg", p.sharp, placa.RGBA8) }
 }
@@ -308,7 +310,7 @@ pub fn Pintor.refining(p: Pintor) -> bool { p.refined < PHOTOS }
 /// Whether `id` is the real photo Pintor.refine asked for.
 pub fn Pintor.awaits(p: Pintor, id: u32) -> bool {
     let k = p.refined
-    let asked = if k < BODIES { 160 + k.to_u32() } else if k < PLANTS { MATERIAL_INTEIRO + (k - BODIES).to_u32() } else if k < SIGNS { (144 + k - PLANTS).to_u32() } else if k < SIGNS + 2 { (141 + k - SIGNS).to_u32() } else if k == SIGNS + 2 { FOTO_CHAPAS } else { 140u32 }
+    let asked = if k < BODIES { 160 + k.to_u32() } else if k < PLANTS { MATERIAL_INTEIRO + (k - BODIES).to_u32() } else if k < SIGNS { (144 + k - PLANTS).to_u32() } else if k < SIGNS + 2 { (141 + k - SIGNS).to_u32() } else if k == SIGNS + 2 { FOTO_CHAPAS } else if k < SKIES { 140u32 } else { (100 + (k - SKIES) * 2).to_u32() }
     p.sharp != 0 && id == asked
 }
 
@@ -339,6 +341,11 @@ pub fn Pintor.sharpen(mut p: Pintor, whole_bodies: bool) needs { placa.Gl, placa
     } else if k == SIGNS + 2 {
         placa.Gl.apaga_tex(p.t_chapas)
         p.t_chapas = t
+    } else if k >= SKIES {
+        placa.Gl.apaga_tex(p.ceus[k - SKIES])
+        p.t_ceu[(k - SKIES) * 2] = t
+        p.bake_sky(k - SKIES)
+        placa.Gl.apaga_tex(p.t_ceu[(k - SKIES) * 2 + 1])
     } else {
         placa.Gl.apaga_tex(p.t_foto)
         p.t_foto = t
@@ -664,25 +671,28 @@ pub fn Pintor.mata(mut p: Pintor, m: Mundo, mut d: Vec<u8>) needs { placa.Gl } {
 }
 
 pub fn Pintor.prepara(mut p: Pintor) needs { placa.Gl } {
+    for k in 0..3u64 { p.bake_sky(k) }
+    for q in p.pilhas { q.fecha() }
+}
+
+/// Joins the photo of a sky with its glow, which stays loaded until the real photo has been through here.
+priv fn Pintor.bake_sky(mut p: Pintor, k: u64) needs { placa.Gl } {
     placa.Gl.desliga(placa.PROFUNDIDADE)
     placa.Gl.desliga(placa.FACES)
+    placa.Gl.desliga(placa.MISTURA)
     placa.Gl.liga_vao(p.nada)
     placa.Gl.usa(p.junta.p)
     placa.Gl.janela(0, 0, 2048, 512)
-    for k in 0..3u64 {
-        p.ceus[k] = textura_2d(placa.RGBA16F, 2048, 512, 1, placa.BORDA)
-        placa.Gl.tex_param(placa.T2, placa.WRAP_S, placa.REPETE)
-        let a = alvo_de(p.ceus[k])
-        placa.Gl.liga_tex(0, placa.T2, p.t_ceu[k * 2])
-        placa.Gl.liga_tex(1, placa.T2, p.t_ceu[k * 2 + 1])
-        placa.Gl.u4f(p.junta.uj, FOTO[k][2], FOTO[k][3], 0.0, 0.0)
-        placa.Gl.pontos(placa.TRI, 3)
-        placa.Gl.aperta_ceu(p.ceus[k], 2048, 512)
-        placa.Gl.apaga_alvo(a)
-        placa.Gl.apaga_tex(p.t_ceu[k * 2])
-        placa.Gl.apaga_tex(p.t_ceu[k * 2 + 1])
-    }
-    for q in p.pilhas { q.fecha() }
+    p.ceus[k] = textura_2d(placa.RGBA16F, 2048, 512, 1, placa.BORDA)
+    placa.Gl.tex_param(placa.T2, placa.WRAP_S, placa.REPETE)
+    let a = alvo_de(p.ceus[k])
+    placa.Gl.liga_tex(0, placa.T2, p.t_ceu[k * 2])
+    placa.Gl.liga_tex(1, placa.T2, p.t_ceu[k * 2 + 1])
+    placa.Gl.u4f(p.junta.uj, FOTO[k][2], FOTO[k][3], 0.0, 0.0)
+    placa.Gl.pontos(placa.TRI, 3)
+    placa.Gl.aperta_ceu(p.ceus[k], 2048, 512)
+    placa.Gl.apaga_alvo(a)
+    placa.Gl.apaga_tex(p.t_ceu[k * 2])
     placa.Gl.liga_vao(0)
 }
 

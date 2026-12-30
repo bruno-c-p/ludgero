@@ -77,13 +77,17 @@ def light(t):
     source, name, q = t
     im = Image.open(f'{GAME}/{source}')
     a = np.asarray(im.convert('RGBA' if im.mode in ('RGBA', 'LA', 'PA') else 'RGB'))
-    save_file(half(a), f'{GAME}/blood/light/{name}.webp', q)
+    if q == 100:  # a map, not a picture
+        Image.fromarray(np.round(half(a)).astype(np.uint8)).save(f'{GAME}/blood/light/{name}.webp', lossless=True, quality=100, method=6)
+    else:
+        save_file(half(a), f'{GAME}/blood/light/{name}.webp', q)
 
 
 LIGHT = [(f'mat/c/{k:02d}.webp', f'material{k:02d}', 70) for k in range(31)]
 LIGHT += [(f"gente/{'m/' if k % 15 != 6 else ''}{'n' if k > 14 else ''}{k % 15:02d}.webp", f'person{k:02d}', 75) for k in range(30)]
 LIGHT += [('blood/mato0.m.webp', 'mato0', 80), ('blood/mato1.webp', 'mato1', 75), ('blood/mato2.m.webp', 'mato2', 80), ('blood/mato3.m.webp', 'mato3', 80)]
-LIGHT += [('blood/placas0.webp', 'placas0', 80), ('blood/placas1.webp', 'placas1', 80), ('blood/chapas.webp', 'chapas', 80), ('data/ground.jpg', 'ground', 75)]
+LIGHT += [('blood/placas0.webp', 'placas0', 80), ('blood/placas1.webp', 'placas1', 80), ('blood/chapas.webp', 'chapas', 80), ('data/ground.jpg', 'ground', 75), ('blood/quintal.m.webp', 'yard', 100)]
+LIGHT += [(f'ceu/{n}.webp', f'sky{k}', 88) for k, n in enumerate(('dia', 'tarde', 'poente'))]
 
 
 def run(t):

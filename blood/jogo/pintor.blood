@@ -755,7 +755,10 @@ priv fn Pintor.recortada(p: Pintor, t: u32, fmt: u32, w: i32, h: i32, cor: bool,
 
 priv fn Pintor.cut_plant(p: Pintor, k: u64, photo: u32, strips: bool, accept: bool) -> u32 needs { placa.Gl } {
     let menor: i32 = if p.rapido { 2 } else { 1 }
-    if k == 0 { p.recortada(photo, placa.SRGBA8, 2048 / menor, 2048 / menor, true, false, accept) } else { p.recortada(photo, placa.RGBA8, 1152 / menor, 2160 / menor, false, strips, accept) }
+    if k == 0 { return p.recortada(photo, placa.SRGBA8, 2048 / menor, 2048 / menor, true, false, accept) }
+    let n = p.recortada(photo, placa.RGBA8, 1152 / menor, 2160 / menor, false, strips, accept)
+    if n != 0 { placa.Gl.aperta_foto(n, 1152 / menor, 2160 / menor, 0, 0) }
+    n
 }
 
 pub fn Pintor.folhagem(mut p: Pintor) -> bool needs { placa.Gl, placa.Pagina } {
@@ -767,7 +770,6 @@ pub fn Pintor.folhagem(mut p: Pintor) -> bool needs { placa.Gl, placa.Pagina } {
         let velha = if k == 0 { p.t_mato[0] } else { p.t_retrato[k - 1] }
         let n = p.cut_plant(k, velha, k == 2, aceita)
         p.mato_feito[k] = n != 0
-        if k > 0 && n != 0 { placa.Gl.aperta_foto(n, 1152 / menor, 2160 / menor, 0, 0) }
         let t = if k == 0 && n != 0 { p.separa(n, 2048 / menor, placa.BORDA) } else { n }
         if n == 0 {
             certo = false

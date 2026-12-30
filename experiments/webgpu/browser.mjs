@@ -6,10 +6,15 @@ import net from 'node:net';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
-export function chromium() {
-  for (const from of ['/usr/lib/node_modules/', `${execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim()}/`, ...(process.env.NODE_PATH || '').split(path.delimiter).filter(Boolean).map(p => `${p}/`)]) try { return createRequire(from)('playwright').chromium; } catch { /* try the next folder */ }
+/** `name` is what Playwright calls it: chromium or firefox. */
+export function engine(name) {
+  for (const from of ['/usr/lib/node_modules/', `${execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim()}/`, ...(process.env.NODE_PATH || '').split(path.delimiter).filter(Boolean).map(p => `${p}/`)]) try { return createRequire(from)('playwright')[name]; } catch { /* try the next folder */ }
   throw new Error('Playwright is missing: npm install -g playwright, or set NODE_PATH to the folder that has it');
 }
+
+export const chromium = () => engine('chromium');
+/** Opens a browser by the name of a product. WebGPU in Firefox is asked for by name, in case this build leaves it off. */
+export const launch = (product, args = []) => product === 'firefox' ? engine('firefox').launch({ firefoxUserPrefs: { 'dom.webgpu.enabled': true, 'gfx.webgpu.ignore-blocklist': true } }) : engine('chromium').launch({ channel: product, args });
 
 // https://developer.chrome.com/blog/supercharge-web-ai-testing: needs a Vulkan driver, such as Ubuntu's mesa-vulkan-drivers
 export const DOCUMENTED = ['--no-sandbox', '--use-angle=vulkan', '--enable-features=Vulkan', '--disable-vulkan-surface', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'];

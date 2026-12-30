@@ -1,5 +1,5 @@
 // Plays the WebGPU game that play.mjs serves, and checks that it always ends on something playable. Run build-wgsl.mjs first.
-//   node experiments/webgpu/check-play.mjs [--seconds=20] [--size=1280x720] [--compare] [--profile] [--software] [--save=folder] [--out=folder]
+//   node experiments/webgpu/check-play.mjs [--seconds=20] [--size=1280x720] [--compare] [--profile] [--browser=chromium|chrome|firefox] [--software] [--save=folder] [--out=folder]
 // --profile then drives a little more and lists what takes the time of the page's thread and, on WebGPU, of the GPU.
 // --compare also plays the same route on WebGL 2 and prints both. Times mean nothing on a busy or simulated GPU.
 import { execFileSync } from 'node:child_process';
@@ -7,17 +7,17 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { HARDWARE, SOFTWARE, chromium } from './browser.mjs';
+import { HARDWARE, SOFTWARE, launch } from './browser.mjs';
 import { servePlay } from './play.mjs';
 import { PROFILES } from './shaders/capture.mjs';
 
-const { values: o } = parseArgs({ options: { seconds: { type: 'string', default: '20' }, size: { type: 'string', default: '1280x720' }, compare: { type: 'boolean' }, profile: { type: 'boolean' }, software: { type: 'boolean' }, save: { type: 'string', default: path.join(import.meta.dirname, 'out/play') }, out: { type: 'string' } } });
+const { values: o } = parseArgs({ options: { seconds: { type: 'string', default: '20' }, size: { type: 'string', default: '1280x720' }, compare: { type: 'boolean' }, profile: { type: 'boolean' }, browser: { type: 'string', default: 'chromium' }, software: { type: 'boolean' }, save: { type: 'string', default: path.join(import.meta.dirname, 'out/play') }, out: { type: 'string' } } });
 const [width, height] = o.size.split('x').map(Number), slow = o.software ? 6 : 1; let bad = 0; const check = (ok, name, more = '') => { console.log(ok ? 'ok  ' : 'FAIL', name, more); if (!ok) bad++; };
 fs.mkdirSync(o.save, { recursive: true });
-const site = await servePlay({ out: o.out }), browser = await chromium().launch({ channel: 'chromium', args: o.software ? SOFTWARE : HARDWARE });
+const site = await servePlay({ out: o.out }), browser = await launch(o.browser, o.software ? SOFTWARE : HARDWARE), firefox = o.browser === 'firefox'; console.log(`${o.browser} ${browser.version()}`);
 
 async function visit(query, { before, touch } = {}) {
-  const context = await browser.newContext({ viewport: { width, height }, hasTouch: !!touch, isMobile: !!touch }), page = await context.newPage(), problems = []; page.on('pageerror', x => problems.push(String(x).slice(0, 300))); page.on('console', m => { if (m.type() === 'error' && /WebGPU stopped/.test(m.text())) console.log('    ', m.text().slice(0, 500)); });
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: !!touch, ...!firefox && { isMobile: !!touch } }), page = await context.newPage(), problems = []; page.on('pageerror', x => problems.push(String(x).slice(0, 300))); page.on('console', m => { if (m.type() === 'error' && /WebGPU stopped/.test(m.text())) console.log('    ', m.text().slice(0, 500)); });
   await page.addInitScript(() => {
     localStorage.gtasl_telemetria = '0'; const real = WebAssembly.instantiate; WebAssembly.instantiate = async (...a) => { const { exports } = await real.apply(WebAssembly, a); return { exports: { ...exports, jogo_novo() { window.E = exports; return window.J = exports.jogo_novo(); } } }; };
     window.N = k => E.jogo_numero(J, k); window.key = (k, on) => E.jogo_tecla(J, k, on);
@@ -56,7 +56,8 @@ async function profile(page) {
   const top = [...self].sort((x, y) => y[1] - x[1]).slice(0, 12); console.log(`     page thread ${busy.toFixed(2)} ms a frame: ${top.map(([k, v]) => `${k} ${v.toFixed(2)}`).join(', ')}`); if (g) console.log(`     GPU ${g.total.toFixed(2)} ms a frame: ${g.passes.map(([k, v]) => `${k} ${v.toFixed(2)}`).join('; ')}`); return { busy, top, gpu: g };
 }
 async function memory() {
-  if (process.platform !== 'darwin' || o.software) return null; const session = await browser.newBrowserCDPSession(), { processInfo } = await session.send('SystemInfo.getProcessInfo'), id = processInfo.find(p => p.type === 'GPU')?.id;
+  if (process.platform !== 'darwin' || o.software || firefox) return null; // the rest is Chromium's own protocol
+  const session = await browser.newBrowserCDPSession(), { processInfo } = await session.send('SystemInfo.getProcessInfo'), id = processInfo.find(p => p.type === 'GPU')?.id;
   try { const m = /Footprint: ([\d.]+) (MB|GB)/.exec(execFileSync('footprint', ['-p', String(id)], { encoding: 'utf8' })); return Math.round(m[1] * (m[2] === 'GB' ? 1024 : 1)); } catch { return null; }
 }
 const report = { machine: os.cpus()[0].model, load: os.loadavg()[0] };
@@ -65,7 +66,7 @@ async function whole(name, query) {
   const t = Date.now(), { page, problems, close } = await visit(query); const r = await drawn(page); check(r.name === name, `opens with ${name}`, r.why || ''); await opened(page); const seconds = (Date.now() - t) / 1000, steps = await page.evaluate(() => { const b = RENDER.backend, done = Math.round(performance.now()); return b ? { ...Object.fromEntries(Object.entries(RENDER.marks).map(([k, v]) => [k, Math.round(v)])), open: done, late: b.count.pipelines, prepared: b.pipelines.size - b.count.pipelines, waited: b.count.waited } : { open: done }; }); console.log(`     opening, ms since the page began: ${Object.entries(steps).map(([k, v]) => `${k} ${v}`).join(', ')}`); await play(page); await getIn(page); await page.waitForTimeout(o.software ? 0 : 1500); const parked = await memory();
   const m = await match(page, +o.seconds); await page.screenshot({ path: path.join(o.save, `${name}.png`) }); const mb = await memory(); report[name] = { opened: seconds, steps, gpuMemoryAtStart: parked, gpuMemory: mb, ...m };
   check(!m.stopped && !m.errors.length && !m.missing && !problems.length, `plays ${o.seconds} s`, `${m.frames} frames, ${m.metres} m${m.stopped || problems[0] ? `. ${m.stopped || problems[0]}` : ''}`); check(m.metres > (o.software ? 1 : +o.seconds), 'the player moved', `${m.metres} m`);
-  console.log(`     opened in ${seconds.toFixed(1)} s. Frame p50 ${m.p50}, p95 ${m.p95}, p99 ${m.p99} ms, ${m.long} over 50 ms. GPU process ${mb ?? '?'} MB${m.holds ? ` (the game holds ${Object.entries(m.holds).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}, wasm ${m.wasm} MB${m.late.length ? `. New pipelines during play: ${m.late.map(l => `${l.made} at ${l.at} ms (frame of ${l.frame})`).join(', ')}` : ''}`); if (o.profile) report[name].profile = await profile(page); return { page, close };
+  console.log(`     opened in ${seconds.toFixed(1)} s. Frame p50 ${m.p50}, p95 ${m.p95}, p99 ${m.p99} ms, ${m.long} over 50 ms. GPU process ${mb ?? '?'} MB${m.holds ? ` (the game holds ${Object.entries(m.holds).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}, wasm ${m.wasm} MB${m.late.length ? `. New pipelines during play: ${m.late.map(l => `${l.made} at ${l.at} ms (frame of ${l.frame})`).join(', ')}` : ''}`); if (o.profile && !firefox) report[name].profile = await profile(page); return { page, close };
 }
 try {
   const { page, close } = await whole('webgpu', 'q=1');

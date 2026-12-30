@@ -169,9 +169,16 @@ Tab, the wrench button on touch screens, or "Oficina" (Workshop) in the pause me
 
 The spoiler and the new wheels only become meshes when the first car that uses them appears. The stereo's music is made in `game/blood/batida.js`, in a Worker, with up to 1 MB per style; it leaves memory 15 s after nobody can hear it.
 
-`game/blood/oficina.js` puts a dot over each part of the car (height, wheels, paint, glass, neon, engine, spoiler and stereo), shows the cards and settings for the chosen part, and keeps the garage in the browser (`gtasl_garagem`, with each car's photo in `gtasl_garagem_fotos`). Keyboard and gamepad arrive through `navega()`, from `game/js/menu.js`. `jogo_parte`, read after each frame, says where each part is on screen; `jogo_oficina_vao` receives the free space between the panels, and the camera frames the whole car in it. The room server must be published together with the page: the old one rejects a modified car.
+`game/blood/oficina.js` puts a dot over each part of the car (height, wheels, paint, glass, neon, engine, spoiler and stereo), shows the cards and settings for the chosen part, and shows the garage (each car's photo is in `gtasl_garagem_fotos`). Changing a car is free, but only a bought one stays in the garage. Keyboard and gamepad arrive through `navega()`, from `game/js/menu.js`. `jogo_parte`, read after each frame, says where each part is on screen; `jogo_oficina_vao` receives the free space between the panels, and the camera frames the whole car in it. The room server must be published together with the page: the old one rejects a modified car.
 
-`node tests/blood/oficina.mjs` checks everything with three players, with `npx wrangler dev --port 8799` running in `servidor/`.
+`game/blood/economy.js` owns the saved money and garage:
+
+- Both live in one record, `gtasl_economia`, so a purchase can never be charged without the car being kept. It also writes the older `gtasl_grana` and `gtasl_garagem`, which are read when the record is missing or damaged. Every car already in `gtasl_garagem` counts as bought.
+- A record from a newer version is never overwritten.
+- What is saved is the change in money, not the total, so two open tabs do not undo each other.
+- A room has its own money, R$ 200 for everyone, which is never saved. The solo money returns on leaving. Bought cars can be brought into a room, but not bought there.
+
+`node tests/blood/oficina.mjs` checks the workshop with three players, with `npx wrangler dev --port 8799` running in `servidor/`.
 
 ## Character
 

@@ -4,6 +4,7 @@ import { ligaMapa } from './mapa.js?v=';
 import { ligaPainel } from './painel.js?v=';
 import { startCharacter } from './character.js?v=';
 import { ligaComando, guarda } from './comando.js?v=';
+import { openEconomy, STARTING_CASH } from './economy.js?v=';
 import { coleta, ligaColeta, maySend } from './coleta.js?v=';
 import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAjustes } from './ajustes.js?v=';
 import { ligaSala } from './sala.js?v=';
@@ -278,8 +279,11 @@ const restartResolution = () => {
   const key = autoFor, first = firstStep(guarda.get('auto', null), key, LADDER, Date.now()); if (step !== LADDER[first.step]) takeStep(LADDER[first.step]);
   adapt = adaptResolution(takeStep, LADDER, { start: first.step, raiseAfter: first.known ? 15 : 6, stable: k => { if (autoKey() === key) guarda.set('auto', { key, step: k, at: Date.now() }); } });
 }; restartResolution();
-painel = ligaPainel({ nomes: i => sala?.nome(i) || 'amigo', avisa: t => sala?.aviso(t), balcao: { escolhe: c => fila.push(() => e.jogo_escolhe(jogo, c)), fecha: () => fila.push(() => e.jogo_fecha_balcao(jogo)), guarda: v => guarda.set('grana', v) }, guardaForma: v => guarda.set('forma', v) });
-{ const v = guarda.get('grana', null); if (Number.isFinite(v)) e.jogo_grana(jogo, v); }
+const economy = openEconomy(() => localStorage);
+painel = ligaPainel({ nomes: i => sala?.nome(i) || 'amigo', avisa: t => sala?.aviso(t), balcao: { escolhe: c => fila.push(() => e.jogo_escolhe(jogo, c)), fecha: () => fila.push(() => e.jogo_fecha_balcao(jogo)), guarda: v => economy.report(v) }, guardaForma: v => guarda.set('forma', v) });
+e.jogo_grana(jogo, economy.handOver());
+const withCash = change => { economy.report(e.jogo_numero(jogo, GAME.money)); const r = change?.(); e.jogo_grana(jogo, economy.handOver()); return r; };
+addEventListener('storage', v => { if (v.key === economy.KEY) fila.push(() => withCash(null)); });
 comando = ligaComando({ e, jogo, fraco: FRACO, tela, painel, faz: f => fila.push(f), mapa: () => mapa, som: () => audio, opt, grava: () => gravaOpcoes(opt), pronto: () => window.READY, oficina: () => oficina, qualidade: q => { Q = Math.max(0, q); fila.push(poeQ); refreshOptions(); }, nitidez: { inicio: INICIO, maximo: MAXIMO, muda: v => { nitidez = v; restartResolution(); }, automatic: CAN_ADAPT && restartResolution } });
 const ajusta = () => { e.jogo_sombra(jogo, ladoDaSombra(opt, celular), opt.longe); e.jogo_sem_efeitos(jogo, opt.sem | step.off); };
 if (opt.sombra !== 1 || opt.longe !== 2 || opt.sem) ajusta();
@@ -291,7 +295,7 @@ const oficina = { aberta: () => !!posta?.aberta(), fecha: () => posta?.fecha(), 
   if (posta) return posta.abre(); if (trazendo) return; trazendo = true;
   try {
     const estilo = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'oficina.css?v=' }), chegou = new Promise((s, n) => { estilo.onload = s; estilo.onerror = n; }); document.head.append(estilo);
-    const [m] = await Promise.all([import('./oficina.js?v='), chegou.catch(x => { estilo.remove(); throw x; })]); posta = m.ligaOficina({ e, jogo, guarda, tela, faz: f => fila.push(f), comando: () => comando, toast: painel.toast }); posta.abre();
+    const [m] = await Promise.all([import('./oficina.js?v='), chegou.catch(x => { estilo.remove(); throw x; })]); posta = m.ligaOficina({ e, jogo, guarda, economy, withCash, tela, faz: f => fila.push(f), comando: () => comando, toast: painel.toast }); posta.abre();
   } catch { painel.toast('A oficina não carregou. Tenta de novo.'); } finally { trazendo = false; }
 } };
 $('ofab').onclick = () => oficina.abre();
@@ -331,7 +335,7 @@ function settled() {
 }
 // The engine puts whoever joins a room beside a friend. After a failure the player keeps the place they had
 const holdPlace = join => { let p; fila.push(() => { p = readPlace(); }); join(); fila.push(() => { const q = readPlace(); if (Math.hypot(q.x - p.x, q.z - p.z) > 1) goTo({ ...p, hour: q.hour }); }); };
-let naSala = false, chegou; const cidade = new Promise(r => chegou = r), abreSala = () => ligaSala({ guarda, recebe: recado, entra: av => { naSala = true; fila.push(() => e.jogo_sala(jogo, 1, av, crypto.getRandomValues(new Uint32Array(1))[0])); }, sai: () => { naSala = false; fila.push(() => e.jogo_sala(jogo, 0, 0, 0)); }, linha: ms => fila.push(() => e.jogo_linha(jogo, ms)), lugar: () => ({ x: e.jogo_numero(jogo, GAME.x), z: e.jogo_numero(jogo, GAME.z), hora: e.jogo_numero(jogo, GAME.hour), chuva: e.jogo_numero(jogo, GAME.rainTarget) }), joga: comando.joga, estado: comando.estado, pronta: cidade, toast: painel.toast, rejoin: roomToRejoin, holdPlace, tellOnCover }).then(s => sala = s, x => console.warn('sem sala', x)).finally(() => { roomToRejoin = ''; });
+let naSala = false, chegou; const cidade = new Promise(r => chegou = r), abreSala = () => ligaSala({ guarda, recebe: recado, entra: av => { naSala = true; fila.push(() => e.jogo_sala(jogo, 1, av, crypto.getRandomValues(new Uint32Array(1))[0])); }, joined: code => fila.push(() => { if (withCash(() => economy.enterRoom(code))) sala?.aviso(`Na sala todo mundo começa com R$ ${STARTING_CASH}. O teu dinheiro volta quando tu sair.`); }), sai: () => { naSala = false; fila.push(() => { withCash(economy.leaveRoom); e.jogo_sala(jogo, 0, 0, 0); }); }, linha: ms => fila.push(() => e.jogo_linha(jogo, ms)), lugar: () => ({ x: e.jogo_numero(jogo, GAME.x), z: e.jogo_numero(jogo, GAME.z), hora: e.jogo_numero(jogo, GAME.hour), chuva: e.jogo_numero(jogo, GAME.rainTarget) }), joga: comando.joga, estado: comando.estado, pronta: cidade, toast: painel.toast, rejoin: roomToRejoin, holdPlace, tellOnCover }).then(s => sala = s, x => console.warn('sem sala', x)).finally(() => { roomToRejoin = ''; });
 const comSom = !qs.has('mudo') && (!TESTE || qs.has('som')), mede = qs.has('fps') || TESTE, livre_ = MEDE || qs.has('custo') || qs.has('partes'), vez_ = ritmoDaTela(); let medida = null, travada = +qs.get('escala') || 0, antes = performance.now(), soma = 0, conta = 0, custo = 0;
 // On a computer the automatic quality stops at half the resolution: below that the picture gets ugly and the time saved is small.
 const LEAST = dedo ? 0 : 50, sharpness = () => Math.max(Math.min(nitidez, LEAST), nitidez * step.scale), FINO = 1.35, escala = () => travada || sharpness() / 100 * devicePixelRatio / BASE(); let cena = 0, placa_ = '';

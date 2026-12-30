@@ -1,4 +1,4 @@
-from leve import *
+from lightweight import *
 A_, B_ = np.array([202., 80.]), np.array([313., -50.]); R = Street(A_, B_); P = R.put
 REMOVED = [[210.0, 30.0], [226.8, 31.9], [247.7, 53.4], [266.8, 26.4], [292.9, -4.2], [317.6, -25.2], [278.3, -36.8]]
 eixo = lambda s: 2.25 - .0085 * max(0, s - 18) if s < 95 else 1.6 - 1.4 * (s - 95) / 76

@@ -1,7 +1,7 @@
 // Runs in the page. The driver, ../culling.mjs, calls it: the checks and the times of one captured place.
 import { createCuller, needs, openDevice } from './culler.mjs';
 import { createPainter, createWebglPainter } from './draw.mjs';
-import { cameraOf, compareSeen, expand, missing, openScene, visible } from './lists.mjs';
+import { cameraOf, compareSeen, expand, missing, openScene, outside, visible } from './lists.mjs';
 
 const middle = l => { const s = [...l].sort((a, b) => a - b); return (s[s.length - 1 >> 1] + s[s.length >> 1]) / 2; };
 export async function loadScene(url) { const about = await (await fetch(`${url}.json`)).json(); return openScene(about, await (await fetch(`${url}.bin`)).arrayBuffer()); }
@@ -14,7 +14,7 @@ export async function open(url) {
   await device.queue.onSubmittedWorkDone(); const target = (format, usage = 0) => device.createTexture({ size: [w, h], format, usage: T.RENDER_ATTACHMENT | T.COPY_SRC | usage });
   const everything = []; for (let i = 0; i < scene.ranges.length; i += 4) everything.push(scene.ranges[i + 2], scene.ranges[i + 3]);
   S = { scene, everything, device, culler, painter, errors, color: target('rgba8unorm').createView(), depth: target('depth32float') }; S.depthView = S.depth.createView();
-  return { place: scene.place.name, leaves: scene.leaves.length / 8, ranges: scene.ranges.length / 4, triangles: scene.index.length / 3, bytes: scene.vertex.byteLength + scene.index.byteLength, setup: performance.now() - start, adapter: `${adapter.info.vendor} ${adapter.info.architecture}`, views: scene.views.length };
+  return { place: scene.place.name, leaves: scene.leaves.length / 8, outside: outside(scene), ranges: scene.ranges.length / 4, triangles: scene.index.length / 3, bytes: scene.vertex.byteLength + scene.index.byteLength, setup: performance.now() - start, adapter: `${adapter.info.vendor} ${adapter.info.architecture}`, views: scene.views.length };
 }
 
 async function read(buffer, size, from = 0) {

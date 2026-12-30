@@ -1,4 +1,4 @@
-from leve import *
+from lightweight import *
 REMOVED = [[288.1, 180.5], [289.3, 165.4], [283.7, 166.8], [286.9, 154.4], [358.9, 193.1], [388.3, 197.9], [371.4, 185.8], [452.9, 197.2], [433.8, 189.0], [421.0, 189.3], [418.6, 203.3], [433.5, 206.0], [447.9, 208.3], [460.7, 210.7]]
 WORKS = []; BC, TB, AL = 0xe4e4e0, 'liso', 0xd6d8d6
 esc = lambda c, k: sum(min(255, int((c >> s & 255) * k)) << s for s in (16, 8, 0)); shade = esc
@@ -14,10 +14,10 @@ def put(nome, lado, s0, s1, o, D, fn, **k):
     def f(p): p.g = (lambda x, z: 0) if k.get('cola') else (lambda x, z: w(x, z) - y0); fn(p)
     WORKS.append(dict(nome=nome, a=a, b=b, L=L, D=D, fn=f, **k))
 def clay(c): l = lambda v: ((v / 255 + .055) / 1.055) ** 2.4; g = lambda v: round(255 * (1.055 * min(1, v) ** (1 / 2.4) - .055)); a, b, d = (l(c >> s & 255) for s in (16, 8, 0)); return g(a * .7) << 16 | g(b * 2.5) << 8 | g(d * 4.6)
-_tile, _ridge = casas.telha, casas.ridge
+_tile, _ridge = houses.telha, houses.ridge
 def telha(p, a, b, c, d, cor=0xffffff, mt='telha'): _tile(p, a, b, c, d, clay(cor) if mt == 'telha' else cor, mt)
 def ridge(p, a, b, cor=0xffffff): _ridge(p, a, b, clay(cor))
-casas.telha, casas.ridge = telha, ridge
+houses.telha, houses.ridge = telha, ridge
 AC = AL
 def pole(p, a, b, w, z, t=.08):
     d = math.dist(a, b)

@@ -1,4 +1,4 @@
-from leve import *
+from lightweight import *
 from q_fuchter import arched_window, pipe_, pipe, cica, poli, flat, corner_at, cross_mark, telha, ridge, esc, blob_, leaves_
 REMOVED = [[-141.1, -42.4], [-125.0, -32.9], [-116.7, -25.7], [-116.6, -19.0], [-103.0, -8.5], [-82.1, 3.0], [-44.6, 35.9], [-14.3, 82.5]]
 CU = Street((-135, -64), (-92, -25)); IG = Street((-92, -25), (-6, 64)); MT['verniz'] = 35; GL, BQ, LD = 0xa3b3b6, 0xa59d8d, 0xa7a49c

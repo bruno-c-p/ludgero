@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as Pc from './pecas.js'; import * as M from './molde.js'; import F, { AXLE, CUTS } from './palio_forma.js'; import { inside } from './palio_dentro.js';
+import * as g from './geo.js'; import * as Pc from './pieces.js'; import * as M from './mold.js'; import F, { AXLE, CUTS } from './palio_forma.js'; import { inside } from './palio_dentro.js';
 const { add, norm, mix, smoothstep } = g, { roundedPolygon, symmetric, sideOf, frontView, rearView, seenFrom } = M;
 const vD = sideOf(roundedPolygon([[-.392, 1.396], [-.196, 1.391], [-.090, 1.376], [-.020, 1.350], [.135, 1.264], [.328, 1.129], [.480, 1.012], [.565, .950], [.592, .928], [.570, .920], [.450, .930], [.05, .946], [-.262, .959], [-.284, .966], [-.300, 1.030], [-.344, 1.170], [-.384, 1.330]], .012));
 const vT = sideOf(roundedPolygon([[-.520, 1.390], [-.79, 1.386], [-.945, 1.376], [-.998, 1.352], [-1.058, 1.283], [-1.132, 1.122], [-1.166, 1.036], [-1.168, 1.004], [-1.140, .992], [-.81, .981], [-.455, .965], [-.440, .974], [-.452, 1.040], [-.486, 1.167], [-.512, 1.330]], .014));

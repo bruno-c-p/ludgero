@@ -1,5 +1,5 @@
-from bairro import *
-import pecas
+from district import *
+import pieces
 W_ = 0xe4e4df; MR_ = 0x634b3b; FER = 0x7d5a48; PD = 0x928d85; BRITA = 0xa8a298
 AXIS = [[-27.4, 220.1], [-72.4, 269.8], [-111.4, 312.8], [-120.4, 323.7], [-128.2, 335], [-155.5, 364.3], [-165.7, 373]]
 VZ = dict(tipo='vazio')

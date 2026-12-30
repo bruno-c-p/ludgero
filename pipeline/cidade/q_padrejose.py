@@ -1,4 +1,4 @@
-from leve import *
+from lightweight import *
 REMOVED = [[49.7, -214.5], [56.7, -226.5], [71, -232.9], [85.6, -279.7], [31, -270.4], [19.5, -254.9], [145.9, -308.7], [119.2, -296.6], [103.4, -292], [103.1, -283], [137.6, -295.5], [146.1, -232.1], [90.3, -252.6]]
 J = lambda x, y, w, h, **k: dict(t='j', x=x, y=y, w=w, h=h, **({'cq': 0xd4d6d6} | k)); WORKS = []; AZ, AM, VM = 0x1d3f86, 0xe3a92c, 0xb8302c
 def P(nome, a, b, D, fn, **k): WORKS.append(dict(nome=nome, a=list(a), b=list(b), L=round(math.dist(a, b), 3), D=D, fn=fn, **k))

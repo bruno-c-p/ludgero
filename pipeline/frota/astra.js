@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as Pc from './pecas.js'; import * as s from './serie.js'; import { inside } from './serie_dentro.js'; import { shape, AXLE, ARCH } from './astra_forma.js';
+import * as g from './geo.js'; import * as Pc from './pieces.js'; import * as s from './series.js'; import { inside } from './series_interior.js'; import { shape, AXLE, ARCH } from './astra_forma.js';
 const { add, norm, mix, smoothstep } = g, AB = p => Math.abs(p[0]);
 const vDoor = s.fromSide([[.748, .915], [.545, 1.122], [.264, 1.284], [.036, 1.336], [-.250, 1.344], [-.178, .964]], .022), vRear = s.fromSide([[-.338, .977], [-.382, 1.342], [-.880, 1.332], [-.985, 1.316], [-1.070, 1.274], [-1.120, 1.205], [-1.134, 1.100], [-1.130, 1.018]], .022);
 const windshield = (() => { const f = s.roundedPolygon(s.symmetric([[0, 1.016], [.35, 1.012], [.668, .996], [.612, 1.180], [.520, 1.340], [.470, 1.362], [.25, 1.374], [0, 1.378]]), .032); return p => p[2] < 0 || p[2] > 1.12 ? 1 : f(p[0], p[1]); })();

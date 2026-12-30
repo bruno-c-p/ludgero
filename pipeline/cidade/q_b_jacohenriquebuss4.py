@@ -1,5 +1,5 @@
-from bairro import *
-from dest5_pecas import *
+from district import *
+from highlight5_pieces import *
 AV, JH, ES = reta((746, 33), (771, -96)), reta((755.7, 34.7), (853, 51.8)), reta((770, -30), (860, -14))
 def wing(p):
     L, D = p.L, p.D; H = 3.5; X = [x for x in np.arange(2, L - 3, 4.05) if not 38.2 < x < 51]

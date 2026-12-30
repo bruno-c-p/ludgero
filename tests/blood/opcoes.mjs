@@ -102,18 +102,30 @@ const CASOS = {
     await r.start('&fraco'); await r.reaches(.85, 'slow goes down'); await r.reaches(.72, 'and down again'); await p.evaluate(() => { PIXEL_MS = 5; }); await toggle(); await toggle(); await r.reaches(1, 'back to full'); await r.stays(1, 7, 'holding 60 stays sharp'); return j;
   },
   async 'automatic quality: a limit of 30 is not slowness, ?auto=0 stays out, and a phone with a good GPU goes down too'() {
-    const j = await jogador(TOQUE, { gtasl_opt: JSON.stringify({ limite: 30 }) }), { p } = j, r = await slowPhone(p, 5); await r.start('&fraco'); await r.stays(1, 7, 'limit of 30');
+    const j = await jogador(TOQUE, { gtasl_opt: JSON.stringify({ limite: 30 }) }), { p } = j, r = await slowPhone(p, 5); await r.start('&fraco'); await r.reaches(1, 'a new device opens one step down and goes up'); await r.stays(1, 7, 'limit of 30');
     await escolhe(p, 'limite', 0); await p.addInitScript(() => { PIXEL_MS = 32; }); await r.start('&fraco&auto=0'); await r.stays(1, 7, '?auto=0');
     await r.start('&fraco=0'); await r.reaches(.72, 'good GPU'); await grupo(p, 'graficos'); assert.equal(await p.locator('#auto').isVisible(), true); return j;
   },
   async 'automatic quality on a computer: goes down when it misses the limit of 30, never past half the resolution, and comes back'() {
     const j = await jogador({}, { gtasl_opt: JSON.stringify({ limite: 30, esc: 80 }) }), { p } = j;
-    // The scene shrinks inside a canvas that keeps its size, so the slow clock reads the size that ?fps shows
-    await p.addInitScript(() => { window.PIXEL_MS = 45; window.PAINTED = () => +(/ (\d+)×/.exec(document.body.textContent.match(/fps · \d+×/)?.[0] || '')?.[1] || 800); window.requestAnimationFrame = f => setTimeout(() => V.tique(f), Math.max(4, 3 + PIXEL_MS * (PAINTED() / 800) ** 2)); });
+    // The scene shrinks inside a canvas that keeps its size, so the slow clock reads the size that ?fps shows. It counts simulated time, so a busy machine does not look like a slow game
+    await p.addInitScript(() => { window.PIXEL_MS = 45; window.PAINTED = () => +(/ (\d+)×/.exec(document.body.textContent.match(/fps · \d+×/)?.[0] || '')?.[1] || 800); let clock = performance.now(); window.requestAnimationFrame = f => setTimeout(() => { clock += Math.max(4, 3 + PIXEL_MS * (PAINTED() / 800) ** 2); V.tique(() => f(clock)); }, 2); });
     const play = async () => { await p.locator('#play:visible,#menu.pause #sai').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); }, reaches = (w, what) => p.waitForFunction(w => PAINTED() === w, w, { polling: 100, timeout: 40e3 }).catch(async () => assert.fail(`${what}: expected ${w}, painted ${await p.evaluate(() => PAINTED())}`));
     const open = async () => { await vai(p, '?mudo&fps'); await p.waitForFunction('window.READY', null, { polling: 200 }); await play(); };
     await open(); await reaches(576, '72% of 80%'); await p.evaluate(() => { PIXEL_MS = 2; }); await reaches(800, 'back to the choice of the player');
     await p.evaluate(() => { localStorage.gtasl_opt = JSON.stringify({ limite: 30, esc: 60 }); }); await open(); await p.waitForTimeout(15e3); assert.ok(await p.evaluate(() => PAINTED()) >= 500, 'never below half'); return j;
+  },
+  async 'automatic quality is remembered: it survives a reload and a pause, with a keyboard and with a finger, and another option starts over'() {
+    let j; for (const [device, settled] of [[{}, 576], [TOQUE, null]]) {
+      if (j) await j.cx.close(); j = await jogador(device, { gtasl_opt: JSON.stringify({ limite: 30, ...device === TOQUE ? {} : { esc: 80 } }) }); const { p } = j;
+      // Simulated time, and always slow: 45 ms at the size the player chose. The size painted comes from ?fps
+      await p.addInitScript(() => { const size = () => +(/ (\d+)×/.exec(document.body.textContent.match(/fps · \d+×/)?.[0] || '')?.[1] || 0); window.PAINTED = size; let clock = performance.now(), full = +localStorage.full || 0; window.requestAnimationFrame = f => setTimeout(() => { full = Math.max(full, size()); if (full) localStorage.full = full; clock += 3 + 45 * (full && size() ? size() / full : 1) ** 2; V.tique(() => f(clock)); }, 2); });
+      const play = async () => { await p.locator('#play:visible,#menu.pause #sai').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); }, open = async () => { await vai(p, '?mudo&fps&dobra=0'); await p.waitForFunction('window.READY', null, { polling: 200 }); await play(); await p.waitForFunction('PAINTED()'); }, saved = () => p.evaluate(() => JSON.parse(localStorage.gtasl_auto || 'null')), painted = () => p.evaluate(() => PAINTED());
+      await open(); await p.waitForFunction(() => JSON.parse(localStorage.gtasl_auto || 'null')?.step >= 2, null, { polling: 100, timeout: 60e3 }); const low = await painted(), was = await saved(); if (settled) assert.equal(low, settled);
+      await p.keyboard.press('KeyP'); await p.waitForTimeout(1500); await play(); await p.waitForTimeout(800); assert.equal(await painted(), low, 'a pause changes nothing'); assert.equal((await opt(p)).q, undefined, 'the choice of the player is not touched');
+      await open(); assert.equal(await painted(), low, 'opens where it settled'); assert.equal((await saved()).key, was.key);
+      await p.evaluate(() => { const o = JSON.parse(localStorage.gtasl_opt); localStorage.gtasl_opt = JSON.stringify({ ...o, longe: 0 }); }); await open(); assert.ok(await painted() > low, 'another option: the saved step does not count');
+    } return j;
   },
   async 'Leve on a computer opens with the light drawing, and the menu says when it needs a reload'() {
     const j = await jogador(), { p } = j, light = () => p.evaluate(() => window.PLACA().includes('luz curta')), note = () => p.locator('#recarrega').isVisible(), level = async q => { await grupo(p, 'graficos'); const r = p.locator('.stepper:has([data-q])'); for (let at; (at = +await r.locator('.on').getAttribute('data-q')) !== q;) await r.locator(at < q ? '.next' : '.prev').click(); };

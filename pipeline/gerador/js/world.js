@@ -1,4 +1,4 @@
-import { THREE, U, solta, toTiles, clamp, lerp, sstep, hash2, rng, std, hook, dataTex, pbrTex, fbm, voronoi, gunzip, Geo, hex } from './core.js'; import { FRUSTUM } from './lote.js'; import { isOccluded, isOccluding } from './tapado.js';
+import { THREE, U, solta, toTiles, clamp, lerp, sstep, hash2, rng, std, hook, dataTex, pbrTex, fbm, voronoi, gunzip, Geo, hex } from './core.js'; import { FRUSTUM } from './batch.js'; import { isOccluded, isOccluding } from './occlusion.js';
 export const W = { solids: [], grid: new Map(), decks: [], lamps: [], solidsById: 0 };
 const S = 8192;
 export async function loadData(onp) {
@@ -62,9 +62,9 @@ function groundTex() {
 }
 import { pnoise } from './core.js'; const pnoiseB = (u, v, P) => pnoise(u * P, v * P, P);
 
-import { isTouch } from './efeitos.js'; import { prepareEdges, noSidewalk, noYard, agua } from './beira.js'; import { promenade } from './praca.js'; import { bridgeHead, paintLandmarks, roadShoulder, bridgeDeck } from './marcos.js'; import { paintPlaza, oldOutside, plazaHeight, inMedian } from './praca_chao.js';
-import { bumpHeight, prepareSpeedBumps } from './lombadas.js'; import { pista, prepareRoad, prepareRoadMesh, splitMesh, updateRoad, defects } from './pista.js';
-import { floorTextures, campo, owners, driveway, curbCut, refine, pokesThrough, sidewalk, curbStrip, materiais, Decals, uCampo, trecho } from './piso.js';
+import { isTouch } from './effects.js'; import { prepareEdges, noSidewalk, noYard, agua } from './edges.js'; import { promenade } from './square.js'; import { bridgeHead, paintLandmarks, roadShoulder, bridgeDeck } from './bridges.js'; import { paintPlaza, oldOutside, plazaHeight, inMedian } from './square_floor.js';
+import { bumpHeight, prepareSpeedBumps } from './speed_bumps.js'; import { pista, prepareRoad, prepareRoadMesh, splitMesh, updateRoad, defects } from './road.js';
+import { floorTextures, campo, owners, driveway, curbCut, refine, pokesThrough, sidewalk, curbStrip, materiais, Decals, uCampo, trecho } from './floor.js';
 const fra = v => v - Math.floor(v), hs = (x, y) => { let a = fra(x * .1031), b = fra(y * .1031), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); return fra((a + b + 2 * d) * (c + d)); };
 function lotes(sa, sm) {
   const n = 4096, k = n / 4600, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#000'; g.fillRect(0, 0, n, n); g.scale(k, k); g.translate(2600, 1700); g.lineJoin = 'miter'; g.miterLimit = 1.6; g.fillStyle = g.strokeStyle = '#fff';

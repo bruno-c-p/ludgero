@@ -1,4 +1,4 @@
-from leve import *
+from lightweight import *
 R = Street((-196, -118), (-314, -214))
 REMOVED = [[-204.4, -149.3], [-209.2, -114.1], [-223.7, -172.7], [-222.8, -151.9], [-234.7, -164.8], [-217.6, -186.7], [-250.8, -192.7], [-236.2, -121.1], [-253.1, -133.9], [-258, -139.5], [-270, -198], [-315, -182.9], [-327.2, -203.9], [-306.1, -185.9], [-301.8, -180.1], [-291.1, -215], [-281.5, -205.2], [-281.5, -157.6], [-223.2, -109.3], [-212.9, -99.3]]
 PAU, GB, ES = 0x5b3a28, 0xdfe0dc, 0x45484c
@@ -11,14 +11,14 @@ def ven(p, x, y, a, h, c):
         p.mat('madeira', c); l = .04; [p.cx(*q, 0, .045, 0, 'tcb' if q[3] - q[2] > .5 else 'ted') for q in ((0, l, 0, h), (a - l, a, 0, h), (l, a - l, 0, l), (l, a - l, h - l, h))]; n = max(5, round(h / .085)); g = (h - 2 * l) / n
         [p.quad((l, l + k * g, .036), (a - l, l + k * g, .036), (a - l, l + (k + 1.1) * g, .008), (l, l + (k + 1.1) * g, .008)) for k in range(n)]
     p.piece(('vn', round(a, 3), h, c), x, y, 0, f)
-_opening = pecas.opening
+_opening = pieces.opening
 def opening(p, v, cor, z, mat, suj):
     _opening(p, {k: q for k, q in v.items() if k != 'ven'}, cor, z, mat, suj)
-    if 'ven' in v: a, c = v['ven']; x, y, w, h = v['x'], v['y'], v['w'], v['h']; pecas.sill(p, x, x + w, y, z, .1, c); window(p, dict(n=2, cq=c, fino=1), x + a, y, z - .11, w - 2 * a, h); ven(p, x, y, a, h, c); ven(p, x + w - a, y, a, h, c)
-pecas.opening = opening
+    if 'ven' in v: a, c = v['ven']; x, y, w, h = v['x'], v['y'], v['w'], v['h']; pieces.sill(p, x, x + w, y, z, .1, c); window(p, dict(n=2, cq=c, fino=1), x + a, y, z - .11, w - 2 * a, h); ven(p, x, y, a, h, c); ven(p, x + w - a, y, a, h, c)
+pieces.opening = opening
 def grade(p, w, h, c):
     p.mat('liso', c); [p.cx(k - .009, k + .009, .01, h - .01, .11, .125, 0, 'tcb') for k in np.linspace(0, w, round(w / .17) + 1)[1:-1]]; [p.cx(0, w, h * q - .012, h * q + .012, .11, .13, 0, 'ted') for q in (.05, .5, .95)]
-pecas.grade = grade
+pieces.grade = grade
 main_body_l = main_body
 def main_body(p, x0, x1, z0, z1, y1, cor, f=(), d=(), e=(), t=(), **k): main_body_l(p, x0, x1, z0, z1, y1, cor, sides(f) if p.nome[:5] in ('fundo', 'escon') else f, sides(d), sides(e), sides(t), **k)
 def closed(x, y, w, h, c): return dict(t='l', x=x, y=y, w=w, h=h, cq=c, d=.07)

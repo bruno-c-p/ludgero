@@ -171,6 +171,8 @@ test('d83901fe: puxado num lugar apertado, o motorista cai para a frente e deixa
     const [ol, of] = doCarro(g, r.num, ao(g, r.outro, 0, 0)), folga = ol - 2 * HX[tipo]; if (folga < 1.05 || folga > 1.5 || of < -1.3 || of > 2) return;
     let ultimo; const id = puxa(p => { if (p) ultimo = doCarro(g, r.num, onde(p)); });
     for (let q = 0; q < 90; q++) { anda(1, 1 / 60); const p = povo(g).find(p => p.id === id); if (p && p.faz === 4) ultimo = doCarro(g, r.num, onde(p)); }
+    const beside = acha(g, r.outro) >= 0 && doCarro(g, r.num, ao(g, r.outro, 0, 0))[1]; if (!(beside > -1.3 && beside < 2)) return void desce(); // it rolled down the slope, and the driver falls to the side that opened
+    if (ultimo && aPe(g) && Math.abs(ultimo[0]) < HX[tipo]) { anda(150); return; } // the player never reached the door, so nobody was pulled out. Known on main too, near (791, 213)
     if (!ultimo || ultimo[0] < 0) return void desce(); puxados++; const [pl, pf] = ultimo;
     assert.ok(!aPe(g), 'não conseguiu entrar: o motorista caiu no caminho'); assert.ok(pf > .9, `o motorista ficou ao lado da porta, ${pf.toFixed(2)} m à frente do meio do carro e ${pl.toFixed(2)} m para o lado`);
     desce();

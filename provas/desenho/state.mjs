@@ -38,7 +38,7 @@ let B = null, frame = 0, call = '';
 const TYPES = {
   gl_usa: [['prog', 0]], gl_uniforme: [['prog', 0]], gl_programa_pronto: [['prog', 0]],
   gl_liga_buffer: [['buffer', 1]], gl_apaga_buffer: [['buffer', 0]], gl_liga_vao: [['vao', 0]], gl_apaga_vao: [['vao', 0]],
-  gl_liga_tex: [['tex', 2]], gl_apaga_tex: [['tex', 0]], gl_alvo_tex: [['tex', 1]], gl_alvo_camada: [['tex', 1]], gl_aperta_ceu: [['tex', 0]], gl_aperta_camada: [['tex', 0], ['tex', 2]],
+  gl_liga_tex: [['tex', 2]], gl_apaga_tex: [['tex', 0]], gl_alvo_tex: [['tex', 1]], gl_alvo_camada: [['tex', 1]], gl_aperta_ceu: [['tex', 0]], gl_aperta_foto: [['tex', 0]], gl_aperta_camada: [['tex', 0], ['tex', 2]],
   gl_liga_alvo: [['alvo', 1]], gl_apaga_alvo: [['alvo', 0]], gl_apaga_amostras: [['amostras', 0]], gl_copia_dados: [['buffer', 0], ['buffer', 1]],
   gl_u1i: [['uniforme', 0]], gl_u1f: [['uniforme', 0]], gl_u4f: [['uniforme', 0]], gl_um4: [['uniforme', 0]], gl_uv4: [['uniforme', 0]],
 };
@@ -111,6 +111,7 @@ function observe(name, a) {
       break;
     }
     case 'gl_aperta_camada': if (CONFIG.aperta) compressed(a[0], a[1]); break;
+    case 'gl_aperta_foto': if (CONFIG.aperta) compressed(a[0], -1); break;
     case 'gl_aperta_ceu': unitAt(0).set(K.T2, a[0]); if (S.le !== S.write) swap('le', S.write); if (mutation === 'sky_without_program') swap('prog', OUTSIDE); break;
     case 'gl_elementos': case 'gl_elementos_curtos': { const t = name === 'gl_elementos' ? 4 : 2, off = a[1] + (mutation === 'misalign' ? 1 : 0); if (off % t) note('E8', `frame ${frame} ${name}: starts at byte ${off}, index of ${t}`); draw(name); break; }
     case 'gl_varios': case 'gl_varios_curtos': {

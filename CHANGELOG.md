@@ -6,6 +6,7 @@
 - O jogo abre mais rápido no computador, principalmente no Firefox, e a página não fica mais parada na logo nem em 92% enquanto a placa de vídeo prepara os desenhos. A tela mostra quantos já ficaram prontos.
 - No celular a página também não fica mais parada na logo enquanto a placa prepara os desenhos. E se a placa nunca responder, o jogo para de esperar e abre assim mesmo.
 - Na primeira visita, o menu aparece em poucos segundos e o jogo abre antes: só os desenhos da primeira imagem são preparados na carga. Chuva, faíscas e outros efeitos ficam prontos depois.
+- Se a placa de vídeo parar enquanto o jogo abre, a tela mostra o motivo e o botão Tentar de novo. Antes a capa abria por cima e dizia que ainda estava carregando.
 
 **Salas mais justas**
 - A sala não aceita mais o que o jogo não faz: tiro de longe demais ou rápido demais, carro puxado do outro lado da cidade e gente que atravessa o mapa de repente. Quem joga com internet ruim não perde nada com isso, e o "Ir pra lá" do mapa segue valendo.

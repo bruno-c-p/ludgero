@@ -1,6 +1,6 @@
 export const CORES = { branco: 0xe8e8e4, azul: 0x1f3f73, vermelho: 0x9c1c1c, prata: 0xa7abad, cinza: 0x5c6166 };
 const senta = x => ({ em: [x, 0, 2.47], quadril: 1.945, costas: .22, curva: .32, pe: [.10, 1.445, 3.01, .35] });
-export default { ficha: { nome: 'DAF XF 530', jeito: { peso: .56, mola: 30, amort: 3.2, curso: .14, mergulho: 1.35, rola: 1.40, treme: 1.05, cg: 1.0, freio: .74, volante: .56, inercia: 1.15, tras: 1.02, solta: .82, vao: .26, piso: 1.05, resiste: 4.6, morro: .70, marchas: [6.4, 3.8, 2.4, 1.60, 1.15, .82], torque: [1, 1, .96, .84, .55], turbo: { ganho: .18, atraso: .9 }, folga: 1.04, cambio: .38 },
+export default { ficha: { nome: 'DAF XF 530', traffic: { a: 1.43, cg: 1, freio: .74 }, jeito: { peso: .62, mola: 30, amort: 3.2, curso: .14, mergulho: 1.35, rola: 1.3, treme: 1.05, cg: 1.02, freio: .78, volante: .58, inercia: 1.15, tras: 1.02, solta: .82, vao: .26, piso: 1.05, resiste: 4.6, morro: .70, marchas: [6.4, 3.8, 2.4, 1.60, 1.15, .82], torque: [1, 1, .96, .84, .55], turbo: { ganho: .18, atraso: .9 }, folga: 1.04, cambio: .38 },
   L: 7.2, w: 1.25, wb: 3.25, zf: 2.18, eixo: [1.04, .93], eixo3: 1.35, r: .522, tw: .285, y0: .75, h: 3.8, teto: 3.80, hx: 1.25, v: 34, acc: 2.8, grip: .8, m: 9100, terra: .85, gl: [1.36, 3.71], sg: [2.28, 3.08],
   idade: .1, cols: Object.values(CORES), metal: [CORES.prata, CORES.azul] },
   caminhao: 1, lugares: [{ ...senta(.62), volante: [.62, 2.315, 2.85, .225] }, senta(-.62)], rua: .07, letra: 'D',

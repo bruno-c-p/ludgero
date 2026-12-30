@@ -11,6 +11,12 @@ pub struct Vida {
     pub so: Sorte, pub q: u64, pub relogio: f32, pub ninguem: bool = false
     pub ruas: Vec<u64>, pub urbanas: Vec<u64>, pub x: f32, pub z: f32
     pub elenco: Vec<u64>, pub minuto: u64
+    /// what vehicles draw from, apart from people and weather: they start when their models arrive, and that moment must not change the others
+    pub traffic: Sorte
+    /// whether every model of the first cast is here. Until then no vehicle appears except the player's Fusca
+    pub traffic_in: bool
+    /// how many rounds of filling the streets are left once they are
+    pub filling: u32
     pub motos: Vec<u64>
     pub caminhoes: Vec<u64>
     pub fila: u64
@@ -21,7 +27,7 @@ pub struct Vida {
     pub search: Search
 }
 
-pub fn Vida.nova() -> Vida { Vida { so: Sorte { s: 12345 }, q: 1, relogio: 0.0, ruas: [], urbanas: [], x: 1.0e9, z: 0.0, elenco: [], motos: [], caminhoes: [], fila: 0, troca: 0.0, minuto: 0, vazias: [], vez: 0, aqui: NAO, search: Search.idle() } }
+pub fn Vida.nova() -> Vida { Vida { so: Sorte { s: 12345 }, traffic: Sorte { s: 54321 }, traffic_in: false, filling: 90, q: 1, relogio: 0.0, ruas: [], urbanas: [], x: 1.0e9, z: 0.0, elenco: [], motos: [], caminhoes: [], fila: 0, troca: 0.0, minuto: 0, vazias: [], vez: 0, aqui: NAO, search: Search.idle() } }
 
 pub fn Vida.escala(mut v: Vida, segundos: f64) {
     let m = (segundos / 60.0).to_u64()
@@ -228,6 +234,20 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
         }
     }
     j.ruas.juntas = noite < 0.5
+    let room = j.sala.calma()
+    if room || !j.vida.traffic_in {
+        let _ = tira_veiculos(mut j, x, z)
+        povoa_gente(mut j, cheio, noite)
+        return
+    }
+    povoa_gente(mut j, cheio, noite)
+    if noite < 0.8 { solta_ciclista(mut j, cheio) }
+    if !cheio { j.chama_policia() }
+    povoa_veiculos(mut j, x, z, cheio, noite)
+}
+
+/// Takes away what is out of reach. Says how many vehicles are driving and how many are parked.
+priv fn tira_veiculos(mut j: Jogo, x: f32, z: f32) -> (f32, u64) {
     let urbano = j.m.cidade(x, z)
     let i: u64 = 0
     let na_rua: f32 = 0.0
@@ -245,10 +265,13 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
         if q.vaga > 0 && q.vaga < DA_PRACA && d < 230.0 { parados += 1 }
         i += 1
     }
-    if j.sala.calma() {
-        povoa_gente(mut j, cheio, noite)
-        return
-    }
+    (na_rua, parados)
+}
+
+/// The vehicles alone, so that filling the streets when their models arrive draws nothing from what people draw from.
+pub fn povoa_veiculos(mut j: Jogo, x: f32, z: f32, cheio: bool, noite: f32) {
+    let urbano = j.m.cidade(x, z)
+    let (na_rua, parados) = tira_veiculos(mut j, x, z)
     let qual = j.vida.q
     if j.tempo > j.vida.troca {
         for k in 0..j.carros.len() {
@@ -262,9 +285,6 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
     let no_transito = TRANSITO[qual] * (if urbano { 1.0f32 } else { 0.55f32 }) * mistura(1.0, 0.55, noite)
     if na_rua < no_transito { solta_um(mut j, x, z, cheio, if urbano && j.ruas.juntas { 215.0 } else { 300.0 }, no_transito) }
     for k in 0..4u64 { if parados + k < PARADOS[qual] { estaciona_um(mut j, x, z, cheio) } }
-    povoa_gente(mut j, cheio, noite)
-    if noite < 0.8 { solta_ciclista(mut j, cheio) }
-    if !cheio { j.chama_policia() }
     for k in 0..VAGAS.len() {
         let (vx, vz, yaw, cor, n) = VAGAS[k]
         let d = hip(vx - x, vz - z)
@@ -273,7 +293,7 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
         let tipo: u64 = FUSCA
         if k >= VAGA_VARIADA {
             tipo = j.vida.modelo(0.5f32 + 0.5 * acaso((vx * 7.0).to_i32(), (vz * 7.0).to_i32()), j.tem)
-            if tipo != FUSCA { cor = cor_nova(tipo, j.carros, mut j.vida.so) }
+            if tipo != FUSCA { cor = cor_nova(tipo, j.carros, mut j.vida.traffic) }
         }
         let c = Carrinho { x: vx, z: vz, yaw, cor, tipo, sorte: nome }
         c.assenta(j.m, j.cid.paredes)
@@ -307,7 +327,7 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
         let nome = DA_PRACA + 3000 + k.to_u32()
         let t = qual_veiculo(modelo)
         if !j.tem[t] || j.vaga_tomada(nome) || !(cheio || d > 120.0 || !j.visto(vx, vz)) || j.tem_perto(vx, vz, FROTA[t].hz + 1.0) { continue }
-        let c = Carrinho { x: vx, z: vz, yaw, cor: cor_nova(t, j.carros, mut j.vida.so), tipo: t, mao: true, sorte: nome }
+        let c = Carrinho { x: vx, z: vz, yaw, cor: cor_nova(t, j.carros, mut j.vida.traffic), tipo: t, mao: true, sorte: nome }
         c.assenta(j.m, j.cid.paredes)
         j.entra_carro(c, Motorista { vaga: nome })
     }
@@ -325,7 +345,7 @@ priv fn enche_patios(mut j: Jogo, x: f32, z: f32, cheio: bool) {
         for t in 0..4u64 {
             let tipo = if marca > 0 { FUSCA } else { j.vida.elenco[(i * 3 + patio + t) % j.vida.elenco.len()] }
             if !j.tem[tipo] || !cabe_na_vaga(j, tipo, vx, vz, yaw) { continue }
-            let c = Carrinho { x: vx, z: vz, yaw, tipo, sorte: nome, pm: marca == 2, cor: if marca == 2 { 0xF2F2F0 } else { cor_nova(tipo, j.carros, mut j.vida.so) } }
+            let c = Carrinho { x: vx, z: vz, yaw, tipo, sorte: nome, pm: marca == 2, cor: if marca == 2 { 0xF2F2F0 } else { cor_nova(tipo, j.carros, mut j.vida.traffic) } }
             c.assenta(j.m, j.cid.paredes)
             j.entra_carro(c, Motorista { vaga: nome })
             novos += 1
@@ -368,18 +388,18 @@ pub fn Vida.e_aqui(v: Vida, r: Ruas, i: u64) -> bool { v.aqui != NAO && r.ruas[i
 priv fn solta_um(mut j: Jogo, x: f32, z: f32, cheio: bool, max: f32, no_transito: f32) {
     if j.vida.ruas.len() == 0 { return }
     for _ in 0..(if j.ruas.juntas { 30u64 } else { 14u64 }) {
-        let i = j.vida.ruas[j.vida.so.ate(j.vida.ruas.len())]
-        if j.ruas.juntas && j.vida.so.u() > (if j.vida.e_aqui(j.ruas, i) { 1.0f32 } else { j.ruas.ruas[i].movimento() * 0.3 }) { continue }
+        let i = j.vida.ruas[j.vida.traffic.ate(j.vida.ruas.len())]
+        if j.ruas.juntas && j.vida.traffic.u() > (if j.vida.e_aqui(j.ruas, i) { 1.0f32 } else { j.ruas.ruas[i].movimento() * 0.3 }) { continue }
         let len = j.ruas.ruas[i].len
-        let d = j.vida.so.u() * len
+        let d = j.vida.traffic.u() * len
         let (px, pz, _, _) = j.ruas.ruas[i].em(d)
         let e = hip(px - x, pz - z)
         if e < (if cheio { 25.0f32 } else { 95.0f32 }) || e > max || (!cheio && e < max * 0.8 && j.visto(px, pz)) { continue }
         if j.tem_perto(px, pz, 16.0) { return }
         let grande = j.outro_caminhao(no_transito)
-        let tipo = if grande != NAO { grande } else { j.vida.modelo(j.vida.so.u(), j.tem) }
-        let cor = cor_nova(tipo, j.carros, mut j.vida.so)
-        let (c, m) = sai_na_rua(j.ruas, i, d, tipo, cor, x, z, mut j.vida.so)
+        let tipo = if grande != NAO { grande } else { j.vida.modelo(j.vida.traffic.u(), j.tem) }
+        let cor = cor_nova(tipo, j.carros, mut j.vida.traffic)
+        let (c, m) = sai_na_rua(j.ruas, i, d, tipo, cor, x, z, mut j.vida.traffic)
         c.assenta(j.m, j.cid.paredes)
         j.entra_carro(c, m)
         return
@@ -398,7 +418,7 @@ priv fn estaciona_um(mut j: Jogo, x: f32, z: f32, cheio: bool) {
     let lugares = (r.len / passo).to_u64() * (if vaga > 1 { 2 } else { 1 })
     if lugares < 2 { return }
     for _ in 0..3u64 {
-        let k = 1 + j.vida.so.ate(lugares - 1)
+        let k = 1 + j.vida.traffic.ate(lugares - 1)
         let nome = (i * 1000 + k + 1).to_u32()
         let h = acaso((i * 31 + 7).to_i32(), k.to_i32())
         let (mx, mz, _, _) = r.em(r.len / 2.0)
@@ -418,7 +438,7 @@ priv fn estaciona_um(mut j: Jogo, x: f32, z: f32, cheio: bool) {
         let grande = j.vida.caminhao_parado(acaso(k.to_i32() + 91, i.to_i32()), j.tem)
         let cabe = grande != NAO && r.larg > 7.0 && !j.tem_perto(cx, cz, FROTA[grande].hz + 5.0) && cabe_na_vaga(j, grande, cx, cz, std.f32.atan2(tx * lado, tz * lado))
         let tipo = if cabe { grande } else { j.vida.modelo(acaso(k.to_i32(), i.to_i32()), j.tem) }
-        let c = Carrinho { x: cx, z: cz, yaw: std.f32.atan2(tx * lado, tz * lado), tipo, cor: cor_nova(tipo, j.carros, mut j.vida.so), sorte: nome }
+        let c = Carrinho { x: cx, z: cz, yaw: std.f32.atan2(tx * lado, tz * lado), tipo, cor: cor_nova(tipo, j.carros, mut j.vida.traffic), sorte: nome }
         c.assenta(j.m, j.cid.paredes)
         j.entra_carro(c, Motorista { vaga: nome })
         return

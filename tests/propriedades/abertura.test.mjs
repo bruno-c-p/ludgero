@@ -38,7 +38,7 @@ test('what startup leaves for later does not change traffic or people when it ar
 
 test('driving faster than the ground arrives: the world waits before the edge, says so, and goes on when it comes', () => {
   const drive = hold => {
-    const g = abreJogo(), V = k => g.e.jogo_veiculo(g.j, 0, k), track = []; let held = 0; g.holdFiles(u => hold && /chao\/\d/.test(u) && ++held > 0); g.e.jogo_estado(g.j, 1); g.e.jogo_rua_vazia(g.j);
+    const g = abreJogo({ traffic: false }), V = k => g.e.jogo_veiculo(g.j, 0, k), track = []; let held = 0; g.holdFiles(u => hold && /chao\/\d/.test(u) && ++held > 0); g.e.jogo_estado(g.j, 1); g.e.jogo_rua_vazia(g.j);
     const yaw = V(VEHICLE.heading), x = V(VEHICLE.x) + 1.5 * Math.cos(yaw), z = V(VEHICLE.z) - 1.5 * Math.sin(yaw); g.e.jogo_enfia(g.j, x, g.e.jogo_altura(g.j, x, z) + .1, z); g.passo(); g.e.jogo_carro(g.j);
     for (let i = 0; i < 600 && g.n(GAME.onFoot); i++) g.passo(); assert.ok(!g.n(GAME.onFoot), 'did not get into the car: this case proves nothing');
     let [px, pz] = [V(VEHICLE.x), V(VEHICLE.z)], still = 0; // east at 40 m/s: no building stands in the way
@@ -49,3 +49,13 @@ test('driving faster than the ground arrives: the world waits before the edge, s
   assert.equal(late.still, 60, 'drove past the ground that had arrived'); assert.deepEqual(late.track, free.track.slice(0, late.track.length), 'the ground under the car was not the real one'); assert.equal(g.textos[0], 'Montando as ruas');
   g.holdFiles(null); const clock = g.n(GAME.clock); for (let i = 0; i < 30; i++) g.passo(); assert.ok(g.n(GAME.clock) !== clock, 'the ground came and the world did not go on'); assert.equal(g.textos[0], '');
 });
+
+test('traffic starts only when all its models are here, with the same vehicles however late and in whatever order they come', () => paraTodo(3, s => ({ date: s.inteiro(1.7e9, 1.9e9), waits: [s.inteiro(5, 40), s.inteiro(60, 300)], seed: s.inteiro(1, 1e9) }), ({ date, waits, seed }) => {
+  const own = g => g.n(GAME.vehicleCount) === 1, cars = g => Array.from({ length: g.n(GAME.vehicleCount) }, (_, i) => [VEHICLE.x, VEHICLE.z, VEHICLE.model, VEHICLE.color, VEHICLE.heading].map(k => g.e.jogo_veiculo(g.j, i, k)));
+  const [soon, late] = waits.map(wait => {
+    let held = 0; const g = abreJogo({ data: date, traffic: false, hold: u => /frota\/(?!fusca)|portas\/(?!fusca)/.test(u) && ++held > 0 }), luck = new Sorte(seed + wait);
+    for (let i = 0; i < wait; i++) { g.passo(); assert.ok(own(g), 'a vehicle appeared before its models were here'); } assert.ok(held > 0, 'no model was held: this case proves nothing');
+    g.holdFiles(u => /frota\/|portas\//.test(u) && luck.sim(.7)); for (let i = 0; i < 600 && own(g); i++) g.passo(1e-6); g.holdFiles(null); return cars(g);
+  });
+  assert.ok(soon.length > 5, 'no vehicle came: this case proves nothing'); assert.deepEqual(late, soon);
+}));

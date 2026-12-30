@@ -1,8 +1,8 @@
 import { run as cars } from './cars.mjs'; import { run as street } from './street.mjs'; import { run as sleep } from './sleep.mjs';
 const opts = { para: true, segundos: 25 }, D = [
-  ['whoever leaves the wheel still owns it', cars, ["{ k.mot = 0; k.c[3] = 0; this.grava(id, k); }\n    eu.p", "{ }\n    eu.p"]],
+  ['whoever leaves the wheel still owns it', cars, ["{ k.mot = 0; k.c[CAR.driving] = 0; this.grava(id, k); }\n    eu.p", "{ }\n    eu.p"]],
   ['the room forgets to check who is at the wheel', cars, ['if (preso ||', 'if (']],
-  ['whoever drops out is still the driver', cars, ['if (k.mot) { k.mot = 0; k.c[3] = 0;', 'if (k.mot) { k.c[3] = 0;']],
+  ['whoever drops out is still the driver', cars, ['if (k.mot) { k.mot = 0; k.c[CAR.driving] = 0;', 'if (k.mot) { k.c[CAR.driving] = 0;']],
   ['whoever drops out is still the owner', cars, ['k.dono = 0; this.grava(id, k); }', 'this.grava(id, k); }']],
   ['the empty room is not cleaned up', cars, ['if (!this.todos.length) this.zera(); else this.revisa(eu.i);', 'this.revisa(eu.i);']],
   ['repeated number', cars, ['while (gente.some(g => g.i === i)) i++;', '']],

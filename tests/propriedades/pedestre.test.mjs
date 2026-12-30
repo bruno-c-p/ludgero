@@ -1,3 +1,4 @@
+import { GAME, PERSON } from '../../game/js/readouts.js';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { abreJogo, paraTodo } from './base.mjs'; import { A, g, lugar, noJogo } from './cidade.mjs';
 
 const PAPEL = 1, CAIDO = 4, ADRO = [15, 1];
@@ -8,9 +9,9 @@ const confere = async (vezes, gera) => {
     regua ??= abreJogo(); g.vai(x, z); regua.vai(x, z);
     for (let t = 0; t < 600; t++) {
       g.e.jogo_perdoa(g.j); g.e.jogo_simula(g.j, .05); if (t % 10) continue;
-      for (let i = 0; i < g.n(18); i++) {
-        if (A(i, 5) === PAPEL || A(i, 5) === CAIDO) continue;
-        const px = A(i, 0), pz = A(i, 1); regua.e.jogo_vai(regua.j, px, pz, 0, 15); const piso = regua.n(6), d = piso - A(i, 2);
+      for (let i = 0; i < g.n(GAME.personCount); i++) {
+        if (A(i, PERSON.activity) === PAPEL || A(i, PERSON.activity) === CAIDO) continue;
+        const px = A(i, PERSON.x), pz = A(i, PERSON.z); regua.e.jogo_vai(regua.j, px, pz, 0, 15); const piso = regua.n(GAME.y), d = piso - A(i, PERSON.y);
         medidos++; if (piso > regua.e.jogo_altura(regua.j, px, pz) + .3 && Math.hypot(px - ADRO[0], pz - ADRO[1]) < 16) noAlto++;
         assert.ok(d < .25, `aos ${t / 20} s há alguém ${d.toFixed(2)} m abaixo do piso em ${px.toFixed(1)}, ${pz.toFixed(1)}, a ${Math.hypot(px - x, pz - z).toFixed(0)} m de quem joga`);
       }

@@ -20,10 +20,11 @@ async function abre(alvo) {
   const p = await b.newPage({ viewport: { width: 160, height: 90 } }), erros = []; p.on('pageerror', x => erros.push(String(x))); p.on('console', m => m.type() === 'error' && !/favicon|\/sala\//.test(m.location().url) && erros.push(m.text().slice(0, 300)));
   let defeito = '', fechou = false;
   await p.addInitScript(d => { const agora = Date.now; Date.now = () => agora() - d; }, Date.now() - MINUTO);
+  // The loading text counts the seconds of a slow stage, and a clock is not a sign that the game is still busy
   const vigia = (async () => {
     let antes = '';
     while (!solto && !fechou) {
-      await new Promise(r => setTimeout(r, 50)); const [q, aberta, passo] = await p.evaluate(`[window.QUADROS|0,!!window.ABERTA,window.T?.jogo?[8,9,10].map(T.n)+document.getElementById('load').textContent:'']`).catch(() => [0, false, '']);
+      await new Promise(r => setTimeout(r, 50)); const [q, aberta, passo] = await p.evaluate(`[window.QUADROS|0,!!window.ABERTA,window.T?.jogo?[8,9,10].map(T.n)+document.getElementById('load').textContent.replace(/ · \\d+ s$/,''):'']`).catch(() => [0, false, '']);
       if (antes !== (aberta ? 'aberta' : passo)) { antes = aberta ? 'aberta' : passo; mexeu(); }
       if (indo || desde < 0) { desde = q; continue; } if (q - desde < QUIETOS || Date.now() - ultimo < CALADO || !presos.length && !aberta) continue;
       solto = true; segurou = presos.length > 0; for (const f of presos.splice(0)) f();
@@ -33,10 +34,10 @@ async function abre(alvo) {
     await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?teste&mudo${TOQUE ? '&toque' : ''}${/^\/blood\/pac\//.test(alvo) || SO.some(s => s.includes('pac/')) ? '' : '&sem=pacotes'}`, { waitUntil: 'commit' });
     defeito = await p.evaluate(`(async()=>{const dorme=t=>new Promise(r=>setTimeout(r,t)),fim=Date.now()+100000;while(!window.T?.jogo)await dorme(50);const T=window.T,roda=()=>{T.quadro(.03);window.QUADROS=(window.QUADROS|0)+1};
       for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
-      try{while(T.n(0)!==1){if(Date.now()>fim)return 'não abriu: fase '+T.n(9)+', fotos '+T.n(10);roda();await dorme(1)}window.ABERTA=true;
+      try{while(T.n(T.GAME.placeReady)!==1){if(Date.now()>fim)return 'não abriu: fase '+T.n(T.GAME.phase)+', fotos '+T.n(T.GAME.startupFiles);roda();await dorme(1)}window.ABERTA=true;
         while(!await (await fetch('/solto')).text()){for(let i=0;i<10;i++)roda();await dorme(10)}await dorme(500);
         for(let i=0;i<200;i++){T.quadro(.03);if(i%20===0)await dorme(1)}}catch(x){return 'parou: '+x}
-      return T.n(1)>20?'':'só '+T.n(1)+' desenhos'})()`);
+      return T.n(T.GAME.drawCalls)>20?'':'só '+T.n(T.GAME.drawCalls)+' desenhos'})()`);
   } catch (x) { defeito = String(x); }
   if (!defeito && VAZIO && alvo && vezes < 2) defeito = 'veio vazio e não foi pedido de novo';
   if (!defeito && alvo && !segurou) defeito = 'não foi pedido, então nada foi segurado';

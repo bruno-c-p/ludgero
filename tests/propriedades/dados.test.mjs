@@ -1,20 +1,21 @@
+import { GAME, VEHICLE } from '../../game/js/readouts.js';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { execFileSync } from 'node:child_process';
 import { importa, le, paraTodo, RAIZ, REV } from './base.mjs';
 import { anda, g, naRua, noJogo, PONTES, roads, V } from './cidade.mjs';
-import { le as malha } from '../../pipeline/frota/arquivo.mjs';
+import { readVehicle } from '../../pipeline/frota/arquivo.mjs';
 
 const { FROTA } = await importa('game/js/frota/catalogo.js'), CARROS = Object.keys(FROTA).filter(k => !FROTA[k].moto), LEVES = CARROS.filter(k => !FROTA[k].caminhao), lidos = new Map();
 function porta(nome, fim) {
   const chave = nome + fim; if (lidos.has(chave)) return lidos.get(chave);
-  const z = le(`game/blood/portas/${chave}`), b = zlib.gunzipSync(z), n = b.readUInt32LE(0), J = JSON.parse(b.subarray(4, 4 + n)), U = new Uint32Array(Uint8Array.from(b.subarray(4 + n)).buffer), m = malha(chave), k = m.J.L / 32767, s16 = v => v << 16 >> 16, pontos = [], tri = [];
+  const z = le(`game/blood/portas/${chave}`), b = zlib.gunzipSync(z), n = b.readUInt32LE(0), J = JSON.parse(b.subarray(4, 4 + n)), U = new Uint32Array(Uint8Array.from(b.subarray(4 + n)).buffer), m = readVehicle(chave), k = m.J.L / 32767, s16 = v => v << 16 >> 16, pontos = [], tri = [];
   for (const [q, [ini, a, s, np, ni]] of Object.entries(J.pecas)) {
-    const o = m.J.pecas.find(x => x.nome === q), P = new Int16Array(Uint8Array.from(m.corpo.subarray(o.p, o.p + o.n * 8)).buffer), N = ini + a * 2 + s * 2, I = N + 5 * np;
+    const o = m.J.pecas.find(x => x.nome === q), P = new Int16Array(Uint8Array.from(m.body.subarray(o.p, o.p + o.n * 8)).buffer), N = ini + a * 2 + s * 2, I = N + 5 * np;
     for (let i = 0; i < a; i++) { const de = U[ini + i * 2] & 0x3fffffff; for (let j = de; j < de + U[ini + i * 2 + 1]; j++) pontos.push([P[j * 4] * k, P[j * 4 + 1] * k, P[j * 4 + 2] * k]); }
     const novo = i => ({ p: [s16(U[N + i] & 0xffff) * k, s16(U[N + i] >>> 16) * k, s16(U[N + np + i] & 0xffff) * k], porta: U[N + 4 * np + i] >>> 24, espessura: (U[N + 4 * np + i] & 255) === 90 && U[N + 3 * np + i] >>> 24 === 1 });
     for (let i = 0; i < np; i++) { const v = novo(i); if (v.porta) pontos.push(v.p); }
     for (let t = 0; t < ni; t += 3) tri.push([0, 1, 2].map(e => novo(U[I + t + e])));
   }
-  const r = { pontos, tri, y0: J.vao[2], volante: nome && malha(nome + '.perto.bin').J.vivo.volante.c }; lidos.set(chave, r); return r;
+  const r = { pontos, tri, y0: J.vao[2], volante: nome && readVehicle(nome + '.perto.bin').J.vivo.volante.c }; lidos.set(chave, r); return r;
 }
 const TODAS = CARROS.flatMap(nome => ['.bin', '.perto.bin'].map(fim => ({ nome, fim })));
 const emTodos = (casos, prova) => { let n = 0; for (const c of casos) n += prova(c, porta(c.nome, c.fim)); assert.ok(n, 'nenhum ponto de porta: o caso não prova nada'); };
@@ -59,16 +60,16 @@ let caiu = false;
 function atravessa({ b, lado }, cada) {
   caiu = false;
   const { r, x, z, yaw } = BOCAS[b], sy = Math.sin(yaw), cy = Math.cos(yaw), o = lado * r.larg, ux = x - 6 * sy + o * cy, uz = z - 6 * cy - o * sy;
-  g.vai(ux, uz, yaw); anda(3); const anda_ = () => (g.n(3) - ux) * sy + (g.n(4) - uz) * cy; segura([FRENTE, CORRE], () => { for (let i = 0; i < 150 && anda_() < 14; i++) { anda(1); caiu ||= g.n(49) > 0; cada(); } });
+  g.vai(ux, uz, yaw); anda(3); const anda_ = () => (g.n(GAME.x) - ux) * sy + (g.n(GAME.z) - uz) * cy; segura([FRENTE, CORRE], () => { for (let i = 0; i < 150 && anda_() < 14; i++) { anda(1); caiu ||= g.n(GAME.fallen) > 0; cada(); } });
   return anda_();
 }
-const doTransito = () => caiu || Array.from({ length: g.n(14) }, (_, i) => Math.hypot(V(i, 0) - g.n(3), V(i, 1) - g.n(4))).some(d => d < 7);
+const doTransito = () => caiu || Array.from({ length: g.n(GAME.vehicleCount) }, (_, i) => Math.hypot(V(i, VEHICLE.x) - g.n(GAME.x), V(i, VEHICLE.z) - g.n(GAME.z))).some(d => d < 7);
 let atravessou = 0;
 test('f82b9855: nenhum poste nem parede no caminho de quem entra numa ponte', () => paraTodo(8, boca, noJogo((_, c) => {
   const d = atravessa(c, () => { }), { r, x, z } = BOCAS[c.b]; if (d <= 12 && doTransito()) return; atravessou++; assert.ok(d > 12, `${r.nome || r.classe}: parou a ${d.toFixed(1)} m, na boca em ${x.toFixed(0)}, ${z.toFixed(0)}`);
 })).then(() => assert.ok(atravessou >= 5, `só ${atravessou} travessias sem carro no caminho: o caso não prova nada`)));
 test('2daf269a: a passagem da rua para a ponte não tem degrau', () => paraTodo(8, boca, noJogo((_, c) => {
-  let y = null, pior = 0; const d = atravessa(c, () => { if (y !== null) pior = Math.max(pior, Math.abs(g.n(47) - y)); y = g.n(47); }), { r, x, z } = BOCAS[c.b];
+  let y = null, pior = 0; const d = atravessa(c, () => { if (y !== null) pior = Math.max(pior, Math.abs(g.n(GAME.bodyY) - y)); y = g.n(GAME.bodyY); }), { r, x, z } = BOCAS[c.b];
   if (d <= 5 && doTransito()) return; assert.ok(d > 5, `${r.nome || r.classe}: não chegou à ponte: o caso não prova nada`); assert.ok(pior < .3, `${r.nome || r.classe}: degrau de ${pior.toFixed(2)} m na boca em ${x.toFixed(0)}, ${z.toFixed(0)}`);
 })));
 const PISTAS = roads.map(([classe, larg, , , ponte, nome, p]) => ({ classe, larg, ponte, nome, p })).filter(r => !r.ponte && ['primary', 'secondary', 'tertiary', 'residential'].includes(r.classe) && r.p.length >= 4);
@@ -83,7 +84,7 @@ test('1bc0b49b: quem entra no rio pela margem nada na superfície, em vez de des
     const [x, z, agua] = RIO[i], [ax, az] = RIO[i - 1], [bx, bz] = RIO[i + 1], l = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / l * lado, nz = (bx - ax) / l * lado; g.vai(x, z); if (g.e.jogo_altura(g.j, x, z) > agua - 2) return;
     let d = 2; while (d < 40 && g.e.jogo_altura(g.j, x + nx * d, z + nz * d) < agua - .3) d += 1; if (d >= 40) return;
     const yaw = Math.atan2(-nx, -nz); g.vai(x + nx * (d + 1), z + nz * (d + 1), yaw); anda(3);
-    segura([FRENTE], () => { for (let k = 0; k < 450; k++) { anda(1); const fundo = g.e.jogo_altura(g.j, g.n(3), g.n(4)); if (fundo > agua - 2) continue; nadou++; if (nadou % 10 === 0) assert.ok(g.n(47) > agua - 1.7, `em ${g.n(3).toFixed(0)}, ${g.n(4).toFixed(0)}: o corpo está ${(agua - g.n(47)).toFixed(2)} m abaixo da água, com o fundo a ${(agua - fundo).toFixed(2)} m`); } });
+    segura([FRENTE], () => { for (let k = 0; k < 450; k++) { anda(1); const fundo = g.e.jogo_altura(g.j, g.n(GAME.x), g.n(GAME.z)); if (fundo > agua - 2) continue; nadou++; if (nadou % 10 === 0) assert.ok(g.n(GAME.bodyY) > agua - 1.7, `em ${g.n(GAME.x).toFixed(0)}, ${g.n(GAME.z).toFixed(0)}: o corpo está ${(agua - g.n(GAME.bodyY)).toFixed(2)} m abaixo da água, com o fundo a ${(agua - fundo).toFixed(2)} m`); } });
   })); assert.ok(nadou > 30, 'ninguém chegou à água funda: o caso não prova nada');
 });
 
@@ -98,7 +99,7 @@ test('9666e81f: o trânsito que vem embalado reduz para passar na lombada', () =
   const e = eixo(x, z); let antes = []; g.vai(x - e.sz * 25, z + e.sx * 25, 0, 14); anda(5);
   for (let k = 0; k < 2400; k++) {
     g.e.jogo_simula(g.j, .05); if (k % 300 === 0) anda(10, .1); const agora = [];
-    for (let i = 0; i < g.n(14); i++) { if (V(i, 4) !== 2) continue; const c = { x: V(i, 0), z: V(i, 1) }, o = antes.find(o => Math.hypot(o.x - c.x, o.z - c.z) < 1), dx = c.x - x, dz = c.z - z, v = V(i, 5);
+    for (let i = 0; i < g.n(GAME.vehicleCount); i++) { if (V(i, VEHICLE.driver) !== 2) continue; const c = { x: V(i, VEHICLE.x), z: V(i, VEHICLE.z) }, o = antes.find(o => Math.hypot(o.x - c.x, o.z - c.z) < 1), dx = c.x - x, dz = c.z - z, v = V(i, VEHICLE.speed);
       c.u = dx * e.sx + dz * e.sz; c.de = Math.max(o?.de || 0, Math.hypot(dx, dz)); c.max = Math.max(o?.max || 0, v); agora.push(c);
       if (o && Math.sign(o.u) !== Math.sign(c.u) && Math.abs(c.u) < 1 && Math.abs(dx * e.sz - dz * e.sx) < 3.2 && c.de > 20 && c.max > 9) naLombada.push(v); }
     antes = agora;
@@ -111,7 +112,7 @@ test('9666e81f: o trânsito que vem embalado reduz para passar na lombada', () =
 const CENTRO = PISTAS.filter(r => r.classe !== 'residential' && Math.hypot(r.p[0], r.p[1]) < 700);
 test('f7a5a150: à noite o trânsito se espalha pela cidade, e de dia fica junto de quem joga', () => {
   const longe = [0, 0], carros = [0, 0]; return paraTodo(5, s => ({ a: naRua(s.um(CENTRO), s.inteiro(0, 40), s.u()), b: naRua(s.um(CENTRO), s.inteiro(0, 40), s.u()) }), noJogo((_, { a, b }) => {
-    for (const [noite, hora] of [14, 23].entries()) for (const [x, z] of [a, b]) { g.vai(x + 900, z, 0, hora); g.vai(x, z, 0, hora); anda(3); for (let i = 0; i < g.n(14); i++) if (V(i, 4) === 2) { carros[noite]++; if (Math.hypot(V(i, 0) - g.n(3), V(i, 1) - g.n(4)) > 225) longe[noite]++; } }
+    for (const [noite, hora] of [14, 23].entries()) for (const [x, z] of [a, b]) { g.vai(x + 900, z, 0, hora); g.vai(x, z, 0, hora); anda(3); for (let i = 0; i < g.n(GAME.vehicleCount); i++) if (V(i, VEHICLE.driver) === 2) { carros[noite]++; if (Math.hypot(V(i, VEHICLE.x) - g.n(GAME.x), V(i, VEHICLE.z) - g.n(GAME.z)) > 225) longe[noite]++; } }
   })).then(() => {
     assert.ok(carros[0] > 20 && carros[1] > 10, `poucos carros (${carros}): o caso não prova nada`); const [dia, noite] = longe.map((n, i) => n / carros[i]);
     assert.ok(noite > dia + .08, `além de 225 m: ${(noite * 100).toFixed(0)}% dos carros à noite, ${(dia * 100).toFixed(0)}% de dia`);
@@ -119,7 +120,7 @@ test('f7a5a150: à noite o trânsito se espalha pela cidade, e de dia fica junto
 });
 
 test('49607e13: trocar a qualidade vale na hora, sem tirar o jogador do lugar', () => paraTodo(3, s => ({ l: naRua(s.um(CENTRO), s.inteiro(0, 40), s.u()) }), noJogo((_, { l: [x, z, yaw] }) => {
-  const transito = () => { let n = 0; anda(400, .1); for (let i = 0; i < g.n(14); i++) n += V(i, 4) === 2; return n; };
-  g.e.jogo_qualidade(g.j, 0); g.vai(x + 900, z); g.vai(x, z, yaw, 14); anda(3); const pouco = transito(), de = [g.n(3), g.n(4), g.n(15)]; g.e.jogo_qualidade(g.j, 2); anda(3);
-  try { const logo = Math.hypot(g.n(3) - de[0], g.n(4) - de[1]), muito = transito(); assert.ok(muito > pouco, `no Leve ${pouco} carros, e no Alto ${muito}`); assert.ok(logo < 1, `o jogador andou ${logo.toFixed(1)} m na troca`); assert.ok(Math.abs(g.n(15) - de[2]) < .5, 'a hora mudou'); } finally { g.e.jogo_qualidade(g.j, 1); }
+  const transito = () => { let n = 0; anda(400, .1); for (let i = 0; i < g.n(GAME.vehicleCount); i++) n += V(i, VEHICLE.driver) === 2; return n; };
+  g.e.jogo_qualidade(g.j, 0); g.vai(x + 900, z); g.vai(x, z, yaw, 14); anda(3); const pouco = transito(), de = [g.n(GAME.x), g.n(GAME.z), g.n(GAME.clock)]; g.e.jogo_qualidade(g.j, 2); anda(3);
+  try { const logo = Math.hypot(g.n(GAME.x) - de[0], g.n(GAME.z) - de[1]), muito = transito(); assert.ok(muito > pouco, `no Leve ${pouco} carros, e no Alto ${muito}`); assert.ok(logo < 1, `o jogador andou ${logo.toFixed(1)} m na troca`); assert.ok(Math.abs(g.n(GAME.clock) - de[2]) < .5, 'a hora mudou'); } finally { g.e.jogo_qualidade(g.j, 1); }
 })));

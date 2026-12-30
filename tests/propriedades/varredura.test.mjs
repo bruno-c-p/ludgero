@@ -1,3 +1,4 @@
+import { GAME, VEHICLE } from '../../game/js/readouts.js';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { abreJogo, abreSala, importa, le, paraTodo } from './base.mjs';
 
 const fonte = f => le('blood/jogo/' + f).toString(), NOMES = JSON.parse(/const NOMES: \[str; \d+\] = (\[[^\]]+\])/.exec(fonte('frota.blood'))[1]);
@@ -9,13 +10,13 @@ function abre() {
   const j = abreJogo(); j.e.jogo_estado(j.j, 1); j.passo();
   j.anda = (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { j.e.jogo_perdoa(j.j); j.passo(dt); } };
   j.V = (i, k) => j.e.jogo_veiculo(j.j, i, k); j.tecla = (k, desce) => j.e.jogo_tecla(j.j, k, desce); j.entra = () => j.e.jogo_carro(j.j); j.frase = () => j.textos[2] || '';
-  j.acha = num => { for (let i = 0; i < j.n(14); i++) if (j.V(i, 14) === num) return i; assert.fail('o veículo sumiu: o caso não prova nada'); };
+  j.acha = num => { for (let i = 0; i < j.n(GAME.vehicleCount); i++) if (j.V(i, VEHICLE.id) === num) return i; assert.fail('o veículo sumiu: o caso não prova nada'); };
   j.poe = (tipo, [x, z], yaw = 0) => {
     for (const k of [W, D, FREIO]) j.tecla(k, 0); j.e.jogo_vai(j.j, x, z, yaw, 15); j.passo(.05); j.pronto(); j.anda(5);
     for (let i = 0; !j.e.jogo_surge(j.j, tipo); i++) { assert.ok(i < 300, `o modelo ${NOMES[tipo]} não chegou: o caso não prova nada`); j.anda(1); }
-    return j.V(j.n(14) - 1, 14);
+    return j.V(j.n(GAME.vehicleCount) - 1, VEHICLE.id);
   };
-  j.ao_lado = (num, lado, frente) => { const i = j.acha(num), x = j.V(i, 0), z = j.V(i, 1), a = j.V(i, 2), s = Math.sin(a), c = Math.cos(a); j.e.jogo_vai(j.j, x + c * lado + s * frente, z - s * lado + c * frente, a, 15); j.passo(.05); j.pronto(); };
+  j.ao_lado = (num, lado, frente) => { const i = j.acha(num), x = j.V(i, VEHICLE.x), z = j.V(i, VEHICLE.z), a = j.V(i, VEHICLE.heading), s = Math.sin(a), c = Math.cos(a); j.e.jogo_vai(j.j, x + c * lado + s * frente, z - s * lado + c * frente, a, 15); j.passo(.05); j.pronto(); };
   return j;
 }
 let cidade; const jogo = () => cidade ||= abre();
@@ -23,37 +24,37 @@ let cidade; const jogo = () => cidade ||= abre();
 let entrou = 0;
 test('602a79ed: num caminhão se entra pela porta da cabine, que fica longe do meio dele', () => paraTodo(12, s => ({ tipo: s.um(CAMINHOES), l: s.um(LUGARES).map(v => v + s.inteiro(-25, 25)), yaw: s.entre(-3.1, 3.1) }), ({ tipo, l, yaw }) => {
   const j = jogo(), { hx, banco } = FICHAS[tipo]; assert.ok(CAMINHOES.length >= 20, 'não achou os caminhões na frota: o caso não prova nada');
-  const num = j.poe(tipo, l, yaw); j.anda(30); j.ao_lado(num, hx + 1.1, banco[2] + 1.2); j.anda(20); const i = j.acha(num), meio = Math.hypot(j.n(3) - j.V(i, 0), j.n(4) - j.V(i, 1));
-  if (j.n(7) !== 1 || Math.abs(j.n(3) - j.V(i, 0)) + Math.abs(j.n(4) - j.V(i, 1)) > 8 || meio < 4.1) return;
-  for (let k = 0; k < j.n(14); k++) if (k !== i && Math.hypot(j.n(3) - j.V(k, 0), j.n(4) - j.V(k, 1)) < 8) return;
+  const num = j.poe(tipo, l, yaw); j.anda(30); j.ao_lado(num, hx + 1.1, banco[2] + 1.2); j.anda(20); const i = j.acha(num), meio = Math.hypot(j.n(GAME.x) - j.V(i, VEHICLE.x), j.n(GAME.z) - j.V(i, VEHICLE.z));
+  if (j.n(GAME.onFoot) !== 1 || Math.abs(j.n(GAME.x) - j.V(i, VEHICLE.x)) + Math.abs(j.n(GAME.z) - j.V(i, VEHICLE.z)) > 8 || meio < 4.1) return;
+  for (let k = 0; k < j.n(GAME.vehicleCount); k++) if (k !== i && Math.hypot(j.n(GAME.x) - j.V(k, VEHICLE.x), j.n(GAME.z) - j.V(k, VEHICLE.z)) < 8) return;
   assert.match(j.frase(), /^F: /, `${NOMES[tipo]}: ao pé da cabine, a ${meio.toFixed(1)} m do meio, a tela não oferece entrar ("${j.frase()}")`);
-  j.entra(); for (let k = 0; k < 240 && j.n(7) !== 0; k++) j.anda(1); assert.equal(j.n(7), 0, `${NOMES[tipo]}: apertou ao pé da cabine e ficou a pé`); assert.equal(j.V(j.acha(num), 4), 1, 'entrou em outro veículo'); entrou++;
+  j.entra(); for (let k = 0; k < 240 && j.n(GAME.onFoot) !== 0; k++) j.anda(1); assert.equal(j.n(GAME.onFoot), 0, `${NOMES[tipo]}: apertou ao pé da cabine e ficou a pé`); assert.equal(j.V(j.acha(num), VEHICLE.driver), 1, 'entrou em outro veículo'); entrou++;
 }).then(() => assert.ok(entrou >= 3, `só ${entrou} entradas com a cabine longe do meio: o caso não prova nada`)));
 
 let embarques = 0;
 test('d78ba08a: enquanto a pessoa entra no carro a tela não oferece entrar de novo', () => paraTodo(5, s => ({ tipo: s.um([0, 1, 2, 3, 4]), l: s.um(LUGARES), yaw: s.entre(-3.1, 3.1) }), ({ tipo, l, yaw }) => {
-  const j = jogo(), num = j.poe(tipo, l, yaw); j.anda(20); j.ao_lado(num, FICHAS[tipo].hx + .9, 0); j.anda(20); if (j.n(7) !== 1 || !j.frase().startsWith('F: ')) return;
-  j.entra(); let a_pe = 0; for (let k = 0; k < 240 && j.n(7) !== 0; k++) { j.anda(1); if (j.n(7) !== 0 && ++a_pe > 2) assert.doesNotMatch(j.frase(), /^F: /, `no meio do embarque a tela diz "${j.frase()}"`); }
-  if (j.n(7) === 0 && a_pe > 14) embarques++;
+  const j = jogo(), num = j.poe(tipo, l, yaw); j.anda(20); j.ao_lado(num, FICHAS[tipo].hx + .9, 0); j.anda(20); if (j.n(GAME.onFoot) !== 1 || !j.frase().startsWith('F: ')) return;
+  j.entra(); let a_pe = 0; for (let k = 0; k < 240 && j.n(GAME.onFoot) !== 0; k++) { j.anda(1); if (j.n(GAME.onFoot) !== 0 && ++a_pe > 2) assert.doesNotMatch(j.frase(), /^F: /, `no meio do embarque a tela diz "${j.frase()}"`); }
+  if (j.n(GAME.onFoot) === 0 && a_pe > 14) embarques++;
 }).then(() => assert.ok(embarques >= 2, `só ${embarques} embarques do começo ao fim: o caso não prova nada`)));
 
 let quietos = 0;
 test('9e79a001: carro parado com o freio de mão puxado não desce a rua sozinho', () => paraTodo(14, s => ({ x: s.entre(-600, 600), z: s.entre(-600, 600), yaw: s.entre(-3.1, 3.1) }), ({ x, z, yaw }) => {
-  const j = jogo(); if (!j.carro || j.n(7) !== 0) { const num = j.poe(2, LUGARES[0]); j.ao_lado(num, 1.9, 0); j.entra(); for (let k = 0; k < 240 && j.n(7) !== 0; k++) j.anda(1); assert.equal(j.n(7), 0, 'não entrou: o caso não prova nada'); j.carro = num; }
-  j.e.jogo_poe(j.j, x, z, yaw); j.tecla(FREIO, 1); j.anda(2); j.pronto(); j.anda(60); const onde = () => [j.n(3), j.n(4)], [a, b] = onde(), v = j.n(5); j.anda(90); const [c, d] = onde(); j.tecla(FREIO, 0);
+  const j = jogo(); if (!j.carro || j.n(GAME.onFoot) !== 0) { const num = j.poe(2, LUGARES[0]); j.ao_lado(num, 1.9, 0); j.entra(); for (let k = 0; k < 240 && j.n(GAME.onFoot) !== 0; k++) j.anda(1); assert.equal(j.n(GAME.onFoot), 0, 'não entrou: o caso não prova nada'); j.carro = num; }
+  j.e.jogo_poe(j.j, x, z, yaw); j.tecla(FREIO, 1); j.anda(2); j.pronto(); j.anda(60); const onde = () => [j.n(GAME.x), j.n(GAME.z)], [a, b] = onde(), v = j.n(GAME.speed); j.anda(90); const [c, d] = onde(); j.tecla(FREIO, 0);
   if (v > .3) return; quietos++; assert.ok(Math.hypot(c - a, d - b) < .05, `andou ${Math.hypot(c - a, d - b).toFixed(2)} m em 3 s, parado e com o freio puxado`);
 }).then(() => assert.ok(quietos >= 6, `só ${quietos} pararam: o caso não prova nada`)));
 
 let viradas = 0;
 test('145df75b: a 15 km/h a moto não deita a mais de 30 graus, com a direção toda', () => paraTodo(4, s => ({ tipo: s.um(['cg160', 'xre', 'biz']), lado: s.um([2, D]), l: s.um([[60, -85], [41, -28], [200, -60]]), yaw: s.entre(-3.1, 3.1) }), ({ tipo, lado, l, yaw }) => {
-  const j = jogo(), num = j.poe(NOMES.indexOf(tipo), l, yaw); j.anda(20); j.ao_lado(num, 1, 0); j.entra(); for (let k = 0; k < 240 && j.n(7) !== 0; k++) j.anda(1); if (j.n(7) !== 0) return;
-  let pico = 0, rapida = 0; for (let k = 0; k < 150 && j.n(7) === 0; k++) { const v = j.n(5); j.tecla(W, +(v < 4.2)); if (v > 3) { j.tecla(lado, 1); const i = j.acha(num); pico = Math.max(pico, Math.abs(j.V(i, 9))); rapida += v < 5; } j.anda(1); }
+  const j = jogo(), num = j.poe(NOMES.indexOf(tipo), l, yaw); j.anda(20); j.ao_lado(num, 1, 0); j.entra(); for (let k = 0; k < 240 && j.n(GAME.onFoot) !== 0; k++) j.anda(1); if (j.n(GAME.onFoot) !== 0) return;
+  let pico = 0, rapida = 0; for (let k = 0; k < 150 && j.n(GAME.onFoot) === 0; k++) { const v = j.n(GAME.speed); j.tecla(W, +(v < 4.2)); if (v > 3) { j.tecla(lado, 1); const i = j.acha(num); pico = Math.max(pico, Math.abs(j.V(i, VEHICLE.lean))); rapida += v < 5; } j.anda(1); }
   j.tecla(W, 0); j.tecla(lado, 0); if (rapida < 20) return; viradas++; assert.ok(pico > .03, 'não virou: o caso não prova nada'); assert.ok(pico < .52, `deitou ${(pico * 180 / Math.PI).toFixed(0)} graus a uns 15 km/h`);
 }).then(() => assert.ok(viradas >= 2, `só ${viradas} viraram nessa rapidez: o caso não prova nada`)));
 
 test('9bf140dc: os veículos parados em volta da praça não nascem um dentro do outro', () => paraTodo(3, s => s.um([[45, -20], [60, 0], [40, -50]]), l => {
   const j = jogo(); j.e.jogo_vai(j.j, l[0], l[1], 0, 15); j.passo(.05); j.pronto(); j.anda(60);
-  const P = []; for (let i = 0; i < j.n(14); i++) if (j.V(i, 4) === 0 && Math.hypot(j.V(i, 0) - 55, j.V(i, 1) + 20) < 60) P.push({ x: j.V(i, 0), z: j.V(i, 1), a: j.V(i, 2), f: FICHAS[j.V(i, 3)], nome: NOMES[j.V(i, 3)] });
+  const P = []; for (let i = 0; i < j.n(GAME.vehicleCount); i++) if (j.V(i, VEHICLE.driver) === 0 && Math.hypot(j.V(i, VEHICLE.x) - 55, j.V(i, VEHICLE.z) + 20) < 60) P.push({ x: j.V(i, VEHICLE.x), z: j.V(i, VEHICLE.z), a: j.V(i, VEHICLE.heading), f: FICHAS[j.V(i, VEHICLE.model)], nome: NOMES[j.V(i, VEHICLE.model)] });
   assert.ok(P.length >= 12, `só ${P.length} parados em volta da praça: o caso não prova nada`);
   const solto = (p, q) => [p, q].some(r => [r.a, r.a + Math.PI / 2].some(e => { const x = Math.sin(e), z = Math.cos(e), meio = v => v.f.hz * Math.abs(Math.sin(v.a) * x + Math.cos(v.a) * z) + v.f.hx * Math.abs(Math.cos(v.a) * x - Math.sin(v.a) * z); return Math.abs((p.x - q.x) * x + (p.z - q.z) * z) > meio(p) + meio(q) - .05; }));
   for (let i = 0; i < P.length; i++) for (let k = i + 1; k < P.length; k++) assert.ok(solto(P[i], P[k]), `${P[i].nome} e ${P[k].nome} estão um dentro do outro em ${P[i].x.toFixed(1)}, ${P[i].z.toFixed(1)}`);
@@ -67,27 +68,27 @@ const bia = (j, p, c) => j.recado(JSON.stringify({ t: 'e', i: 2, ms: j.ms = (j.m
 let filas = 0;
 test('ddc55755: numa fila de motos encostadas, a do amigo ganha da vizinha que está um pouco mais perto', () => paraTodo(5, s => ({ mais: s.entre(.2, 1.1), lado: s.um([-1, 1]), l: s.um(LUGARES), yaw: s.entre(-3.1, 3.1) }), ({ mais, lado, l, yaw }) => {
   const j = amigo(); j.e.jogo_vai(j.j, l[0], l[1], yaw, 15); j.passo(.05); j.pronto(); chega(j, pessoa(j, l[0], l[1], 'idle')); j.anda(10);
-  const num = j.poe(NOMES.indexOf('cg160'), l, yaw); j.anda(30); const i = j.acha(num), x = j.V(i, 0), z = j.V(i, 1), a = j.V(i, 2);
+  const num = j.poe(NOMES.indexOf('cg160'), l, yaw); j.anda(30); const i = j.acha(num), x = j.V(i, VEHICLE.x), z = j.V(i, VEHICLE.z), a = j.V(i, VEHICLE.heading);
   const dx = Math.cos(a) * lado, dz = -Math.sin(a) * lado, bx = x + dx * 2, bz = z + dz * 2, meu = 1 - mais / 2;
   j.e.jogo_vai(j.j, x + dx * meu, z + dz * meu, yaw, 15); j.passo(.05); j.pronto();
   for (let k = 0; k < 30; k++) { bia(j, pessoa(j, bx, bz, 'sit', 'a-1'), veiculo(j, 'cg160', bx, bz, a, 2).slice(0, 21)); j.anda(1); }
-  let dele = -1, livre = -1; for (let k = 0; k < j.n(14); k++) if (j.V(k, 4) === 5) dele = k; else if (j.V(k, 14) === num) livre = k; if (dele < 0 || livre < 0) return;
-  const d = k => Math.hypot(j.V(k, 0) - j.n(3), j.V(k, 1) - j.n(4)); if (j.n(7) !== 1 || d(livre) >= d(dele) || d(dele) - d(livre) > 1.4 || d(dele) > 3.8) return; filas++;
+  let dele = -1, livre = -1; for (let k = 0; k < j.n(GAME.vehicleCount); k++) if (j.V(k, VEHICLE.driver) === 5) dele = k; else if (j.V(k, VEHICLE.id) === num) livre = k; if (dele < 0 || livre < 0) return;
+  const d = k => Math.hypot(j.V(k, VEHICLE.x) - j.n(GAME.x), j.V(k, VEHICLE.z) - j.n(GAME.z)); if (j.n(GAME.onFoot) !== 1 || d(livre) >= d(dele) || d(dele) - d(livre) > 1.4 || d(dele) > 3.8) return; filas++;
   assert.match(j.frase(), /pegar carona/, `a do amigo está a ${d(dele).toFixed(1)} m e a vazia a ${d(livre).toFixed(1)} m, e a tela diz "${j.frase()}"`);
 }).then(() => assert.ok(filas >= 2, `só ${filas} filas montadas: o caso não prova nada`)));
 
 let desceu = 0;
 test('a3aeecfd: de carona num veículo que pifa, a pessoa desce', () => paraTodo(3, s => ({ tipo: s.um(['fusca', 'gol', 'opala']), l: s.um(LUGARES) }), ({ tipo, l }) => {
   const j = amigo(), [x, z] = l; j.e.jogo_vai(j.j, x + 2, z, 0, 15); j.passo(.05); j.pronto(); const roda = (dano, n) => { for (let k = 0; k < n; k++) { bia(j, pessoa(j, x, z, 'sit', 'a-1'), veiculo(j, tipo, x, z, 0, 2, dano).slice(0, 21)); j.anda(1); } };
-  chega(j, pessoa(j, x, z, 'sit', 'a-1'), veiculo(j, tipo, x, z, 0, 2)); roda(0, 60); if (!/pegar carona/.test(j.frase())) return; j.entra(); roda(0, 150); if (j.n(7) !== 0) return;
-  roda(.99, 90); desceu++; assert.equal(j.n(7), 1, 'o veículo pifou e a pessoa continua sentada nele');
+  chega(j, pessoa(j, x, z, 'sit', 'a-1'), veiculo(j, tipo, x, z, 0, 2)); roda(0, 60); if (!/pegar carona/.test(j.frase())) return; j.entra(); roda(0, 150); if (j.n(GAME.onFoot) !== 0) return;
+  roda(.99, 90); desceu++; assert.equal(j.n(GAME.onFoot), 1, 'o veículo pifou e a pessoa continua sentada nele');
 }).then(() => assert.ok(desceu >= 1, `nenhuma carona chegou a pifar: o caso não prova nada`)));
 
 let explosoes = 0;
 test('a3aeecfd: a explosão do meu carro não fere o amigo que está a pé ao lado, que quem cuida dele é a tela dele', () => paraTodo(3, s => ({ d: s.entre(1.8, 3.5), l: s.um(LUGARES) }), ({ d, l }) => {
-  const j = abre(), num = j.poe(2, l); j.ao_lado(num, 1.9, 0); j.entra(); for (let k = 0; k < 240 && j.n(7) !== 0; k++) j.anda(1); if (j.n(7) !== 0) return;
-  const bx = j.n(3) - d, bz = j.n(4), p = pessoa(j, bx, bz, 'idle'); chega(j, p); for (let k = 0; k < 30; k++) { bia(j, p); j.anda(1); }
-  j.sai.length = 0; j.e.jogo_estraga(j.j, 1); let saiu = 0; for (let k = 1; k < 600 && !(saiu && k > saiu + 20); k++) { bia(j, p); j.anda(1); if (!saiu && j.n(7) !== 0) saiu = k; }
+  const j = abre(), num = j.poe(2, l); j.ao_lado(num, 1.9, 0); j.entra(); for (let k = 0; k < 240 && j.n(GAME.onFoot) !== 0; k++) j.anda(1); if (j.n(GAME.onFoot) !== 0) return;
+  const bx = j.n(GAME.x) - d, bz = j.n(GAME.z), p = pessoa(j, bx, bz, 'idle'); chega(j, p); for (let k = 0; k < 30; k++) { bia(j, p); j.anda(1); }
+  j.sai.length = 0; j.e.jogo_estraga(j.j, 1); let saiu = 0; for (let k = 1; k < 600 && !(saiu && k > saiu + 20); k++) { bia(j, p); j.anda(1); if (!saiu && j.n(GAME.onFoot) !== 0) saiu = k; }
   if (!saiu) return; explosoes++; assert.ok(j.sai.some(m => m.includes('"t":"b"') || m.includes('"t":"e"')), 'nada saiu para a sala: o caso não prova nada');
   const ferida = j.sai.find(m => /"t":"h"/.test(m)); assert.ok(!ferida, `o amigo, a ${d.toFixed(1)} m, levou o estrago daqui: ${ferida?.slice(0, 160)}`);
 }).then(() => assert.ok(explosoes >= 1, 'nenhum carro explodiu com o amigo ao lado: o caso não prova nada')));
@@ -182,7 +183,7 @@ test('14cc8295: na moto, o direcional todo para a frente acelera sem puxar o gra
 test('de carona, o para-brisa que cai numa batida menor não joga ninguém, e a batida que joga quem dirige joga também a carona', () => {
   const j = amigo(), [x, z] = LUGARES[0], PARABRISA = 1 << 29 | 7 << 3; j.e.jogo_vai(j.j, x + 2, z, 0, 15); j.passo(.05); j.pronto();
   const roda = (lata, dirige, n) => { for (let k = 0; k < n; k++) { const v = veiculo(j, 'fusca', x, z, 0, 2).slice(0, 21); v[3] = dirige; v.push(0, 0, 0, lata); bia(j, pessoa(j, x, z, dirige ? 'sit' : 'idle', dirige ? 'a-1' : 0), v); j.anda(1); } };
-  const senta = () => { chega(j, pessoa(j, x, z, 'sit', 'a-1'), veiculo(j, 'fusca', x, z, 0, 2)); roda(0, 1, 60); assert.match(j.frase(), /pegar carona/, 'não ofereceu carona: o caso não prova nada'); j.entra(); roda(0, 1, 150); assert.equal(j.n(7), 0, 'não sentou de carona: o caso não prova nada'); };
-  senta(); roda(PARABRISA, 1, 30); assert.equal(j.n(7), 0, 'a carona voou com quem dirige ainda sentado');
-  roda(0, 1, 10); roda(PARABRISA, 0, 3); assert.equal(j.n(7), 1, 'quem dirigia voou e a carona ficou'); assert.ok(j.n(49) > 0 && j.n(21) < 100, 'a carona desceu em pé e ilesa, em vez de voar');
+  const senta = () => { chega(j, pessoa(j, x, z, 'sit', 'a-1'), veiculo(j, 'fusca', x, z, 0, 2)); roda(0, 1, 60); assert.match(j.frase(), /pegar carona/, 'não ofereceu carona: o caso não prova nada'); j.entra(); roda(0, 1, 150); assert.equal(j.n(GAME.onFoot), 0, 'não sentou de carona: o caso não prova nada'); };
+  senta(); roda(PARABRISA, 1, 30); assert.equal(j.n(GAME.onFoot), 0, 'a carona voou com quem dirige ainda sentado');
+  roda(0, 1, 10); roda(PARABRISA, 0, 3); assert.equal(j.n(GAME.onFoot), 1, 'quem dirigia voou e a carona ficou'); assert.ok(j.n(GAME.fallen) > 0 && j.n(GAME.health) < 100, 'a carona desceu em pé e ilesa, em vez de voar');
 });

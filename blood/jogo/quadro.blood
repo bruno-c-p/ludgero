@@ -179,7 +179,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     j.bosque.escolhe(j.m, j.oculto, pl, x, z, luzes, [vivas[0] || refaz[0], planta[1], planta[2]], refaz[0], parcela)
     placa.Gl.liga_buffer(placa.VBO, j.p.copias)
     placa.Gl.dados_f(placa.VBO, j.bosque.copias, placa.MUDA)
-    j.det.escolhe(j.oculto, pl, x, z)
+    j.det.escolhe(j.oculto, pl, x, z, j.povo.gin)
     j.dobra.luz = limita(c.sol[1] * 1.6, 0.0, 1.0) * (1.0f32 - c.noite)
     pose(mut j, j.dobra.luz)
     separa_pombos(mut j, pl, x, y, z, c.noite)
@@ -204,7 +204,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     j.manda(j.p.cidade)
     ruas_de_pe(mut j, pl, x, z)
     detalhe(mut j, pl, x, z, RESTO, .Tudo)
-    soltas(mut j, pl, false, true, true, 3)
+    soltas(mut j, pl, false, true, .All, 3)
     carros(mut j, pl, x, z, aceso, false, .Outros)
     arvores(mut j, pl, false, 0, false)
     mato(mut j, false, 0, false)
@@ -275,7 +275,7 @@ priv fn Jogo.adianta(mut j: Jogo, c: Ceu, pl: [f32; 24]) needs { placa.Gl, placa
         j.bosque.escolhe(j.m, j.oculto, NADA_A_VISTA, x, z, luzes, [vivas[0] || refaz[0], planta[1], planta[2]], refaz[0], parcela)
         placa.Gl.liga_buffer(placa.VBO, j.p.copias)
         placa.Gl.dados_f(placa.VBO, j.bosque.copias, placa.MUDA)
-        j.det.escolhe(j.oculto, pl, x, z)
+        j.det.escolhe(j.oculto, pl, x, z, j.povo.gin)
     }
     if vivas[0] || vivas[1] || (j.sombreando.k == 1 && j.sombreando.onde >= PARTE_PECAS) {
         j.noite.acostuma(x, y, z, c.noite, limita(j.tempo - j.posou, 0.0, 0.1))
@@ -383,7 +383,7 @@ pub fn cena_de_tras(mut j: Jogo, c: Ceu, pl: [f32; 24], x: f32, z: f32, aceso: b
         ruas_de_pe(mut j, pl, x, z)
         detalhe(mut j, pl, x, z, RESTO, .Tudo)
     }
-    if so == NAO || so == 3 { soltas(mut j, pl, false, true, true, 3) }
+    if so == NAO || so == 3 { soltas(mut j, pl, false, true, .All, 3) }
     if so == NAO || so == 4 { carros(mut j, pl, x, z, aceso, false, .Todos) }
     if so == NAO || so == 5 {
         povo(mut j, 3)
@@ -648,7 +648,7 @@ priv fn estacionado(v: Carrinho) -> bool { v.dono == .Ninguem && modulo(v.vx) + 
 
 @overflow(wrap)
 priv fn Jogo.confere_parados(j: Jogo, k: u64, c: [f32; 3]) -> u32 {
-    let t = j.soltos.l.len().to_u32() * 7919 + (if k == 0 && j.malhando() { 1u32 } else { 0u32 }) + (if k == 0 && j.arvore_parada() { 2u32 } else { 0u32 })
+    let t = j.soltos.l.len().to_u32() * 7919 + (if k == 0 { j.machines_in_use() * 4 } else { 0u32 }) + (if k == 0 && j.arvore_parada() { 2u32 } else { 0u32 })
     for i in 0..j.carros.len() {
         if hip(j.carros[i].x - c[0], j.carros[i].z - c[2]) > j.raio[k] * 1.5 || !estacionado(j.carros[i]) { continue }
         t += ((i.to_u32() + 1) * 7919) ^ (((j.carros[i].x + 20000.0) * 8.0).to_u32() * 31 + ((j.carros[i].z + 20000.0) * 8.0).to_u32() * 1009)
@@ -668,9 +668,11 @@ priv fn Jogo.confere_longe(j: Jogo, x: f32, z: f32) -> u32 {
     t
 }
 
-priv fn Jogo.malhando(j: Jogo) -> bool {
-    for v in j.povo.gin { if v != 0.0 { return true } }
-    false
+/// One bit for each gym machine in use.
+priv fn Jogo.machines_in_use(j: Jogo) -> u32 {
+    let t: u32 = 0
+    for i in 0..5u32 { if j.povo.gin[i.to_u64() * 4 + 3] > 0.5 { t |= 1u32 << i } }
+    t
 }
 
 priv fn Jogo.vencidas(mut j: Jogo, c: Ceu, x: f32, y: f32, z: f32, f: [f32; 3]) -> [bool; 3] {
@@ -738,7 +740,7 @@ priv fn sombra_parada(mut j: Jogo, k: u64, x: f32, z: f32, onde: u64, cabe: u64)
         }
         if k < 2 {
             j.manda(j.p.sombra_modelo)
-            soltas(mut j, SEM_PLANOS, true, true, k == 1 || !j.malhando(), k)
+            soltas(mut j, SEM_PLANOS, true, true, if k == 1 { .All } else { .Still }, k)
         }
         if j.tris - antes >= cabe { return PARTE_CARROS }
     }
@@ -900,10 +902,10 @@ priv fn sombras(mut j: Jogo, x: f32, z: f32, refaz: [bool; 3], vivas: [bool; 3],
             }
             so_costas(false)
             if k == 0 {
-                if j.malhando() {
+                if j.machines_in_use() != 0 {
                     j.manda(j.p.sombra_modelo)
                     placa.Gl.um4(j.p.sombra_modelo.ul, m)
-                    soltas(mut j, SEM_PLANOS, true, false, true, 0)
+                    soltas(mut j, SEM_PLANOS, true, false, .Moving, 0)
                 }
                 plantas_na_sombra(mut j, 0, false)
             }
@@ -1327,7 +1329,11 @@ priv fn detalhe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64, t: Distancia
 
 const SEM_PLANOS: [f32; 24] = [0.0f32; 24]
 
-priv fn soltas(mut j: Jogo, pl: [f32; 24], sombra: bool, rua: bool, praca: bool, faixa: u64) needs { placa.Gl } {
+/// The square's objects to draw. In the near shadow only the gym machines in use are live; the others stay in the stored one.
+@derive(std.Eq)
+priv enum SquareObjects { All, Still, Moving }
+
+priv fn soltas(mut j: Jogo, pl: [f32; 24], sombra: bool, rua: bool, square: SquareObjects, faixa: u64) needs { placa.Gl } {
     if !sombra { j.manda(j.p.peca) } else { placa.Gl.u4f(j.p.sombra_modelo.uj, 0.0, 0.0, 1.0, 0.0) }
     for i in 0..j.det.lotes.len() {
         let l = j.det.lotes[i]
@@ -1348,7 +1354,7 @@ priv fn soltas(mut j: Jogo, pl: [f32; 24], sombra: bool, rua: bool, praca: bool,
     }
     for i in 0..j.det.lotes.len() {
         let l = j.det.lotes[i]
-        if !praca || sombra != l.sombra || l.obj == NAO { continue }
+        if sombra != l.sombra || l.obj == NAO || (square == .Still && l.moving) || (square == .Moving && !l.moving) { continue }
         placa.Gl.u4f(p.uj, 0.0, 0.0, 1.0, if l.luz { -9.0 } else { 0.0 })
         copias_em(j.det.buf, l.off)
         j.tri(l.tris, l.ini, l.n)

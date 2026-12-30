@@ -7,14 +7,16 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', 
 let ruins = 0; p.on('console', m => /CONTA/.test(m.text()) && process.env.VER && console.log(m.text())); p.on('pageerror', x => { ruins++; console.log('ERRO', String(x).slice(0, 300)); });
 await p.goto(`http://127.0.0.1:${s.address().port}/blood/?teste&mudo`); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 120000, polling: 300 });
 const r = await p.evaluate(`(async()=>{window.PARADO=1;const j=T.jogo,V=(i,k)=>T.e.jogo_veiculo(j,i,k),dorme=t=>new Promise(r=>setTimeout(r,t));
+  // since #402 the world stands still after a jump until the place is ready, and its files only arrive while the page rests
+  const chega=async()=>{for(let i=0;i<500&&T.n(T.GAME.placeReady)!==1;i++){T.quadro(.03);await dorme(5)}};
   for(const k of ['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}
   await T.pronto();T.e.jogo_estado(j,1);
   for(let t=0;t<200&&!T.e.jogo_surge(j,0);t++){T.quadro(.03);await dorme(50)}window.C=[0,0,0,0,0];const acha=n=>{for(let i=0;i<T.n(T.GAME.vehicleCount);i++)if(V(i,T.VEHICLE.id)===n)return i;return -1},L=[],LUGAR=[[60,-85],[-42,-140],[200,-60],[41,-28]];
   for(let v=0,t=0;v<${VEZES}&&t<${VEZES}*12;t++){
-    const [lx,lz]=LUGAR[(t/6|0)%4];if(T.n(T.GAME.onFoot)===0){T.e.jogo_carro(j);for(let i=0;i<90;i++)T.quadro(.03)}if(t%6===0){T.e.jogo_vai(j,lx,lz,0,15);for(let i=0;i<30;i++){T.quadro(.05);await dorme(40)}for(let i=0;i<300;i++)T.quadro(.05)}else T.e.jogo_vai(j,lx,lz,0,15);for(let i=0;i<40+t*7%50;i++)T.quadro(.05);await dorme(20);
+    const [lx,lz]=LUGAR[(t/6|0)%4];if(T.n(T.GAME.onFoot)===0){T.e.jogo_carro(j);for(let i=0;i<90;i++)T.quadro(.03)}if(t%6===0){T.e.jogo_vai(j,lx,lz,0,15);await chega();for(let i=0;i<30;i++){T.quadro(.05);await dorme(40)}for(let i=0;i<300;i++)T.quadro(.05)}else{T.e.jogo_vai(j,lx,lz,0,15);await chega()}for(let i=0;i<40+t*7%50;i++)T.quadro(.05);await dorme(20);
     let q=-1;for(let i=0;i<T.n(T.GAME.vehicleCount)&&q<0;i++){if(V(i,T.VEHICLE.driver)!==2||V(i,T.VEHICLE.model)>60||V(i,T.VEHICLE.speed)<6.5||V(i,T.VEHICLE.simulatedBy)!==0)continue;const a=V(i,T.VEHICLE.heading),s=Math.sin(a),c=Math.cos(a);let ok=1;for(let k=0;k<T.n(T.GAME.vehicleCount);k++)if(k!==i){const x=V(k,T.VEHICLE.x)-V(i,T.VEHICLE.x),z=V(k,T.VEHICLE.z)-V(i,T.VEHICLE.z),f=x*s+z*c,l=Math.abs(x*c-z*s);if(f>-8&&f<40&&l<2.6)ok=0}if(ok)q=i}
     C[0]++;if(q<0){window.D=(window.D||'')+'|'+[...Array(T.n(T.GAME.vehicleCount)).keys()].filter(i=>V(i,T.VEHICLE.driver)===2).map(i=>V(i,T.VEHICLE.speed).toFixed(1));continue}C[1]++;const n=V(q,T.VEHICLE.id),a=V(q,T.VEHICLE.heading),v1=V(q,T.VEHICLE.speed),D=Math.min(32,Math.max(19,8+v1*v1/10)),x=V(q,T.VEHICLE.x)+Math.sin(a)*D,z=V(q,T.VEHICLE.z)+Math.cos(a)*D,y=a-1.57;if([...Array(T.n(T.GAME.vehicleCount)).keys()].some(k=>k!==q&&Math.hypot(V(k,T.VEHICLE.x)-x,V(k,T.VEHICLE.z)-z)<(V(k,T.VEHICLE.driver)?16:5)))continue;
-    T.e.jogo_vai(j,x-Math.sin(y)*6,z-Math.cos(y)*6,y,15);if(!T.e.jogo_surge(j,0)){await dorme(300);C[2]++;continue}
+    T.e.jogo_vai(j,x-Math.sin(y)*6,z-Math.cos(y)*6,y,15);await chega();if(!T.e.jogo_surge(j,0)){await dorme(300);C[2]++;continue}
     const u=V(T.n(T.GAME.vehicleCount)-1,T.VEHICLE.id),o=acha(u);if(o<0||acha(n)<0)continue;const l0=[V(o,T.VEHICLE.x),V(o,T.VEHICLE.z)];
     ${VEM ? "const X=x+Math.sin(a)*7+Math.cos(a)*2.9,Z=z+Math.cos(a)*7-Math.sin(a)*2.9,Y=a+1.57;T.e.jogo_vai(j,X-Math.sin(Y)*6,Z-Math.cos(Y)*6,Y,15);if(!T.e.jogo_surge(j,256))continue;const w0=V(T.n(T.GAME.vehicleCount)-1,T.VEHICLE.id);" : ''}
     ${ENTRANDO ? "T.e.jogo_vai(j,x+Math.cos(a)*1.9,z-Math.sin(a)*1.9,a,15);T.e.jogo_carro(j);" : ''}
@@ -22,4 +24,4 @@ const r = await p.evaluate(`(async()=>{window.PARADO=1;const j=T.jogo,V=(i,k)=>T
     if(perto>9){C[3]++;C[4]=perto;continue}v++;L.push({tipo,onde:l0.map(k=>k.toFixed(0)).join(),quem,v0:+v0.toFixed(1),bateu:+bateu.toFixed(1),perto:+perto.toFixed(1),derrubou:T.n(T.GAME.fallen)>0})}
   console.log('CONTA',C.join(),window.D);return L})()`);
 for (const q of r) { const mau = q.bateu > .8 || q.derrubou; if (mau) ruins++; console.log(mau ? 'RUIM' : 'ok', `modelo ${q.tipo} em (${q.onde}) vinha a ${q.v0} m/s, chegou a ${q.perto} m do centro, empurrou a ${q.bateu} m/s${q.derrubou ? ' e derrubou quem joga' : ''}${mau && q.quem ? `; mais perto na hora: ${q.quem}` : ''}`); }
-console.log(r.length ? `${r.filter(q => q.bateu > .8 || q.derrubou).length} batidas em ${r.length}` : 'NADA TESTADO'); await b.close(); process.exit(ruins > ATE || !r.length ? 1 : 0);
+console.log(r.length ? `${r.filter(q => q.bateu > .8 || q.derrubou).length} batidas em ${r.length}` : 'NADA TESTADO'); await b.close(); if (r.length < VEZES / 2) console.log(`only ${r.length} of ${VEZES} cases could be set up`); process.exit(ruins > ATE || r.length < VEZES / 2 ? 1 : 0);

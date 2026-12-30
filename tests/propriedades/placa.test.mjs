@@ -116,19 +116,6 @@ test('be7332ee: placa desligada com a página na frente conta como queda; com el
   } finally { [globalThis.addEventListener, globalThis.setInterval] = antes; }
 }));
 
-test('c6feb716: Android lento passa uma vez para o gráfico Leve, e a resolução nunca muda sozinha', () => paraTodo(300, s => ({ Q: s.inteiro(0, 2), nitidez: s.um([60, 100]), trechos: Array.from({ length: s.inteiro(1, 6) }, () => [s.um([8, 15, 21, 30, 60]), s.inteiro(1, 40)]) }), ({ Q, nitidez, trechos }) => {
-  const codigo = trecho(/let lentos = 0, [^\n]*\nfunction alivia\(fps\) \{[\s\S]*?\n\}/), telas = { value: nitidez, textContent: '' }, avisos = [];
-  const mundo = { ANDROID: true, DEDO: true, travada: 0, qs: new URLSearchParams(), MEDE: false, TESTE: false, window: { READY: true }, comando: { estado: () => 'play' }, guarda: { get: () => ({}) }, MINIMO: 30, $: () => telas, fila: [], poeQ: () => { }, document: { querySelectorAll: () => [] }, painel: { toast: t => avisos.push(t) }, soma: .6, Q, nitidez };
-  const { alivia, ve } = new Function(...Object.keys(mundo), `${codigo}\nreturn { alivia, ve: () => [Q, nitidez] };`)(...Object.values(mundo));
-  let seguidos = 0, lento = false;
-  for (const [fps, vezes] of trechos) for (let i = 0; i < vezes; i++) {
-    alivia(fps); seguidos = fps < 22 ? seguidos + 1 : 0; lento ||= seguidos >= 8; const [q, n] = ve();
-    assert.equal(n, nitidez, `a resolução mudou sozinha, de ${nitidez} para ${n}`); assert.equal(telas.value, nitidez); assert.ok(q === Q || q === 0, `o gráfico foi de ${Q} para ${q}`);
-    if (lento) assert.equal(q, 0, 'quase 5 s abaixo de 22 quadros e o gráfico não passou para o Leve');
-  }
-  assert.ok(avisos.length <= 1, `avisou ${avisos.length} vezes`);
-}));
-
 test('a851241f: depois de Parar, o que a medida ainda grava não faz parecer que a página fechou sozinha', () => paraTodo(100, s => ({ antes: s.inteiro(1, 4), depois: s.lista(1, 6, s => s.um(['passo', 'salva', 'fim'])) }), async ({ antes, depois }) => {
   const guardado = {}, botoes = [], el = () => { const o = { style: {}, dataset: {}, append() { }, insertRow: () => el(), insertCell: () => el() }; botoes.push(o); return o; }; let foi = '';
   Object.defineProperty(globalThis, 'localStorage', { value: { getItem: k => guardado[k] ?? null, setItem: (k, v) => { guardado[k] = String(v); } }, configurable: true }); Object.defineProperty(globalThis, 'navigator', { value: {}, configurable: true });

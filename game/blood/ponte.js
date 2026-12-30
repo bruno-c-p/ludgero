@@ -13,7 +13,7 @@ import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } f
 import { createPace } from './pace.js?v=';
 import { createGpuTimer } from './gpu_time.js?v=';
 import { TOUCH, LIGHT, SMALL, ULTRA } from './drawing.js?v=';
-import { adaptResolution, COMPUTER_STEPS, PHONE_STEPS, WEAK_STEPS, rateOf60 } from './resolution.js?v=';
+import { adaptResolution, COMPUTER_STEPS, PHONE_STEPS, WEAK_STEPS, rateOf60, firstStep, profileKey } from './resolution.js?v=';
 import { nomeDaPlaca, formatoDaCena, placaFraca, pinta } from './aparelho.js?v=';
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=';
 import { programQueue, LATER, SCENE } from './programs.js?v=';
@@ -270,7 +270,14 @@ const INICIO = porCento(dedo ? ESCALA_CEL : Math.min(.75, 1.0125 / BASE())), MAX
 // Never while measuring. Starts over when the player changes the resolution options, and only ever takes away from what the player chose.
 const CAN_ADAPT = qs.get('auto') !== '0' && !['teste', 'custo', 'partes', 'medir', 'escala'].some(k => qs.has(k)), LADDER = FRACO ? WEAK_STEPS : dedo ? PHONE_STEPS : COMPUTER_STEPS; let step = LADDER[0], adapt = null, lastSetup = '';
 const takeStep = s => { step = s; fila.push(() => { e.jogo_peso(jogo, Math.max(WEIGHT, s.weight)); e.jogo_sem_efeitos(jogo, opt.sem | s.off); poeQ(); }); };
-const restartResolution = () => { if (step !== LADDER[0]) takeStep(LADDER[0]); adapt = CAN_ADAPT && opt.auto ? adaptResolution(takeStep, LADDER) : null; }; restartResolution();
+// Opens where this device settled last time. The key has everything that changes what a step costs, so a new screen, GPU or option starts over.
+const autoKey = () => profileKey([PLACA, ULTRA ? 'ultra' : FRACO ? 'light' : 'full', Q, nitidez, opt.limite, opt.sombra, opt.longe, opt.sem, Math.round(TELA.w * devicePixelRatio / 100), Math.round(TELA.h * devicePixelRatio / 100)]);
+let autoFor = '';
+const restartResolution = () => {
+  adapt = null; autoFor = autoKey(); if (!CAN_ADAPT || !opt.auto) { if (step !== LADDER[0]) takeStep(LADDER[0]); return; }
+  const key = autoFor, first = firstStep(guarda.get('auto', null), key, LADDER, Date.now()); if (step !== LADDER[first.step]) takeStep(LADDER[first.step]);
+  adapt = adaptResolution(takeStep, LADDER, { start: first.step, raiseAfter: first.known ? 15 : 6, stable: k => { if (autoKey() === key) guarda.set('auto', { key, step: k, at: Date.now() }); } });
+}; restartResolution();
 painel = ligaPainel({ nomes: i => sala?.nome(i) || 'amigo', avisa: t => sala?.aviso(t), balcao: { escolhe: c => fila.push(() => e.jogo_escolhe(jogo, c)), fecha: () => fila.push(() => e.jogo_fecha_balcao(jogo)), guarda: v => guarda.set('grana', v) }, guardaForma: v => guarda.set('forma', v) });
 { const v = guarda.get('grana', null); if (Number.isFinite(v)) e.jogo_grana(jogo, v); }
 comando = ligaComando({ e, jogo, fraco: FRACO, tela, painel, faz: f => fila.push(f), mapa: () => mapa, som: () => audio, opt, grava: () => gravaOpcoes(opt), pronto: () => window.READY, oficina: () => oficina, qualidade: q => { Q = Math.max(0, q); fila.push(poeQ); refreshOptions(); }, nitidez: { inicio: INICIO, maximo: MAXIMO, muda: v => { nitidez = v; restartResolution(); }, automatic: CAN_ADAPT && restartResolution } });
@@ -359,14 +366,8 @@ function quadro(dt) {
   const t = performance.now(); try { gasta('subir', esvazia); const s = performance.now(); gasta('programa', () => e.jogo_passo(jogo, dt, W, H)); engineTime += performance.now() - s; posta?.quadro(); character.frame(dt); if (!window.READY) { if (e.jogo_numero(jogo, GAME.phase) === 3) nota('fotos'); if (e.jogo_numero(jogo, GAME.placeReady) === 1) nota('cidade'); } fase = e.jogo_numero(jogo, GAME.phase); if (som) try { som.toca(dt); } catch (x) { console.warn('som desligado', x); som = null; } } catch (x) { if (gl.isContextLost()) return perdeuPlaca(); morreu = 1; falha_('O jogo parou por um defeito. Recarrega a página.'); let trap; try { const p = (e.__blood_last_trap_ptr?.() ?? 0) >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); trap = [v.getInt32(p, true), v.getInt32(p + 4, true)]; console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } } finally { tel.parou(x, trap); } throw x; } custo += performance.now() - t; if (!window.READY && e.jogo_numero(jogo, GAME.placeReady) === 1 && (TESTE && !DEDO || gasta('aquecer', () => aquece(W, H))) && settled()) { window.READY = true; recovery.arrived(); dispensa(); nota('aberto'); if (T) T.rede = chegaram; if (T) import('./tempos.js?v=').then(m => m.mostra(T)); abriu(); e.jogo_abriu(jogo); if (!TESTE || qs.get('late') !== '0') programs.opened(); /* ?late=0 photographs the game as it is before they arrive */ character.ready(); poeQ(); chegou(); if (queda) painel.toast('O jogo fechou da última vez. Abri no gráfico leve.', 6); else if (recusados.length && DEDO) painel.toast('Este aparelho recusou parte dos desenhos. Na capa, toca na versão, no canto de baixo, e manda um print.', 10); setTimeout(() => placar?.para(), 20000); if (TESTE || MEDE) { $('loading').style.display = 'none'; document.documentElement.classList.add('cidade'); painel.mostra(); } else comando.chegou(); }
   if (window.READY && !livre_ && t >= nextSample) { nextSample = t + 1000; lastPlace = readPlace(); }
 }
-let lentos = 0, aliviou = false;
-function alivia(fps) {
-  if (!ANDROID || !DEDO || aliviou || !Q || qs.has('custo') || qs.has('partes') || MEDE || TESTE || !window.READY || comando.estado() !== 'play') return;
-  lentos = fps < 22 ? lentos + soma : 0; if (lentos < 4) return; aliviou = true; Q = 0; fila.push(poeQ);
-  document.querySelectorAll('#ops [data-q]').forEach(b => b.classList.toggle('on', b.dataset.q === '0')); painel.toast('Passei para o gráfico Leve, pra rodar melhor neste aparelho. Dá pra mudar em Opções.', 5);
-}
 function followFrameRate(fps) {
-  if (!adapt) return; const setup = `${document.body.dataset.dobra} ${Q} ${opt.limite}`, unusable = setup !== lastSetup || document.hidden || comando.estado() !== 'play' || soma > 2; lastSetup = setup;
+  if (!adapt) return; if (autoKey() !== autoFor) restartResolution(); const setup = `${document.body.dataset.dobra} ${autoFor}`, unusable = setup !== lastSetup || document.hidden || comando.estado() !== 'play' || soma > 2; lastSetup = setup;
   adapt(unusable ? null : rateOf60(fps, opt.limite, !dedo), soma);
 }
 const mostraFps = n => { if (!mede) diga(4, !opt.fps ? '' : n ? `${Math.round(n)} fps` : ditos[4] || ''); };
@@ -384,7 +385,7 @@ const pace = createPace(), gpuTimer = remote || livre_ ? null : createGpuTimer(g
 function recordPace(seconds, frames) {
   const gpu = gpuTimer?.read() ?? null;
   if (TESTE || livre_ || !window.READY || document.hidden || comando.estado() !== 'play' || seconds > 2) return;
-  pace.add({ q: Q, scale: Math.round(nitidez), auto: Math.round(step.scale * 100), limit: opt.limite, eased: +aliviou, fold: +!!document.body.dataset.dobra }, frames / seconds, seconds, { engine: engineTime / frames, js: (frameTime - engineTime) / frames, draws: e.jogo_numero(jogo, GAME.drawCalls), gpu });
+  pace.add({ q: Q, scale: Math.round(nitidez), auto: Math.round(step.scale * 100), limit: opt.limite, eased: +(step.quality < Q), fold: +!!document.body.dataset.dobra }, frames / seconds, seconds, { engine: engineTime / frames, js: (frameTime - engineTime) / frames, draws: e.jogo_numero(jogo, GAME.drawCalls), gpu });
 }
 window.RENDEU = () => { const r = guarda.get('rendeu', null); return r ? `jogando: ${r.fps} fps em média, ${r.baixo} nos piores momentos, em ${r.min} min · quadro dobrado: ${r.dobra ? 'ligado' : 'desligado'} · gráfico ${['Leve', 'Médio', 'Bonito'][r.q]} · ${r.tela}${r.versao === VERSAO ? '' : ' · versão ' + r.versao}` : 'fps: joga um pouco e volta aqui'; };
 const ASSENTA = 120; let iguais = 0, vista_ = '';
@@ -398,7 +399,7 @@ function gira(t) {
   // Before the wait for the GPU: the browser queues keys, but a gamepad button pressed and released while nobody looks is lost.
   comando.readGamepad(Math.min(.05, (t - padRead) / 1000)); padRead = t;
   if (cheia() || window.READY && !livre_ && !vez_(t, opt.limite)) return; const dt = (t - antes) / 1000; antes = t; imageTime += (dt - imageTime) * .05; const c0 = custo, began = performance.now(); comando.passo(); if (descansa(dt)) return void som?.segue(dt); gpuTimer?.begin(t); quadro(Math.max(0, dt)); gpuTimer?.end(); const js = custo - c0; medida?.(dt * 1000, js); cerca(); frameTime += performance.now() - began; soma += dt; conta++;
-  if (soma > .5) { alivia(conta / soma); followFrameRate(conta / soma); anotaFps(soma, conta); recordPace(soma, conta); if (!mede) mostraFps(conta / soma); else diga(4, `${Math.round(conta / soma)} fps · ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, GAME.drawCalls)} desenhos · ${(e.jogo_numero(jogo, GAME.triangles) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = engineTime = frameTime = 0; }
+  if (soma > .5) { followFrameRate(conta / soma); anotaFps(soma, conta); recordPace(soma, conta); if (!mede) mostraFps(conta / soma); else diga(4, `${Math.round(conta / soma)} fps · ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, GAME.drawCalls)} desenhos · ${(e.jogo_numero(jogo, GAME.triangles) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = engineTime = frameTime = 0; }
 }
 const comPartes = f => import('./partes.js?v=').then(f).catch(x => { console.warn('sem benchmark', x); painel.toast('O benchmark não carregou. Tenta de novo.'); });
 $('bmk').onclick = async () => { if (await pergunta({ titulo: 'Rodar o benchmark?', texto: 'O jogo recarrega, e a imagem fica errada enquanto mede. Leva uns 2 minutos.', sim: 'Rodar agora' })) comPartes(m => m.vai(true)); }; $('bmu').onclick = () => comPartes(m => m.ultima(VERSAO)); $('bmu').hidden = !medido?.T?.length;

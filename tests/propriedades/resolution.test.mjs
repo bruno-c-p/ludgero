@@ -41,3 +41,18 @@ test('a computer that misses a limit of 30 goes down, and gets there when the st
   for (let t = 0; t < 900; t += .5) { adapt(rateOf60(fps(), 30, true), .5); if (t > 600) seen.push(fps()); }
   const mean = seen.reduce((a, b) => a + b) / seen.length; assert.ok(mean > before * 1.1 && (best < 30 || mean > 28), JSON.stringify({ pc, before, mean, best }));
 }));
+
+const { firstStep, profileKey } = await importa('game/blood/resolution.js'), DAY = 864e5;
+test('a saved step is used only for the same device and options, while it is recent and still exists; anything else opens one step down', () => forAll(s => ({ now: s.entre(1e12, 2e12), step: s.inteiro(0, 2), age: s.entre(0, 29.9) }), ({ now, step, age }) => {
+  const key = profileKey(['GPU', 1, 100]), saved = { key, step, at: now - age * DAY }, first = x => firstStep(x, key, WEAK_STEPS, now); assert.deepEqual(first(saved), { step, known: true });
+  for (const bad of [null, undefined, 3, 'x', [], {}, { ...saved, key: profileKey(['GPU', 2, 100]) }, { ...saved, step: 3 }, { ...saved, step: -1 }, { ...saved, step: .5 }, { ...saved, step: '1' }, { ...saved, at: now - 31 * DAY }, { ...saved, at: now + DAY }, { ...saved, at: null }]) assert.deepEqual(first(bad), { step: 1, known: false }, JSON.stringify(bad));
+}));
+/** Frame rate by step; opens at `start` and says what was saved. */
+const device = (rates, start, seconds, cap = 60) => { let at = start; const saved = [], adapt = adaptResolution(x => { at = WEAK_STEPS.indexOf(x); }, WEAK_STEPS, { start, raiseAfter: 6, stable: k => saved.push(k) }); for (let t = 0; t < seconds; t += .5) adapt(Math.min(cap, rates[at]), .5); return { at, saved }; };
+test('a strong device leaves the careful first step within 15 seconds and keeps the full picture', () => forAll(s => ({ fps: s.entre(58, 240) }), ({ fps }) => { assert.equal(device([fps, fps, fps], 1, 15).at, 0); assert.deepEqual(device([fps, fps, fps], 1, 60).saved, [0]); }));
+test('what is saved is a step that held, never one still on trial, and opening there again changes nothing', () => forAll(s => ({ slow: s.entre(20, 33) }), ({ slow }) => { const rates = [slow, slow * 1.2, 50], r = device(rates, 1, 60); assert.equal(r.at, 2); assert.equal(r.saved.at(-1), 2); assert.equal(device(rates, 2, 300).at, 2); }));
+test('a pause in the middle of a climb or a trial saves nothing', () => { const saved = [], adapt = adaptResolution(() => { }, WEAK_STEPS, { start: 1, stable: k => saved.push(k) }); for (let i = 0; i < 400; i++) adapt(i % 8 ? 30 : null, .5); assert.deepEqual(saved, []); });
+// It used to be a rule for Android only, which also changed the choice of the player.
+test('c6feb716: any device that stays under 22 frames per second ends with the cars and people of Leve, if the steps help it at all', () => forAll(s => ({ slow: s.entre(5, 21), gain: s.entre(1.08, 1.3), start: s.inteiro(0, 1), ladder: s.um([0, 1, 2]) }), ({ slow, gain, start, ladder }) => {
+  const l = [COMPUTER_STEPS, PHONE_STEPS, WEAK_STEPS][ladder]; let at = start; const adapt = adaptResolution(x => { at = l.indexOf(x); }, l, { start }); for (let t = 0; t < 60; t += .5) adapt(slow * gain ** at, .5); assert.equal(l[at].quality, 0);
+}));

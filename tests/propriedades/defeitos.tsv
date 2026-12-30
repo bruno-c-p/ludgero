@@ -62,7 +62,7 @@ ebbbec80	sem propriedade	visão dobrada no quadro que só move: só em pontos pi
 3a5b2d05	propriedade	vivos.test.mjs	tirando o conserto do código de hoje	Conserta a junção da folha de estilo dos botões de dedo
 9b633e68	propriedade	vivos.test.mjs	tirando o conserto do código de hoje	Junta a main (PRs 254 e 255); avisos por cima da lista do balcão e nome certo da mercearia
 9d90a83d	modelo	blood/prova/roubo_tests.blood percorre todas as ordens		Roubo em sala: o carro não troca mais de dono sem parar
-c6feb716	propriedade	placa.test.mjs	com o commit anterior ou tirando o conserto	Android lento só passa para o gráfico Leve: a resolução não muda sozinha
+c6feb716	propriedade	resolution.test.mjs	com o commit anterior ou tirando o conserto	Aparelho lento chega aos carros e à gente do Leve, em qualquer sistema, sem mexer na escolha de quem joga
 067cc997	propriedade	portas.test.mjs	com o commit anterior ou tirando o conserto	Tira da coluna a espessura do batente que ficava pendurada
 d367f416	propriedade	placa.test.mjs	com o commit anterior ou tirando o conserto	Prova do formato de cor só no Android, e sem travar se a leitura não confirmar
 be7332ee	propriedade	pagina.test.mjs, placa.test.mjs	tirando o conserto do código de hoje	Android: tabelas dos shaders viram uniformes, formato de cor provado antes e aviso quando a placa é desligada

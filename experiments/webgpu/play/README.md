@@ -103,6 +103,8 @@ Two players in a room, one on each backend, see each other, and the one on WebGP
 
 - **WebGPU:** building the streets takes about 200 steps, and at most three may wait for the GPU. Firefox takes 86 ms to say that a step is done, against 5 ms on WebGL 2. Three steps every 86 ms add up to about 6 s, which is nearly the whole stage. The page itself is free meanwhile.
 - **WebGL 2:** no single stage holds it back. Programs take about 3 of the 7.4 s, in two stages. Firefox has no `KHR_parallel_shader_compile`, so `ponte.js` waits for each of the 32 of the lights before it asks for the next. Loading the city takes 2.6 s, 1.0 of them inside the game.
+- **Not a first visit:** every opening had a new Firefox profile, but macOS may have kept compiled programs from earlier runs. With shaders that no cache had seen, on the code of #436, WebGL 2 took 21 to 28 s until playable, nearly all of it building programs.
+- **More programs at a time do not help Firefox.** On that code, three alternating rounds with 1, 2 and 3 together: medians of 23.3, 28.3 and 40.2 s until playable. The load of the machine varied, so take the times as a hint. In every round, though, 2 or 3 together stopped the page 33 to 73 times for 12 to 37 s in all, against 2 to 5 times and 4 to 5 s with one.
 - **On a busy machine** the same openings took 19 to 57 s, and WebGL 2 was as slow as WebGPU. In one of them the lights reached the 15 s after which `ponte.js` stops waiting. None of the three quiet ones came near it.
 
 ## Known gaps

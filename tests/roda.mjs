@@ -25,6 +25,7 @@ const FIXOS = [
   N('visit report', 'tests/blood/visit.mjs'),
   N('executor: affected tests', 'tests/affected.test.mjs', { usa: ['tests', 'game/blood', 'game/js', 'servidor/src'] }),
   N('comparação de quadros', 'tests/quadros/teste.mjs', { usa: ['tests/quadros'] }), N('executor', 'tests/roda.teste.mjs', { vagas: 2, usa: ['tests/roda.mjs', 'tests/blood'] }),
+  T('programs on demand', 'on_demand.mjs', [], { gb: 3 }),
   ...fs.readdirSync(path.join(RAIZ, 'tests/propriedades')).filter(f => f.endsWith('.test.mjs')).map(f => N('propriedades: ' + f.slice(0, -9), 'tests/propriedades/' + f, { gb: 1, minutos: 10, usa: ['tests/propriedades', 'blood/jogo', 'pipeline/blood', 'pipeline/frota', 'pipeline/pack.mjs'] })),
 ];
 if (tem('--json')) { console.log(JSON.stringify([...COMPLETA, ...RAPIDA, ...FIXOS])); process.exit(0); }

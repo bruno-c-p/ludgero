@@ -138,6 +138,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
     }
     j.pombos.liga()
     j.vacas.liga()
+    j.turnos.pede_carros()
     placa.Pagina.pede(24, "${modelos}mesas.bin")
     std.hot.box_new(move j)
 }
@@ -1914,10 +1915,10 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     let lw = std.num.max(2, (w.to_f32() * j.escala + 0.5).to_i32())
     let lh = std.num.max(2, (h.to_f32() * j.escala + 0.5).to_i32())
     if j.p.rapido { j.p.tamanho(lw, lh) }
-    if j.p.rapido && j.peso <= 2.5 && j.p.longe.len() == 0 { j.p.longe.push(de_dia(T_LONGE)) }
-    let na_hora = j.vira_turno(Ceu.as(j.hora, j.tempo_.chuva).noite > 0.02, j.aquece > 0 || j.turnos.ja)
+    if j.p.rapido && j.peso <= 2.5 && j.p.longe.len() == 0 { j.p.longe.push(de_noite_na_vez(T_LONGE, LATER)) }
+    j.vira_turno(Ceu.as(j.hora, j.tempo_.chuva).noite > 0.02)
     if j.character.open { j.draw_character(dt, lw, lh, w, h) } else { desenha(mut j, lw, lh, w, h) }
-    if j.aquece > 1 || (j.aquece == 1 && na_hora) {
+    if j.aquece > 0 {
         j.aquece -= 1
         if j.aquece == 0 { placa.Pagina.texto(0, "") }
     }
@@ -2200,7 +2201,11 @@ pub fn muda_estado(h: u64, k: u32) {
 
 /// A capa saiu: daqui em diante nada pode parar um quadro.
 @export("jogo_abriu")
-pub fn abriu(h: u64) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.turnos.ja = false } }
+pub fn abriu(h: u64) { std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        j.turnos.aberto = true
+        // The warm-up images lacked parts of the scene, and the eye must not start from them
+        if j.junta.len() > 0 { j.junta[0].restart() }
+    } }
 
 @export("jogo_tempo")
 pub fn muda_tempo(h: u64, chuva: f32, hora: f32) {

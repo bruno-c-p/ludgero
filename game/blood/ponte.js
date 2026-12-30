@@ -15,6 +15,7 @@ import { createGpuTimer } from './gpu_time.js?v=';
 import { adaptResolution } from './resolution.js?v=';
 import { nomeDaPlaca, formatoDaCena, placaFraca, pinta } from './aparelho.js?v=';
 import { tiraTabelas, poeTabelas } from './tabelas.js?v=';
+import { programQueue, LATER, SCENE } from './programs.js?v=';
 import { poupa } from './poupa.js?v=';
 import { finish, stage } from './loading.js?v=';
 import { abriu, busca, chegaram, existe, programa, received, VERSAO } from './rede.js?v=';
@@ -162,8 +163,6 @@ const quartos = (us, id, t, fmt, dona = O[t]) => { let n = 0; return Promise.all
 const celular = DEDO || qs.has('leve'), encolhe = k => async b => { if (k < 2) return b; const c = await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', resizeWidth: b.width / k, resizeHeight: b.height / k, resizeQuality: 'medium' }); b.close(); return c; };
 const falha = id => x => { console.error(x); if (!window.READY) { diga(0, 'Não consegui baixar uma parte da cidade. Recarrega a página.'); parou = true; } else painel?.toast('Uma imagem não chegou. Recarrega a página.', 8); };
 const pula = new Set((qs.get('pula') || '').split(',').filter(Boolean).map(Number)); let pulando = false;
-// Os programas do outro turno são pedidos todos no mesmo quadro. No Android cada um só começa quando o anterior termina: montar dezenas ao mesmo tempo ocupa muita memória
-const adiados = new Map(), porMontar = new Set();
 let tinta = false; const semTinta = (qs.get('sem') || '').split(',').includes('tinta');
 const corta = (qs.get('sem') || '').split(',').filter(x => /^(postes|farois|brilho|pocas|mescla)$/.test(x)).map(x => `#define SEM_${x.toUpperCase()}\n`).join('');
 const juntos = gl.getExtension('WEBGL_multi_draw'), recorta = gl.getExtension('EXT_clip_control'); let contrario = 0;
@@ -179,6 +178,19 @@ const confere = n => {
   console.error('programa', qs.has('teste') && log.match(/0:(\d+)/g)?.slice(0, 3).map(x => linhas[x.slice(2) - 1].slice(0, 700)).join('\n'), gl.getShaderInfoLog(v), log, gl.getProgramInfoLog(p));
   recusados.push((gl.getShaderInfoLog(v) || log || gl.getProgramInfoLog(p) || 'sem motivo').trim().slice(0, 160));
 };
+// The GPU only finishes a program when it first draws. The first image had 36 of those at once, and the page stood still for 4 s. While the menu covers the game, one program of the scene makes its debut per image and the others draw nothing.
+// Sky and shadows keep what they draw, so their programs never wait.
+const debuts = new Set(); let debuted = false, owed = false; const newImage = () => { debuted = owed = false; };
+const waitsDebut = p => { if (window.READY || !debuts.has(p)) return false; if (debuted) return owed = true; debuted = true; debuts.delete(p); return false; };
+let using = 0, imageTime = 1; // seconds between two images, on average
+// The first image's programs are built before the city is loaded, with the menu already there. Doing both at once made some Windows computers lose the GPU in Firefox, and stopped the page for 20 s in Chrome
+let mostLeft = 0; const buildingFirst = () => { const left = programs.left(SCENE); if (window.READY || !left) return false; mostLeft = Math.max(mostLeft, left); stage('programs', 1 - left / mostLeft, `programa ${mostLeft - left + 1} de ${mostLeft}`); return true; };
+const programs = programQueue({ link: (n, v, f) => pedePrograma(v, f, n), built: n => gl.isContextLost() || built(O[n]), wide: paralelo && !celular && !ANDROID ? 3 : 1, patience: GIVE_UP,
+  // The image stops while a program is built in Firefox, which lacks the extension, and on any slow computer. There, what nobody asked to draw waits for the menu or the pause, with some rest in between
+  rested: paralelo ? 0 : 2, calm: () => TESTE || comando.estado() !== 'play' || !!paralelo && imageTime < 1 / 30, settle(n, { uniforms, ints }) {
+  const p = O[n], known = {}; confere(n); gl.useProgram(p); for (const [name, slot] of uniforms) { O[slot] = gl.getUniformLocation(p, name); known[name] = O[slot] ? slot : -1; }
+  lugares.set(p, known); for (const [slot, x] of ints) gl.uniform1i(O[slot], x);
+} });
 // Escreve num pedaço de um buffer grande que a placa pode estar desenhando. Escrever direto nele pode obrigar o navegador a duplicar o
 // buffer inteiro; por isso o dado sobe num buffer de passagem e a própria placa o copia para o lugar. ?sem=passagem escreve direto, para medir.
 const passagem = {}, semPassagem = (qs.get('sem') || '').split(',').includes('passagem');
@@ -200,13 +212,14 @@ const varios = (p, n, tipo) => {
   if (juntos) juntos.multiDrawElementsWEBGL(gl.TRIANGLES, quantos, 0, tipo, onde, 0, m); else for (let i = 0; i < m; i++) gl.drawElements(gl.TRIANGLES, quantos[i], tipo, onde[i]);
 };
 const lugares = new WeakMap(), /** @type {EngineImports} */ env = {
-  gl_programa: (a, b, c, d) => { const v = str(a, b), f = str(c, d), n = early.get(v + f)?.pop() ?? pedePrograma(v, f); if (!checked.delete(n)) confere(n); return n; },
-  gl_pede_programa: (a, b, c, d) => { if (ANDROID || !paralelo) { const n = poe(gl.createProgram()); adiados.set(n, [str(a, b), str(c, d)]); return n; } const n = pedePrograma(str(a, b), str(c, d)); porMontar.add(n); return n; }, gl_programa_pronto: n => { const a = adiados.get(n); if (a) { adiados.delete(n); pedePrograma(...a, n); porMontar.add(n); return 0; } return built(O[n]) ? (porMontar.delete(n), confere(n), 1) : 0; },
-  gl_usa: p => { gl.useProgram(O[p]); pulando = pula.has(p); },
+  gl_programa: (a, b, c, d, turn) => { const n = poe(gl.createProgram()); programs.add(n, str(a, b), str(c, d), turn); if (turn === SCENE) debuts.add(n); return n; },
+  gl_pede_programa: (a, b, c, d) => { const n = poe(gl.createProgram()); programs.add(n, str(a, b), str(c, d), LATER, true); return n; }, gl_programa_pronto: n => +programs.ready(n), gl_programa_usable: n => { if (programs.ready(n)) return 1; programs.want(n); return 0; },
+  // A program that is not ready draws nothing. The game only lets that happen to effects that can wait a few frames
+  gl_usa: p => { using = p; const x = programs.pending(p); if (x) { if (x.known) programs.want(p); x.known = pulando = true; return; } gl.useProgram(O[p]); pulando = pula.has(p) || debuts.size > 0 && waitsDebut(p); },
   // perguntar à placa faz o jogo esperar por ela: cada nome só é perguntado uma vez
   gl_uniforme: (p, a, n) => { const nome = str(a, n); let l = lugares.get(O[p]); if (!l) lugares.set(O[p], l = {}); if (!(nome in l)) { const u = gl.getUniformLocation(O[p], nome); l[nome] = u ? poe(u) : -1; } return l[nome]; },
-  gl_u1i: (l, x) => l > 0 && gl.uniform1i(O[l], x), gl_u1f: (l, x) => l > 0 && gl.uniform1f(O[l], x), gl_u4f: (l, x, y, z, w) => l > 0 && gl.uniform4f(O[l], x, y, z, w),
-  gl_um4: (l, p, n) => { if (l > 0) { vista(); gl.uniformMatrix4fv(O[l], false, vistaF, p >>> 2, n); } }, gl_uv4: (l, p, n) => { if (l > 0) { vista(); gl.uniform4fv(O[l], vistaF, p >>> 2, n); } },
+  gl_u1i: (l, x) => O[l] ? gl.uniform1i(O[l], x) : programs.pending(using)?.ints.set(l, x), gl_u1f: (l, x) => O[l] && gl.uniform1f(O[l], x), gl_u4f: (l, x, y, z, w) => O[l] && gl.uniform4f(O[l], x, y, z, w),
+  gl_um4: (l, p, n) => { if (O[l]) { vista(); gl.uniformMatrix4fv(O[l], false, vistaF, p >>> 2, n); } }, gl_uv4: (l, p, n) => { if (O[l]) { vista(); gl.uniform4fv(O[l], vistaF, p >>> 2, n); } },
   gl_copia_dados: (de, para, a, b, n) => { gl.bindBuffer(gl.COPY_READ_BUFFER, O[de]); gl.bindBuffer(gl.COPY_WRITE_BUFFER, O[para]); gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, a, b, n); gl.bindBuffer(gl.COPY_READ_BUFFER, null); gl.bindBuffer(gl.COPY_WRITE_BUFFER, null); },
   gl_buffer: () => poe(gl.createBuffer()), gl_liga_buffer: (a, b) => gl.bindBuffer(a, O[b]), gl_dados: (a, p, n, u) => gl.bufferData(a, conta_(u32(p, n)), u), gl_dados_f: (a, p, n, u) => gl.bufferData(a, conta_(f32(p, n)), u), gl_reserva: (a, n, u) => gl.bufferData(a, n, u), gl_dados_em: (a, off, p, n) => poeEm(a, off, conta_(u32(p, n))), gl_apaga_buffer: b => gl.deleteBuffer(tira(b)),
   gl_vao: () => poe(gl.createVertexArray()), gl_liga_vao: v => gl.bindVertexArray(O[v]), gl_apaga_vao: v => gl.deleteVertexArray(tira(v)),
@@ -233,24 +246,12 @@ const lugares = new WeakMap(), /** @type {EngineImports} */ env = {
   pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_celular: () => +celular, pagina_agora: () => performance.now(), pagina_cabe: () => +(window.READY || subindo < LEVA), pagina_data: () => Date.now() / 1000,
   pagina_relato: (k, p, n) => k === 5 ? painel?.marcas(marcas_ = Array.from(f32(p, n))) : k === 4 ? painel?.recebe(f32(p, n)) : k === 3 ? mapa?.rota(f32(p, n)) : k === 2 ? sala?.placas(f32(p, n)) : som?.recebe(k, f32(p, n)), pagina_envia: (p, n) => sala?.envia(str(p, n)),
 };
-// jogo_novo() builds about 75 programs one by one, and on Windows the page stood still on the logo until the last. A rehearsal without the GPU tells which ones first: the page builds them while it stays alive, and jogo_novo() only picks them up.
-// On phones one at a time, because building dozens at the same time takes a lot of memory.
-const early = new Map(), checked = new Set();
-/** @param {WebAssembly.Module} wasm */
-async function buildEarly(wasm) {
-  const sources = [], /** @type {Record<string, (...a: any[]) => number>} */ silent = Object.fromEntries(Object.keys(env).map(k => [k, () => 1])); let /** @type {any} */ m = null; const read = (p, n) => texto.decode(new Uint8Array(m.memory.buffer, p >>> 0, n >>> 0));
-  silent.gl_programa = (a, b, c, d) => { sources.push([read(a, b), read(c, d)]); return 1; }; silent.pagina_celular = env.pagina_celular;
-  m = (await WebAssembly.instantiate(wasm, { env: silent })).exports; m.__wasm_call_ctors?.(); m.jogo_novo(); m = null;
-  const request = ([v, f]) => { const n = pedePrograma(v, f), k = v + f; early.set(k, [...early.get(k) || [], n]); return n; };
-  // Without the extension, each request waits for the previous one: Firefox stops the page on a flush() while another is still in the queue
-  const requested = paralelo && !celular && !ANDROID && sources.map(request);
-  for (let i = 0; i < sources.length; i++) { stage('programs', i / sources.length, `programa ${i + 1} de ${sources.length}`); const n = requested ? requested[i] : request(sources[i]); const done = await ready(O[n]); if (gl.isContextLost()) await new Promise(() => { }); /* perdeuPlaca() takes over the screen */ if (!done) break; confere(n); checked.add(n); }
-}
-const downloading = setInterval(() => stage('game', null, megabytes()), 250); program = await programa(s => diga(0, s)).finally(() => clearInterval(downloading)); ajudantes.forEach(lend); await buildEarly(program);
-stage('start'); await new Promise(ok => setTimeout(ok, 34)); // time to paint the text: jogo_novo() stops the page
-e = /** @type {any} */ (await WebAssembly.instantiate(program, { env: /** @type {any} */ (env) })).exports;
+// While a program is built, its uniforms are only written down: asking where they are would stop the page
+const askUniform = env.gl_uniforme; env.gl_uniforme = (p, a, n) => { const x = programs.pending(p); if (!x) return askUniform(p, a, n); const name = str(a, n); if (!x.uniforms.has(name)) x.uniforms.set(name, poe(null)); return x.uniforms.get(name); };
+const downloading = setInterval(() => stage('game', null, megabytes()), 250); program = await programa(s => diga(0, s)).finally(() => clearInterval(downloading)); ajudantes.forEach(lend); 
+e = /** @type {any} */ (await WebAssembly.instantiate(program, { env: /** @type {any} */ (env) })).exports; e.__wasm_call_ctors?.(); nota('compilado'); jogo = e.jogo_novo(); await programs.until(0);
 if (gl.isContextLost()) await new Promise(() => { }); // from here to the cover nothing waits, so a later failure already finds the cover open
-e.__wasm_call_ctors?.(); nota('compilado'); jogo = e.jogo_novo(); early.clear(); nota('nascido'); e.jogo_forma(jogo, +guarda.get('forma', 0) || 0); e.jogo_peso(jogo, +qs.get('peso') || (FRACO ? 4 : DEDO || qs.has('leve') ? 2 : 1));
+programs.until(SCENE).then(() => acorda()); nota('nascido'); e.jogo_forma(jogo, +guarda.get('forma', 0) || 0); e.jogo_peso(jogo, +qs.get('peso') || (FRACO ? 4 : DEDO || qs.has('leve') ? 2 : 1));
   if ((qs.get('sem') || '').split(',').includes('longe')) e.jogo_sem_longe(jogo); if ((qs.get('sem') || '').split(',').includes('perto')) e.jogo_sem_perto(jogo); if ((qs.get('sem') || '').split(',').includes('guarda')) e.jogo_sem_guarda(jogo); if ((qs.get('sem') || '').split(',').includes('oculto')) e.jogo_sem_oculto(jogo, 1);
 // The test hooks (window.T) reach the whole engine, so ?teste only works on the machine that serves the page, never on the published site.
 const TESTE = qs.has('teste') && ['localhost', '127.0.0.1'].includes(location.hostname), MEDE = qs.has('medir'), dedo = DEDO;
@@ -328,27 +329,23 @@ function cheia() { while (cercas.length && gl.getSyncParameter(cercas[0], gl.SYN
 const esvazia = () => { for (const f of fila.splice(0)) f(); acolhe(); };
 // A placa só termina de montar um programa quando ele é usado pela primeira vez, e os da noite nem pedidos foram ainda: no iPhone isso parava o jogo uns 3 segundos logo depois de abrir, e no Windows travava de meio a um segundo e meio quando anoitecia.
 // No Android a volta da noite fica para quando anoitecer: preparar os dois turnos de uma vez, com tudo recém-chegado na memória, era onde a página fechava num Galaxy com placa Mali.
-const waiting = () => porMontar.size + adiados.size; let mostWaiting = 0;
-const quente = { passo: 0, hora: 0, desde: 0, fim: false }, LADO = 5, VOLTA = LADO * 4;
+// The version of each program that is built first draws any hour, so only the views from the starting point are warmed up.
+const quente = { passo: 0, desde: 0, fim: false }, LADO = 5, VOLTA = LADO * 4; let most = 0;
 function aquece(W, H) {
-  const q = quente; if (!q.desde) { q.desde = performance.now(); q.hora = e.jogo_numero(jogo, GAME.hour); if (ANDROID) q.passo = VOLTA; else e.jogo_tempo(jogo, -1, 22); }
-  const left = waiting(); mostWaiting = Math.max(mostWaiting, left); const built = mostWaiting - left; stage('lights', (built + q.passo) / (mostWaiting + VOLTA * 2), left ? `programa ${built + 1} de ${mostWaiting}` : '');
-  if (performance.now() - q.desde > 15000) { if (q.passo < VOLTA) e.jogo_tempo(jogo, -1, q.hora); return true; }
-  for (const t = performance.now(); q.passo < VOLTA * 2 && performance.now() - t < 12;) {
-    if (q.passo === 1 && porMontar.size) break;
-    if (q.passo === VOLTA) e.jogo_tempo(jogo, -1, q.hora); if (q.passo % LADO === 0) e.jogo_olha(jogo, Math.PI / 2, 0); e.jogo_passo(jogo, .001, W >> 1, H >> 1); q.passo++;
-  }
-  if (q.passo < VOLTA * 2) return false;
+  const q = quente; q.desde ||= performance.now(); most = Math.max(most, debuts.size); stage('lights', (most - debuts.size + q.passo) / (most + VOLTA)); if (performance.now() - q.desde > 15000) return true; if (owed) return false;
+  for (const t = performance.now(); q.passo < VOLTA && performance.now() - t < 12; q.passo++) { if (q.passo % LADO === 0) e.jogo_olha(jogo, Math.PI / 2, 0); newImage(); e.jogo_passo(jogo, .001, W >> 1, H >> 1); if (owed) return false; }
+  if (q.passo < VOLTA) return false;
   while (cercas.length && gl.getSyncParameter(cercas[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(cercas.shift());
   if (!q.fim) { q.fim = true; cercas.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); gl.flush(); return false; } return !!window.PARADO || cercas.length < 2;
 }
 let ensaio = 0;
 function ensaiaDobra() { if (++ensaio > 45 && ensaio % 2 && (comando.estado() === 'play' || e.jogo_dobra_pronta(jogo))) ensaio = -1; }
 function quadro(dt) {
+  if (buildingFirst()) return; newImage();
   subindo = 0;
   const [W, H] = lado(); if (!window.READY || ++quadros < 5) marca();
   if (window.READY && ensaio >= 0 && qs.get('dobra') !== '0' && !TESTE) ensaiaDobra();
-  const t = performance.now(); try { gasta('subir', esvazia); const s = performance.now(); gasta('programa', () => e.jogo_passo(jogo, dt, W, H)); engineTime += performance.now() - s; posta?.quadro(); character.frame(dt); if (!window.READY) { if (e.jogo_numero(jogo, GAME.phase) === 3) nota('fotos'); if (e.jogo_numero(jogo, GAME.placeReady) === 1) nota('cidade'); } fase = e.jogo_numero(jogo, GAME.phase); if (som) try { som.toca(dt); } catch (x) { console.warn('som desligado', x); som = null; } } catch (x) { if (gl.isContextLost()) return perdeuPlaca(); morreu = 1; falha_('O jogo parou por um defeito. Recarrega a página.'); let trap; try { const p = (e.__blood_last_trap_ptr?.() ?? 0) >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); trap = [v.getInt32(p, true), v.getInt32(p + 4, true)]; console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } } finally { tel.parou(x, trap); } throw x; } custo += performance.now() - t; if (!window.READY && e.jogo_numero(jogo, GAME.placeReady) === 1 && (TESTE && !DEDO || gasta('aquecer', () => aquece(W, H))) && settled()) { window.READY = true; recovery.arrived(); dispensa(); nota('aberto'); if (T) T.rede = chegaram; if (T) import('./tempos.js?v=').then(m => m.mostra(T)); abriu(); e.jogo_abriu(jogo); character.ready(); poeQ(); chegou(); if (queda) painel.toast('O jogo fechou da última vez. Abri no gráfico leve.', 6); else if (recusados.length && DEDO) painel.toast('Este aparelho recusou parte dos desenhos. Na capa, toca na versão, no canto de baixo, e manda um print.', 10); setTimeout(() => placar?.para(), 20000); if (TESTE || MEDE) { $('loading').style.display = 'none'; document.documentElement.classList.add('cidade'); painel.mostra(); } else comando.chegou(); }
+  const t = performance.now(); try { gasta('subir', esvazia); const s = performance.now(); gasta('programa', () => e.jogo_passo(jogo, dt, W, H)); engineTime += performance.now() - s; posta?.quadro(); character.frame(dt); if (!window.READY) { if (e.jogo_numero(jogo, GAME.phase) === 3) nota('fotos'); if (e.jogo_numero(jogo, GAME.placeReady) === 1) nota('cidade'); } fase = e.jogo_numero(jogo, GAME.phase); if (som) try { som.toca(dt); } catch (x) { console.warn('som desligado', x); som = null; } } catch (x) { if (gl.isContextLost()) return perdeuPlaca(); morreu = 1; falha_('O jogo parou por um defeito. Recarrega a página.'); let trap; try { const p = (e.__blood_last_trap_ptr?.() ?? 0) >>> 0; if (p) { const v = new DataView(e.memory.buffer), q = v.getUint32(p + 8, true), n = v.getInt32(p + 12, true); trap = [v.getInt32(p, true), v.getInt32(p + 4, true)]; console.error('parou em', n > 0 && n < 500 ? str(q, n) : q, 'tipo', v.getInt32(p, true), 'expr', v.getInt32(p + 4, true)); } } finally { tel.parou(x, trap); } throw x; } custo += performance.now() - t; if (!window.READY && e.jogo_numero(jogo, GAME.placeReady) === 1 && (TESTE && !DEDO || gasta('aquecer', () => aquece(W, H))) && settled()) { window.READY = true; recovery.arrived(); dispensa(); nota('aberto'); if (T) T.rede = chegaram; if (T) import('./tempos.js?v=').then(m => m.mostra(T)); abriu(); e.jogo_abriu(jogo); if (!TESTE || qs.get('late') !== '0') programs.opened(); /* ?late=0 photographs the game as it is before they arrive */ character.ready(); poeQ(); chegou(); if (queda) painel.toast('O jogo fechou da última vez. Abri no gráfico leve.', 6); else if (recusados.length && DEDO) painel.toast('Este aparelho recusou parte dos desenhos. Na capa, toca na versão, no canto de baixo, e manda um print.', 10); setTimeout(() => placar?.para(), 20000); if (TESTE || MEDE) { $('loading').style.display = 'none'; document.documentElement.classList.add('cidade'); painel.mostra(); } else comando.chegou(); }
   if (window.READY && !livre_ && t >= nextSample) { nextSample = t + 1000; lastPlace = readPlace(); }
 }
 let lentos = 0, aliviou = false;
@@ -390,7 +387,7 @@ function gira(t) {
   requestAnimationFrame(gira); if (window.PARADO || morreu) return;
   // Before the wait for the GPU: the browser queues keys, but a gamepad button pressed and released while nobody looks is lost.
   comando.readGamepad(Math.min(.05, (t - padRead) / 1000)); padRead = t;
-  if (cheia() || window.READY && !livre_ && !vez_(t, opt.limite)) return; const dt = (t - antes) / 1000; antes = t; const c0 = custo, began = performance.now(); comando.passo(); if (descansa(dt)) return void som?.segue(dt); gpuTimer?.begin(t); quadro(Math.max(0, dt)); gpuTimer?.end(); const js = custo - c0; medida?.(dt * 1000, js); cerca(); frameTime += performance.now() - began; soma += dt; conta++;
+  if (cheia() || window.READY && !livre_ && !vez_(t, opt.limite)) return; const dt = (t - antes) / 1000; antes = t; imageTime += (dt - imageTime) * .05; const c0 = custo, began = performance.now(); comando.passo(); if (descansa(dt)) return void som?.segue(dt); gpuTimer?.begin(t); quadro(Math.max(0, dt)); gpuTimer?.end(); const js = custo - c0; medida?.(dt * 1000, js); cerca(); frameTime += performance.now() - began; soma += dt; conta++;
   if (soma > .5) { alivia(conta / soma); followFrameRate(conta / soma); anotaFps(soma, conta); recordPace(soma, conta); if (!mede) mostraFps(conta / soma); else diga(4, `${Math.round(conta / soma)} fps · ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · processador ${(custo / conta).toFixed(1)} ms · ${e.jogo_numero(jogo, GAME.drawCalls)} desenhos · ${(e.jogo_numero(jogo, GAME.triangles) / 1e6).toFixed(2)} M triângulos · wasm ${Math.round(e.memory.buffer.byteLength / 1048576)} MB`); soma = conta = custo = engineTime = frameTime = 0; }
 }
 const comPartes = f => import('./partes.js?v=').then(f).catch(x => { console.warn('sem benchmark', x); painel.toast('O benchmark não carregou. Tenta de novo.'); });
@@ -399,7 +396,14 @@ const entraParaMedir = () => { comando.poe('play'); e.jogo_estado(jogo, 1); };
 const medeCusto = fora => custo_?.mede({ tela, gl, versao: VERSAO, quadro, vai: (/** @type {[x: number, z: number, yaw: number, hour: number]} */ ...l) => e.jogo_vai(jogo, ...l), entra: entraParaMedir, escala: v => travada = v, base: escala(), livre: () => { if (placar) { placar.para(); placar.para = () => {}; } }, fora });
 if (qs.has('partes')) comPartes(m => m.mede({ entra: entraParaMedir, e, jogo, tela, gl, versao: VERSAO, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v, base: escala(), espera: () => esperas, fila: v => semFila = v })); else if (interrompido) comPartes(m => m.ultima(VERSAO)); else if (['benchmark', 'triangulos'].includes(qs.get('custo'))) comPartes(m => medeCusto(m.telaDoCusto(VERSAO, () => cena < 1 ? `cena ${Math.round(tela.width * cena)}×${Math.round(tela.height * cena)} · ` : ''))); else if (custo_) medeCusto();
 if (qs.has('medir')) import('./medir.js?v=').then(m => m.mede({ e, jogo, tela, gl, versao: VERSAO, celular, compressor: !!compressor, cena: () => cena, ouve: f => medida = f, faz: f => fila.push(f), escala: v => travada = v }));
-if (TESTE) window.PARADO = 1, window.T = { e, gl, quadro, get jogo() { return jogo; }, get marcas() { return marcas_; }, get lojas() { return lojas; }, GAME, VEHICLE, PERSON, n: k => e.jogo_numero(jogo, k),
-  async pronto(prazo = 120000, antes = () => { }) { for (const fim = Date.now() + prazo; !window.READY || e.jogo_numero(jogo, GAME.placeReady) !== 1 || e.jogo_numero(jogo, GAME.phase) !== 3;) { if (Date.now() > fim) throw Error(`o jogo não abriu em ${prazo / 1000} s: READY ${!!window.READY}, lugar ${e.jogo_numero(jogo, GAME.placeReady)}, fase ${e.jogo_numero(jogo, GAME.phase)}`); antes(); quadro(.05); await new Promise(r => setTimeout(r, 10)); } } };
+if (TESTE) window.PARADO = 1, window.T = { e, gl, quadro, get jogo() { return jogo; }, get marcas() { return marcas_; }, get missing() { return programs.size; }, release: () => programs.opened(), get lojas() { return lojas; }, GAME, VEHICLE, PERSON, n: k => e.jogo_numero(jogo, k),
+  // Once the game is open, the wait for the later programs draws nothing: with a GPU made of software each image takes over a second, and there are dozens of programs. The last image is there because drawing can ask for more of them.
+  async pronto(prazo = 120000, antes = () => { }, late = true) {
+    const open = () => window.READY && e.jogo_numero(jogo, GAME.placeReady) === 1 && e.jogo_numero(jogo, GAME.phase) === 3;
+    for (let fim = Date.now() + prazo, complete = !programs.size; !open() || late && !complete;) {
+      if (Date.now() > fim) throw Error(`o jogo não abriu em ${prazo / 1000} s: READY ${!!window.READY}, lugar ${e.jogo_numero(jogo, GAME.placeReady)}, fase ${e.jogo_numero(jogo, GAME.phase)}, faltam ${programs.size} programas`);
+      antes(); if (!open() || !programs.size) { quadro(.05); complete = !programs.size; } await new Promise(r => setTimeout(r, 10));
+    }
+  } };
 if (comSom) import('../js/audio.js').then(a => { audio = a; return ligaSom(a, e, jogo, comando.estado); }).then(s => som = s, x => console.warn('sem som', x));
 abreSala(); requestAnimationFrame(gira);

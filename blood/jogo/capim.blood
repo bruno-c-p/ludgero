@@ -16,7 +16,7 @@ pub fn Capim.novo() -> Capim {
 }
 
 pub fn Capim.liga(mut c: Capim) needs { placa.Gl } {
-    c.prog = [de_dia(T_LAMINA), de_dia(T_TOUCEIRA)]
+    c.prog = [de_noite(T_LAMINA), de_noite(T_TOUCEIRA)]
     c.tex = textura_2d(placa.RG8, JANELA.to_i32(), JANELA.to_i32(), 1, placa.BORDA)
     let so = Sorte { s: 3 }
     let p: Vec<f32> = []

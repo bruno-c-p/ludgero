@@ -28,3 +28,9 @@ test('ponte.js gives up waiting on WebGL only', () => {
   assert.equal(run({}), 0, 'WebGPU never draws ahead'); assert.ok(run(null) > 5, 'WebGL keeps its escape');
   assert.equal(run(null, false, 2) > 5, true); for (const side of [{}, null]) { assert.equal(run(side, true, 1), 0, 'one frame at a time on a simulated GPU'); assert.equal(run(side, true, 0), 1); }
 });
+
+test('on WebGPU the page never waits for a program, with buildEarly or with the queue of #436', async () => {
+  const { pageGl } = await import('../play/gl.mjs'), gl = pageGl({}, 'test', () => {}), parallel = gl.getExtension('KHR_parallel_shader_compile'); assert.equal(gl.getProgramParameter({}, parallel.COMPLETION_STATUS_KHR), true);
+  const page = fs.readFileSync(new URL('../../../game/blood/ponte.js', import.meta.url), 'utf8'), early = 'ajudantes.forEach(lend); await buildEarly(program);'; assert.doesNotMatch(patchForPlay(page, { defines: [] }), /; await buildEarly\(program\)/);
+  if (page.includes(early)) { assert.throws(() => patchForPlay(page.replace(early, 'ajudantes.forEach(lend); await buildEarly(other);'), { defines: [] }), /ponte\.js changed/); patchForPlay(page.replaceAll('buildEarly', 'gone'), { defines: [] }); }
+});

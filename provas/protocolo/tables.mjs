@@ -28,7 +28,7 @@ put('T4', unknownPoses.length === 0 && POSES.length === ROOM_POSES.length && ROO
 const pageProto = /^import \{ PROTO \} from '\.\.\/js\/proto\.js'/m.test(roomJs) ? +read('game/js/proto.js').match(/PROTO = (\d+)/)[1] : NaN;
 put('T5', pageProto === mod.PROTO, 'PROVED', `PROTO on the page (${pageProto}) equals the one in the room (${mod.PROTO})`);
 
-const PEOPLE = JSON.parse(roomJs.match(/PESSOAS = (\[[^\]]*\])/)[1]);
+const { BODIES: PEOPLE } = await import(ROOT + 'game/blood/body.js');
 const BODIES = +read('blood/jogo/gente.blood').match(/pub const CORPOS: u64 = (\d+)/)[1];
 const clamp = a => Math.max(0, Math.min(14, a | 0));
 const { newRoom } = await import('./_room.mjs');

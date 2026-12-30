@@ -47,7 +47,8 @@ export async function start(tela, { defines, manifest }) {
   device.lost.then(l => { if (!b.closing) stop(`device lost: ${l.message || l.reason}`); }); addEventListener('pagehide', () => { b.closing = true; });
   device.onuncapturederror = e => { b.errors.push(e.error.message); stop(`refused: ${e.error.message.slice(0, 300)}`); };
   // The game opens while these are built. ponte.js lifts the cover only when busy() says that none is missing
-  b.hidden = true; b.prepare(recipes).then(() => { mark('pipelines'); b.hidden = false; if (b.errors.length) stop(b.errors[0]);  });
+  b.hidden = true; b.prepare(recipes).then(() => { mark('pipelines'); b.hidden = false; if (!query.has('keepmodules')) b.releaseModules(); // the switch is for check-memory.mjs
+    if (b.errors.length) stop(b.errors[0]);  });
   badge('WebGPU experimental'); window.RENDER = { name: 'webgpu', backend: b, stop, marks };
   const squeezer = new Squeezer(b), compressor = squeezer.blocks ? Object.assign((t, image, color, two) => { try { return squeezer.photo(t.texture, image, color, two); } catch (x) { stop(`compression: ${x.message}`); return true; } }, { tipo: 'BC', motivo: '' }) : null;
   return { busy: () => b.hidden && !b.stopped, gl: pageGl(b, `WebGPU ${info.vendor} ${info.architecture}`), compressor, wrap: (env, page) => wrap(b, query.has('solta') ? null : squeezer, stop, env, page) };

@@ -30,10 +30,10 @@ export class Squeezer {
   /** Storage for a stack of photos, in the array texture bound now. */
   reserve(w, h, layers, color, two) { if (!this.fits(w, h)) return 0; this.store(this.b.current(0x8C1A), w, h, layers, !!color, !!two); return 1; }
   /** A photo that just arrived. False leaves the texture as it was, for the usual upload. */
-  photo(t, image, color, two) {
+  photo(t, image, color, two) { // the full-size copy goes away with its own submit, or dozens of them would wait for the end of the frame
     const { width: w, height: h } = image, { b } = this; if (!this.fits(w, h)) return false; this.begin();
     const full = { w, h, layers: 1, levels: Math.floor(Math.log2(Math.max(w, h))) + 1, format: color ? 'rgba8unorm-srgb' : 'rgba8unorm', params: {}, views: new Map() }; b.allocate(full); b.uploadImage(full, 0, 0, 0, image); b.makeMips(full);
-    this.store(t, w, h, 1, color, two); this.fill(t, full, 0, color, two); b.garbage.push(full.gpu); b.units[b.unit = 0][T2] = t; b.textureState++; return true;
+    this.store(t, w, h, 1, color, two); this.fill(t, full, 0, color, two); b.garbage.push(full.gpu); b.units[b.unit = 0][T2] = t; b.textureState++; b.submit(); return true;
   }
   layer(t, layer, source, color, two) { this.begin(); this.fill(t, source, layer, !!color, !!two); }
   /** Swaps a drawn texture, with its smaller levels, for a compressed one. It keeps its number and its parameters. */

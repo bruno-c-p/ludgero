@@ -173,7 +173,9 @@ export class Backend {
     const x = a ? a.at[1] : 0, y = b ? b.at[1] : 0, { bound } = this;
     if (bound.ring !== r || bound.table !== x || bound.rest !== y) { this.pass.setBindGroup(0, r.group, [x, y]); bound.ring = r; bound.table = x; bound.rest = y; }
   }
-  module(id) { let m = this.modules.get(id); if (!m) this.modules.set(id, m = this.device.createShaderModule({ code: this.manifest.modules[id], label: id })); return m; }
+  module(id) { let m = this.modules?.get(id); if (!m) { m = this.device.createShaderModule({ code: this.manifest.modules[id], label: id }); this.modules?.set(id, m); } return m; }
+  /** Chromium keeps the parsed shader of every module that the page still holds: hundreds of megabytes here. With the pipelines ready, a module is only needed again for a rare late one, which makes its own. */
+  releaseModules() { this.modules = null; }
   bindings(program, textures, plain) {
     const key = `${program}|${[...plain]}`; let layout = this.layouts.get(key);
     if (!layout) { const group = textureLayout(this.device, textures, plain); this.layouts.set(key, layout = { group, plain: [...plain], pipeline: this.device.createPipelineLayout({ bindGroupLayouts: [this.uniforms, group] }), number: ++this.serial }); }
@@ -187,7 +189,7 @@ export class Backend {
    */
   async prepare(recipes) {
     let made = 0; const jobs = recipes.map(r => {
-      const entry = this.manifest.programs[r.program]; if (!entry) return null; const p = { key: r.program, interface: entry.interface, vertex: this.module(entry.vertex), fragment: this.module(entry.fragment) }, layout = this.bindings(p.key, entry.interface.textures, new Set(r.plain)), vertex = this.vertexLayout(r.buffers, r.constants), t = { ...r.targets, key: `${r.targets.colors}|${r.targets.depth}` }, key = this.pipelineKey(r.state, t, vertex, layout);
+      const entry = this.manifest.programs[r.program]; if (!entry) return null; const p = { key: r.program, interface: entry.interface, vertex: entry.vertex, fragment: entry.fragment }, layout = this.bindings(p.key, entry.interface.textures, new Set(r.plain)), vertex = this.vertexLayout(r.buffers, r.constants), t = { ...r.targets, key: `${r.targets.colors}|${r.targets.depth}` }, key = this.pipelineKey(r.state, t, vertex, layout);
       this.coming.add(key); return async () => {
         try { const q = await this.device.createRenderPipelineAsync(this.describe(p, r.state, t, vertex, layout)); if (!this.pipelines.has(key)) { this.pipelines.set(key, q); made++; } } catch (x) { if (!this.lost) this.errors.push(`recipe ${r.program}: ${x.message}`); }
         this.coming.delete(key);
@@ -264,8 +266,8 @@ export class Backend {
     const constants = { ...vertex.constants, 0: s.reversed ? 0 : 1 }, written = new Set(p.interface.outputs.map(o => o.location));
     const blend = s.blend ? { color: { srcFactor: FACTOR[s.src], dstFactor: FACTOR[s.dst] }, alpha: { srcFactor: 'one', dstFactor: s.dst === 1 ? 'one' : 'one-minus-src-alpha' } } : undefined;
     return {
-      label: p.key, layout: layout.pipeline, vertex: { module: p.vertex, buffers: vertex.buffers, constants },
-      fragment: { module: p.fragment, targets: t.colors.map((format, i) => written.has(i) ? { format, ...blend && !isInteger(format) ? { blend } : {} } : { format, writeMask: 0 }) },
+      label: p.key, layout: layout.pipeline, vertex: { module: this.module(p.vertex), buffers: vertex.buffers, constants },
+      fragment: { module: this.module(p.fragment), targets: t.colors.map((format, i) => written.has(i) ? { format, ...blend && !isInteger(format) ? { blend } : {} } : { format, writeMask: 0 }) },
       primitive: { topology: 'triangle-list', frontFace: 'cw', cullMode: s.cull ? s.face : 'none' }, // Y is flipped in the shader, so the winding is too
       ...t.depth ? { depthStencil: { format: t.depth, depthWriteEnabled: s.depth && s.write, depthCompare: s.depth ? s.reversed ? 'greater-equal' : 'less-equal' : 'always', depthBias: bias[0], depthBiasSlopeScale: bias[1] } } : {},
     };
@@ -303,7 +305,7 @@ export class Backend {
   addProgram(number, vertex, fragment) {
     const key = programKey(withDefines(vertex, this.defines), withDefines(fragment, this.defines)), entry = this.manifest.programs[key], p = this.put(number, { key, units: {}, blocks: [null, null], places: new Map() });
     if (!entry) { this.missing.push(key); return; }
-    p.interface = entry.interface; p.vertex = this.module(entry.vertex); p.fragment = this.module(entry.fragment);
+    p.interface = entry.interface; p.vertex = entry.vertex; p.fragment = entry.fragment;
     for (const b of entry.interface.blocks) { const bytes = new Uint8Array(b.size); p.blocks[b.binding] = { bytes, floats: new Float32Array(bytes.buffer), ints: new Int32Array(bytes.buffer), at: null }; for (const m of b.members) p.places.set(m.name, { block: p.blocks[b.binding], ...m }); }
   }
   attach(point, a) { if (this.draw === this.screen) throw new Error('attachment on the canvas'); this.applyClear(); this.endPass(); if (point === GL.DEPTH) this.draw.depth = a; else this.draw.colors[point - GL.COLOR0] = a; }

@@ -68,6 +68,11 @@ describe('roda.mjs', { concurrency: 4 }, () => {
     commit('game/blood/jogo.wasm', 'x\n'); assert.deepEqual((await roda(DOIS)).rodou, ['pausa']);
   });
 
+  test('the full startup, the longest test, starts before a test of the same size', async t => {
+    const { roda } = projeto(t), r = await roda(['abertura completa em pacotes no celular', 'pausa', '--exato', '--tudo'], { VAGAS: '2' });
+    assert.equal(r.codigo, 0); assert.match(r.texto, /ok +abertura completa em pacotes no celular,[\s\S]*ok +pausa,/);
+  });
+
   test('abertura completa vale assim que as quatro passam, e volta quando falha ou o carregamento muda', async t => {
     const { roda, commit } = projeto(t), lista = async () => (await roda(['--lista'])).texto;
     assert.match(await lista(), /Abertura completa/);

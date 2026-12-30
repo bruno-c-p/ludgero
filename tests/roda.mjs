@@ -132,7 +132,11 @@ function guarda(t, r) {
   if (completa && COMPLETA.every(c => resultado.get(c)?.ok || feitos.some(([f]) => f === c))) anota(CARGA, dados);
 }
 
-const t0 = Date.now(), VAGAS = Math.max(2, +process.env.VAGAS || os.cpus().length), MEMORIA = Math.max(7, os.freemem() / 2 ** 30 * .85), resultado = new Map();
+function availableMemory() {
+  if (process.platform === 'darwin') try { const share = +execFileSync('sysctl', ['-n', 'kern.memorystatus_level'], { encoding: 'utf8' }); if (share > 0) return os.totalmem() * share / 100; } catch { }
+  return os.freemem();
+}
+const t0 = Date.now(), VAGAS = Math.max(2, +process.env.VAGAS || os.cpus().length), MEMORIA = Math.max(7, availableMemory() / 2 ** 30 * .85), resultado = new Map();
 if (fila.some(t => t.sala || !t.no || t.nome.startsWith('propriedades'))) try { execFileSync(process.execPath, ['pipeline/blood/versao.mjs', '--confere'], { cwd: RAIZ, encoding: 'utf8', stdio: 'pipe' }); } catch (x) { sai(2, (x.stderr + x.stdout).trim()); }
 const portas = new Set(fila.flatMap(t => [...(t.sala ? [PORTA] : []), ...(t.portas || [])]));
 for (const p of portas) if (await ocupada(p)) sai(2, `A porta ${p} já está em uso. Fecha o wrangler que ficou aberto e roda de novo.`);
@@ -140,7 +144,7 @@ if (fila.some(t => !t.no && le(t.arquivo).includes('--use-angle=metal'))) await 
 if (portas.size) instalaServidor();
 if (fila.some(t => t.sala)) await ligaSala();
 await new Promise(pronto => {
-  let livres = VAGAS, sobra = MEMORIA, rodando = 0; const espera = [...fila].sort((a, b) => COMPLETA.includes(a) - COMPLETA.includes(b) || b.gb - a.gb);
+  let livres = VAGAS, sobra = MEMORIA, rodando = 0; const espera = [...fila].sort((a, b) => b.gb - a.gb);
   const passa = () => {
     for (let i = 0; i < espera.length;) {
       const t = espera[i]; if (rodando && (t.vagas > livres || t.gb > sobra)) { i++; continue; }

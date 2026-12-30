@@ -2,6 +2,11 @@
 
 ## 0.5.0 (30/12/2026)
 
+**Garagem de verdade**
+- Agora dá para comprar carro, moto e caminhão com o dinheiro do jogo: entra no veículo, abre a oficina e vai na aba Garagem. Ele fica guardado, com tudo que tu mexer, e volta quando tu abrir o jogo de novo.
+- Mexer continua de graça, mas só o que é teu fica na garagem. Quem já tinha carro guardado não perde nenhum.
+- Na sala todo mundo começa com R$ 200. O teu dinheiro de quando joga sozinho fica guardado e volta quando tu sair.
+
 **Abertura com menos espera**
 - O jogo baixa uns 13 MB a menos antes de abrir no computador, e uns 11 MB a menos no celular. As fotos começam menores e ganham nitidez uma a uma, com o jogo já aberto.
 

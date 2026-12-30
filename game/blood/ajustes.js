@@ -47,7 +47,9 @@ export function ligaAjustes({ opt, bordas, amostras, presa, celular, muda, reope
   // what the option in focus does: in the third column, or in a strip at the bottom on phones
   const [title, help, applies] = ops.querySelector('.lado').children;
   const explain = row => { if (!row) return; title.innerHTML = row.querySelector('.titulo,.botao').innerHTML; help.textContent = row.dataset.help; applies.textContent = row.dataset.applies ?? 'Vale na hora'; applies.toggleAttribute('data-pending', !!row.dataset.applies); /* changing class or hidden here would wake the observer in menu.js, which scrolls to the focus */ };
-  const explainTarget = ev => explain(ev.target.closest('[data-help]')); for (const t of ['focusin', 'click']) ops.addEventListener(t, explainTarget); ops.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse') explainTarget(ev); });
+  const explainTarget = ev => explain(ev.target.closest('[data-help]')); let pressed = false;
+  // A press gives focus before the click. Another text there would move the button from under the finger, and the click would miss it
+  ops.addEventListener('pointerdown', () => { pressed = true; }); ops.addEventListener('keydown', () => { pressed = false; }); ops.addEventListener('focusin', ev => { if (!pressed) explainTarget(ev); }); ops.addEventListener('click', ev => { pressed = false; explainTarget(ev); }); ops.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse') explainTarget(ev); });
   for (const row of ops.querySelectorAll('[data-help]')) (row.matches('.stepper') ? row : row.querySelector('input,button')).setAttribute('aria-description', row.dataset.help);
   const abas = [...ops.querySelectorAll('[data-grupo]')], grupos = [...ops.querySelectorAll('.grupo')];
   const abre = k => { for (const b of abas) { b.classList.toggle('on', b.dataset.grupo === k); b.setAttribute('aria-pressed', b.dataset.grupo === k); } for (const g of grupos) g.hidden = g.id !== k; ops.querySelector('.corpo').scrollTop = 0; explain(document.getElementById(k).querySelector('[data-help]')); };

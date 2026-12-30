@@ -32,7 +32,10 @@ async function scene([name, how, mean, worst, wrong, place]) {
   });
   await p.goto(`http://127.0.0.1:${server.address().port}/blood/?teste&mudo&q=2&escala=1&late=0${LIGHT ? '&light=1' : ''}`); await p.waitForFunction('window.T?.jogo', null, { timeout: 60000, polling: 50 });
   const [first, kept, second, left, third] = await p.evaluate(`(async()=>{await T.pronto(60000,undefined,false);const nap=t=>new Promise(r=>setTimeout(r,t)),j=T.jogo;let seconds=0;window.PARADO=1;T.e.jogo_estado(j,1);T.e.jogo_rua_vazia(j);T.e.jogo_sem_guarda(j);${how};await T.pronto(40000,undefined,false);
-    const draw=async(n,dt)=>{for(let i=0;i<n;i++){T.quadro(dt);if(i%8===0)await nap(1)}};await draw(seconds*10+20,.1);T.e.jogo_rua_vazia(j);await draw(60,.001);await draw(90,-1); // from here on, time stands still
+    const draw=async(n,dt)=>{for(let i=0;i<n;i++){T.quadro(dt);if(i%8===0)await nap(1)}};await draw(seconds*10+20,.1);T.e.jogo_rua_vazia(j);
+    // the real photos replace the light ones one at a time after the game opens. One that arrived between two shots would count as a difference
+    let quiet=0;for(const end=performance.now()+90000;quiet<60;quiet=T.photos?0:quiet+1){if(performance.now()>end)throw Error('the photos did not stop arriving in 90 s');T.quadro(.001);await nap(10)}
+    await draw(60,.001);await draw(90,-1); // from here on, time stands still
     const shots=[SHOT,T.missing];T.release();await draw(80,-1);for(const end=performance.now()+30000;T.missing&&performance.now()<end;)await nap(20);await draw(160,-1);shots.push(SHOT,T.missing);
     ${wrong instanceof RegExp ? 'BREAK=' + wrong : wrong === 'lamps' ? "BREAK='lamps'" : wrong};await draw(90,-1);shots.push(SHOT);return shots})()`.replaceAll('SHOT', () => photo));
   await p.close(); keep(name + ' 1 waiting', first.url); keep(name + ' 2 arrived', second.url); keep(name + ' 3 wrong on purpose', third.url);

@@ -5,7 +5,7 @@ import { CALLS } from '../replay/backend.mjs';
 const EXTENSIONS = { EXT_clip_control: { LOWER_LEFT_EXT: 0x8CA1, ZERO_TO_ONE_EXT: 0x935F, NEGATIVE_ONE_TO_ONE_EXT: 0x935E, clipControlEXT() {} }, EXT_color_buffer_float: {}, OES_texture_float_linear: {}, EXT_texture_filter_anisotropic: { TEXTURE_MAX_ANISOTROPY_EXT: 0x84FE, MAX_TEXTURE_MAX_ANISOTROPY_EXT: 0x84FF }, WEBGL_debug_renderer_info: { UNMASKED_RENDERER_WEBGL: 0x9246 } };
 
 export function pageGl(b, name) {
-  const gl = { refused: [] }, P = WebGL2RenderingContext.prototype;
+  const gl = { refused: [], compressor: {} /* the page has nothing to warm up: squeeze.mjs does it */ }, P = WebGL2RenderingContext.prototype;
   for (const k of Object.getOwnPropertyNames(P)) { const d = Object.getOwnPropertyDescriptor(P, k); if (typeof d.value === 'number') gl[k] = d.value; else if (typeof d.value === 'function') gl[k] = k.startsWith('create') ? () => ({}) : () => null; }
   const answers = { [EXTENSIONS.WEBGL_debug_renderer_info.UNMASKED_RENDERER_WEBGL]: name, [EXTENSIONS.EXT_texture_filter_anisotropic.MAX_TEXTURE_MAX_ANISOTROPY_EXT]: 16 };
   Object.assign(gl, {

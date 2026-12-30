@@ -12,7 +12,7 @@ export const patchForPlay = (source, options) => change(source, [
   ['const gl = remote?.gl ||', `const webgpu = await (await import('/webgpu/play/start.mjs')).start(tela, ${JSON.stringify(options)}), gl = webgpu?.gl || remote?.gl ||`],
   ['poupa(gl, !(', 'poupa(gl, !webgpu && !('], // it remembers bindings, and the game's no longer pass through it
   ['compressorDe(gl, gl.compressor)', 'webgpu ? webgpu.compressor : compressorDe(gl, gl.compressor)'],
-  ['if (!celular && !ANDROID) await buildEarly(program);', 'if (!webgpu && !celular && !ANDROID) await buildEarly(program);'],
+  ['ajudantes.forEach(lend); await buildEarly(program);', 'ajudantes.forEach(lend); if (!webgpu) await buildEarly(program);'],
   ['return !!window.PARADO || cercas.length < 2;', 'return !!window.PARADO || !webgpu?.busy() && cercas.length < 2;'],
   [IMPORTS, '{ env: webgpu ? webgpu.wrap(env, { O, memory: () => e.memory.buffer }) : env })).exports'],
 ]);

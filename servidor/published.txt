@@ -4,9 +4,9 @@ pipeline/blood/compila.sh
 pipeline/blood/built.mjs
 pipeline/blood/versao.mjs
 pipeline/blood/adopt.mjs
-pipeline/blood/pacotes.mjs
-pipeline/blood/pacotes.json
-pipeline/blood/cedo.json
+pipeline/blood/packs.mjs
+pipeline/blood/packs.json
+pipeline/blood/startup_files.json
 pipeline/blood/contract.mjs
 pipeline/blood/protocol.mjs
 pipeline/blood/room_relay.json

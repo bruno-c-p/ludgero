@@ -73,7 +73,7 @@ git grep -cIE "$A|$P" 48389e5a6 -- tests/blood
 | `pipeline`, except `gerador` | names, comments, script output, `origins.json` | signs and lettering, voice lines, place names |
 | `pipeline/gerador` | the old three.js game, kept as a recording tool | text it records into the map |
 
-JSON is not in the table, because most of it is data. `pipeline/blood/origins.json`, `pacotes.json` and `cedo.json` are first-party configuration and belong to the pipeline batch.
+JSON is not in the table, because most of it is data. `pipeline/blood/origins.json`, `packs.json` and `startup_files.json` are first-party configuration and belong to the pipeline batch.
 
 ### Excluded
 

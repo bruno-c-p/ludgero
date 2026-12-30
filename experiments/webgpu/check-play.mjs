@@ -24,7 +24,7 @@ async function visit(query, { before, touch } = {}) {
   });
   await page.addInitScript(() => { const real = GPUDevice.prototype.destroy; GPUDevice.prototype.destroy = function () { if (!window.OLD) console.error('WebGPU stopped by destroy()', new Error().stack.split('\n').slice(2, 5).join(' ')); return real.call(this); }; addEventListener('pagehide', () => { if (!window.OLD && window.RENDER?.backend) console.log('leaving'); }); });
   if (before) await page.addInitScript(before);
-  await page.goto(`${site.url}/blood/?mudo&${o.software ? 'software&escala=.5&' : ''}${query}`); return { page, problems, close: () => context.close() };
+  await page.goto(`${site.url}/blood/?mudo&${o.software ? 'software&offscreen&escala=.5&' : ''}${query}`); return { page, problems, close: () => context.close() };
 }
 const drawn = page => page.waitForFunction('window.RENDER', null, { timeout: 60000 * slow }).then(() => page.evaluate(() => ({ name: RENDER.name, why: RENDER.why })));
 const opened = page => page.waitForFunction('window.READY', null, { timeout: 90000 * slow, polling: 200 });
@@ -69,7 +69,7 @@ async function whole(name, query) {
 }
 try {
   const { page, close } = await whole('webgpu', 'q=1');
-  await page.waitForTimeout(1500 * slow); const was = await page.evaluate(() => { const at = { x: N(3), z: N(4), name: RENDER.name, why: RENDER.why }; if (RENDER.backend) { window.OLD = 1; RENDER.backend.device.destroy(); } return at; }); if (o.software && was.name !== 'webgpu') console.log('skip staying on WebGPU: the simulated GPU dropped the device by itself:', was.why); else check(was.name === 'webgpu', 'still on WebGPU after the match', was.why);
+  await page.waitForTimeout(1500 * slow); const was = await page.evaluate(() => { const at = { x: N(3), z: N(4), name: RENDER.name, why: RENDER.why }; if (RENDER.backend) { window.OLD = 1; RENDER.backend.device.destroy(); } return at; }); check(was.name === 'webgpu', 'still on WebGPU after the match', was.why);
   await page.waitForFunction('!window.OLD && window.RENDER', null, { timeout: 30000 * slow, polling: 100 }); const next = await drawn(page); check(next.name === 'webgl2' && /device lost/.test(next.why), 'a lost device reopens the page with WebGL 2', next.why);
   await opened(page); await page.waitForFunction('N(0)===1', null, { timeout: 60000 * slow }); const now = await page.evaluate(() => ({ x: N(3), z: N(4), real: !!document.getElementById('tela').getContext('webgl2') })), far = Math.hypot(now.x - was.x, now.z - was.z);
   check(now.real, 'and WebGL 2 really draws it'); check(far < 60, 'in the same place', `${far.toFixed(1)} m away`); await page.screenshot({ path: path.join(o.save, 'after-loss.png') }); await close();

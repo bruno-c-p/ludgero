@@ -61,5 +61,5 @@ One launch of each, with other work on the machine, so take the times as an orde
 ## Known gaps
 
 - Rooms were not tested here: `play.mjs` has no room server.
-- With Chromium's simulated GPU (`--software`) the device goes away by itself during a match, and the game falls back. The page does not destroy it, and it has not happened on a real GPU.
+- Chromium's simulated GPU on headless Linux loses the device about 3 frames after a page draws on a WebGPU canvas. An empty page is enough (`probe-device.mjs`), and drawing on a texture is fine. So CI plays with `?offscreen`, which leaves out only the last copy to the canvas.
 - Chromium on Apple GPUs is all that was tried. Safari, Firefox, Windows and phones were not.

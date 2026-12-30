@@ -37,7 +37,11 @@ export async function start(tela, { defines, manifest }) {
     ({ device, adapter } = await openDevice({ software: query.has('software') })); if (!await paints(device)) throw new Error('the GPU paints wrong colors');
     mark('device'); [programs, recipes] = await Promise.all(files); mark('shaders');
   } catch (x) { device?.destroy(); return refuse(x.message); }
-  const b = new Backend(tela, device, adapter, programs, defines), info = adapter.info;
+  // Chromium's simulated GPU on headless Linux loses the device a few frames after anything draws on a canvas, even on an empty page
+  // (probe-device.mjs). ?offscreen draws the same frames on a texture nobody sees, so that CI can test everything else.
+  const hidden = query.has('offscreen') && { width: tela.width, height: tela.height, getContext: () => { let t = null; return { configure() {}, getCurrentTexture() { const { width, height } = hidden; if (t?.width !== width || t.height !== height) { t?.destroy(); t = device.createTexture({ size: [width, height], format: navigator.gpu.getPreferredCanvasFormat(), usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC }); } return t; } }; } };
+  const b = new Backend(hidden || tela, device, adapter, programs, defines), info = adapter.info;
+  if (hidden) b.follow = tela;
   /** From here on the canvas belongs to WebGPU. The page reloads through ponte.js's own recovery, which keeps the place and the room, and opens WebGL 2. */
   const stop = reason => { if (b.stopped) return; b.stopped = reason; console.error('WebGPU stopped:', reason); remember(reason); tela.dispatchEvent(new Event('webglcontextlost', { cancelable: true })); };
   device.lost.then(l => { if (!b.closing) stop(`device lost: ${l.message || l.reason}`); }); addEventListener('pagehide', () => { b.closing = true; });

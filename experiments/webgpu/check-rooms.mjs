@@ -22,7 +22,7 @@ async function player(nick, query) {
     // where this page draws the friend: the number 9 of a person is their number in the room
     window.friendAt = () => { for (let i = 0; i < N(18); i++) if (E.jogo_alguem(J, i, 9) > 0) return [E.jogo_alguem(J, i, 0), E.jogo_alguem(J, i, 1)]; return null; };
   }, nick);
-  await page.goto(`${site.url}/blood/?mudo&q=0&escala=.5&sala=${room}${o.software ? '&software' : ''}${query}`); await page.waitForFunction('window.READY', null, { timeout: 90000 * slow, polling: 200 }); return page;
+  await page.goto(`${site.url}/blood/?mudo&q=0&escala=.5&sala=${room}${o.software ? '&software&offscreen' : ''}${query}`); await page.waitForFunction('window.READY', null, { timeout: 90000 * slow, polling: 200 }); return page;
 }
 const inRoom = p => p.waitForFunction("document.getElementById('social').classList.contains('on')", null, { timeout: 20000 * slow }), friends = (p, n) => p.waitForFunction(n => document.querySelectorAll('.amigo').length === n, n, { timeout: 20000 * slow }).then(() => true, () => false);
 const join = async p => { await p.locator('#slv').click(); await inRoom(p); await rest(900); if (!await p.evaluate("document.body.classList.contains('jogando')")) await p.locator('#sai').click(); if (!await p.evaluate("document.body.classList.contains('jogando')")) await p.locator('#play').click(); }, place = p => p.evaluate(() => [N(3), N(4)]);

@@ -90,6 +90,19 @@ async function roda(t, vez) {
   const r = { ok: codigo === 0 && !vazio && !pulou, segundos: Math.round((Date.now() - t0) / 1000), registro, texto, motivo: estourou ? `passou de ${t.minutos} min` : codigo === 0 && vazio ? 'não segurou nenhum arquivo' : codigo === 0 && pulou ? 'pulou uma parte sem testar' : 'saiu com ' + codigo };
   console.log(`${r.ok ? 'ok        ' : 'RUIM      '} ${t.nome}, ${r.segundos} s${r.ok ? '' : ` (${r.motivo})`}${/^\d+ batidas em \d+/m.exec(texto)?.[0].replace(/^/, ', ') ?? ''}`); return r;
 }
+// The second pass of a complete startup holds only the files that failed: the others passed on this same commit. It stops at the first group that fails again.
+// The whole test runs again when the first pass did not get to the end, or when a file was not held this time.
+async function again(t) {
+  const { texto } = resultado.get(t), files = [...texto.matchAll(/^RUIM (\/\S+) /gm)].map(m => m[1]);
+  if (!COMPLETA.includes(t) || !files.length || +/^(\d+) travaram$/m.exec(texto)?.[1] !== files.length) return roda(t, 2);
+  const options = t.argumentos.filter(a => a.startsWith('--')); let r;
+  for (let i = 0; i < files.length; i += 4) {
+    const group = files.slice(i, i + 4); r = await roda({ ...t, nome: `${t.nome}, files that failed ${i + 1} to ${i + group.length} of ${files.length}`, argumentos: [...options, ...group] }, 2);
+    if (/^RUIM \//m.test(r.texto)) return r;
+    if (!r.ok || !group.every(f => r.texto.includes(`\nok ${f} `))) return roda(t, 2);
+  }
+  return r;
+}
 const ocupada = porta => new Promise(r => { const s = net.connect(porta, '127.0.0.1'); s.on('connect', () => { s.destroy(); r(true); }); s.on('error', () => r(false)); });
 async function conferePlaca() {
   let placa; try {
@@ -139,7 +152,7 @@ await new Promise(pronto => {
 });
 const caidos = fila.filter(t => !resultado.get(t).ok), ruins = [], instaveis = [];
 if (caidos.length) console.log('De novo, um de cada vez:');
-for (const t of caidos) { const r = await roda(t, 2); (r.ok ? instaveis : ruins).push(t); }
+for (const t of caidos) { const r = await again(t); (r.ok ? instaveis : ruins).push(t); }
 
 for (const t of [...ruins, ...instaveis]) { const r = resultado.get(t); console.log(`\n${ruins.includes(t) ? 'FALHOU' : 'INSTÁVEL'}  ${t.nome} (${r.motivo})\n${r.texto.split('\n').filter(l => /RUIM|PULA|Error|not ok|travaram/.test(l)).slice(0, 8).join('\n') || r.texto.slice(-600)}\nregistro: ${r.registro}`); }
 const s = Math.round((Date.now() - t0) / 1000), passaram = fila.length - ruins.length - instaveis.length;

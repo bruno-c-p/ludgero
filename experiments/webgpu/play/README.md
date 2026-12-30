@@ -73,6 +73,7 @@ One launch of each, with other work on the machine, so take the times as an orde
 - About 90 MB remain, nearly all in mappings that the system does not name.
 - The opening still peaks higher than WebGL 2, by 332 to 367 MB in three of four pairs and 576 MB in the other (`check-opening.mjs`, 30 December 2026, busy machine). The medians are 1564 MB against 1199 MB. Six seconds after opening they are 1157 MB against 1135 MB.
 - Little of that is work the GPU has not finished: at most 48 MB of copies were ever waiting. Leaving photos for later while 32 MB of others waited did not lower the peak, so that limit is gone. About 250 MB of graphics memory stay with the process while nothing is waiting, and go in steps 2 to 5 s after the game opens. It looks like memory that was let go and is kept for reuse, which is not proven.
+- Keeping the temporary textures of a photo for the next one of the same size made the peak worse, in four of four rounds: a median of 2084 MB against 1736 MB without it and 1190 MB on WebGL 2. The page itself held 197 MB more at its peak. That code is gone too. The peak without it went from 1534 to 1869 MB between openings of the same code, so small gains need many rounds.
 - In that later run, on a busy machine, the process ended the trip at 1182 MB, against 1135 MB on WebGL 2.
 
 ## Browsers
@@ -81,10 +82,30 @@ One launch of each, with other work on the machine, so take the times as an orde
 |---|---|
 | Chromium 161 and Chrome 159 | the whole check passes |
 | Firefox 162, from Playwright, without a window | no WebGPU adapter. The match plays on WebGL 2 |
-| Firefox 162, from Playwright, with a window | the whole check passes, but it took 52 to 57 s to open on a busy machine, with a frame p99 of 116 to 192 ms. The pipelines were ready after 7 s in one run and 33 s in the other, so they are not the whole cause. WebGL 2 was not timed there |
+| Firefox 162, from Playwright, with a window | the whole check passes, but it opens in twice the time of WebGL 2, see below |
 | Safari 27.2 | not tested: its remote automation is off on the test Mac |
 
 Two players in a room, one on each backend, see each other, and the one on WebGPU comes back to the room on WebGL 2 after losing the device (`check-rooms.mjs`). On the M4, with the room limits of #424, a declared jump of 2 km was accepted from both. The player was back in 5 s, 0.0 m from where they were.
+
+## Opening on Firefox, stage by stage
+
+`check-phases.mjs`, Firefox 162 on a Mac mini M4, 30 December 2026. Three alternating pairs, each with 72 to 86% of the CPU idle before it started. Files came from the same machine. The numbers say nothing of Windows or of any other machine.
+
+| Median, s | WebGL 2 | WebGPU |
+|---|---|---|
+| Downloading the game | 0.4 | 0.3 |
+| Preparing the programs | 1.5 | - |
+| Starting the game | 0.1 | 0.4 |
+| Loading the city | 2.6 | 4.7 |
+| Building the streets | 1.1 | 6.7 |
+| Preparing the lights | 1.7 | 1.5 |
+| **Until the game opens** | **7.4** | **14.0** |
+
+- **WebGPU:** building the streets takes about 200 steps, and at most three may wait for the GPU. Firefox takes 86 ms to say that a step is done, against 5 ms on WebGL 2. Three steps every 86 ms add up to about 6 s, which is nearly the whole stage. The page itself is free meanwhile.
+- **WebGL 2:** no single stage holds it back. Programs take about 3 of the 7.4 s, in two stages. Firefox has no `KHR_parallel_shader_compile`, so `ponte.js` waits for each of the 32 of the lights before it asks for the next. Loading the city takes 2.6 s, 1.0 of them inside the game.
+- **Not a first visit:** every opening had a new Firefox profile, but macOS may have kept compiled programs from earlier runs. With shaders that no cache had seen, on the code of #436, WebGL 2 took 21 to 28 s until playable, nearly all of it building programs.
+- **More programs at a time do not help Firefox.** On that code, three alternating rounds with 1, 2 and 3 together: medians of 23.3, 28.3 and 40.2 s until playable. The load of the machine varied, so take the times as a hint. In every round, though, 2 or 3 together stopped the page 33 to 73 times for 12 to 37 s in all, against 2 to 5 times and 4 to 5 s with one.
+- **On a busy machine** the same openings took 19 to 57 s, and WebGL 2 was as slow as WebGPU. In one of them the lights reached the 15 s after which `ponte.js` stops waiting. None of the three quiet ones came near it.
 
 ## Known gaps
 

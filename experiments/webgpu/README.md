@@ -4,6 +4,8 @@ Tooling to find out whether the game can draw with WebGPU. The game does not loa
 
 Shaders are still written once, as GLSL inside `blood/jogo`. WGSL is generated from them and is not committed.
 
+[play/README.md](play/README.md) is about playing a whole match on it.
+
 ## Build and check the shaders
 
 ```sh
@@ -104,7 +106,7 @@ It stops after the first pair if the machine is busy, and gives a verdict only w
 ### What the replay does not cover
 
 - The phone path: multisampling, block compression and the doubled frame. The backend throws on their calls. WebGPU only has 1 or 4 samples, and phones use 2 today. [PHONES.md](PHONES.md) is the plan, and no phone has been tested.
-- Texture compression on desktop, which the replay turns off on both sides, so memory was not compared.
-- Choosing a backend, falling back, losing the device, Safari and Firefox.
-- One frame played over and over. It says nothing about stutter when a new pipeline appears.
+- Texture compression on desktop, which the replay turns off on both sides. A match compresses, and `check-play.mjs` compares its memory.
+- Choosing a backend, falling back and losing the device, which `check-play.mjs` covers. Safari and Firefox, which nothing covers.
+- Stutter. One frame played over and over cannot show it, and a match can.
 - `polygonOffset` units are rounded, because WebGPU only takes whole numbers (one call in the game uses 2.5).

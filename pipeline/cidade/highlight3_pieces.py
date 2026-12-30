@@ -1,4 +1,4 @@
-from bairro_destaque import *
+from district_highlights import *
 VP, VT, AZM, AMC, VIN, BLC = 0x3f7a55, 0x2f6b4a, 0x2a2f7a, 0xe0c840, 0x7a2433, 0xa9adb2
 def net_v(p, x0, x1, y0, y1, c=VT, z=-.07, U=2.5):
     n, w, k = fits(x1 - x0, U); y0, y1 = round(y0, 2), round(y1, 2)

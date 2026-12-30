@@ -1,6 +1,6 @@
 from q_roher import *
-exec(inspect.getsource(leve.texto).replace('def texto', 'def tx_').replace('2 if h > .5 else 1', '2 if h > .18 else 1').replace('h > .4 else 0', 'h > .8 else 0').replace('cu.body = s;', 'cu.body = s; cu.font = casas.bpy.data.fonts.load(FONT_, check_existing=True);'), leve.__dict__)
-def texto(p, s, x, y, h, z, c, f='reta', **k): leve.FONT_ = FN[f]; leve.tx_(p, s, x, y, h, z, c, **k)
+exec(inspect.getsource(lightweight.texto).replace('def texto', 'def tx_').replace('2 if h > .5 else 1', '2 if h > .18 else 1').replace('h > .4 else 0', 'h > .8 else 0').replace('cu.body = s;', 'cu.body = s; cu.font = houses.bpy.data.fonts.load(FONT_, check_existing=True);'), lightweight.__dict__)
+def texto(p, s, x, y, h, z, c, f='reta', **k): lightweight.FONT_ = FN[f]; lightweight.tx_(p, s, x, y, h, z, c, **k)
 A_, B_ = (-273, 83), (-72, 270); R = Street(A_, B_)
 REMOVED = [[-159.0, 170.1], [-143.4, 172.1], [-152.0, 178.4], [-145.9, 184.4], [-133.4, 182.3], [-133.3, 193.7], [-122.2, 193.7], [-117.9, 206.5], [-110.3, 199.6], [-108.1, 216.6], [-93.0, 230.5], [-83.1, 240.9], [-72.2, 253.3], [-182.9, 202.9], [-167.0, 213.9], [-174.8, 222.8], [-157.4, 221.2], [-115.7, 253.4], [-108.0, 263.9], [-91.5, 275.3]]
 BB = 0xe6e4df; MT_ = 0x5b3a2c

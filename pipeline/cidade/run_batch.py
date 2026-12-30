@@ -1,9 +1,9 @@
 import sys, io, re, os, json, time, fcntl, subprocess, importlib, contextlib
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import bairro
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import district
 WEIGHT = (('solid on the road', 60), ('over the block', 12), ('character in the air', 8), ('past the lot', 4), ('solid on the sidewalk', 6), ('equal neighbors', 1))
 def look(n):
     sys.modules.pop(n, None); s = io.StringIO()
-    with contextlib.redirect_stdout(s): bairro.check_block(n, 0, 0)
+    with contextlib.redirect_stdout(s): district.check_block(n, 0, 0)
     A = [l.strip()[2:] for l in s.getvalue().split('\n') if l.strip().startswith('!')]; return A, sum(next((p for k, p in WEIGHT if k in a), None) or (min(20, float(re.search(r'([\d.]+) m²', a)[1])) if 'm²' in a else 5) for a in A)
 def swap(n, **k):
     s = open(n + '.py').read()
@@ -29,9 +29,9 @@ def build(n):
         if overrides: k['overrides'] = {**overrides}
         swap(n, **k); A, c = look(n)
     with open('/tmp/onda.trava', 'w') as t:
-        fcntl.flock(t, fcntl.LOCK_EX); look(n); r = subprocess.run([sys.executable, 'monta.py', n], capture_output=True, text=True)
+        fcntl.flock(t, fcntl.LOCK_EX); look(n); r = subprocess.run([sys.executable, 'assemble.py', n], capture_output=True, text=True)
     if r.returncode: return dict(q=n, erro=r.stderr[-600:])
-    Q = sys.modules[n]; return dict(q=n, avisos=A, tirei=sorted(skip_list), sem_muro=sorted(overrides), **bairro.measure(n, Q, [Q.B]), casas=len(Q.B.tira), fic=sum(1 for l in Q.B.lotes if l.fonte == 'ficha' and l.e['tipo'] != 'vazio'), ded=sum(1 for l in Q.B.lotes if l.fonte != 'ficha' and l.e['tipo'] != 'vazio'), c=[round(float(v), 1) for v in Q.B.at(sum(Q.B.limits) / 2, 0)])
+    Q = sys.modules[n]; return dict(q=n, avisos=A, tirei=sorted(skip_list), sem_muro=sorted(overrides), **district.measure(n, Q, [Q.B]), casas=len(Q.B.tira), fic=sum(1 for l in Q.B.lotes if l.fonte == 'ficha' and l.e['tipo'] != 'vazio'), ded=sum(1 for l in Q.B.lotes if l.fonte != 'ficha' and l.e['tipo'] != 'vazio'), c=[round(float(v), 1) for v in Q.B.at(sum(Q.B.limits) / 2, 0)])
 if __name__ == '__main__':
     for n in sys.argv[2:]:
         t = time.time()

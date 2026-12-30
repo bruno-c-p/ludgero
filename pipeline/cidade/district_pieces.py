@@ -1,14 +1,14 @@
-from leve import *
+from lightweight import *
 BC, PT, CZ, VD, MR = 0xe4e4e0, 0x26282a, 0x8b8f91, 0x3f5e4a, 0x5b3a28
 esc = lambda c, k: sum(min(255, int((c >> s & 255) * k)) << s for s in (16, 8, 0))
 def clay(c): l = lambda v: ((v / 255 + .055) / 1.055) ** 2.4; g = lambda v: round(255 * (1.055 * min(1, v) ** (1 / 2.4) - .055)); a, b, d = (l(c >> s & 255) for s in (16, 8, 0)); return g(a * .7) << 16 | g(b * 2.5) << 8 | g(d * 4.6)
-_tile, _ridge = casas.telha, casas.ridge
+_tile, _ridge = houses.telha, houses.ridge
 def telha(p, a, b, c, d, cor=0xffffff, mt='telha'):
     q = p.quad; p.quad = lambda *k: None; _tile(p, a, b, c, d, clay(cor) if mt == 'telha' else cor, mt); del p.quad
     with near(): g = np.array([0, -.07, 0]); a, b = np.array(a, float), np.array(b, float); p.quad(a + g, b + g, b, a)
 def ridge(p, a, b, cor=0xffffff):
     with near(): _ridge(p, a, b, clay(cor))
-casas.telha, casas.ridge = telha, ridge
+houses.telha, houses.ridge = telha, ridge
 def thickness(n=1): return mv() @ np.diag([n, 1, 1, 1.])
 def qd(p, x0, x1, y0, y1, z=0): p.quad((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z))
 def wire_(p, x, a, b, r=.012, z=0):
@@ -255,7 +255,7 @@ def precast(p, x0, x1, h, c=0xaaa69c, z=0):
     p.mat('concreto', c); p.cx(x1 - .07, x1 + .07, -.4, h + .06, z - .12, z + .02, 0, 'bt')
     with p.at(mv(x0, 0, z)): solidos(p, x1 - x0, -.12, .02, h)
 def cutout(p, x0, x1, z0, z1, y):
-    from bairro import world_
+    from district import world_
     W = world_(); C = np.array([p.world_(x, z) for x, z in ((x0, z0), (x1, z0), (x1, z1), (x0, z1))]); A = np.array(p.world_(0, 0)); u, v = np.array(p.world_(1, 0)) - A, np.array(p.world_(0, 1)) - A; ids, P, T = {}, [], []
     (i0, j0), (i1, j1) = np.floor((C.min(0) - (W.X0, W.Z0)) / 4).astype(int), np.floor((C.max(0) - (W.X0, W.Z0)) / 4).astype(int)
     def vert(q):

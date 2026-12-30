@@ -1,7 +1,7 @@
 # Sources: Governo de Santa Catarina, SDE/SIGSC, survey of 2010 to 2012; and Google Open Buildings 2.5D Temporal, CC BY 4.0, with adjusted values.
 import json, math, os
 import numpy as np
-from bairro_pecas import TEL
+from district_pieces import TEL
 FILE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'aerial.json'); D = json.load(open(FILE_PATH)) if os.path.isfile(FILE_PATH) else {}
 COLOR_CONF, SHAPE = .3, .6
 def _cover(cor, mat):

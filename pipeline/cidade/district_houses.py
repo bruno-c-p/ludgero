@@ -1,5 +1,5 @@
 import re
-from bairro_pecas import *
+from district_pieces import *
 FAM = dict(branco=(0xe8e6e0, 0xe2e0d8), gelo=(0xd9dad6, 0xcfd2cf), creme=(0xe6dcc4, 0xdfd2b4), areia=(0xd0c0a2, 0xc9b796), palha=(0xe4d6a4, 0xdccb92), amarelo=(0xd8ba6c, 0xcfae5c), salmao=(0xd4b29c, 0xcaa68e), rosa=(0xd8c2bb, 0xcbb0a9), verde=(0xb3c4a2, 0x9fb58f), agua=(0xa8c5bb, 0x93b5ab), celeste=(0xaabfcf, 0x9ab3c7), azul=(0x7995af, 0x5f7fa0), cinza=(0xb3b3af, 0xa2a3a1), chumbo=(0x6f7275, 0x5d6063), lilas=(0xb9b0c0, 0xaba0b4), terra=(0xb08672, 0xa27763), marrom=(0x8a6e5a, 0x7a5f4d), vinho=(0x86463f, 0x743a35))
 def family_from(c):
     v = lambda c: np.array([c >> 16 & 255, c >> 8 & 255, c & 255], float); return min(FAM, key=lambda k: min(np.linalg.norm(v(c) - v(q)) for q in FAM[k]))

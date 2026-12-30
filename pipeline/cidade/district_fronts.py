@@ -1,5 +1,5 @@
-from bairro_pecas import *
-from bairro_casas import flat, um, WOODS
+from district_pieces import *
+from district_houses import flat, um, WOODS
 FLOORS = dict(cimento=('concreto', 0xa8a49a), bloquete=('ladrilho', 0x8f8a82), ladrilho=('ladrilho', 0xa98673), brita=('concreto', 0x8b8780), trilho=('concreto', 0xaaa69b))
 def frente(p, l): front_(p, l); NEAR[0] = 0; trim_(p, l.H)
 def front_(p, l):

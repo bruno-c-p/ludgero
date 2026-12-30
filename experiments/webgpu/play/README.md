@@ -82,10 +82,28 @@ One launch of each, with other work on the machine, so take the times as an orde
 |---|---|
 | Chromium 161 and Chrome 159 | the whole check passes |
 | Firefox 162, from Playwright, without a window | no WebGPU adapter. The match plays on WebGL 2 |
-| Firefox 162, from Playwright, with a window | the whole check passes, but it took 52 to 57 s to open on a busy machine, with a frame p99 of 116 to 192 ms. `check-phases.mjs` later found WebGL 2 as slow there: 25.5 and 19.0 s, against 20.4 and 19.1 s on WebGPU, also on a busy machine, so neither pair counts |
+| Firefox 162, from Playwright, with a window | the whole check passes, but it opens in twice the time of WebGL 2, see below |
 | Safari 27.2 | not tested: its remote automation is off on the test Mac |
 
 Two players in a room, one on each backend, see each other, and the one on WebGPU comes back to the room on WebGL 2 after losing the device (`check-rooms.mjs`). On the M4, with the room limits of #424, a declared jump of 2 km was accepted from both. The player was back in 5 s, 0.0 m from where they were.
+
+## Opening on Firefox, stage by stage
+
+`check-phases.mjs`, Firefox 162 on a Mac mini M4, 30 December 2026. Three alternating pairs, each with 72 to 86% of the CPU idle before it started. Files came from the same machine. The numbers say nothing of Windows or of any other machine.
+
+| Median, s | WebGL 2 | WebGPU |
+|---|---|---|
+| Downloading the game | 0.4 | 0.3 |
+| Preparing the programs | 1.5 | - |
+| Starting the game | 0.1 | 0.4 |
+| Loading the city | 2.6 | 4.7 |
+| Building the streets | 1.1 | 6.7 |
+| Preparing the lights | 1.7 | 1.5 |
+| **Until the game opens** | **7.4** | **14.0** |
+
+- **WebGPU:** building the streets takes about 200 steps, and at most three may wait for the GPU. Firefox takes 86 ms to say that a step is done, against 5 ms on WebGL 2. Three steps every 86 ms add up to about 6 s, which is nearly the whole stage. The page itself is free meanwhile.
+- **WebGL 2:** no single stage holds it back. Programs take about 3 of the 7.4 s, in two stages. Firefox has no `KHR_parallel_shader_compile`, so `ponte.js` waits for each of the 32 of the lights before it asks for the next. Loading the city takes 2.6 s, 1.0 of them inside the game.
+- **On a busy machine** the same openings took 19 to 57 s, and WebGL 2 was as slow as WebGPU. In one of them the lights reached the 15 s after which `ponte.js` stops waiting. None of the three quiet ones came near it.
 
 ## Known gaps
 

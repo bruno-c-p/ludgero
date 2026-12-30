@@ -8,7 +8,12 @@ pub struct Modelo {
     pub cor: [u32; 3], pub nor: [u32; 3], pub orm: [u32; 3]
     pub caixa: Caixa
     pub medidas: Vec<[f32; 3]>
+    pub photos: Vec<ModelPhoto> = []
 }
+
+/// A photo inside the model: its place in the file, what it is (0 relief, 1 color, 2 roughness) and the material that uses it.
+@derive(Copy)
+pub struct ModelPhoto { pub image: u32, pub kind: u32, pub material: u64 }
 
 pub fn Modelo.vazio() -> Modelo { Modelo { partes: [], vao: 0, cor: [0u32; 3], nor: [0u32; 3], orm: [0u32; 3], caixa: Caixa.vazia(), medidas: [] } }
 
@@ -44,8 +49,11 @@ pub fn le_glb(d: [u8], foto: u32) -> (Modelo, Malha) needs { placa.Gl, placa.Pag
         let mat = j.item(mats, k)
         let pbr = j.em(mat, "pbrMetallicRoughness")
         m.nor[k] = foto_de(j, b, imgs, vis, j.em(j.em(mat, "normalTexture"), "index"), foto, false, corte, 1)
+        note_photo(mut m, j, j.em(j.em(mat, "normalTexture"), "index"), 0, k)
         m.cor[k] = foto_de(j, b, imgs, vis, j.em(j.em(pbr, "baseColorTexture"), "index"), foto, true, corte, 0)
+        note_photo(mut m, j, j.em(j.em(pbr, "baseColorTexture"), "index"), 1, k)
         m.orm[k] = foto_de(j, b, imgs, vis, j.em(j.em(pbr, "metallicRoughnessTexture"), "index"), foto, false, corte_orm, 0)
+        note_photo(mut m, j, j.em(j.em(pbr, "metallicRoughnessTexture"), "index"), 2, k)
     }
     for q in j.itens(j.em(0, "nodes")) {
         let malha = j.item(j.em(0, "meshes"), j.num(j.em(q, "mesh")).to_u64())
@@ -75,6 +83,10 @@ pub fn le_glb(d: [u8], foto: u32) -> (Modelo, Malha) needs { placa.Gl, placa.Pag
     for i in 0..f.conta() { m.caixa.junta(f.x(i), f.y(i), f.z(i)) }
     for p in m.partes { m.medidas.push(medida(f, p.ini, p.n)) }
     (m, f)
+}
+
+priv fn note_photo(mut m: Modelo, j: Json, index: u64, kind: u32, material: u64) {
+    if index != NAO { m.photos.push(ModelPhoto { image: j.num(index).to_u32(), kind, material }) }
 }
 
 priv fn onde(j: Json, ref_: u64) -> (u64, u64) {

@@ -72,6 +72,24 @@ def weeds(f):
     save_file(m, f.replace('.webp', '.m.webp'), 90)
 
 
+def light(t):
+    # what startup shows until Pintor.refine brings the real photo: half the sides of the smallest copy the phone uses
+    source, name, q = t
+    im = Image.open(f'{GAME}/{source}')
+    a = np.asarray(im.convert('RGBA' if im.mode in ('RGBA', 'LA', 'PA') else 'RGB'))
+    if q == 100:  # a map, not a picture
+        Image.fromarray(np.round(half(a)).astype(np.uint8)).save(f'{GAME}/blood/light/{name}.webp', lossless=True, quality=100, method=6)
+    else:
+        save_file(half(a), f'{GAME}/blood/light/{name}.webp', q)
+
+
+LIGHT = [(f'mat/c/{k:02d}.webp', f'material{k:02d}', 70) for k in range(31)]
+LIGHT += [(f"gente/{'m/' if k % 15 != 6 else ''}{'n' if k > 14 else ''}{k % 15:02d}.webp", f'person{k:02d}', 75) for k in range(30)]
+LIGHT += [('blood/mato0.m.webp', 'mato0', 80), ('blood/mato1.webp', 'mato1', 75), ('blood/mato2.m.webp', 'mato2', 80), ('blood/mato3.m.webp', 'mato3', 80)]
+LIGHT += [('blood/placas0.webp', 'placas0', 80), ('blood/placas1.webp', 'placas1', 80), ('blood/chapas.webp', 'chapas', 80), ('data/ground.jpg', 'ground', 75), ('blood/quintal.m.webp', 'yard', 100)]
+LIGHT += [(f'ceu/{n}.webp', f'sky{k}', 88) for k, n in enumerate(('dia', 'tarde', 'poente'))]
+
+
 def run(t):
     t[0](t[1])
 
@@ -81,5 +99,6 @@ if __name__ == '__main__':
     l += [(ground, f'{GAME}/blood/{n}.webp') for n in ('quintal',)] + [(weeds, f'{GAME}/blood/mato{n}.webp') for n in (0, 2, 3)]
     with ProcessPoolExecutor() as ex:
         list(ex.map(run, l))
-    for p in ('mat/m/*', 'mat/c/*', 'gente/*.webp', 'gente/m/*', 'blood/quintal*', 'blood/mato*.webp'):
+        list(ex.map(light, LIGHT))
+    for p in ('mat/m/*', 'mat/c/*', 'gente/*.webp', 'gente/m/*', 'blood/quintal*', 'blood/mato*.webp', 'blood/light/*'):
         print(p, round(sum(map(os.path.getsize, glob.glob(f'{GAME}/{p}'))) / 1e6, 2), 'MB')

@@ -33,7 +33,7 @@ async function player(nick, query) {
     // where this page draws the friend: the number 9 of a person is their number in the room
     window.friendAt = () => { for (let i = 0; i < N(18); i++) if (E.jogo_alguem(J, i, 9) > 0) return [E.jogo_alguem(J, i, 0), E.jogo_alguem(J, i, 1)]; return null; };
   }, nick);
-  await page.goto(`${site.url}/blood/?mudo&q=0&escala=${o.software ? .25 : .5}&sala=${room}${o.software ? '&software&offscreen' : ''}${query}`); await page.waitForFunction('window.READY', null, { timeout: 90000 * slow, polling: 200 }); await page.waitForTimeout(300); console.log(`     ${nick} opened: ${await page.evaluate('story()')}`); return page;
+  await page.goto(`${site.url}/blood/?mudo&q=0&light=0&escala=${o.software ? .25 : .5}&sala=${room}${o.software ? '&software&offscreen' : ''}${query}`); await page.waitForFunction('window.READY', null, { timeout: 90000 * slow, polling: 200 }); await page.waitForTimeout(300); console.log(`     ${nick} opened: ${await page.evaluate('story()')}`); return page;
 }
 /** Both a time and a number of frames of the game, because a simulated GPU draws less than one a second. */
 const frames = async (p, n, ms) => { const from = await p.evaluate('FRAMES'); await rest(ms); await p.waitForFunction(n => FRAMES >= n, from + n, { timeout: 60000 * slow, polling: 50 }); };

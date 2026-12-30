@@ -36,11 +36,8 @@ export class Squeezer {
   photo(t, image, color, two) { // the full-size copy goes away with its own submit, or dozens of them would wait for the end of the frame
     const { width: w, height: h } = image, { b } = this; if (!this.fits(w, h)) return false; this.begin();
     const full = { w, h, layers: 1, levels: Math.floor(Math.log2(Math.max(w, h))) + 1, format: color ? 'rgba8unorm-srgb' : 'rgba8unorm', params: {}, views: new Map(), label: 'temporary' }; b.allocate(full); b.uploadImage(full, 0, 0, 0, image); b.makeMips(full);
-    this.store(t, w, h, 1, color, two); this.fill(t, full, 0, color, two); b.garbage.push(full.gpu); b.units[b.unit = 0][T2] = t; b.textureState++; b.submit(); this.track(w * h * 12); return true;
+    this.store(t, w, h, 1, color, two); this.fill(t, full, 0, color, two); b.garbage.push(full.gpu); b.units[b.unit = 0][T2] = t; b.textureState++; b.submit(); return true;
   }
-  /** Destroying a texture gives its memory back only when the GPU has finished with it. A photo costs about 12 bytes a texel until then:
-   * the picture, its full-size copy with the smaller levels, and the blocks twice. */
-  track(bytes) { const { b } = this, end = () => { b.inFlight -= bytes; }; b.inFlight = (b.inFlight || 0) + bytes; b.mostInFlight = Math.max(b.mostInFlight || 0, b.inFlight); b.queue.onSubmittedWorkDone().then(end, end); }
   layer(t, layer, source, color, two) { this.begin(); this.fill(t, source, layer, !!color, !!two); this.release(source.w * source.h); }
   /** Swaps a drawn texture, with its smaller levels, for a compressed one. It keeps its number and its parameters. */
   swap(t, color, two) { if (!this.fits(t.w, t.h)) return; this.begin(); const { gpu, w, h } = t, old = { gpu }; this.store(t, w, h, 1, !!color, !!two); this.fill(t, old, 0, !!color, !!two); this.b.garbage.push(gpu); this.release(w * h); }

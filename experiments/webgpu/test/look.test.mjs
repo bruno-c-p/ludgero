@@ -19,7 +19,7 @@ test('the presented picture is compared turned over, and counted in texels', () 
   const swapped = flat(4, 3, (x, y) => [.5, (2 - y) / 3, x / 4, 1]); assert.equal(compareShown(drawn, swapped).off, 9, 'red and blue swapped, except where they are equal'); assert.equal(compareShown(drawn, flat(2, 2, () => [0, 0, 0, 1])).off, 4);
 });
 test('both copies are of the same frame, even when the GPU answers many frames later', async () => {
-  let frame = 0, shown = 0; const W = 2, H = 2, rest = () => new Promise(r => setTimeout(r, 15)), texture = { w: W, h: H, format: 'rgba8unorm', gpu: {} };
+  let frame = 0, shown = 0; const W = 2, H = 2, rest = async () => { for (const until = frame + 8; frame < until;) await new Promise(r => setTimeout(r, 1)); }, texture = { w: W, h: H, format: 'rgba8unorm', gpu: {} };
   const b = {
     flush() { shown = frame; }, submit() {}, applyClear() {}, endPass() {}, screenTexture: () => texture, device: { createBuffer: () => { const at = frame, bytes = new Uint8Array(256 * H).fill(at); return { mapAsync: rest, getMappedRange: () => bytes.buffer, destroy() {} }; } }, commands: () => ({ copyTextureToBuffer() {} }),
     canvas: { async read() { const at = shown; await rest(); return flat(W, H, () => [at / 255, at / 255, at / 255, 1]); } },

@@ -71,7 +71,8 @@ One launch of each, with other work on the machine, so take the times as an orde
 - Four trips and eight changes of size move the total by less than 30 MB on either side.
 - When the device is lost, the GPU part goes at once. The heap goes when the page reloads, and the process ends at 1199 MB on WebGL 2.
 - About 90 MB remain, nearly all in mappings that the system does not name.
-- The opening still peaks higher than WebGL 2. With the temporary copies capped, the page's own peak is 772 MB against 696 MB; it was 1177 MB before. The process still measured 1534 MB just after opening, against 1150 MB, and was down to 1157 MB six seconds later.
+- The opening still peaks higher than WebGL 2, by 332 to 367 MB in three of four pairs and 576 MB in the other (`check-opening.mjs`, 30 December 2026, busy machine). The medians are 1564 MB against 1199 MB. Six seconds after opening they are 1157 MB against 1135 MB.
+- Little of that is work the GPU has not finished: at most 48 MB of copies were ever waiting. Leaving photos for later while 32 MB of others waited did not lower the peak, so that limit is gone. About 250 MB of graphics memory stay with the process while nothing is waiting, and go in steps 2 to 5 s after the game opens. It looks like memory that was let go and is kept for reuse, which is not proven.
 - In that later run, on a busy machine, the process ended the trip at 1182 MB, against 1135 MB on WebGL 2.
 
 ## Browsers
@@ -80,10 +81,10 @@ One launch of each, with other work on the machine, so take the times as an orde
 |---|---|
 | Chromium 161 and Chrome 159 | the whole check passes |
 | Firefox 162, from Playwright, without a window | no WebGPU adapter. The match plays on WebGL 2 |
-| Firefox 162, from Playwright, with a window | plays on WebGPU, but took 51.8 s to open on a busy machine, 32.6 s of it until the pipelines were ready. Frame p99 116 ms. A lost device returned to WebGL 2 in the same place, with the wrong reason recorded |
+| Firefox 162, from Playwright, with a window | the whole check passes, but it took 52 to 57 s to open on a busy machine, with a frame p99 of 116 to 192 ms. The pipelines were ready after 7 s in one run and 33 s in the other, so they are not the whole cause. WebGL 2 was not timed there |
 | Safari 27.2 | not tested: its remote automation is off on the test Mac |
 
-Two players in a room, one on each backend, see each other, and the one on WebGPU comes back to the room on WebGL 2 after losing the device (`check-rooms.mjs`).
+Two players in a room, one on each backend, see each other, and the one on WebGPU comes back to the room on WebGL 2 after losing the device (`check-rooms.mjs`). On the M4, with the room limits of #424, a declared jump of 2 km was accepted from both. The player was back in 5 s, 0.0 m from where they were.
 
 ## Known gaps
 

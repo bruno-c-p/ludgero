@@ -1,6 +1,6 @@
 // What the GPU process holds while the game opens, against what the page asked for and what the GPU has not finished yet. Every opening gets
 // its own browser, and the order of the sides turns around every round. macOS only: the peak is the one the system keeps for the process.
-//   node experiments/webgpu/check-opening.mjs [--rounds=4] [--sides=webgl2,webgpu,webgpu+inflight=32] [--size=1280x720] [--out=folder] [--save=folder]
+//   node experiments/webgpu/check-opening.mjs [--rounds=4] [--sides=webgl2,webgpu] [--size=1280x720] [--out=folder] [--save=folder]
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -10,7 +10,7 @@ import { HARDWARE, chromium } from './browser.mjs';
 import { servePlay } from './play.mjs';
 import { ledger } from './play/ledger.mjs';
 
-const { values: o } = parseArgs({ options: { rounds: { type: 'string', default: '4' }, sides: { type: 'string', default: 'webgl2,webgpu,webgpu+inflight=32' }, size: { type: 'string', default: '1280x720' }, out: { type: 'string' }, save: { type: 'string', default: path.join(import.meta.dirname, 'out/opening') } } });
+const { values: o } = parseArgs({ options: { rounds: { type: 'string', default: '4' }, sides: { type: 'string', default: 'webgl2,webgpu' }, size: { type: 'string', default: '1280x720' }, out: { type: 'string' }, save: { type: 'string', default: path.join(import.meta.dirname, 'out/opening') } } });
 if (process.platform !== 'darwin') throw new Error('this reads the memory ledger of macOS');
 const [width, height] = o.size.split('x').map(Number), sides = o.sides.split(','), run = promisify(execFile), rest = ms => new Promise(r => setTimeout(r, ms)), UNIT = { B: 2 ** -20, KB: 2 ** -10, MB: 1, GB: 1024 };
 const KINDS = { 'IOAccelerator (graphics)': 'graphics', 'Owned physical footprint (unmapped) (graphics)': 'owned', IOSurface: 'surfaces', 'untagged (VM_ALLOCATE)': 'untagged' };
@@ -25,9 +25,9 @@ async function opening(side) {
     const pid = (await system.send('SystemInfo.getProcessInfo')).processInfo.find(p => p.type === 'GPU').id, blank = await footprint(pid), series = []; let over = false;
     await page.addInitScript(ledger); await page.addInitScript(() => { localStorage.gtasl_telemetria = '0'; });
     const start = Date.now(), load = os.loadavg()[0], watch = (async () => { while (!over) { const at = Date.now() - start, [f, held] = await Promise.all([footprint(pid), page.evaluate(() => window.LEDGER?.read()).catch(() => null)]); series.push({ at, ...f, held }); await rest(100); } })();
-    await page.goto(`${site.url}/blood/?mudo&q=1${kind === 'webgl2' ? '&render=webgl' : ''}${switches.map(s => `&${s}`).join('')}`); await page.waitForFunction('window.READY', null, { timeout: 120000, polling: 100 }); const opened = Date.now() - start, { name, inflight } = await page.evaluate(() => ({ name: RENDER.name, inflight: RENDER.backend?.mostInFlight }));
+    await page.goto(`${site.url}/blood/?mudo&q=1${kind === 'webgl2' ? '&render=webgl' : ''}${switches.map(s => `&${s}`).join('')}`); await page.waitForFunction('window.READY', null, { timeout: 120000, polling: 100 }); const opened = Date.now() - start, name = await page.evaluate('RENDER.name');
     if (name !== kind) throw new Error(`opened with ${name}`); await rest(6000); over = true; await watch; const last = series.at(-1), top = series.reduce((a, b) => b.process > a.process ? b : a), most = k => Math.max(...series.map(s => s.held?.waiting?.[k] || 0));
-    return { side, load, blank: blank.process, opened, peak: last.peak, later: last.process, page: last.held.peak, top, most: { copies: most('copies'), images: most('images'), written: most('written') }, inflight: inflight && Math.round(inflight / 2 ** 20), series };
+    return { side, load, blank: blank.process, opened, peak: last.peak, later: last.process, page: last.held.peak, top, most: { copies: most('copies'), images: most('images'), written: most('written') }, series };
   } finally { await browser.close(); }
 }
 const site = await servePlay({ out: o.out }), all = []; fs.mkdirSync(o.save, { recursive: true });

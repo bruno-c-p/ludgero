@@ -47,8 +47,16 @@ pub struct Quadra {
     pub partes: Partes, pub partes_longe: Partes
     pub miudos: [Vaga; 2], pub ini_miudos: [[u32; 3]; 2], pub tem: u64, pub pedindo: bool
     pub fundo_ini: u32, pub fundo_fim: u32
+    /// where the plain box of each building ends, counted from `fundo_ini`
+    pub box_ends: Vec<u32>
     pub grossa: bool
     pub caixa: Caixa
+}
+
+/// The range of the plain box of building `w` in the shared mesh.
+pub fn Quadra.box_of(q: Quadra, w: u64) -> (u32, u32) {
+    if w >= q.box_ends.len() { return (0, 0) }
+    (q.fundo_ini + if w == 0 { 0u32 } else { q.box_ends[w - 1] }, q.fundo_ini + q.box_ends[w])
 }
 
 pub struct Paredes { pub l: Vec<Solido>, pub cab: Vec<u32>, pub prox: Vec<(u32, u32)>, pub tetos: Vec<Teto>, pub teto_de: Vec<u32> }
@@ -290,7 +298,7 @@ pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, move d: Vec<u8>) -> Vec<(f32,
         let quadra = Quadra {
             nome: j.str(j.em(q, "nome")), x: j.f(j.item(centro, 0)), z: j.f(j.item(centro, 1)), r: j.f(j.em(q, "r")),
             bairro: j.num(j.em(q, "bairro")) != 0.0, obras: [], perto: Peca.vazia(), longe: Peca.vazia(), volumes: [], partes: Partes.vazias(), partes_longe: Partes.vazias(), miudos: [Vaga {}; 2], ini_miudos: [[0u32; 3]; 2], tem: 0, pedindo: false,
-            fundo_ini: ini, fundo_fim: ini, grossa: false, caixa: Caixa.vazia(),
+            fundo_ini: ini, fundo_fim: ini, box_ends: [], grossa: false, caixa: Caixa.vazia(),
         }
         let io: u32 = 0
         for o in j.itens(j.em(q, "obras")) {
@@ -300,6 +308,7 @@ pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, move d: Vec<u8>) -> Vec<(f32,
             solidos(mut c.paredes, j, o, ob)
             for k in ja..c.paredes.l.len() { if !ob.cola && c.paredes.l[k].tapa_vista() { quadra.volumes.push((io.to_u64(), k, c.paredes.l[k])) } }
             if quadra.bairro { caixas(mut c.fundo, mut tons, j, o, ob, io) }
+            quadra.box_ends.push(c.fundo.i.len().to_u32() - ini)
             io += 1
         }
         quadra.fundo_fim = c.fundo.i.len().to_u32()
@@ -782,7 +791,7 @@ test "the packed arrays follow each block through install, empty reply and evict
     for baked in [0u32, 6u32] {
         let q = Quadra {
             nome: "q", x: 0.0, z: 0.0, r: 1.0, bairro: false, obras: [], perto: Peca.vazia(), longe: Peca.vazia(), volumes: [], partes: Partes.vazias(), partes_longe: Partes.vazias(), miudos: [Vaga {}; 2], ini_miudos: [[0u32; 3]; 2], tem: 0, pedindo: false,
-            fundo_ini: 0, fundo_fim: baked, grossa: false, caixa: ground,
+            fundo_ini: 0, fundo_fim: baked, box_ends: [], grossa: false, caixa: ground,
         }
         let (shown, bounds) = q.view()
         c.views.shown.push(shown)
@@ -813,7 +822,7 @@ test "sorting the boxes keeps every triangle with its block and puts neighbours 
         c.fundo.tri(first, first + 1, first + 2)
         c.quadras.push(Quadra {
             nome: "q", x: places[k], z: 0.0, r: 1.0, bairro: true, obras: [], perto: Peca.vazia(), longe: Peca.vazia(), volumes: [], partes: Partes.vazias(), partes_longe: Partes.vazias(), miudos: [Vaga {}; 2], ini_miudos: [[0u32; 3]; 2], tem: 0, pedindo: false,
-            fundo_ini: start, fundo_fim: start + 3, grossa: false, caixa: Caixa { x0: places[k] - 1.0, x1: places[k] + 1.0, y0: 0.0, y1: 1.0, z0: -1.0, z1: 1.0 },
+            fundo_ini: start, fundo_fim: start + 3, box_ends: [3], grossa: false, caixa: Caixa { x0: places[k] - 1.0, x1: places[k] + 1.0, y0: 0.0, y1: 1.0, z0: -1.0, z1: 1.0 },
         })
     }
     c.sort_boxes()
@@ -824,6 +833,7 @@ test "sorting the boxes keeps every triangle with its block and puts neighbours 
         assert c.fundo.i[b.start.to_u64()] == b.block.to_u32() * 3
         assert b.bounds.x0 == places[b.block] && b.bounds.x1 == places[b.block] + 9.0 && b.bounds.y1 == 5.0
         assert b.outer.x0 == places[b.block] - 1.0 && b.outer.x1 == b.bounds.x1 && b.outer.y1 == 5.0 && b.outer.z0 == -1.0
+        assert c.quadras[b.block].box_of(0) == (b.start, b.end) && c.quadras[b.block].box_of(1) == (0u32, 0u32)
         end = b.end
     }
     assert c.boxes[0].block + c.boxes[1].block == 2 && c.boxes[2].block + c.boxes[3].block == 4

@@ -23,7 +23,7 @@ async function load() {
   if (mFile !== 'servidor/src/sala.js') return import(ROOT + 'servidor/src/sala.js');
   const { writeFileSync, mkdtempSync } = await import('node:fs'); const { tmpdir } = await import('node:os');
   const f = mkdtempSync(tmpdir() + '/room-mutant-') + '/sala.js';
-  writeFileSync(f, read('servidor/src/sala.js').replaceAll('../../game/js/', ROOT + 'game/js/'));
+  writeFileSync(f, read('servidor/src/sala.js').replace(/(\bfrom ')(\.{1,2}\/[^']+)/g, (_, from, path) => from + new URL(path, new URL('../../servidor/src/', import.meta.url))));
   return import(f);
 }
 export const mod = await load();

@@ -52,7 +52,22 @@ priv fn inventory(j: Jogo) -> Inventory {
         let b = v.block(pc.caixa, 0.0, NO_LIMIT, top, TEST_OCCLUSION)
         let l = if close { q.partes.l } else { q.partes_longe.l }
         let first = v.n_leaves
-        for o in l { let _ = v.leaf(o.caixa, b, 0) }
+        for w in 0..l.len() {
+            // a building changes to its plain box by its own distance, and a garden wall ends by it: each is a block of its own
+            let c = l[w].caixa
+            let (from, to) = q.box_of(w)
+            let far = if q.bairro && q.obras[w].cola { NO_WALL / j.peso } else if to > from { box_from(c) / j.peso } else { NO_LIMIT }
+            let own = if far < NO_LIMIT { v.block(c, 0.0, far, top, TEST_OCCLUSION) } else { b }
+            let _ = v.leaf(c, own, 0)
+        }
+        for w in 0..l.len() {
+            let c = l[w].caixa
+            let (from, to) = q.box_of(w)
+            if to == from { continue }
+            let far = if q.bairro && q.obras[w].cola { NO_WALL / j.peso } else { NO_LIMIT }
+            let o = v.leaf(c, v.block(c, box_from(c) / j.peso, far, 4, TEST_OCCLUSION), ALL_BANDS)
+            v.range(COMUM, o, 0, j.fundo.vaga, from, to - from)
+        }
         for g in [COMUM, VITRINE] {
             for f in 0..top + 1 {
                 let place = if f <= coarse { pc.vaga } else { q.miudos[f - coarse - 1] }
@@ -69,9 +84,12 @@ priv fn inventory(j: Jogo) -> Inventory {
     for i in 0..j.ruas3d.len() {
         let q = j.ruas3d[i]
         if q.peca.vaga.ni == 0 { continue }
-        let b = v.block(q.b.caixa, 0.0, ALCANCE_RUA + 200.0, 4, TEST_OCCLUSION)
-        let o = v.leaf(q.b.caixa, b, ALL_BANDS)
-        v.range(RESTO, o, 0, q.peca.vaga, q.b.ini, q.b.agua_fim - q.b.ini)
+        for p in q.b.poles {
+            let c = p.bounds
+            let change = std.f32.min(FULL_POLE / j.peso, pole_reach(j.peso))
+            v.range(RESTO, v.leaf(c, v.block(c, 0.0, change, 4, TEST_OCCLUSION), ALL_BANDS), 0, q.peca.vaga, p.start, p.end - p.start)
+            v.range(RESTO, v.leaf(c, v.block(c, change, pole_reach(j.peso), 4, TEST_OCCLUSION), ALL_BANDS), 0, q.peca.vaga, p.far_start, p.far_end - p.far_start)
+        }
     }
     for i in 0..j.det.blocos.len() {
         let b = j.det.blocos[i]

@@ -11,7 +11,7 @@ const sorteia = () => { const n = crypto.getRandomValues(new Uint32Array(2)); re
 const setFace = (e, a) => { e.style.backgroundPosition = `${a / 14 * 100}% 0`; };
 const link = s => { const u = new URL(location.href); u.hash = ''; u.searchParams.delete('telemetria'); if (s) u.searchParams.set('sala', s); else u.searchParams.delete('sala'); return u.href; };
 
-export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga, estado, pronta, toast, rejoin, holdPlace, tellOnCover }) {
+export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga, estado, pronta, toast, rejoin, holdPlace, tellOnCover, joined }) {
   /** @type {WebSocket | null} */ let ws = null; let on = false, sala = '', nome = '', av = currentBody(guarda), eu = 0, tenta = 0, foi = 0, lat = 0, mediu = false, novo = true, cria = true, quer = false, volta = 0, rejoining = false, pub = false, host = 0;
   const gente = new Map(), aviso = t => { const d = document.createElement('div'); d.textContent = t; $('avisos').append(d); while ($('avisos').children.length > 6) $('avisos').firstChild.remove(); setTimeout(() => d.classList.add('vai'), 9000); setTimeout(() => d.remove(), 10000); };
   const poeNome = (i, n, a) => { tiraNome(i); const e = document.createElement('div'); e.className = 'amigo'; e.style.setProperty('--c', cor(i)); const b = document.createElement('b'); b.textContent = n; e.append(b); $('amigos').append(e); gente.set(i, { n, a, e, b }); }, tiraNome = i => { gente.get(i)?.e.remove(); gente.delete(i); };
@@ -42,7 +42,7 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
         if (w !== ws) return; if (e.data === '.') { const d = Math.min(400, performance.now() - foi); lat = mediu ? Math.min(d, lat * 1.15 + 3) : d; mediu = true; linha(lat); return; }
         /** @type {RoomMessage} */ const m = JSON.parse(e.data); if (m.t === 'nao') { motivo = m.por; return; }
         if (m.t === 'ola' && novo && !cria && !m.g.length) { motivo = 'vazia'; w.close(); return fechou(); } // a sala nasce para qualquer nome: ninguém nela quer dizer código errado
-        if (m.t === 'ola') { clearTimeout(lim); on = true; novo = false; tenta = 0; mediu = false; eu = m.i; pub = !!m.pub; host = m.host; if (m.n === 'Visitante' && nome !== m.n) toast('Esse apelido não passa aqui. Os outros te veem como Visitante.', 6); nome = m.n; for (const i of [...gente.keys()]) tiraNome(i); for (const g of m.g) poeNome(g.i, g.n, g.a); for (const t of [0, 1500, 4000]) setTimeout(pinga, t); if (rejoining) holdPlace(() => recebe(e.data)); else recebe(e.data); mostra(); return ok(); }
+        if (m.t === 'ola') { clearTimeout(lim); on = true; novo = false; tenta = 0; mediu = false; eu = m.i; pub = !!m.pub; host = m.host; if (m.n === 'Visitante' && nome !== m.n) toast('Esse apelido não passa aqui. Os outros te veem como Visitante.', 6); nome = m.n; for (const i of [...gente.keys()]) tiraNome(i); for (const g of m.g) poeNome(g.i, g.n, g.a); for (const t of [0, 1500, 4000]) setTimeout(pinga, t); if (rejoining) holdPlace(() => recebe(e.data)); else recebe(e.data); joined(sala); mostra(); return ok(); }
         if (!on) return; if (m.t === 'lista') { pub = !!m.pub; return mostra(); }
         if (m.t === 'chega' || m.t === 'tchau') host = m.host;
         if (m.t === 'chega') { poeNome(m.i, m.n, m.a); aviso(`${m.n} entrou`); mostra(); } else if (m.t === 'k') { const g = gente.get(m.i); if (g) aviso(m.por && m.por !== m.i ? `${m.por === eu ? nome : gente.get(m.por)?.n || 'Alguém'} derrubou ${g.n}` : `${g.n} se lascou`); }

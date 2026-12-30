@@ -3,6 +3,9 @@ namespace jogo
 const PASTO: f32 = 90.0
 const SOME_VACA: f32 = 330.0
 const VE_VACA: f32 = 300.0
+// Farther than this a cow uses its coarse mesh, with points merged by cells of COW_CELL meters
+const COARSE_COW: f32 = 40.0
+const COW_CELL: f32 = 0.12
 const CHEIO_VACA: u64 = 26
 
 @derive(Copy)
@@ -15,18 +18,18 @@ pub struct Vaca {
 
 pub struct Vacas {
     pub l: Vec<Vaca>, casas: Vec<(i32, i32)>, so: Sorte, avisou: bool, pedido: bool
-    prog: Prog, sombra: Prog, vao: u32, tris: u32, buf: u32, v: Vec<f32>, n: i32
+    prog: Prog, sombra: Prog, vao: [u32; 2], tris: [u32; 2], buf: [u32; 2], v: [Vec<f32>; 2], n: [i32; 2]
 }
 
 pub fn Vacas.novas() -> Vacas {
     let v = Prog { p: 0, uc: 0, uj: 0, ul: 0, um: 0, ut: 0, ue: 0 }
-    Vacas { l: [], casas: [], so: Sorte { s: 4711 }, avisou: false, pedido: false, prog: v, sombra: v, vao: 0, tris: 0, buf: 0, v: [], n: 0 }
+    Vacas { l: [], casas: [], so: Sorte { s: 4711 }, avisou: false, pedido: false, prog: v, sombra: v, vao: [0u32; 2], tris: [0u32; 2], buf: [0u32; 2], v: [[], []], n: [0i32; 2] }
 }
 
 pub fn Vacas.liga(mut p: Vacas) needs { placa.Gl } {
     p.prog = de_noite_na_vez(T_VACA, LATER)
     p.sombra = Prog.depois(["#define SOMBRA\n", VS_VACA], [FS_NADA])
-    p.buf = placa.Gl.buffer()
+    p.buf = [placa.Gl.buffer(), placa.Gl.buffer()]
 }
 
 pub fn Vacas.poe_programa(mut p: Vacas, novo: Prog) -> Prog {
@@ -50,9 +53,11 @@ pub fn Vacas.le(mut p: Vacas, d: Vec<u8>) needs { placa.Gl } {
         for _ in 0..3u64 { f.v.push(0) }
     }
     for i in 0..j.num(j.em(0, "t")).to_u64() { f.i.push(d[ix + i * 2].to_u32() | d[ix + i * 2 + 1].to_u32() << 8) }
-    p.tris = f.i.len().to_u32()
+    let g = f.clustered(COW_CELL)
+    p.tris = [f.i.len().to_u32(), g.i.len().to_u32()]
     let (vao, _, _) = sobe(f, .Material)
-    p.vao = vao
+    let (coarse, _, _) = sobe(g, .Material)
+    p.vao = [vao, coarse]
 }
 
 priv fn nid_da_vaca(casa: (i32, i32), q: i32) -> u64 { (4u64 << 32) | (((casa.0 + 512).to_u64() & 1023) << 14) | (((casa.1 + 512).to_u64() & 1023) << 4) | (q.to_u64() & 15) }
@@ -196,33 +201,41 @@ pub fn Jogo.assusta_vaca(mut j: Jogo, i: u64) {
 }
 
 pub fn separa_vacas(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl, placa.Pagina } {
-    j.vacas.n = 0
+    j.vacas.n = [0i32; 2]
     if j.vacas.l.len() == 0 { return }
     if !j.vacas.pedido && j.pronto {
         j.vacas.pedido = true
         placa.Pagina.pede(23, "../data/vaca.bin")
     }
-    if j.vacas.vao == 0 { return }
-    j.vacas.v.clear()
+    if j.vacas.vao[0] == 0 { return }
+    for k in 0..2u64 { j.vacas.v[k].clear() }
     for c in j.vacas.l {
         let d = hip(c.x - x, c.z - z)
-        if d > VE_VACA || (d > 40.0 && !ve_bola(pl, c.x, c.y + 1.0, c.z, 2.5) && !j.no_espelho(c.x, c.y + 1.0, c.z, 2.5)) { continue }
-        for w in [c.x, c.y, c.z, c.yaw, c.empina, c.tam, c.pinta, 0.0] { j.vacas.v.push(w) }
-        j.vacas.n += 1
+        if d > VE_VACA { continue }
+        if d > 40.0 && (!ve_bola(pl, c.x, c.y + 1.0, c.z, 2.5) || !j.oculto.ve_bola(c.x, c.y + 1.0, c.z, 2.5)) && !j.no_espelho(c.x, c.y + 1.0, c.z, 2.5) { continue }
+        let k = if d * limita(j.peso, 1.0, 2.0) > COARSE_COW { 1u64 } else { 0u64 }
+        for w in [c.x, c.y, c.z, c.yaw, c.empina, c.tam, c.pinta, 0.0] { j.vacas.v[k].push(w) }
+        j.vacas.n[k] += 1
     }
-    placa.Gl.liga_buffer(placa.VBO, j.vacas.buf)
-    placa.Gl.dados_f(placa.VBO, j.vacas.v, placa.MUDA)
+    for k in 0..2u64 {
+        if j.vacas.n[k] == 0 { continue }
+        placa.Gl.liga_buffer(placa.VBO, j.vacas.buf[k])
+        placa.Gl.dados_f(placa.VBO, j.vacas.v[k], placa.MUDA)
+    }
 }
 
 pub fn vacas(mut j: Jogo, faixa: u64) needs { placa.Gl } {
-    if j.vacas.n == 0 { return }
+    if j.vacas.n[0] + j.vacas.n[1] == 0 { return }
     if faixa < 3 {
         placa.Gl.usa(j.vacas.sombra.p)
         placa.Gl.um4(j.vacas.sombra.ul, j.sombras[faixa])
     } else { j.manda(j.vacas.prog) }
-    placa.Gl.liga_vao(j.vacas.vao)
-    copias_em(j.vacas.buf, 0)
-    j.tri(j.vacas.tris, 0, j.vacas.n)
+    for k in 0..2u64 {
+        if j.vacas.n[k] == 0 { continue }
+        placa.Gl.liga_vao(j.vacas.vao[k])
+        copias_em(j.vacas.buf[k], 0)
+        j.tri(j.vacas.tris[k], 0, j.vacas.n[k])
+    }
 }
 
 pub const VS_VACA: str = r"

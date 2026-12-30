@@ -4,7 +4,6 @@ struct Placa_ { k: u64, caixa: Caixa, parte: u64, at: u64, t: u64, nv: u64, ni: 
     curta: bool }
 
 const LADO_PLACA: f32 = 32.0
-const EMENDA_PISO: u32 = 1200
 
 @derive(Copy)
 pub struct Quadrado { caixa: Caixa, ini: u32, fim: u32 }
@@ -228,6 +227,10 @@ priv fn Piso.assenta(mut p: Piso, i: u64, move m: Malha) needs { placa.Gl } {
             l.push(e)
             de = c * 3
         }
+        let cuts: Vec<u32> = []
+        for e in l { cuts.push(e.fim) }
+        let index = std.mem.take(mut m.i)
+        m = m.so_com(move index, cuts)
         p.quadrados[i] = l
     }
     p.placas[i].vaga = p.folhas[q.k].poe(m.v, m.i)
@@ -345,8 +348,8 @@ pub fn pisos(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, de: u64, ate: u64) need
                 let q = j.piso.quadrados[i][w]
                 let c = q.caixa
                 c.y1 += 0.5 + std.f32.max(0.0, c.canto(x, z) - 50.0) * 0.0035
-                if !ve_caixa(pl, c) || !j.oculto.ainda_ve(lugar, w, c) { continue }
-                if b > a && q.ini - b > EMENDA_PISO {
+                if (j.peso > 2.5 && c.longe(x, z) > ate) || !ve_caixa(pl, c) || !j.oculto.ainda_ve(lugar, w, c) { continue }
+                if b > a && q.ini - b > j.folhas.gap {
                     j.piso.folhas[k].quer(j.piso.placas[i].vaga, a, b - a)
                     a = q.ini
                 } else if b == a { a = q.ini }

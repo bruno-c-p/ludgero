@@ -1,5 +1,5 @@
 import gzip, os
-from leve import *
+from lightweight import *
 from q_quinzel import L_, E_, O_, main_body, parede, pil, beam, boundary, railing_posts, foliage, grass, wheel, sidewalk, darks
 from q_hobold import grooves, gable, leaf_v, rim, closed, aberta, planks, eaves, orange_tree, dracaena_, esc, telha, turn as _g, pole
 from q_wessler import espelho, big_stone, flat

@@ -1,5 +1,5 @@
-from bairro import *
-from dest2_pecas import *
+from district import *
+from highlight2_pieces import *
 B = District(__name__, ficha='conego_bernardo_fuchter', limits=(0, 170), skip_list=['casa d6', 'frente d5', 'frente d6'], seed=74)
 REMOVED, WORKS = B.build()
 BL, GR = 0x8e8a84, 0x8b9a5e

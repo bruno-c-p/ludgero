@@ -1,5 +1,5 @@
-from bairro_destaque import *
-from casas import tire, blocks
+from district_highlights import *
+from houses import tire, blocks
 BG, CZ, VTV, VES, VAG = 0xcfc0a0, 0x9c9d99, 0x2f8f56, 0x2f5a48, 0xaecbbd
 def nome(p, s, x, y, h, z, c, larg, g=.014):
     with near(): texto(p, s, x, y, h, z, c, larg=larg, grosso=g)
@@ -81,7 +81,7 @@ def christ_(p):
     y = 1.38; p.mat('liso', b); p.tube([(0, y, 0), (0, y + .5, 0), (0, y + 1.05, 0), (0, y + 1.5, 0), (0, y + 1.62, 0)], [.33, .27, .22, .26, .09], 12, 0, 1)
     for s in (-1, 1): p.mat('liso', b); p.tube([(s * .16, y + 1.45, 0), (s * .55, y + 1.42, .03), (s * .88, y + 1.44, .1)], [.12, .11, .14], 8, 0, 1); p.mat('liso', pl); p.tube([(s * .86, y + 1.44, .1), (s * 1.06, y + 1.47, .14)], [.055, .035], 6, 0, 1)
     p.mat('liso', vm); p.tube([(-.2, y + 1.56, .05), (-.02, y + 1.2, .22), (.16, y + .8, .23), (.24, y + .25, .2)], [.1, .1, .11, .13], 7, 0, 1); p.tube([(.2, y + 1.55, -.05), (.17, y + .9, -.16), (.1, y + .12, -.2)], [.12, .17, .2], 8, 0, 1); p.tube([(-.2, y + 1.55, -.05), (-.17, y + .9, -.16), (-.1, y + .12, -.2)], [.12, .17, .2], 8, 0, 1)
-    import casas; casas.ball(p, 0, y + 1.78, .02, .15, pl, 'liso', 10); casas.ball(p, 0, y + 1.82, -.05, .17, 0x5a3b28, 'liso', 10); p.mat('liso', 0x5a3b28); p.tube([(0, y + 1.7, .12), (0, y + 1.6, .1)], [.08, .03], 6, 0, 1)
+    import houses; houses.ball(p, 0, y + 1.78, .02, .15, pl, 'liso', 10); houses.ball(p, 0, y + 1.82, -.05, .17, 0x5a3b28, 'liso', 10); p.mat('liso', 0x5a3b28); p.tube([(0, y + 1.7, .12), (0, y + 1.6, .1)], [.08, .03], 6, 0, 1)
 def yard_cica(p, Q, xs):
     ground_(p, Q, 'ladrilho', 0xa19c92, .22, 2); [cica(p, x, z, (1.2, 1.)[i % 2], i) for i, (x, z) in enumerate(xs)]; [tire(p, x + 1.45, .1, z + .1, 0x3f8f4c) for x, z in xs[::2]]
 def chapel(p):

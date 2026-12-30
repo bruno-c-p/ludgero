@@ -184,7 +184,9 @@
     "models.py": {
       "outputs": [
         "game/arv/c/*.bin",
-        "game/arv/m/*.bin"
+        "game/arv/m/*.bin",
+        "game/arv/photos/c/*.webp",
+        "game/arv/photos/m/*.webp"
       ],
       "rebuild": "python3 pipeline/blood/models.py",
       "reads": [
@@ -318,7 +320,8 @@
         "game/blood/quintal.m.webp",
         "game/blood/mato0.m.webp",
         "game/blood/mato2.m.webp",
-        "game/blood/mato3.m.webp"
+        "game/blood/mato3.m.webp",
+        "game/blood/light/*.webp"
       ],
       "rebuild": "python3 pipeline/blood/small_copies.py",
       "reads": [

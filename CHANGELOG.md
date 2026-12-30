@@ -2,6 +2,20 @@
 
 ## Próxima versão
 
+**Abertura com menos espera**
+- O jogo baixa uns 13 MB a menos antes de abrir no computador, e uns 11 MB a menos no celular. As fotos começam menores e ganham nitidez uma a uma, com o jogo já aberto.
+
+**Memória da placa de vídeo**
+- O jogo ocupa uns 38 MB a menos na placa de vídeo do computador, e uns 10 MB a menos na do celular.
+
+**Cada veículo dirige do seu jeito**
+- Os 72 veículos têm peso, molas, freio, força e pneus próprios. Carro de tração dianteira abre a curva quando se abusa, carro de tração traseira solta a traseira, e caminhão carregado precisa de mais rua para parar.
+- O Fusca dá zerinho: parado, volante todo para um lado e acelerador no fundo.
+
+**Computador fraco**
+- O gráfico Leve ficou leve de verdade no computador: usa o desenho feito para celular fraco, com menos detalhe nas paredes, nas árvores e no mato. Quem já joga no Leve recebe isso ao abrir o jogo. Quem trocar em Opções precisa recarregar.
+- A resolução automática virou Qualidade automática e agora vale em qualquer aparelho: se o jogo não segura o limite de quadros, ele simplifica a imagem sozinho, e volta quando sobra folga. Nunca passa do que foi escolhido em Opções, onde dá para desligar.
+
 **Abertura**
 - O jogo baixa uns 5 MB a menos antes de abrir, no computador e no celular. As casas e as calçadas longe da praça chegam logo depois, com o jogo já aberto.
 - Quem dirige mais rápido do que a internet traz a cidade vê o aviso "Montando as ruas" enquanto o chão não chega. Antes a imagem só parava.

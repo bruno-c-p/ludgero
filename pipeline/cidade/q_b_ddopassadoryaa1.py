@@ -1,3 +1,3 @@
-from bairro import *
+from district import *
 B = District(__name__, eixo=[[2112.2, -1085.5], [2102.3, -1078.5], [2096.5, -1077.4], [2093.6, -1077.6], [2089.7, -1078.7], [2086.2, -1080.6], [2083.2, -1083.2], [2037.2, -1195.0]], limits=(0, 153.7), seed=543, skip_list=['casa d69'])
 REMOVED, WORKS = B.build()

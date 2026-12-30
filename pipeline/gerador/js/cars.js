@@ -1,4 +1,4 @@
-import * as Frota from './frota/index.js'; import './frota/duas.js'; import { withStreet, SHINE } from './frota/rua.js'; import { THREE, U, clamp, lerp, pick, std, hook, Geo, hex, canvasTex, sstep, cross } from './core.js';
+import * as Frota from './frota/index.js'; import './frota/two_wheels.js'; import { withStreet, SHINE } from './frota/street.js'; import { THREE, U, clamp, lerp, pick, std, hook, Geo, hex, canvasTex, sstep, cross } from './core.js';
 const { sin, cos, abs, max, min, hypot, sign, PI } = Math;
 
 const nrm = v => { const l = 1 / (hypot(v[0], v[1], v[2]) || 1); return [v[0] * l, v[1] * l, v[2] * l]; }, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mad = (a, n, k) => [a[0] + n[0] * k, a[1] + n[1] * k, a[2] + n[2] * k], mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];

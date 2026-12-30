@@ -1,4 +1,4 @@
-from bairro import *
+from district import *
 AZ = 0x1c4fd0
 B = District(__name__, ficha='antonio_phillippi', limits=(384, 606), seed=5, overrides={
     'd16': dict(geminadas=4, volume='sobtotal', garagem='porta', gcor=0xe4e4e0, gc=0xe4e4e0, pc=0xe4e4e0, mc=0xb4b4b0, portao='v', sacada='vidro', x=['caixa', 'ac'], sd=5, muro='gradil', plantas=[]),

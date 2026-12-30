@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as Q from './quadrado.js'; import * as Pc from './pecas.js'; import { inside, insideFromFar, MATERIALS as MD } from './kombi_dentro.js'; import { S, SF, AXLE, ARCH, BOX, HEADLIGHT, recessed } from './kombi_forma.js';
+import * as g from './geo.js'; import * as Q from './boxy.js'; import * as Pc from './pieces.js'; import { inside, insideFromFar, MATERIALS as MD } from './kombi_dentro.js'; import { S, SF, AXLE, ARCH, BOX, HEADLIGHT, recessed } from './kombi_forma.js';
 const { add, norm, mix } = g, symmetric = Q.symmetric;
 export const MATERIALS = { ...MD, segunda: [0xffffff, .16, 0, 1, 14], rodaB: [0xcfd1cf, .34, .25, .5, 0], ambarC: [0xf0850f, .14, 0, 1, 4] };
 export const SIMPLIFY = { solta: 1, roda: [.0013, .0042], maxError: [.0008, .0035, .0110], peso: [.05, .40, .012], smoothOne: { pintura: .6, segunda: .6 } };

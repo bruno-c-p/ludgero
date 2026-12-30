@@ -1,4 +1,4 @@
-import { truck } from './caminhao.js'; export { MATERIALS, SIMPLIFY } from './caminhao.js';
+import { truck } from './truck.js'; export { MATERIALS, SIMPLIFY } from './truck.js';
 export const carro = truck({
   L: 9.90, bico: 2.06, piso: 1.14, top: 2.68, half: 1.13, base: .54, sobe: .36, mudFlap: -.35, eixo: [.99, .91], cx: .50, zB: .2, pneu: { r: .505, aro: .292, larg: .265, vao: .05 },
   cab: { W: [[.5, 1.06], [1.2, 1.09], [1.85, 1.08], [2.45, .99], [2.68, .95]], frente: [[.5, .94], [1.85, .92], [1.94, .87], [2.50, .68], [2.68, .56]], teto: [[-.7, 2.62], [-.2, 2.68], [.3, 2.67], [.7, 2.56]], costas: -.66, r: { q: .13, t: .12, c: .13, b: .10, f2: .05 },

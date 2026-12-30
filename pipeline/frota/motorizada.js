@@ -1,4 +1,4 @@
-import * as THREE from 'three'; import * as g from './geo.js'; import * as Pc from './pecas.js'; const { add, sub, mul, norm, mix, clamp, len } = g, PI = Math.PI, cos = Math.cos, sin = Math.sin;
+import * as THREE from 'three'; import * as g from './geo.js'; import * as Pc from './pieces.js'; const { add, sub, mul, norm, mix, clamp, len } = g, PI = Math.PI, cos = Math.cos, sin = Math.sin;
 export const R = .335, ZF = .55, ZT = -.52, BB = [0, .29, -.06], PV = .172, FORK = { pv: [.84, .36], rk: .31 };
 const X1 = [1, 0, 0]; let k = 1; const N = (n, m = 4) => Math.max(m, Math.round(n * k)), near = () => k > .8, far = () => k < .3;
 const T = (pts, r, o = {}) => Pc.tube(pts, r, { n: pts.length > 2 ? N(o.n || pts.length * 5, 3) : 1, m: N(o.m || (r > .012 ? 16 : r > .004 ? 10 : 6), 3), up: X1, ...o, ...(o.n ? { n: N(o.n, 2) } : {}), ...(o.m ? { m: N(o.m, 3) } : {}) });

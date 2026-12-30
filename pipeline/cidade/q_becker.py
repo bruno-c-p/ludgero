@@ -1,4 +1,4 @@
-from leve import *
+from lightweight import *
 from q_teofana1 import cypress
 from q_anawessler import panes
 from q_junhosul import trunk

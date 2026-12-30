@@ -35,13 +35,14 @@ async function album(hold, broken = false) {
     const settle=async(n,dt=.0005)=>{for(let i=0;i<n;i++){T.quadro(dt);if(i%4===0)await nap(1)}};if(wet)await settle(150,.05);if(fallen){await settle(30,.05);for(let i=0;i<1000;i++){T.quadro(.1);if(i%20===0)await nap(1)}if(T.n(T.GAME.fallenPartCount))throw Error('the fallen parts are still there')}T.e.jogo_rua_vazia(j);await settle(100);T.e.jogo_idade(j,${age},${age}/50);while(${!hold}&&T.missing)await nap(20);T.e.jogo_idade(j,${age}+5000,${age}/50+100);await settle(120);return ${photo}})()`)); }
   const count = await p.evaluate('[LINKED,T.missing]'); await p.close(); return { shots, count };
 }
-const [early, all, wrong] = [await album(true), await album(false), await album(true, true)]; let bad = 0;
+// Pigeons and the sway of the player never repeat exactly. Two photos of each side: only what differs in every pair counts, and a real difference does
+const early = [await album(true), await album(true)], all = [await album(false), await album(false)], wrong = await album(true, true); let bad = 0;
 const keep = (n, u) => { if (OUT) { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, n.replaceAll(' ', '-') + '.jpg'), Buffer.from(u.split(',')[1], 'base64')); } };
-const compare = (a, z) => { const d = a.q.map((v, k) => Math.abs(v - z.q[k])); return [d.reduce((x, y) => x + y, 0) / d.length, Math.max(...d)]; };
+const compare = (l, i) => { const pairs = l.flatMap(a => all.map(z => a.shots[i].q.map((v, k) => Math.abs(v - z.shots[i].q[k])))), d = pairs[0].map((_, k) => Math.min(...pairs.map(p => p[k]))); return [d.reduce((x, y) => x + y, 0) / d.length, Math.max(...d)]; };
 for (const [i, [name, , mean, worst]] of SCENES.entries()) {
-  const z = all.shots[i], [m, w] = compare(early.shots[i], z), [bm, bw] = compare(wrong.shots[i], z), light = z.q.reduce((x, y) => x + y, 0) / z.q.length; keep(name + ' 1 waiting', early.shots[i].url); keep(name + ' 2 arrived', z.url); keep(name + ' 3 wrong on purpose', wrong.shots[i].url);
+  const z = all[0].shots[i], [m, w] = compare(early, i), [bm, bw] = compare([wrong], i), light = z.q.reduce((x, y) => x + y, 0) / z.q.length; keep(name + ' 1 waiting', early[0].shots[i].url); keep(name + ' 2 arrived', z.url); keep(name + ' 3 wrong on purpose', wrong.shots[i].url);
   const same = m <= mean && w <= worst && light > 8, caught = bm > mean || bw > worst; if (!same || !caught) bad++;
   console.log(same && caught ? 'ok' : 'FAILED', `${name}: mean difference ${m.toFixed(2)} (up to ${mean}), worst block ${w.toFixed(1)} (up to ${worst}), light ${light.toFixed(0)}; wrong on purpose ${bm.toFixed(2)} and ${bw.toFixed(1)}${caught ? '' : ', and the limits let it through'}`);
 }
-if (!early.count[1] || all.count[1] || all.count[0] < early.count[0] + 10) { bad++; console.log('FAILED the late programs were not kept out of one page and let into the other, so the photos prove nothing'); } if (errors.length) { bad++; console.log('FAILED', errors.slice(0, 3).join(' | ')); }
-console.log(`${early.count[0]} programs built with ${early.count[1]} kept out, ${all.count[0]} in the other page`); await b.close(); server.closeAllConnections(); server.close(); process.exit(bad ? 1 : 0);
+if (early.some(a => !a.count[1]) || all.some(a => a.count[1] || a.count[0] < early[0].count[0] + 10)) { bad++; console.log('FAILED the late programs were not kept out of one page and let into the other, so the photos prove nothing'); } if (errors.length) { bad++; console.log('FAILED', errors.slice(0, 3).join(' | ')); }
+console.log(`${early[0].count[0]} programs built with ${early[0].count[1]} kept out, ${all[0].count[0]} in the other page`); await b.close(); server.closeAllConnections(); server.close(); process.exit(bad ? 1 : 0);

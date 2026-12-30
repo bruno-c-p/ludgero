@@ -99,8 +99,9 @@
 **Caminhões**
 - Vinte caminhões brasileiros: MB L-1113, MB L 608 D, MB 710, MB L-1620, MB Accelo 1117, MB Atego 2429, MB Actros 2651, VW Delivery 11.180, VW Worker 26.220, VW Constellation 24.280, Ford F-4000, Ford Cargo 2629, Volvo FH 540, Volvo VM 290, Scania 113 H, Scania 111 S, Scania R 450, Iveco Daily, DAF XF 530, Hyundai HR.
 - Todos têm cabine por dentro, porta que abre, painel, som e peso próprios, com rodas duplas atrás e, nos trucados, o terceiro eixo. Cada um vem com uma carroceria: madeira, graneleiro, baú, caçamba basculante, tanque, gaiola boiadeira, prancha, coletor de lixo, betoneira ou só o cavalo.
-- Eles rodam no trânsito, uns dois ou três em volta de quem joga, e a cada poucos segundos um que ninguém está vendo dá lugar a outro modelo: em poucos minutos passam quase todos. No celular fraco ficam doze modelos na memória, e um deles muda a cada minuto.
+- Eles rodam no trânsito, uns dois ou três em volta de quem joga, e a cada poucos segundos um que ninguém está vendo dá lugar a outro modelo: em poucos minutos passam quase todos. No celular fraco ficam treze modelos na memória, contando os parados por perto, e um deles muda a cada minuto.
 - Tem um de cada parado em lugar fixo, para achar e dirigir: nos postos, nos mercados, na fábrica, na casa de ferragens, no prédio em obra, na prefeitura e nos pátios e galpões da cidade.
+- No celular fraco, o caminhão parado já está no lugar quando se chega. Antes alguns só apareciam a 30 metros, ou nem apareciam.
 - No celular fraco, o caminhão-baú não muda mais de marrom para branco a 10 metros: a cor é a mesma de perto e de longe. O VW Worker e o Ford F-4000 tinham o mesmo defeito.
 - A câmera recua para caber o caminhão, e a oficina mexe na pintura, no vidro, no neon, no motor e no som deles.
 

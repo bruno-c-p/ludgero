@@ -56,7 +56,7 @@ for (const [id, from, to] of SWAPS) { if (!mutated.includes(from)) report(false,
 const MUTANT_FILE = path.join(GAME, 'fisica_mutante_tests.blood');
 fs.writeFileSync(MUTANT_FILE, mutated);
 try {
-  const env = { ...process.env, BLOOD_CC: '/opt/homebrew/opt/llvm@20/bin/clang', PATH: `${os.homedir()}/.blood/toolchains/v0.0.20:${process.env.PATH}` };
+  const env = { ...process.env, BLOOD_CC: '/opt/homebrew/opt/llvm@20/bin/clang', PATH: `${os.homedir()}/.blood/toolchains/v0.0.28:${process.env.PATH}` };
   const r = spawnSync('blood', ['test', '--engine', 'vm', 'jogo/fisica_mutante_tests.blood'], { cwd: path.join(ROOT, 'blood'), env, encoding: 'utf8', timeout: 58000 });
   const output = (r.stdout || '') + (r.stderr || '');
   for (const [id] of SWAPS) {

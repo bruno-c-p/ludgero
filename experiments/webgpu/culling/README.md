@@ -6,7 +6,7 @@ It covers the meshes that `Folhas` draws in the main view: blocks, streets, wall
 
 ## Run it
 
-You need what `pipeline/blood/compila.sh` needs (Blood 0.0.20 and LLVM 20), `uv`, and Playwright.
+You need what `pipeline/blood/compila.sh` needs (Blood 0.0.28 and LLVM 20), `uv`, and Playwright.
 
 ```sh
 node experiments/webgpu/culling.mjs                       # checks and times, four places, eight directions each

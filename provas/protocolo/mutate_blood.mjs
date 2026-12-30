@@ -29,7 +29,7 @@ const file = ROOT + 'blood/jogo/prova_protocolo_muta_tests.blood';
 writeFileSync(file, helpers + text);
 let r;
 try {
-  r = spawnSync('blood', ['test', 'jogo/prova_protocolo_muta_tests.blood', '--engine', 'vm'], { cwd: ROOT + 'blood', encoding: 'utf8', env: { ...process.env, BLOOD_CC: '/opt/homebrew/opt/llvm@20/bin/clang', PATH: `${process.env.HOME}/.blood/toolchains/v0.0.20:${process.env.PATH}` } });
+  r = spawnSync('blood', ['test', 'jogo/prova_protocolo_muta_tests.blood', '--engine', 'vm'], { cwd: ROOT + 'blood', encoding: 'utf8', env: { ...process.env, BLOOD_CC: '/opt/homebrew/opt/llvm@20/bin/clang', PATH: `${process.env.HOME}/.blood/toolchains/v0.0.28:${process.env.PATH}` } });
 } finally { rmSync(file, { force: true }); }
 const output = r.stdout + r.stderr;
 const summary = output.match(/executed=(\d+) passed=(\d+) failed=(\d+) skipped=(\d+) refused=(\d+)/);

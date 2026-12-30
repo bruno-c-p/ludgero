@@ -60,4 +60,4 @@ node provas/simulacao/blood.mjs
 node provas/simulacao/mutants.mjs
 ```
 
-`blood.mjs` e `mutants.mjs` chamam `blood test --engine vm` com `BLOOD_CC=/opt/homebrew/opt/llvm@20/bin/clang` e o toolchain v0.0.20. O pacote `jogo` não liga nativo fora do navegador (`--allow-undefined` do FFI da placa), por isso o VM.
+`blood.mjs` e `mutants.mjs` chamam `blood test --engine vm` com `BLOOD_CC=/opt/homebrew/opt/llvm@20/bin/clang` e o toolchain v0.0.28. O pacote `jogo` não liga nativo fora do navegador (`--allow-undefined` do FFI da placa), por isso o VM.

@@ -68,4 +68,4 @@ node provas/fisica/blood.mjs
 node provas/fisica/mutants.mjs
 ```
 
-`blood.mjs` and `mutants.mjs` call `blood test --engine vm` with `BLOOD_CC=/opt/homebrew/opt/llvm@20/bin/clang` and the v0.0.20 toolchain. The tests are in `blood/jogo/fisica_tests.blood`.
+`blood.mjs` and `mutants.mjs` call `blood test --engine vm` with `BLOOD_CC=/opt/homebrew/opt/llvm@20/bin/clang` and the v0.0.28 toolchain. The tests are in `blood/jogo/fisica_tests.blood`.

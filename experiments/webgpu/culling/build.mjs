@@ -1,5 +1,5 @@
 // Builds a copy of the engine that can also say what it knows about culling: the files in engine/ go at the end of the files with
-// the same names in blood/jogo. Needs Blood 0.0.20 and LLVM 20, like pipeline/blood/compila.sh. Writes out/culling/jogo.wasm.
+// the same names in blood/jogo. Needs Blood 0.0.28 and LLVM 20, like pipeline/blood/compila.sh. Writes out/culling/jogo.wasm.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';

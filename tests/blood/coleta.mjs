@@ -13,7 +13,7 @@ async function jogador({ choice, sinais = {}, tela = { width: 900, height: 500 }
   const cx = await b.newContext({ viewport: tela, ...mais }), lotes = [], visits = [], quebras = []; cx.setDefaultTimeout(+process.env.ESPERA || 90e3);
   await cx.addInitScript(s => { for (const [k, v] of Object.entries({ webdriver: false, ...s })) Object.defineProperty(Navigator.prototype, k, { get: () => v, configurable: true }); for (const k of ['drawElementsInstanced', 'drawElements', 'drawArrays', 'drawArraysInstanced']) WebGL2RenderingContext.prototype[k] = () => { }; const x = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { return n === 'WEBGL_multi_draw' ? null : x.call(this, n); }; }, sinais);
   await cx.addInitScript(c => { if (c && !localStorage.gtasl_telemetria) localStorage.gtasl_telemetria = c; const f = window.fetch; window.fetch = (u, ...a) => { if (String(u).includes('/telemetria/') && !localStorage.gtasl_telemetria) setTimeout(() => { throw Error('sent before the notice: ' + u); }); return f(u, ...a); }; }, choice);
-  await cx.routeWebSocket(/\/sala\//, w => w.onMessage(m => { if (m === '.') w.send('.'); else if (JSON.parse(m).t === 'oi') w.send(JSON.stringify({ t: 'ola', i: 1, g: [], h: 15, c: 0 })); }));
+  await cx.routeWebSocket(/\/sala\//, w => w.onMessage(m => { if (m === '.') w.send('.'); else if (JSON.parse(m).t === 'oi') w.send(JSON.stringify({ t: 'ola', i: 1, n: JSON.parse(m).n, host: 1, pub: 0, g: [], h: 15, c: 0 })); }));
   cx.on('request', q => { if (q.url().endsWith('/telemetria/eventos')) lotes.push(JSON.parse(q.postData())); else if (q.url().endsWith('/telemetria/visita')) visits.push(JSON.parse(q.postData())); });
   const abre = async (q = '?mudo') => { const p = await cx.newPage(); p.on('pageerror', x => /de propósito/.test(x) || quebras.push(String(x))); await p.goto(`${BASE}/blood/${q}`); await menu(p); return p; };
   const distintos = k => new Set(lotes.flatMap(l => l[k]).map(x => x.id)).size; // duas abas podem mandar o mesmo, e o servidor conta uma vez
@@ -45,7 +45,7 @@ const CASOS = {
   },
   async 'o aviso aparece na primeira visita, não cobre o Jogar, e não volta mesmo sem resposta'() {
     const j = await jogador(); let p = await j.abre(); assert.equal(await aviso(p), true); const t = await p.locator('#aviso').innerText(); for (const r of [/falhas/, /desempenho/, /navegador/, /sistema/, /placa de vídeo/, /identifica/]) assert.match(t, r); await p.locator('#play').click({ trial: true });
-    await p.reload(); await menu(p); await ate(j.sessoes, 2, 'sessões'); assert.equal(await aviso(p), false); return j;
+    await ate(j.sessoes, 1, 'first session'); await p.reload(); await menu(p); await ate(j.sessoes, 2, 'sessões'); assert.equal(await aviso(p), false); return j;
   },
   async 'Entendi fecha o aviso e a coleta segue'() {
     const j = await jogador(), p = await j.abre(); await p.locator('#aviso').getByRole('button', { name: 'Entendi' }).click(); assert.equal(await aviso(p), false); await falha(p); await ate(j.eventos, 1, 'falhas'); return j;

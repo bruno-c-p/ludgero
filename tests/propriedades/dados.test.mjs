@@ -2,7 +2,7 @@ import { GAME, VEHICLE } from '../../game/js/readouts.js';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { execFileSync } from 'node:child_process';
 import { importa, le, paraTodo, RAIZ, REV } from './base.mjs';
 import { anda, g, naRua, noJogo, PONTES, roads, V } from './cidade.mjs';
-import { readVehicle } from '../../pipeline/frota/arquivo.mjs';
+import { readVehicle } from '../../pipeline/frota/vehicle_file.mjs';
 
 const { FROTA } = await importa('game/js/frota/catalogo.js'), CARROS = Object.keys(FROTA).filter(k => !FROTA[k].moto), LEVES = CARROS.filter(k => !FROTA[k].caminhao), lidos = new Map();
 function porta(nome, fim) {

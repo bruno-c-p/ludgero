@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as F from './sandero_forma.js'; import * as Pc from './pecas.js'; import * as D from './dentro.js';
+import * as g from './geo.js'; import * as F from './sandero_forma.js'; import * as Pc from './pieces.js'; import * as D from './interior.js';
 const { add, mul, norm, mix, mix3, clamp, sub, dot, smoothstep } = g, { S, SR } = F, { bl, rotate, button } = D, { sin, cos, abs, PI, pow } = Math;
 const VC = [.355, 1.020, .205], VN = norm([0, .42, -.90]), VR = .187, PN = norm([0, .33, -.94]), CN = norm([0, .12, -.99]), EYE = [.355, 1.275, -.335];
 const sideOf = (z, y, s) => SR.raio([s * 1.2, y, z], [-s, 0, 0]), roof = (x, z) => S.raio([x, 1.9, z], [0, -1, 0]), windshield = F.create(F.PAR).brisa, dV = norm([0, .72, .69]), glass = (x, y) => S.raio(add([x, y, windshield(y) - F.setbackWindshield(x)], dV, .12), mul(dV, -1));

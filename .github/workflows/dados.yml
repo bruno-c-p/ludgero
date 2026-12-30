@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with: { fetch-depth: 0, persist-credentials: false }
-      - run: node pipeline/blood/origens.mjs ${BASE:+"$BASE"}
+      - run: node pipeline/blood/origins.mjs ${BASE:+"$BASE"}
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
       - name: Detect changes in what the site is built from

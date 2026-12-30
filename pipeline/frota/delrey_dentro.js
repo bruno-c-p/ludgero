@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as F from './delrey_forma.js'; import * as D from './dentro.js'; import { cabin } from './oficina_dentro.js';
+import * as g from './geo.js'; import * as F from './delrey_forma.js'; import * as D from './interior.js'; import { cabin } from './workshop_interior.js';
 const { add, mix } = g, x = .345;
 export const inside = () => cabin(F, {
   colors: { topEdge: 'cinzaP', bottom: 'cinzaE', gaugeHood: 'cinzaP', door: 'cinzaP', cloth: 'veludo', lado: 'veludoE', volante: 'plasticoB', chao: 'carpete', forro: 'cinzaC' },

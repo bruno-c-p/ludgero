@@ -2,8 +2,8 @@ import { THREE, U, clamp, lerp, damp, wrapA, pick } from './core.js';
 import { W, H, surf, ground, collide, waterY } from './world.js';
 import { mkCar, mkMoto, mkBike, warmUp } from './cars.js';
 import { Human, randomLook } from './chars.js'; import { FROTA } from './frota/catalogo.js'; import * as Frota from './frota/index.js';
-import { fx } from './fx.js'; import { trimNodes } from './cena.js'; import { isLight, engineStep, engineSpin, exhaust } from './pedalada.js'; import { wheelie, endWheelie, spinFront, tiltBody, sparks, setWheelieGame } from './grau.js'; import { steerRider, inAir, leanOnStand, settledDown, springs } from './equilibrio.js';
-import { roll, driveStep, dragStep, grip, groundUnder, touchWorld, boxOverlap, bounceOff, crashPair, push, neighbors, maxSteer, handling, tachometer, SHAKE } from './fisica.js';
+import { fx } from './fx.js'; import { trimNodes } from './scene.js'; import { isLight, engineStep, engineSpin, exhaust } from './pedalada.js'; import { wheelie, endWheelie, spinFront, tiltBody, sparks, setWheelieGame } from './wheelie.js'; import { steerRider, inAir, leanOnStand, settledDown, springs } from './balance.js';
+import { roll, driveStep, dragStep, grip, groundUnder, touchWorld, boxOverlap, bounceOff, crashPair, push, neighbors, maxSteer, handling, tachometer, SHAKE } from './physics.js';
 export const G = { cars: [], peds: [], bicis: [], time: 0, sc: null, veg: null, P: null }; setWheelieGame(G);
 export class Veh {
   constructor(kind, x, z, yaw = 0, col) {

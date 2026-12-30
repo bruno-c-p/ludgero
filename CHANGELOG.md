@@ -17,6 +17,7 @@
 **Pausa com abas**
 - A pausa agora é uma tela só, com abas no topo: Jogo, Sala, Opções e Ajuda. Os controles e os créditos ficam em Ajuda, separados em a pé, no veículo e drone. A hora e o dinheiro aparecem no topo.
 - Dá para usar o menu inteiro sem mouse. Setas ou WASD andam também dentro dos painéis, Q e E trocam de aba, Esc volta uma coluna e depois pro jogo, e P volta direto. No controle: direcional, LB e RB, B e Start. As dicas do rodapé mudam para o aparelho usado por último.
+- O mapa virou uma aba da pausa: filtros, lugares por distância, detalhe do lugar, rota e legenda, tudo por teclado, controle ou toque. M ou um toque no mapinha abre direto nela. Sozinho, o jogo agora fica pausado com o mapa aberto.
 - Sair da sala e rodar o benchmark pedem confirmação. No celular, os botões da pausa têm pelo menos 44 px.
 
 **Opções explicadas**

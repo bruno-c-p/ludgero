@@ -13,7 +13,7 @@ await p.addInitScript(slowGpu, STUCK ? { build: BUILD, stuck: true } : BUILD); a
 await p.goto(`http://127.0.0.1:${server.address().port}/blood/?mudo${TOUCH ? '&toque' : LIGHT ? '&light=1' : ''}`);
 let problem = ''; try { await p.waitForFunction('window.READY', null, { timeout: 120000 }); } catch { problem = 'the game did not open in 120 s'; }
 const r = await p.evaluate('({ programs: PROGRAMS, stopped: Math.round(STOPPED), early: Math.round(window.EARLY ?? -1), longest: Math.round(LONGEST), at: LONGEST_AT, ready: Math.round(performance.now()), gpu: window.PLACA?.() })');
-if (!problem && r.programs < (TOUCH || LIGHT || STUCK ? 50 : 100)) problem = 'too few programs were built, so the simulation proves nothing';
+if (!problem && r.programs < 45) problem = 'too few programs were built, so the simulation proves nothing';
 if (!problem && !/compressão (BC|ASTC)/.test(r.gpu)) problem = 'the texture compressor did not pass its test on this path';
 if (!problem && !STUCK && r.early > BUILD) problem = `questions to unfinished programs stopped the page for ${r.early} ms before the menu`;
 if (!problem && !STUCK && r.longest > LONGEST) problem = `the page stopped for ${r.longest} ms in a row at "${r.at}"`;

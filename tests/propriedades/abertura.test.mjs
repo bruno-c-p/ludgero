@@ -1,5 +1,5 @@
 import { GAME, VEHICLE, PERSON } from '../../game/js/readouts.js';
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import { abreJogo, le, paraTodo, Sorte } from './base.mjs';
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import zlib from 'node:zlib'; import { abreJogo, le, paraTodo, Sorte } from './base.mjs';
 import { UNITS, readPlants, startupChunks } from '../../pipeline/blood/split_plants.mjs';
 
 const NUMEROS = [GAME.x, GAME.z, GAME.speed, GAME.y, GAME.vehicleCount, GAME.clock, GAME.trafficCount, GAME.trafficSpeedSum, GAME.personCount, GAME.fallenCount, GAME.rainTarget, GAME.heading, GAME.cowCount, GAME.fixedLightPartCount, GAME.looseLightPartCount, GAME.bodyY, GAME.cameraX, GAME.cameraY, GAME.cameraZ], DO_CARRO = [VEHICLE.x, VEHICLE.z, VEHICLE.heading, VEHICLE.model, VEHICLE.driver, VEHICLE.speed, VEHICLE.y, VEHICLE.id, VEHICLE.driverSeed, VEHICLE.color], DA_PESSOA = [PERSON.x, PERSON.z, PERSON.y, PERSON.heading, PERSON.speed, PERSON.activity, PERSON.body, PERSON.id, PERSON.hipHeight, PERSON.shirt, PERSON.seed];
@@ -31,7 +31,7 @@ test('what happens after a jump does not depend on when its files arrive', () =>
 test('what startup leaves for later does not change traffic or people when it arrives', () => paraTodo(3, s => ({ date: s.inteiro(1.7e9, 1.9e9), hour: s.um([8, 15, 22]), chance: s.entre(.8, .99), seed: s.inteiro(1, 1e9), frames: s.inteiro(120, 400), place: s.um(PLACES) }), ({ date, hour, chance, seed, frames, place }) => {
   const held = [], [quick, slow] = [0, chance].map(c => {
     const g = abreJogo({ data: date }), luck = new Sorte(seed), seen = []; g.e.jogo_estado(g.j, 1); let n = 0;
-    g.holdFiles(u => /arv\/q\/|piso\/|chao\//.test(u) && luck.sim(c) && ++n > 0); for (let i = 0; i < frames; i++) g.passo(); g.holdFiles(null); held.push(n); seen.push(mundo(g)); g.vai(...place, 0, hour); seen.push(mundo(g)); return seen;
+    g.holdFiles(u => /arv\/q\/|piso\/|chao\/|detalhe\//.test(u) && luck.sim(c) && ++n > 0); for (let i = 0; i < frames; i++) g.passo(); g.holdFiles(null); held.push(n); seen.push(mundo(g)); g.vai(...place, 0, hour); seen.push(mundo(g)); return seen;
   });
   assert.ok(held[1] > 0, 'no file was held: this case proves nothing');
   for (const [i, when] of [`${frames} frames after startup`, 'after the first jump'].entries()) assert.deepEqual(slow[i], quick[i], when);
@@ -75,3 +75,19 @@ test('a jump waits for the far plants, and then their trunks push the player out
   g.holdFiles(null); g.pronto(); g.e.jogo_enfia(g.j, x + .02, g.e.jogo_altura(g.j, x, z) + .1, z); for (let i = 0; i < 30; i++) g.passo();
   const away = Math.hypot(g.n(GAME.x) - x, g.n(GAME.z) - z); assert.ok(away >= r - .01, `the player stands ${away.toFixed(2)} m from the middle of a trunk ${r.toFixed(2)} m wide`);
 }));
+
+const SPAWN = [41.2, -27.8], fromSpawn = c => Math.hypot(Math.max(c[0] - SPAWN[0], SPAWN[0] - c[1], 0), Math.max(c[4] - SPAWN[1], SPAWN[1] - c[5], 0));
+test('detalhe.bin holds every detail block startup waits for, and the far ones are left to the files that come later', () => {
+  const d = le('game/blood/detalhe.bin'), n = d.readUInt32LE(0), { blocos } = JSON.parse(zlib.gunzipSync(d.subarray(4, 4 + n))), source = le('blood/jogo/detalhe.blood').toString();
+  const reach = /const ATE: \[f32; \d+\] = \[(.*?)\]/.exec(source)[1].split(',').map(Number), startup = +/const STARTUP_DETAIL: f32 = ([\d.]+)/.exec(source)[1];
+  for (const q of blocos) if (fromSpawn(q.c) <= Math.min(reach[q.k], startup) + 40) assert.ok(!('l' in q), `startup waits for a block ${fromSpawn(q.c).toFixed(0)} m away that is in detalhe/${q.l}.bin: run split_chunks.py again`);
+  assert.ok(blocos.some(q => 'l' in q && fromSpawn(q.c) < reach[q.k] + 40), 'nothing drawn from the square was left for later: this case proves nothing');
+});
+
+test('the game opens without the far detail, the world goes on, it comes in while playing, and a jump waits for all of it', () => {
+  let held = 0; const g = abreJogo({ traffic: false, hold: u => /^detalhe\/\d/.test(u) && ++held > 0 }); g.e.jogo_estado(g.j, 1); assert.ok(g.n(GAME.detailReady) > 0, 'no detail at the square: this case proves nothing');
+  const clock = g.n(GAME.clock); for (let i = 0; i < 200; i++) g.passo(); assert.ok(held > 0, 'no far detail was held: this case proves nothing'); assert.ok(g.n(GAME.clock) !== clock, 'the world waited for detail that only draws');
+  const missing = g.n(GAME.detailMissing); assert.ok(missing > 0, 'nothing was missing while the files were held');
+  g.holdFiles(null); for (let i = 0; i < 400; i++) g.passo(); assert.ok(g.n(GAME.detailMissing) < missing, `${missing} blocks were missing and none came in 400 frames of play`);
+  g.vai(...SPAWN); assert.equal(g.n(GAME.detailMissing), 0, 'a jump ended without the detail drawn from there');
+});

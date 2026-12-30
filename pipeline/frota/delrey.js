@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as F from './delrey_forma.js'; import * as Pc from './pecas.js'; import * as M from './oficina.js'; import { inside } from './delrey_dentro.js';
+import * as g from './geo.js'; import * as F from './delrey_forma.js'; import * as Pc from './pieces.js'; import * as M from './workshop.js'; import { inside } from './delrey_dentro.js';
 const { add, mul, norm, mix, smoothstep, sub } = g, { S, AXLE, ARCH } = F, { sideOf, seenFrom, symmetric } = M;
 const DLO = [[.739, .944], [.450, 1.140], [.161, 1.320], [-.380, 1.325], [-.898, 1.323], [-1.012, 1.124], [-1.130, .911], [-.519, .911], [.145, .908], [.634, .908]].map(([z, y]) => [z, y]);
 const dlo = sideOf(DLO, .018, 1), vD = sideOf([[.600, .930], [.380, 1.118], [.133, 1.291], [-.140, 1.302], [-.415, 1.302], [-.443, 1.117], [-.468, .928], [.075, .926]], .014, 1), vT = sideOf([[-.499, 1.300], [-.691, 1.302], [-.883, 1.300], [-.988, 1.123], [-1.094, .934], [-.825, .930], [-.563, .928]], .014, 1);

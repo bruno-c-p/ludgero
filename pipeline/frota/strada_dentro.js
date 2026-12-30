@@ -1,4 +1,4 @@
-import { norm } from './geo.js'; import { cabin } from './molde_dentro.js'; import { create } from './palio_painel.js';
+import { norm } from './geo.js'; import { cabin } from './mold_interior.js'; import { create } from './palio_painel.js';
 const X0 = .350, pe = x => 1.032 + .012 * (x / .6) ** 2, PA = create({ zf: .735, y: 1.010, x: X0, w: .690, pe });
 export const inside = (F, C, X) => cabin(F, C, X, { painel: PA.painel, pe, vc: [X0, .905, .555], vn: norm([0, .42, -.90]), vr: .188, radii: [[1.70, .034], [-1.70, .034], [3.14, .040]], cubo: [.066, .078, -.008], piso: .285, lp: .750, top: .885, paint: .945, doors: [.930, -.170], cinto: [-.175, 1.260], arm: .665, doorFabric: 'tecido', crank: [.36, .690],
   mats: ['tecido', 'plasticoB', 'tecidoE'], seats: { x: X0, y: .440, z: .130, w: .245, f: .245, alt: .300, recline: .28 }, cz: .50, manopla: [0, .660, .430], fundo: 1.12, pz: .90, tunnel: [.100, .090], fim: -.46,

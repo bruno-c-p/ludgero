@@ -1,5 +1,5 @@
-import { THREE, U } from './core.js'; import { batchScene, chooseVisible } from './lote.js'; import { FrameTimer, NC } from './tempo.js';
-import { FX, SSR_UNIFORMS, passes, CONTACT, CONTACT_PARS } from './efeitos.js'; import { prepareOcclusion, storeDepth, endOcclusion } from './tapado.js';
+import { THREE, U } from './core.js'; import { batchScene, chooseVisible } from './batch.js'; import { FrameTimer, NC } from './frame_timer.js';
+import { FX, SSR_UNIFORMS, passes, CONTACT, CONTACT_PARS } from './effects.js'; import { prepareOcclusion, storeDepth, endOcclusion } from './occlusion.js';
 const VS = 'varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
 export class Post {
   constructor(R, q) {

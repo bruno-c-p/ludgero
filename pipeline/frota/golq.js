@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as Q from './quadrado.js'; import * as B from './bx.js'; import * as Pc from './pecas.js'; import { inside, MATERIALS } from './bx_dentro.js'; import { fn } from './quadrado_forma.js'; import { S, AXLE, ARCH, BOX, PAR } from './golq_forma.js';
+import * as g from './geo.js'; import * as Q from './boxy.js'; import * as B from './bx.js'; import * as Pc from './pieces.js'; import { inside, MATERIALS } from './bx_dentro.js'; import { fn } from './boxy_shape.js'; import { S, AXLE, ARCH, BOX, PAR } from './golq_forma.js';
 const { add, norm } = g;
 const sidePanel = Q.sideOf([[-.649, .934], [-.90, .936], [-1.155, .941], [-1.37, .952], [-1.455, .960], [-1.472, .978], [-1.385, 1.040], [-1.27, 1.108], [-1.14, 1.187], [-1.06, 1.226], [-.93, 1.250], [-.80, 1.260], [-.617, 1.262]], .018);
 const rearWindow = Q.fromFace(Q.symmetric([[0, .980], [.37, .978], [.528, .975], [.542, .990], [.500, 1.10], [.450, 1.222], [.432, 1.240], [.20, 1.254], [0, 1.257]]), .022, -1.0);

@@ -5,7 +5,7 @@ const X0 = constant('X0'), Z0 = constant('Z0'), LX = constant('LADO_X'), LZ = co
 const B = fs.readFileSync(ROOT + 'blood/jogo/bosque.blood', 'utf8'), woodsConstant = n => +B.match(new RegExp(`const ${n}: \\w+ = ([\\d.]+)`))[1];
 const SIDE = woodsConstant('LADO_BOSQUE'), FIRST = woodsConstant('PRIMEIRA_DO_CANTEIRO'), PLANT_TYPES = woodsConstant('TIPOS_MATO');
 const MODELED = [...B.match(/MODELADAS: \[[^\]]*\] = \[(.*)\]$/m)[1].matchAll(/\((\d+), (\d+), "(\w*)"/g)].map(m => [+m[1], +m[2], m[3]]);
-const SQUARE = fs.readFileSync(ROOT + 'pipeline/gerador/js/praca.js', 'utf8');
+const SQUARE = fs.readFileSync(ROOT + 'pipeline/gerador/js/square.js', 'utf8');
 const SHRUBS = [...B.match(/MOITAS_DA_PRACA: \[[^\]]*\] = \[(.*)\]$/m)[1].matchAll(/\("(\w+)"/g)].map(m => m[1]);
 const VACANT_LOT = B.match(/TERRENO_BALDIO: \[u64; \d+\] = \[(.*?)\]/)[1].split(',').map(Number);
 const NAMES = { RUA: 'rua', PINHEIRO: 'pin', BANANEIRA: 'bana', ARBUSTO: 'arb', JERIVA: 'jeriva', MATA2: 'mata2', TOUCEIRA: 'touceira', SAMAMBAIA: 'samambaia' };
@@ -35,6 +35,6 @@ const start = J.nv * 28 + J.ni * 4, sum = J.quadros.reduce((s, q) => s + q[2], 0
 { const r = [], generated = JSON.parse(SQUARE.match(/OBJ\.push\(\[(\[[^\]]*\])\[k\]/)[1].replace(/'/g, '"'));
   for (const m of generated) { if (!SHRUBS.includes(m)) r.push(`${m} outside MOITAS_DA_PRACA`); if (!Array.isArray(OBJ[m]) || !OBJ[m].length) r.push(`${m} without a list`); }
   const extra = SHRUBS.filter(m => !generated.includes(m));
-  report('PROVED', 'B5', !r.length, `the ${generated.length} shrubs praca.js plants are in MOITAS_DA_PRACA and have a list in detalhe.bin` + (extra.length ? `; ${extra.join(', ')} has a place but the generator plants none` : ''), r); }
+  report('PROVED', 'B5', !r.length, `the ${generated.length} shrubs square.js plants are in MOITAS_DA_PRACA and have a list in detalhe.bin` + (extra.length ? `; ${extra.join(', ')} has a place but the generator plants none` : ''), r); }
 let failed = 0; for (const x of res) { const matches = x.v === x.expected; if (!matches) failed++; console.log(`${x.v} ${x.id} ${x.claim}${matches ? '' : ` [expected ${x.expected}]`}`); }
 process.exit(failed ? 1 : 0);

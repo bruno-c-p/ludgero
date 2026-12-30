@@ -1,15 +1,15 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import zlib from 'node:zlib'; import { pathToFileURL } from 'node:url';
 import { importa, le, paraTodo } from './base.mjs';
-import { le as malha } from '../../pipeline/frota/arquivo.mjs'; import { arvore, acha } from '../../pipeline/frota/oclusao.mjs';
+import { readVehicle } from '../../pipeline/frota/vehicle_file.mjs'; import { buildTree, castRay } from '../../pipeline/frota/occlusion.mjs';
 
 const { FROTA } = await importa('game/js/frota/catalogo.js'), CARROS = Object.keys(FROTA).filter(k => !FROTA[k].moto), FINS = ['.bin', '.perto.bin'];
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'portas-')); process.on('exit', () => fs.rmSync(TMP, { recursive: true, force: true }));
-const carro = n => { const f = path.join(TMP, n); if (!fs.existsSync(f)) fs.writeFileSync(f, le('game/data/frota/' + n)); return malha(pathToFileURL(f).href); };
+const carro = n => { const f = path.join(TMP, n); if (!fs.existsSync(f)) fs.writeFileSync(f, le('game/data/frota/' + n)); return readVehicle(pathToFileURL(f).href); };
 
 let ultimo;
 function abre(nome, fim) {
   if (ultimo?.chave === nome + fim) return ultimo;
-  const b = zlib.gunzipSync(le(`game/blood/portas/${nome}${fim}`)), n = b.readUInt32LE(0), J = JSON.parse(b.subarray(4, 4 + n)), U = new Uint32Array(Uint8Array.from(b.subarray(4 + n)).buffer), m = carro(nome + fim), k = m.J.L / 32767, s16 = v => v << 16 >> 16, buf = Uint8Array.from(m.corpo).buffer, pecas = [];
+  const b = zlib.gunzipSync(le(`game/blood/portas/${nome}${fim}`)), n = b.readUInt32LE(0), J = JSON.parse(b.subarray(4, 4 + n)), U = new Uint32Array(Uint8Array.from(b.subarray(4 + n)).buffer), m = carro(nome + fim), k = m.J.L / 32767, s16 = v => v << 16 >> 16, buf = Uint8Array.from(m.body).buffer, pecas = [];
   for (const [q, [ini, a, s, np, ni]] of Object.entries(J.pecas)) {
     const o = m.J.pecas.find(x => x.nome === q), P = new Int16Array(buf, o.p, o.n * 4), C = new Uint8Array(buf, o.c, o.n * 4), I = o.n < 65536 ? new Uint16Array(buf, o.i, o.ni) : new Uint32Array(buf, o.i, o.ni), N = ini + a * 2 + s * 2, Ix = N + 5 * np;
     const lado = new Uint8Array(o.n), saiu = new Uint8Array(o.ni / 3), pos = i => [P[i * 4] * k, P[i * 4 + 1] * k, P[i * 4 + 2] * k];
@@ -92,9 +92,9 @@ test('067cc997: no Monza e no Omega, em que a moldura vai com a porta, a espessu
 
 test('f3c68cbb: a espessura da porta e do batente para no forro e não aparece para quem está sentado', () => nosCarros(['santana', 'onix', 'gol', 'kombi'], 6, (d, onde, nome) => {
   const perto = carro(nome + '.perto.bin'), T = [];
-  for (const q of perto.J.pecas.filter(q => q.nome === 'corpo0' || q.nome === 'interior0')) { const buf = Uint8Array.from(perto.corpo).buffer, P = new Int16Array(buf, q.p, q.n * 4), I = q.n < 65536 ? new Uint16Array(buf, q.i, q.ni) : new Uint32Array(buf, q.i, q.ni), k = perto.J.L / 32767; for (const i of I) T.push(P[i * 4] * k, P[i * 4 + 1] * k, P[i * 4 + 2] * k); }
-  const A = arvore(Float32Array.from(T)), [x, y, z] = perto.J.vivo.olho, L = FROTA[nome].lugares, olhos = L.map(l => [Math.sign(l.em[0]) * x, y, z + l.em[2] - L[0].em[2]]);
-  const ve = p => olhos.some(o => { const u = sub(o, p), m = Math.hypot(...u); return acha(A, p[0], p[1], p[2], u[0] / m, u[1] / m, u[2] / m, m) >= m; });
+  for (const q of perto.J.pecas.filter(q => q.nome === 'corpo0' || q.nome === 'interior0')) { const buf = Uint8Array.from(perto.body).buffer, P = new Int16Array(buf, q.p, q.n * 4), I = q.n < 65536 ? new Uint16Array(buf, q.i, q.ni) : new Uint32Array(buf, q.i, q.ni), k = perto.J.L / 32767; for (const i of I) T.push(P[i * 4] * k, P[i * 4 + 1] * k, P[i * 4 + 2] * k); }
+  const A = buildTree(Float32Array.from(T)), [x, y, z] = perto.J.vivo.olho, L = FROTA[nome].lugares, olhos = L.map(l => [Math.sign(l.em[0]) * x, y, z + l.em[2] - L[0].em[2]]);
+  const ve = p => olhos.some(o => { const u = sub(o, p), m = Math.hypot(...u); return castRay(A, p[0], p[1], p[2], u[0] / m, u[1] / m, u[2] / m, m) >= m; });
   const E = d.pecas.flatMap(g => g.novos.filter(t => t.esp).flatMap(t => t.p)), lugar = p => `${p[0] > 0},${Math.round(p[1] * 100)},${Math.round(p[2] * 100)}`, fora = new Map();
   for (const p of E) fora.set(lugar(p), Math.max(fora.get(lugar(p)) || 0, Math.abs(p[0])));
   const fundas = E.filter(p => fora.get(lugar(p)) - Math.abs(p[0]) > .008 && p[1] > d.peitoril); if (fundas.length < 20) return 0;

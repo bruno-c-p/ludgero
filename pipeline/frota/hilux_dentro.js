@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as F from './hilux_forma.js'; import * as Pc from './pecas.js'; import * as D from './dentro.js';
+import * as g from './geo.js'; import * as F from './hilux_forma.js'; import * as Pc from './pieces.js'; import * as D from './interior.js';
 const { add, mul, norm, mix, clamp, sub } = g, { S, SR } = F, { bl, rotate, button } = D;
 const BX = .375, CH = .574, VC = [BX, 1.195, .990], VN = norm([0, .46, -.88]), VR = .192, PN = norm([0, .30, -.95]), CN = norm([0, .10, -1]);
 const sideOf = (z, y, s) => SR.raio([s * 1.3, y, z], [-s, 0, 0]), roof = (x, z) => S.raio([x, 2.1, z], [0, -1, 0]), glass = (x, y) => S.raio([x, y, 2.0], [0, 0, -1]);

@@ -1,4 +1,4 @@
-import { createShape } from './oficina_forma.js';
+import { createShape } from './workshop_shape.js';
 import { implicit, roundedPolygon, softened, smoothstep } from './geo.js';
 export const ARCH = { d: { z: 1.22, y: .295, l: [[0.855, 0.204], [0.859, 0.285], [0.874, 0.397], [0.915, 0.499], [0.986, 0.589], [1.076, 0.655], [1.198, 0.687], [1.31, 0.674], [1.412, 0.635], [1.493, 0.57], [1.554, 0.477], [1.585, 0.355], [1.59, 0.255]] }, t: { z: -1.24, y: .295, l: [[-1.586, 0.302], [-1.581, 0.372], [-1.557, 0.465], [-1.506, 0.555], [-1.413, 0.638], [-1.301, 0.679], [-1.201, 0.682], [-1.099, 0.653], [-1.009, 0.582], [-0.935, 0.475], [-0.894, 0.333], [-0.875, 0.212]] } };
 const closing = a => { const l = a.l; return [...l, [l.at(-1)[0], .05], [l[0][0], .05]]; }; for (const a of [ARCH.d, ARCH.t]) a.f = roundedPolygon(softened(closing(a), 3), .001);

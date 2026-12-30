@@ -2,7 +2,7 @@ import fs from 'fs'; import zlib from 'zlib'; import { fileURLToPath } from 'url
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)), G = ROOT + 'game/blood/', MUTATED = process.argv.includes('--muta');
 const world = fs.readFileSync(ROOT + 'blood/jogo/mundo.blood', 'utf8'), constant = n => +world.match(new RegExp(`const ${n}: \\w+ = (-?[\\d.]+)`))[1];
 const X0 = constant('X0'), Z0 = constant('Z0'), LX = constant('LADO_X'), LZ = constant('LADO_Z');
-const splitter = fs.readFileSync(ROOT + 'pipeline/blood/reparte.py', 'utf8'), XI = +splitter.match(/X, Z = ([-\d.]+), ([-\d.]+)/)[1], ZI = +splitter.match(/X, Z = ([-\d.]+), ([-\d.]+)/)[2], SLACK = +splitter.match(/MARGIN = ([\d.]+)/)[1];
+const splitter = fs.readFileSync(ROOT + 'pipeline/blood/split_chunks.py', 'utf8'), XI = +splitter.match(/X, Z = ([-\d.]+), ([-\d.]+)/)[1], ZI = +splitter.match(/X, Z = ([-\d.]+), ([-\d.]+)/)[2], SLACK = +splitter.match(/MARGIN = ([\d.]+)/)[1];
 const NEIGHBOURHOOD = +splitter.match(/\(c\[0\] \+ c\[1\]\) \/\/ (\d+), \(c\[4\] \+ c\[5\]\) \/\/ \d+, d$/m)[1];
 const REACH = [...fs.readFileSync(ROOT + 'blood/jogo/pele.blood', 'utf8').matchAll(/=> Couro \{ ate: ([\d.]+)/g)].map(m => +m[1]), OPENING = +fs.readFileSync(ROOT + 'blood/jogo/piso.blood', 'utf8').match(/const PISO_ABRINDO: f32 = ([\d.]+)/)[1];
 const distance = c => Math.hypot(Math.max(c[0] - XI, XI - c[1], 0), Math.max(c[4] - ZI, ZI - c[5], 0));
@@ -52,7 +52,7 @@ report('PROVED', 'P3', !bad.topo.length && !bad.indice.length, 'in every block t
 report('PROVED', 'P4', !bad.sobra.length, 'pontos_do_piso reads each block to the last byte, with nothing left over', bad.sobra);
 report('PROVED', 'P5', !bad.mundo.length && !bad.caixa.length, `every point of every block is inside the world and less than 1 m from the block's box (worst: ${worst.toFixed(3)} m)`, [...bad.mundo, ...bad.caixa]);
 { const r = []; let seen = false, startupEnd = 0; pieces.forEach((s, k) => { if (!s) return; if (s.size > 1) r.push(`${k}: ${[...s].join(' | ')}`); if (s.has('startup')) { if (seen) r.push(`${k}: startup after another`); startupEnd = k + 1; } else seen = true; });
-  report('PROVED', 'P6', !r.length, `each file in piso/ holds blocks of a single group from reparte.py, and the ${startupEnd} of the startup come first`, r); }
+  report('PROVED', 'P6', !r.length, `each file in piso/ holds blocks of a single group from split_chunks.py, and the ${startupEnd} of the startup come first`, r); }
 { const r = []; used.forEach((u, k) => { if (!u) return; const s = u.indexOf(0); if (s >= 0) r.push(`${k}: byte ${s} de ${u.length} without a block`); }); report('PROVED', 'P7', !r.length, 'no piece has a byte that no block reads', r); }
 { const r = []; let end = 0; for (const m of Object.values(J.mapas)) for (const q of m.l || [m]) end = Math.max(end, q.at + q.t); if (end !== d.length - base) r.push(`maps up to ${end}, body ${d.length - base}`);
   if (J.postes.length % 6) r.push(`${J.postes.length} lamp post numbers`); for (let k = 0; k + 5 < J.postes.length; k += 6) { const [x, , z] = J.postes.slice(k, k + 3); if (!(x >= X0 && x <= X0 + LX && z >= Z0 && z <= Z0 + LZ)) { r.push(`lamp post ${k / 6}: (${x}, ${z})`); break; } }

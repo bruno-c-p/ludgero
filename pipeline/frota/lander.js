@@ -1,4 +1,4 @@
-import * as k from './moto_kit.js'; const { g, BuildSet, crossbeam, screwMat, T, N, cx, par, merge, mirror, place, M4, add, mix, extrude, sideOf } = k, PI = Math.PI, { smoothstep } = g;
+import * as k from './motorbike_kit.js'; const { g, BuildSet, crossbeam, screwMat, T, N, cx, par, merge, mirror, place, M4, add, mix, extrude, sideOf } = k, PI = Math.PI, { smoothstep } = g;
 const RF = .339, RT = .325, ZF = .6925, ZT = -.6925, RK = .4625, PV = [.95, .317], PEZ = [.110, .315, -.110];
 export const SIMPLIFY = { maxError: [.0008, .0028, .0170], peso: [.006, .008, .010], smoothOne: { pintura: .25, pretoB: .2, cinzaT: .2, refletorX: .03, lenteM: .02, plastico: .02 } };
 export const MATERIALS = { ...k.MATERIALS, pretoB: [0x0d0e10, .16, 0, 1, 0], cinzaT: [0x2e2f32, .52, .1, .1, 0], capaE: [0x242527, .5, .15, .1, 0], motor: [0x1f2022, .46, .4, .1, 0], motorC: [0x26272a, .40, .4, .2, 0], aleta: [0x9b9da0, .42, .75, 0, 0], cabecote: [0xa3a5a8, .38, .8, 0, 0], bengala: [0x18191b, .36, .3, .4, 0], placaP: [0xa9abae, .34, .75, .2, 0], dBranco: [0xe4e5e6, .3, 0, 1, 0], dCinza: [0x8c8a86, .35, .3, .8, 0], dPreto: [0x0c0d0f, .3, 0, .8, 0], dVerm: [0xd01020, .3, 0, 1, 0] };

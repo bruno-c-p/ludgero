@@ -6,16 +6,16 @@ Object.assign(globalThis, { window: globalThis, TELA: coisa, location: new URL('
 const { ligaComando } = await importa('game/blood/comando.js');
 const PALAVRAS = ['FUSCA', 'GOL', 'FOCUS', 'OPALA', 'PEUGEOT', 'XRE', 'BIZ', 'MB1113', 'MOTO', 'BICI', 'CHUVA', 'SOL', 'NOITE', 'SANTO', 'ENCRENCA'], TRAPACAS = ['jogo_surge', 'jogo_tempo', 'jogo_perdoa', 'jogo_encrenca', 'jogo_grana', 'jogo_vai', 'jogo_conserta'];
 const novo = () => {
-  for (const k in ouve) delete ouve[k]; relogios.length = 0; const chamadas = []; let mapa = false; const e = new Proxy({}, { get: (_, k) => (...a) => { chamadas.push([k, ...a]); return 1; } });
-  const c = ligaComando({ e, jogo: 1, fraco: false, faz: f => f(), tela: coisa, painel: new Proxy({ balcao: { aberto: () => false } }, { get: (o, k) => o[k] ?? nada }), mapa: () => ({ aberto: () => mapa, abre: (s = !mapa) => { mapa = s; }, marcado: () => null }), som: () => null, opt: { q: 1, sens: 1, inv: 0, limite: 0 }, grava() { }, qualidade() { }, nitidez: { inicio: 100, maximo: 100, muda() { } }, pronto: () => true, oficina: () => ({ aberta: () => false, fecha() { }, abre() { } }) });
+  for (const k in ouve) delete ouve[k]; relogios.length = 0; const chamadas = []; const e = new Proxy({}, { get: (_, k) => (...a) => { chamadas.push([k, ...a]); return 1; } });
+  const c = ligaComando({ e, jogo: 1, fraco: false, faz: f => f(), tela: coisa, painel: new Proxy({ balcao: { aberto: () => false } }, { get: (o, k) => o[k] ?? nada }), mapa: () => ({ aberto: () => false }), som: () => null, opt: { q: 1, sens: 1, inv: 0, limite: 0 }, grava() { }, qualidade() { }, nitidez: { inicio: 100, maximo: 100, muda() { } }, pronto: () => true, oficina: () => ({ aberta: () => false, fecha() { }, abre() { } }) });
   const antes = globalThis.setTimeout; globalThis.setTimeout = f => { relogios.push(f); return { unref() { } }; };
   try { c.poe('play'); chamadas.length = 0; return { c, chamadas, tecla: l => { const code = (/\d/.test(l) ? 'Digit' : 'Key') + l; for (const f of ouve.keydown) f({ code, key: l.toLowerCase(), repeat: false, target: { tagName: 'BODY' }, preventDefault() { } }); for (const f of ouve.keyup) f({ code }); }, espera: () => { for (const f of relogios.splice(0)) f(); } }; } finally { globalThis.setTimeout = antes; }
 };
-test('palavra digitada não faz aparecer veículo, não muda o tempo nem a polícia, e o P só pausa', () => paraTodo(400, s => ({ antes: Array.from({ length: s.inteiro(0, 3) }, () => s.um('WXYK')).join(''), palavra: s.um(PALAVRAS), pausado: s.sim(.3) }), ({ antes, palavra, pausado }) => {
+test('palavra digitada não faz aparecer veículo, não muda o tempo nem a polícia, o P só pausa e o M só abre o mapa', () => paraTodo(400, s => ({ antes: Array.from({ length: s.inteiro(0, 3) }, () => s.um('WXYK')).join(''), palavra: s.um(PALAVRAS), pausado: s.sim(.3) }), ({ antes, palavra, pausado }) => {
   const g = novo(), era = globalThis.setTimeout; globalThis.setTimeout = f => { relogios.push(f); return 1; }; if (pausado) g.c.poe('pause');
   try { for (const l of antes + palavra) g.tecla(l); g.espera(); } finally { globalThis.setTimeout = era; }
   assert.deepEqual(g.chamadas.filter(([k]) => TRAPACAS.includes(k)), [], `${palavra} ainda faz alguma coisa`);
-  const pes = [...palavra].filter(l => l === 'P').length; assert.equal(g.c.estado(), pausado !== (pes % 2 === 1) ? 'pause' : 'play', `${palavra} deixou o jogo em ${g.c.estado()}`);
+  let fica = pausado; for (const l of palavra) fica = l === 'P' ? !fica : fica || l === 'M'; assert.equal(g.c.estado(), fica ? 'pause' : 'play', `${palavra} deixou o jogo em ${g.c.estado()}`);
 }));
 
 test('be7332ee: nenhuma tabela de números fica no texto, e cada leitura dá o mesmo valor', async () => {

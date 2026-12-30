@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as F from './escort_forma.js'; import * as D from './dentro.js'; import { cabin } from './oficina_dentro.js';
+import * as g from './geo.js'; import * as F from './escort_forma.js'; import * as D from './interior.js'; import { cabin } from './workshop_interior.js';
 const { add, mix } = g, x = .335, xc = .295;
 export const inside = () => cabin(F, {
   colors: { topEdge: 'grafiteP', bottom: 'grafiteE', gaugeHood: 'grafiteP', door: 'grafiteP', cloth: 'veludoM', lado: 'veludoM', volante: 'couro', chao: 'carpeteE', forro: 'tetoC' },

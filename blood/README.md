@@ -8,9 +8,9 @@ It opens at `/blood/`. `?medir` runs through seven scenes by itself and shows th
 
 The browser only lets WebAssembly reach the GPU, the network and the keyboard through JavaScript. That is why `game/blood/ponte.js` exists, and it only relays: it calls WebGL2, fetches files, opens images and delivers key presses. Map, meshes, physics, camera, sky, shadows, what to draw and the shaders are in Blood.
 
-`game/blood/rede.js` does the downloading. Every address carries the file's hash (`game/blood/somas.js`), which is why `game/_headers` tells the device to keep the data for a year: the second visit only asks for the page and the `.js` and `.css` files. `pipeline/blood/versao.mjs` recomputes the hashes and must run whenever a file in `game/` changes; for a conflict in `somas.js` or in `?v=`, just run it again. What startup needs is requested as soon as jogo.wasm arrives, following the list in `pipeline/blood/cedo.json`, which `pipeline/blood/cedo.mjs` rebuilds, in three waves: the world, then streets and blocks, then photos and vehicles. The world is assembled while the last wave arrives, and so are streets and blocks on computers (`assemble`, in `jogo.blood`). On phones they wait for the end of it, so they do not add to the photos at the memory peak. Startup only waits for near blocks within 140 m of the square, the far version of `bairro` blocks within 400 m (`STARTUP_NEAR` and `STARTUP_FAR`, in `jogo.blood`) and pavement within 160 m (`STARTUP_PAVEMENT`, in `piso.blood`); the rest arrives while playing. After changing one of them, rebuild `cedo.json`. The world stands still while files are missing, at startup and after a jump, so traffic does not depend on how long they take (`tests/propriedades/abertura.test.mjs`). In a room it keeps moving during a jump, because the others do not wait. Every device opens with the materials in `mat/c`, and on computers the ones in `mat/m` replace them, one at a time, after opening. Photos the game uses at a smaller size are already downloaded smaller: `pipeline/blood/reduzidas.py` (materials, clothes, undergrowth and ground maps) and `pipeline/blood/modelos.py` (trees, church and objects) make the copies, and must run when the original changes. After `detalhe.mjs` or `pele.mjs`, run `pipeline/blood/reparte.py`, which separates what startup uses from what only appears far from the square. `world.json`, `roads.bin` and `arv/q/lista.json` belong to the JavaScript version: `pipeline/blood/mundo.mjs` extracts from them only what this one uses (`mundo.json`, `guias.bin` and `quadras.json`). Finally, `pipeline/blood/espreme.py` compresses every changed `.bin` better, without touching its contents.
+`game/blood/rede.js` does the downloading. Every address carries the file's hash (`game/blood/somas.js`), which is why `game/_headers` tells the device to keep the data for a year: the second visit only asks for the page and the `.js` and `.css` files. `pipeline/blood/versao.mjs` recomputes the hashes and must run whenever a file in `game/` changes; for a conflict in `somas.js` or in `?v=`, just run it again. What startup needs is requested as soon as jogo.wasm arrives, following the list in `pipeline/blood/cedo.json`, which `pipeline/blood/cedo.mjs` rebuilds, in three waves: the world, then streets and blocks, then photos and vehicles. The world is assembled while the last wave arrives, and so are streets and blocks on computers (`assemble`, in `jogo.blood`). On phones they wait for the end of it, so they do not add to the photos at the memory peak. Startup only waits for near blocks within 140 m of the square, the far version of `bairro` blocks within 400 m (`STARTUP_NEAR` and `STARTUP_FAR`, in `jogo.blood`) and pavement within 160 m (`STARTUP_PAVEMENT`, in `piso.blood`); the rest arrives while playing. After changing one of them, rebuild `cedo.json`. The world stands still while files are missing, at startup and after a jump, so traffic does not depend on how long they take (`tests/propriedades/abertura.test.mjs`). In a room it keeps moving during a jump, because the others do not wait. Every device opens with the materials in `mat/c`, and on computers the ones in `mat/m` replace them, one at a time, after opening. Photos the game uses at a smaller size are already downloaded smaller: `pipeline/blood/small_copies.py` (materials, clothes, undergrowth and ground maps) and `pipeline/blood/models.py` (trees, church and objects) make the copies, and must run when the original changes. After `detail.mjs` or `skin.mjs`, run `pipeline/blood/split_chunks.py`, which separates what startup uses from what only appears far from the square. `world.json`, `roads.bin` and `arv/q/lista.json` belong to the JavaScript version: `pipeline/blood/world.mjs` extracts from them only what this one uses (`mundo.json`, `guias.bin` and `quadras.json`). Finally, `pipeline/blood/recompress.py` compresses every changed `.bin` better, without touching its contents.
 
-On a PR, CI runs `node pipeline/blood/origens.mjs <base>`: if the PR changes something a generator in `pipeline/blood` reads and does not change the output that comes from it, the check fails and names the command that rebuilds it (the table is `pipeline/blood/origens.json`). If the change does not affect the output, put the line `Gerado-ok: <generator>: <why>` in one of the PR's commits. Two things go unseen: a change only in a module of the old game that the generator does not name in the table, and a file those modules download that the table does not list.
+On a PR, CI runs `node pipeline/blood/origins.mjs <base>`: if the PR changes something a generator in `pipeline/blood` reads and does not change the output that comes from it, the check fails and names the command that rebuilds it (the table is `pipeline/blood/origins.json`). If the change does not affect the output, put the line `Gerado-ok: <generator>: <why>` in one of the PR's commits. Two things go unseen: a change only in a module of the old game that the generator does not name in the table, and a file those modules download that the table does not list.
 
 A file that stops halfway, arrives wrong or never arrives is requested again, and if that fails the screen says so; `node tests/blood/rede_ruim.mjs` checks each case.
 
@@ -47,6 +47,7 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/mundo.blood`, `cidade.blood`, `ruas.blood`, `avulsas.blood`, `bosque.blood` | terrain, buildings, streets, trees |
 | `jogo/fisica.blood`, `frota.blood` | vehicles and the person on foot |
 | `jogo/efeitos.blood` | rain, wet ground, lightning, smoke, dust, sparks and tire marks |
+| `jogo/character.blood` | the character screen: the body that turns in front of the camera |
 | `jogo/parkour.blood` | getting over things: vaulting low walls, climbing walls and parked cars, and the poses with a hand on the edge |
 | `jogo/carta.blood` | the corner minimap and the street name |
 | `jogo/policia.blood` | crime, stars, patrol cars, officers, punching, pistol, health and waking up afterwards |
@@ -55,25 +56,26 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/drone.blood` | launching, flying, returning to the hand, and the arm poses |
 | `jogo/relato.blood` | what the page needs to know to play sound (`game/blood/som.js` uses the current game's sounds) |
 | `jogo/equilibrio.blood`, `motos.blood` | leaning, wheelies, falling and the rider's body |
-| `jogo/transito.blood`, `vida.blood`, `povo.blood`, `gente.blood` | traffic, parked cars and people |
-| `jogo/piso.blood`, `pele.blood` | asphalt, sidewalk, curb, road markings, river and grass with the game's mesh and shaders, recorded by `pipeline/blood/pele.mjs`. The street uses the fine mesh, which in the game only exists near the viewer |
+| `jogo/transito.blood`, `maneuver.blood`, `vida.blood`, `povo.blood`, `gente.blood` | traffic, parked cars and people |
+| `jogo/piso.blood`, `pele.blood` | asphalt, sidewalk, curb, road markings, river and grass with the game's mesh and shaders, recorded by `pipeline/blood/skin.mjs`. The street uses the fine mesh, which in the game only exists near the viewer |
 | `jogo/noite.blood` | light from each street lamp and headlight, glow around the lamps, and eyes adapting to the dark |
 | `jogo/turnos.blood` | daytime programs, without the street lamp calculation, and night ones, compiled with the game open and swapped one per frame |
 | `jogo/capim.blood` | mown grass in the city and tall grass in the wild, around the camera |
-| `jogo/beira.blood` | tufts at the edge of the sidewalk and median, fallen leaves and the carpet of leaves under the canopy; the grass strips come from `beira.bin`, made by `pipeline/blood/beira.mjs` |
+| `jogo/beira.blood` | tufts at the edge of the sidewalk and median, fallen leaves and the carpet of leaves under the canopy; the grass strips come from `beira.bin`, made by `pipeline/blood/verges.mjs` |
 | `jogo/treino.blood` | gyms: the equipment, the exercises, the bar, and the body that gains and loses muscle |
 | `jogo/comercio.blood`, `bebida.blood` | places to use on foot, money and drinks |
+| `jogo/stagger.blood` | on which frames a far body gets a new pose. Hidden bodies wait and are posed on the frame they come into view; only rows with a new pose go to the GPU |
 | `jogo/pombos.blood` | pigeons in the square: they peck, walk, and take flight when someone runs or a car passes |
 | `jogo/cabine.blood` | inside the car: mirrors, water on the glass, wiper and rosary |
-| `jogo/relogios.blood` | dashboard gauges, recorded by `pipeline/blood/relogios.mjs` from `pipeline/gerador/js/cabine.js` |
-| `jogo/serra.blood` | mountains around the map, prebuilt in `serra.bin` by `pipeline/blood/serra.mjs` |
+| `jogo/relogios.blood` | dashboard gauges, recorded by `pipeline/blood/gauges.mjs` from `pipeline/gerador/js/cabin.js` |
+| `jogo/serra.blood` | mountains around the map, prebuilt in `serra.bin` by `pipeline/blood/hills.mjs` |
 | `jogo/cantos.blood` | shadow in the corners and reflections on wet ground |
 | `jogo/junta.blood` | on computers: temporal accumulation of frames, contact shadows, light in the air, sun rays, motion blur, bloom, and eyes adapting to brightness |
-| `jogo/tons.blood`, `parede.blood` | walls, roofs, glass and shop windows with the game's shader, recorded by `pipeline/blood/parede.mjs` |
-| `jogo/detalhe.blood` | downtown, square, street furniture and wires, recorded by `pipeline/blood/detalhe.mjs` |
-| `jogo/lugares.blood` | places recorded by `pipeline/blood/lugares.mjs` |
+| `jogo/tons.blood`, `parede.blood` | walls, roofs, glass and shop windows with the game's shader, recorded by `pipeline/blood/wall.mjs` |
+| `jogo/detalhe.blood` | downtown, square, street furniture and wires, recorded by `pipeline/blood/detail.mjs` |
+| `jogo/lugares.blood` | places recorded by `pipeline/blood/places.mjs` |
 
-`jogo/praca_planta.blood` copies the measurements in `pipeline/gerador/js/praca_planta.js`: if the square changes there, it changes here too.
+`jogo/praca_planta.blood` copies the measurements in `pipeline/gerador/js/square_plan.js`: if the square changes there, it changes here too.
 
 ## Building
 
@@ -101,11 +103,17 @@ To add a readout, write the arm with a free number and its comment (an arm with 
 
 ## Rooms
 
-Up to 6 friends in the same city, on the same server as the JavaScript game (`servidor/src/sala.js`). `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
+Up to 6 friends in the same city, on the server in `servidor/src/sala.js`. `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
 
-Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. The panel has a list (`data-sub`) with `slo` (code), `slcr` (create a room, or join the invite) and `sld` (the room). `mostra()` picks which one opens on joining and leaving, and draws the six slots with the look that `ola` and `chega` bring. `node tests/roda.mjs "código da sala"` checks this.
+Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. The panel has a list (`data-sub`) with `slo` (code), `slab` (open rooms), `slcr` (create a room, or join the invite) and `sld` (the room). `mostra()` picks which one opens on joining and leaving, and draws the six slots with the look that `ola` and `chega` bring. `node tests/roda.mjs "código da sala"` checks this.
 
-Only the host changes the time and the rain. The host is whoever created the room and, once they leave, whoever has been in it the longest. The server decides (`host`, in `sala.js`), ignores the message from anyone else, and tells the page in `ola`, `chega` and `tchau`.
+The room refuses what the game cannot do: hits from too far or too fast, a player or a car that crosses the map at once, a car taken from a distance, a flood of messages. [docs/room-limits.md](../docs/room-limits.md) has each limit and the legitimate maximum it came from. Code that moves the player without crossing the way sets `j.sala.jumped`, or the others keep seeing them where they were.
+
+Only the host changes the time and the rain. The host is whoever created the room and, while they are away, whoever has been in it the longest. A creator who returns from the same page is the host again. The server decides (`host`, in `sala.js`), ignores the message from anyone else, and tells the page in `ola`, `chega` and `tchau`.
+
+A room starts private. If its creator makes it public, it appears in "Salas abertas" (Open rooms), which comes from `GET /salas`: `{ salas: [{ sala, n, cheia, ha }] }`, with `ha` in seconds and at most 50 rooms. A single object, `servidor/src/indice.js`, keeps the list. A public room reports when it opens, closes or its head count changes, renews every 2 minutes, and drops out after 5 minutes without renewing. Each IP address can request the list 60 times per minute. The page asks every 10 seconds, only while the list is visible.
+
+The host also switches the room between public and private, and removes people. Someone removed cannot come back without reloading the page; after reloading, they can. The nickname filter is `servidor/src/apelido.js`. `node tests/roda.mjs "salas abertas"` checks this.
 
 ### The version of the room
 
@@ -163,6 +171,37 @@ The spoiler and the new wheels only become meshes when the first car that uses t
 
 `node tests/blood/oficina.mjs` checks everything with three players, with `npx wrangler dev --port 8799` running in `servidor/`.
 
+## Character
+
+The Personagem (Character) tab in the pause menu shows the player's whole body, with the light and the ground of wherever they are. Dragging turns it; two fingers or the wheel zoom. `game/blood/character.js` runs the screen and saves the choice in `gtasl_av`; `currentBody()`, in `game/blood/body.js`, is the only place that reads it, alone or in a room.
+
+In the engine it is `jogo/character.blood`. `Jogo.draw_character` swaps the camera and the player only while the frame is drawn and puts everything back, so opening the screen does not touch the car, a fall or the position. The body has its own clock: when a solo player pauses, the world stays frozen and only the body breathes. The page paints again while the tab is open and rests when it closes (`descansa`, in `ponte.js`). If the player is not standing, the body appears on the nearest free ground.
+
+In a room, the body only travels in the join message (`oi`). Players can try on as many as they like; on leaving the tab the page joins again with the same key and in the same place, and friends read that they left and joined.
+
+`node --test tests/propriedades/character.test.mjs` checks the engine and `node tests/blood/character.mjs` checks the screen.
+
+### Still to do: skin, beard, hat, glasses and clothes color
+
+The engine already draws all of this from a `Jeito`. What is missing is sending it in a room. The plan is for the same `a` field to become a number with more bits, with no new field:
+
+| Bits of `a` | Meaning | Values |
+| --- | --- | --- |
+| 0-3 | body | 0 to 14, as today |
+| 4-6 | skin | 0 the body's own, 1 to 4 the other tones in `PELES` |
+| 7-8 | beard | 0 none, 1 to 3 |
+| 9-10 | head | 0 nothing, 1 cap, 2 straw hat |
+| 11-12 | glasses | 0 the body's own, 1 none, 2 and 3 the two models |
+| 13-17 | shirt | 0 the one in the photo, 1 to 16 in `CAMISAS` |
+| 18-21 | pants | 0 the ones in the photo, 1 to 8 in `CALCAS` |
+
+With the new bits at zero the look is today's, so saved choices keep working. Where to change:
+
+- `Jeito.jogador`, in `gente.blood`: reads the whole number.
+- `wear_look` and `novo_amigo` already take a finished `Jeito`. Their callers cap the number at `CORPOS - 1` and have to stop.
+- `PARTS`, in `character.js`: one line per part. The list, the strip, the keyboard and the gamepad come from it.
+- `servidor/src/sala.js`: caps `a` at 14 today and has to check each piece. That and `rede.blood` change `PROTO`, so the page and the server are published together.
+
 ## Car weight
 
 The player's tires grip less per kilo the more load they carry (`rende`, in `jogo/fisica.blood`). Under braking the weight moves to the front, in a corner it moves to the outside wheels, and the spec in `game/js/frota` decides how much: `peso` (the share that sits on the front), `cg` (the height) and `eixo` (the track). `mola` says how long it takes to get there. That is why the Onix understeers and the Opala lets its rear go without rules of their own. Traffic does not go through this calculation. The rear only slides further for someone accelerating while steering into the turn; with the steering released the car straightens itself gradually (`HANDS_OFF`). While the player steers, only the tires can straighten it, also when the handbrake is released (`drift_release.test.mjs`). `node --test tests/propriedades/peso.test.mjs` checks this, and `VER=1` shows the numbers.
@@ -195,7 +234,7 @@ The hit appears as a ring around the crosshair (`#marca`) and plays a short soun
 
 ## Gyms
 
-The body goes from -1 (lean) to 1 (muscular), in `Jogo.forma`, and each piece of equipment is a line of `ESTACOES` in `jogo/treino.blood`. How much each point of the mesh grows or shrinks comes from `game/gente/musculo/<body>.bin`, made by `python3 pipeline/musculo.py` followed by `python3 pipeline/blood/espreme.py game/gente/musculo`. The file, 4 to 7 KB, is only requested when someone with that body has muscle. The `.1` in the people shader must equal `ALCANCE` in the script. Test: `npx wrangler dev --port 8799` in `servidor/` and `node tests/blood/academia.mjs`.
+The body goes from -1 (lean) to 1 (muscular), in `Jogo.forma`, and each piece of equipment is a line of `ESTACOES` in `jogo/treino.blood`. How much each point of the mesh grows or shrinks comes from `game/gente/musculo/<body>.bin`, made by `python3 pipeline/muscle.py` followed by `python3 pipeline/blood/recompress.py game/gente/musculo`. The file, 4 to 7 KB, is only requested when someone with that body has muscle. The `.1` in the people shader must equal `ALCANCE` in the script. Test: `npx wrangler dev --port 8799` in `servidor/` and `node tests/blood/academia.mjs`.
 
 ## Map in chunks
 
@@ -203,10 +242,10 @@ The world is cut into 512 m chunks, and the game only keeps in memory the ones a
 
 | File | Contents | Made by |
 |---|---|---|
-| `game/blood/chao/N.bin` | terrain, ground type, woods, dirt, distance to the street and grass of one chunk | `pipeline/blood/pedacos.py` |
-| `game/blood/chao/longe.bin` | coarse terrain of the whole world, for what is seen far away and while the chunk has not arrived | `pipeline/blood/pedacos.py` |
-| `game/blood/detalhe/N.bin` | walls, wires, road markings and shops of one neighborhood | `pipeline/blood/reparte.py` |
-| `game/blood/piso/N.bin` | asphalt and sidewalk | `pele.mjs` and `reparte.py` |
+| `game/blood/chao/N.bin` | terrain, ground type, woods, dirt, distance to the street and grass of one chunk | `pipeline/blood/ground_tiles.py` |
+| `game/blood/chao/longe.bin` | coarse terrain of the whole world, for what is seen far away and while the chunk has not arrived | `pipeline/blood/ground_tiles.py` |
+| `game/blood/detalhe/N.bin` | walls, wires, road markings and shops of one neighborhood | `pipeline/blood/split_chunks.py` |
+| `game/blood/piso/N.bin` | asphalt and sidewalk | `skin.mjs` and `split_chunks.py` |
 
 Nothing that depends on ground height can be assembled before `Mundo.tem` says the chunk is there. These stay whole in memory: the lists of buildings and streets, the walls that stop whoever hits them, the list of hand-placed plants, the aerial photo and the woods mask.
 
@@ -253,7 +292,7 @@ The menu has four groups: Gráficos (Graphics), Controles (Controls), Som (Sound
 
 ## Crash telemetry
 
-It tells what happened when the game crashes. It is on for everyone: on the first visit a notice in the menu says what is sent and lets the player turn it off, and afterwards the choice can be changed in Opções, "Enviar falhas e desempenho" (Send crashes and performance). The choice stays on the device (`gtasl_telemetria`: `1` on, `0` off, `"visto"` for someone who saw the notice and did not answer) and does not go in the room invite. When off, nothing is stored or sent, and whatever was waiting to be sent is deleted. Someone who has not chosen and asks not to be tracked (`doNotTrack` or Global Privacy Control) counts as off. So does a browser driven by a program (`navigator.webdriver`), so that tests and the post-publish check stay out of the numbers. `game/blood/coleta.js` decides. The server only answers at `/telemetria/` when it has `TELEMETRIA_CHAVE`. To use it locally, in `servidor/`: `npm run telemetria:dev`, open `http://localhost:8787/blood/` and view it with `npm run telemetria:ver` (or `npm run telemetria:ver -- 14`, from 1 to 14 days).
+It tells what happened when the game crashes. It is on for everyone: on the first visit a notice in the menu says what is sent and lets the player turn it off, and afterwards the choice can be changed in Opções, "Enviar falhas e desempenho" (Send crashes and performance). The choice stays on the device (`gtasl_telemetria`: `1` on, `0` off, `"visto"` for someone who saw the notice and did not answer) and does not go in the room invite. When off, nothing is stored or sent, and whatever was waiting to be sent is deleted. Someone who has not chosen and asks not to be tracked (`doNotTrack` or Global Privacy Control) counts as off. So does a browser driven by a program (`navigator.webdriver`), so that tests and the post-publish check stay out of the numbers. The rule is `allowed` in the inline script of `game/blood/index.html`, and `game/blood/coleta.js` handles the notice and the switch. The server only answers at `/telemetria/` when it has `TELEMETRIA_CHAVE`. To use it locally, in `servidor/`: `npm run telemetria:dev`, open `http://localhost:8787/blood/` and view it with `npm run telemetria:ver` (or `npm run telemetria:ver -- 14`, from 1 to 14 days).
 
 | What the query says | What happened |
 | --- | --- |
@@ -268,9 +307,25 @@ The query also says how many sessions failed. A session is one opening of the pa
 
 The session number does not carry over from one opening to the next, disappears from the browser after the page closes and the server confirms, does not appear in any response and is not stored with the event. The server keeps it for 14 days, only so it does not count the same session twice, with the start day, the version, the environment and whether it failed. The maximum is 2000 sessions per day. Those beyond that are left out of the rate together with their failures, so a day with exactly 2000 is a sample of the first ones. Someone who turned collection off is not counted, and a session that crashed and never opened the game again in that browser appears without a failure.
 
-Each event carries the page version, the step, the phase, the seconds open, the device type (`android`, `toque` or `computador`), the graphics setting, the error type, the reason from a fixed list, `arquivo.js:linha` (file and line) or the first four functions of the WASM stack (`jogo.wasm:122<441<345<948`), the average and worst frames per second, and the memory of WASM, JavaScript (Chrome only) and the GPU (touch only, counted up to 20 seconds after opening). It carries no error message, address, room, nickname, GPU name or number that links one session to another. Browser, system and GPU are optional, come from a fixed list and become `outro` when missing. The server rejects any field outside this, stores only the whole hour, for 14 days and at most 5000 events, and accepts 120 per minute, events and session starts together, across everyone. The page sends at most 10 requests per opening and keeps up to 20 events and 20 starts while offline.
+Each event carries the page version, the step, the phase, the seconds open, the device type (`android`, `toque` or `computador`), the graphics setting, the error type, the reason from a fixed list, `arquivo.js:linha` (file and line) or the first four functions of the WASM stack (`jogo.wasm:122<441<345<948`), the average and worst frames per second, and the memory of WASM, JavaScript (Chrome only) and the GPU (touch only, counted up to 20 seconds after opening). It carries no error message, address, room, nickname, exact GPU name or number that links one session to another. Browser, system and GPU are optional, come from a fixed list and become `outro` when missing. The server rejects any field outside this, stores only the whole hour, for 14 days and at most 5000 events, and accepts 120 per minute, events and session starts together, across everyone. The page sends at most 10 requests per opening and keeps up to 20 events and 20 starts while offline.
 
-`node tests/blood/coleta.mjs` checks the notice, the choice and the invite in the whole game. `node tests/blood/telemetria.mjs` crashes real tabs on an empty page, and with `--jogo` also opens the game. `node tests/blood/telemetria_sessoes.mjs` checks the session count the same way. `npm run telemetria:teste`, in `servidor/`, checks the server.
+### Visits
+
+Crash events say nothing about a slow load or a low frame rate. For that, each opening of the page also sends one small report to `/telemetria/visita`, and sends it again, whole, as the visit goes on. The server keeps only the newest. The report starts in an inline script at the top of `index.html`, before WASM and every module, so a visit that dies on the logo still counts. With a choice on the device (`0` aside), which is every visit after the first, the first report leaves right there. The next ones leave at 10 s, when the game becomes playable, when the page is hidden or closed, and then ever more rarely (at most 30).
+
+| Field | What it is |
+| --- | --- |
+| `stages` | milliseconds from navigation to each stage, in the order of `STAGES` in `servidor/src/visits.js`. The last one filled is where loading stopped. Resource caching is not told apart |
+| `away` | how much of loading was spent with the page hidden |
+| `play` | median rate and the rate of the slowest tenth of the time, in half-second windows, for the settings played longest, with those settings: quality, resolution scale, automatic resolution step, frame limit, whether the game lowered the quality by itself, and frame doubling. Absent before 5 s of play. Also the median of an average frame: `engine`, milliseconds in the WASM step, WebGL calls included; `js`, the rest of the page's frame; `draws`, draw calls; and `gpu`, milliseconds on the GPU, timed on one frame every 2 s and null in browsers without `EXT_disjoint_timer_query_webgl2` (`gpu_time.js`) |
+| `freezes` | stalls of the main thread over 1 s, count and longest, while loading and while playing. A worker asks the page every half second and times the answer. After 5 s without one it reports by itself, with `frozen: 1`, because a frozen tab is often closed without another word |
+| `lost` | GPU context lost: 1 with the page behind, 2 in front |
+| `late` | the visit ended before the first notice was on screen, and a later visit sent it. It counts on the day it arrived |
+| `memory`, `gpu`, `model` | `deviceMemory` (Chrome only, rounded by the browser), the GPU maker from the fixed list, and its family and generation, such as `intel uhd 6xx`. The exact name stays on the device |
+
+The same choice applies, read before every send, including the first one and the worker's. On a first visit nothing leaves before the notice is on screen, crash events and session starts included. Until then the report is kept in memory and in `localStorage` (`ludgero_tel_visit_*`, at most 5 visits, for 14 days). If the page dies first, the next visit sends it with `late: 1`, under the same rule. Turning collection off deletes what was waiting. A page that dies frozen before the notice is told with the time of its last answer, without the freeze, because only the page can write to `localStorage`. The server reads browser and system from the request header and does not store the header. The visit number is random, lives only in the page's memory, is not the session number and does not appear in the summary. Visits stay for 14 days, at most 2000 per day, 300 reports per minute. In the summary they are in `visits`, by browser, system and GPU; `unknown` is a visit that never got to ask for the GPU.
+
+`node --test tests/blood/visit.mjs` checks the report with a simulated page. `node tests/blood/coleta.mjs` checks the notice, the choice and the invite in the whole game. `node tests/blood/telemetria.mjs` crashes real tabs on an empty page, and with `--jogo` also opens the game. `node tests/blood/telemetria_sessoes.mjs` checks the session count the same way. `npm run telemetria:teste`, in `servidor/`, checks the server.
 
 ## Missing
 

@@ -42,18 +42,22 @@ export const OBJECTS = {
   FRIEND: { i: 'number', n: 'text', a: 'number', p: '[PLAYER]|null' },
 };
 
-/** What a player tells the server. `e` may carry the others inside `ev`. */
+/** What a player tells the server. `e` may carry the others inside `ev`. Its `j` says that `p` is far from the last one because the player jumped. */
 export const TO_SERVER = {
-  oi: { v: 'number', k: 'text', n: 'text', a: 'number', h: 'number', c: 'number', p: '[PLACE]?' },
-  e: { ms: 'number', p: '[PLAYER]', u: '[VELOCITY]?', c: '[CAR][]', v: '[LIVE][]?', r: 'id[]?', ev: 'event[]?', q: 'id[]?', d: '[DRONE]?' },
+  // `pub` opens a public room, and only counts for whoever opens it
+  oi: { v: 'number', k: 'text', n: 'text', a: 'number', h: 'number', c: 'number', p: '[PLACE]?', pub: 'flag' },
+  e: { ms: 'number', p: '[PLAYER]', j: 'flag?', u: '[VELOCITY]?', c: '[CAR][]', v: '[LIVE][]?', r: 'id[]?', ev: 'event[]?', q: 'id[]?', d: '[DRONE]?' },
+  // only the host: whether the room is in the public list, and who leaves it
+  pub: { v: 'flag' }, tira: { i: 'number' },
   x: { id: 'id' }, b: { id: 'id' }, fora: {}, k: { por: 'number' }, s: { p: '[SHOT]' }, m: { h: 'number', c: 'number' },
   h: { a: 'number', d: 'number', x: 'number', z: 'number' }, pf: { id: 'id', d: 'number', x: 'number', z: 'number' }, d: { id: 'id', d: 'number', l: 'bits:damage?' }, bt: { id: 'id', de: 'id?', j: '[JOLT]' },
 };
 
 /** What the server tells the players. */
 export const TO_PLAYERS = {
-  nao: { por: '"versao"|"cheia"' }, acordou: {},
-  ola: { i: 'number', host: 'number', g: '{FRIEND}[]', c: '[OWNED_CAR][]', vs: '[OWNED][]', h: 'number', ch: 'number', ha: 'number' },
+  nao: { por: '"versao"|"cheia"|"tirado"' }, acordou: {}, lista: { pub: 'flag' },
+  // `n` is the nickname that the server accepted
+  ola: { i: 'number', n: 'text', host: 'number', pub: 'flag', g: '{FRIEND}[]', c: '[OWNED_CAR][]', vs: '[OWNED][]', h: 'number', ch: 'number', ha: 'number' },
   chega: { i: 'number', host: 'number', n: 'text', a: 'number' }, tchau: { i: 'number', host: 'number' },
   e: { i: 'number', ms: 'number', p: '[PLAYER]?', u: '[VELOCITY]?', c: '[CAR][]', v: '[LIVE][]?', r: 'id[]?', d: '[DRONE]?' },
   vs: { vs: '[OWNED][]' }, some: { ids: 'id[]' }, dono: { i: 'number', ids: 'id[]' }, n: { id: 'id', c: '[OWNED_CAR]' }, teu: { id: 'id' }, x: { id: 'id' }, b: { id: 'id' },

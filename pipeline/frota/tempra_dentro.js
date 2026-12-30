@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as Pc from './pecas.js'; import { bl, rotate, rim, backOf, button } from './dentro.js'; import { cabin } from './molde_dentro.js';
+import * as g from './geo.js'; import * as Pc from './pieces.js'; import { bl, rotate, rim, backOf, button } from './interior.js'; import { cabin } from './mold_interior.js';
 const { add, norm, mix, smoothstep } = g, P = Pc.aim, X0 = .365, W = .705, ZF = .545, Y = 1.000, YQ = .925, PN = norm([0, .28, -.96]), CN = norm([.10, .10, -1]), pe = () => 1.030, face = (x, y, e = 0) => add([x, y, ZF + .070 + .29 * (y - YQ)], PN, e), con = (x, y, e = 0) => add([x, y, ZF + .006 + .10 * x - (y - .84) * .12], CN, e);
 const D1 = [[.070, .050, 'vel', 220, 20, [-2.15, 2.15]], [-.062, .050, 'giro', 7, 1, [-2.15, 2.15]], [-.146, .027, 'gas', 0, 0, [-1.05, 1.05]], [.154, .027, 'temp', 0, 0, [-1.05, 1.05]]];
 function panel(h) {

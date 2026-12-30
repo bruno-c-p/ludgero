@@ -1,5 +1,5 @@
 import { acha } from '../gerador/acha.mjs';
-import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { pack } from '../aperta.mjs';
+import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { pack } from '../pack.mjs';
 const ROOT = path.resolve(new URL('../../game', import.meta.url).pathname), MIME = { html: 'text/html', js: 'text/javascript', json: 'application/json', css: 'text/css', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', wasm: 'application/wasm' };
 const G = [['const S = (a, b, c, d, e, f, o) => sol(', 'const S = (a, b, c, d, e, f, o) => (o || (window.PAREDES ||= []).push([a, b, c, d, e, f]), 0) || sol('], ['const me = new THREE.Mesh(Gi.build(), mi)', 'window.NAVE = { p: [...Gi.p], n: [...Gi.n], c: [...Gi.c], u: [...Gi.u], a: [...Gi.a], i: [...Gi.i] }; const me = new THREE.Mesh(Gi.build(), mi)']];
 const S = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = acha(u); if (!f) { r.writeHead(404); return r.end(); }

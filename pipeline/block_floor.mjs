@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { pack, unpack } from './aperta.mjs';
+import { readFileSync, writeFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { pack, unpack } from './pack.mjs';
 const Q = new URL('../game/arv/q/', import.meta.url), M = JSON.parse(readFileSync(0, 'utf8'));
 for (const name in M) {
   const file = new URL(name + '.bin', Q); let b = readFileSync(file); if (b[0] === 31) b = gunzipSync(b); if (b.toString('latin1', 0, 4) === 'PLN1') b = unpack(b);

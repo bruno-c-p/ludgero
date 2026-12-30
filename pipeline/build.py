@@ -119,7 +119,7 @@ for r in R:
   if len(cur)>1: R3.append({**r,'l':LineString(cur)})
 RP=R; T('split',len(R),len(R3))
 MR=collections.defaultdict(list)
-for m in json.load(open('../ruas.json')): MR[m['rua']].append(m)
+for m in json.load(open('../streets.json')): MR[m['rua']].append(m)
 SURFACE=dict(asfalto=1,lajota=2,paralelepipedo=2,paver=2,terra=3); SLAB=dict(paralelepipedo=1,paver=2)
 prc=[loc(SW.loads(x['wkt'])) for x in L('landuse') if 'Daniel Bruning' in nm(x)][0].buffer(14)
 mv=collections.defaultdict(list); nmed=0
@@ -140,7 +140,7 @@ for r in R3:
   e=m['eixo'] if near and m['eixo'] is not None and .5<abs(m['eixo'])<3.6 else 0; r['eixo']=e
   q=np.array(r['l'].coords)[:,:2]; 
   for i0,i1,i in((0,1,0),(-2,-1,-1)): d=q[i1]-q[i0]; d/=math.hypot(*d)+1e-9; mv[kk(q[i])].append((-d[1]*e,d[0]*e))
-for m in json.load(open('../pisos.json')):
+for m in json.load(open('../floors.json')):
   if not any(r['n']==m['rua'] and isc(r) for r in R3): continue
   r=min((r for r in R3 if r['n']==m['rua'] and isc(r)),key=lambda r:r['l'].interpolate(.5,True).distance(Point(m['meio']))); r['s']=SURFACE[m['piso']]; r['tl']=SLAB.get(m['piso'],0)
 def shift_road(r):

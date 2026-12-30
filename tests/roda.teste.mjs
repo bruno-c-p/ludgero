@@ -17,7 +17,7 @@ function projeto(t) {
   for (const f of VAZIOS) grava(f, 'x\n'); for (const f of ['cedo', 'pacotes']) grava(`pipeline/blood/${f}.json`, '{}'); grava('pipeline/blood/versao.mjs', "if (process.env.VELHO) { console.error('Run pipeline/blood/compila.sh'); process.exit(1); }"); grava('servidor/published.txt', 'game\nblood\nservidor/src\nservidor/wrangler.jsonc\nservidor/package-lock.json\n');
   for (const f of fs.readdirSync(path.join(import.meta.dirname, 'blood'))) grava('tests/blood/' + f, falso(f));
   for (const f of ['tests/quadros/teste.mjs', 'tests/roda.teste.mjs', 'tests/propriedades/rua.test.mjs', 'pipeline/frota/arquivo.mjs']) grava(f, falso(f));
-  fs.copyFileSync(path.join(import.meta.dirname, 'roda.mjs'), path.join(raiz, 'tests/roda.mjs')); grava('tests/affected.test.mjs', falso('affected')); grava('pipeline/aperta.mjs', 'x\n'); git('init', '-q'); commit();
+  fs.copyFileSync(path.join(import.meta.dirname, 'roda.mjs'), path.join(raiz, 'tests/roda.mjs')); grava('tests/affected.test.mjs', falso('affected')); grava('pipeline/pack.mjs', 'x\n'); git('init', '-q'); commit();
   const roda = (args, env = {}, aoLer = () => { }) => new Promise(r => {
     const p = spawn(process.execPath, ['tests/roda.mjs', ...args], { cwd: raiz, env: { ...process.env, VAGAS: '4', LUDGERO_TESTES: path.join(base, 'anotados'), NODE_TEST_CONTEXT: undefined, ...env } }); let texto = ''; aoLer(texto, p);
     p.stdout.on('data', d => { texto += d; aoLer(texto, p); }); p.stderr.on('data', d => { texto += d; }); p.on('close', codigo => r({ codigo, texto, rodou: [...texto.matchAll(/^(?:ok|RUIM) +(.+?), \d+ s/gm)].map(m => m[1]).sort() }));
@@ -111,7 +111,7 @@ describe('roda.mjs', { concurrency: 4 }, () => {
   test('propriedade repete quando muda a base dela, o código em Blood ou a esteira', async t => {
     const { roda, commit } = projeto(t), dela = ['propriedades'], rua = ['propriedades: rua'];
     assert.deepEqual((await roda(dela)).rodou, rua); assert.deepEqual((await roda(dela)).rodou, []);
-    for (const f of ['tests/propriedades/base.mjs', 'blood/jogo/rua.blood', 'pipeline/blood/pacotes.json', 'pipeline/frota/arquivo.mjs', 'pipeline/aperta.mjs']) { commit(f, '{ }\n'); assert.deepEqual((await roda(dela)).rodou, rua, f); }
+    for (const f of ['tests/propriedades/base.mjs', 'blood/jogo/rua.blood', 'pipeline/blood/pacotes.json', 'pipeline/frota/arquivo.mjs', 'pipeline/pack.mjs']) { commit(f, '{ }\n'); assert.deepEqual((await roda(dela)).rodou, rua, f); }
   });
 
   test('--exato takes whole names only, and "abertura" for the startup', async t => {

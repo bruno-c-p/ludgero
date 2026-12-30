@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 cd "$(dirname "$0")/raw"
-q() { python3 ../q.py "$@"; }
+q() { python3 ../overture.py "$@"; }
 if [ "$1" = mapa ]; then
   q theme=buildings/type=building bld id,height,num_floors,subtype,class,names,sources
   q theme=base/type=land_cover cover id,subtype
@@ -16,8 +16,8 @@ for x in $(seq 5950 5958); do for y in $(seq 9532 9541); do
 done; done
 [ -s sat.npz ] || python3 ../sat.py
 python3 ../build.py
-python3 ../margem.py
-python3 ../perfil_ruas.py
-python3 ../barranco.py
-python3 ../plato.py
-python3 ../vaca.py
+python3 ../banks.py
+python3 ../street_profiles.py
+python3 ../embankments.py
+python3 ../plateau.py
+python3 ../cow.py

@@ -1,5 +1,5 @@
 import fs from 'node:fs'; import path from 'node:path'; import { gunzipSync, gzipSync } from 'node:zlib'; import { execFileSync } from 'node:child_process';
-import { pack, unpack } from '../aperta.mjs'; import { splitSkin } from './pele_parte.mjs';
+import { pack, unpack } from '../pack.mjs'; import { splitSkin } from './split_skin.mjs';
 const [NORTH, WINDOW, OUTPUT] = process.argv.slice(2), Z0 = -3196, SHIFT = 2048, MESH_SPLIT = 4224, BORDER = 4228, B = p => path.join(p, 'game/blood'), GROUND = p => path.join(p, 'pipeline/raw/ground.bin.gz');
 const isOld = (x, z) => x > -1110 && x < -1066 && z > 3940 && z < 4002;
 const isSouth = (z, cut) => z >= cut, read = f => { const d = fs.readFileSync(f), n = d.readUInt32LE(0), t = d.subarray(4, 4 + n); return [JSON.parse(t[0] === 31 ? gunzipSync(t) : t), d.subarray(4 + n)]; };

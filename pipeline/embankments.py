@@ -2,7 +2,7 @@ import json, math, os, numpy as np
 from pyproj import Transformer
 from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
-from perfil_ruas import read_world, save_heights, river_mask, D
+from street_profiles import read_world, save_heights, river_mask, D
 MIN_SLOPE, MAX_SLOPE, SLACK, EDGE, REACH, SITE_MARGIN, RIVER_DISTANCE = .5, .7, .15, 5., 48., 5., 40.
 EXCLUDED = ('footway', 'path', 'steps', 'pedestrian')
 

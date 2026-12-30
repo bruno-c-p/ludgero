@@ -1,5 +1,5 @@
 import { acha } from '../gerador/acha.mjs';
-import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { pack } from '../aperta.mjs';
+import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { pack } from '../pack.mjs';
 const ROOT = path.resolve(new URL('../../game', import.meta.url).pathname), OUT_FILE = path.join(ROOT, 'blood', 'pecinhas.bin');
 const MIME = { html: 'text/html', js: 'text/javascript', json: 'application/json', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', css: 'text/css' };
 const G = {

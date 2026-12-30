@@ -71,7 +71,7 @@ def build(name, phone):
     target = f'{GAME}/arv/{"c" if phone else "m"}/{os.path.basename(name)}.bin'
     os.makedirs(os.path.dirname(target), exist_ok=True)
     open(target, 'wb').write(g)
-    subprocess.run(['node', f'{HERE}/../aperta.mjs', target], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(['node', f'{HERE}/../pack.mjs', target], check=True, stdout=subprocess.DEVNULL)
     return name, phone, os.path.getsize(f'{GAME}/{name}.bin'), os.path.getsize(target)
 
 

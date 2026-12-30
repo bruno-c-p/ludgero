@@ -1,4 +1,4 @@
-# Converts the HDRI files (CC0, Poly Haven) for the game. Usage: python3 -I pipeline/ceus.py HDR_FOLDER game/ceu
+# Converts the HDRI files (CC0, Poly Haven) for the game. Usage: python3 -I pipeline/skies.py HDR_FOLDER game/ceu
 import sys, json, os, math
 import numpy as np
 from PIL import Image

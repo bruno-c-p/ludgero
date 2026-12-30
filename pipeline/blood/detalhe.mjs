@@ -1,5 +1,5 @@
 import { acha } from '../gerador/acha.mjs';
-import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { aperta } from '../aperta.mjs';
+import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { pack } from '../aperta.mjs';
 const ROOT = path.resolve(new URL('../../game', import.meta.url).pathname), OUT_DIR = path.join(ROOT, 'blood');
 const MIME = { html: 'text/html', js: 'text/javascript', json: 'application/json', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', css: 'text/css', wasm: 'application/wasm' };
 const D = '(window.DET||={malhas:[],obj:[],pl:[]})';
@@ -41,7 +41,7 @@ function vertices(g) {
     if (t === 'vidro') { type = 57; seed = Math.round(a[0]); w = a[1]; h = a[2]; }
     const q = vertex(p, n, type, c, seed, u * 256, v * 256, w, h); if (type < 40 && type !== 20 && !g.t.startsWith('peca:')) q[6] = rowFor(type, t === 'cidade' || t === 'muro' || t === 'loja' ? a[1] : 15.6, w, h); L.push(q); } return L;
 }
-const chunks = []; let offset = 0, rawBytes = 0; const append = (b, L) => { const z = aperta(b, L), r = { at: offset, t: z.length }; chunks.push(z); offset += z.length; rawBytes += b.length; return r; };
+const chunks = []; let offset = 0, rawBytes = 0; const append = (b, L) => { const z = pack(b, L), r = { at: offset, t: z.length }; chunks.push(z); offset += z.length; rawBytes += b.length; return r; };
 const mesh = (V, I) => { const c = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9]; for (const v of V) for (let k = 0; k < 3; k++) { c[k * 2] = Math.min(c[k * 2], Math.floor((v[k] | 0) / 1024)); c[k * 2 + 1] = Math.max(c[k * 2 + 1], Math.ceil((v[k] | 0) / 1024)); } return { ...append(Buffer.from(Uint32Array.from([...V.flat(), ...I]).buffer), [[0, V.length, 7, 4], [V.length * 28, I.length / 3, 3, 4]]), nv: V.length, ni: I.length, c }; };
 const cells = new Map(), scatter = (g, V, k) => { const q = new Map(); for (let t = 0; t < g.length; t += 3) { const [a, b, c] = [g[t], g[t + 1], g[t + 2]], x = (V[a][0] | 0) / 1024, z = (V[a][2] | 0) / 1024, R = k > 3 ? 128 : 64, id = Math.floor(x / R) + ',' + Math.floor(z / R) + ',' + k; let e = cells.get(id); if (!e) cells.set(id, e = { V: [], I: [] }); let m = q.get(id); if (!m) q.set(id, m = new Map()); for (const i of [a, b, c]) { let j = m.get(i); if (j === undefined) { m.set(i, j = e.V.length); e.V.push(V[i]); } e.I.push(j); } } };
 const pieces = {}; for (const g of o.malhas) { const V = vertices(g); if (g.t.startsWith('peca:')) { const [, n, l] = g.t.split(':'); (pieces[n] ||= {})[l] = mesh(V, g.i); } else scatter(g.i, V, { cidade: 0, peca: 0, fachada1: 1, loja: 9, fachada0: 2, vidro: 3, muro: 7 }[g.t]); }

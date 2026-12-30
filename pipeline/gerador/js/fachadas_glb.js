@@ -38,7 +38,7 @@ diffuseColor.rgb=c*mo*mix(.30,1.,ao); if(!gl_FrontFacing) diffuseColor.rgb*=.35;
 }
 const V = new THREE.Vector3(), M4 = new THREE.Matrix4(), M5 = new THREE.Matrix4();
 function monta(e, nv, m, solo) {
-  const pieces = []; for (const [k, cx] of Object.entries(nv.caixas)) { const p = FILE.nos[nv.nome + '_' + k], a = p.attributes, g = { P: FILE.ler(a.POSITION).array, N: FILE.ler(a.NORMAL).array, U: FILE.ler(a.TEXCOORD_0).array, L: FILE.ler(a.TEXCOORD_1).array, C: FILE.ler(a.COLOR_0).array, I: FILE.ler(p.indices).array, cx }; for (const u of k === 'casca' ? [null] : nv.usos[k]) pieces.push([g, u]); }
+  const pieces = []; for (const [k, cx] of Object.entries(nv.caixas)) { const p = FILE.nodesByName[nv.nome + '_' + k], a = p.attributes, g = { P: FILE.ler(a.POSITION).array, N: FILE.ler(a.NORMAL).array, U: FILE.ler(a.TEXCOORD_0).array, L: FILE.ler(a.TEXCOORD_1).array, C: FILE.ler(a.COLOR_0).array, I: FILE.ler(p.indices).array, cx }; for (const u of k === 'casca' ? [null] : nv.usos[k]) pieces.push([g, u]); }
   let nv_ = 0, ni = 0; for (const [g] of pieces) { nv_ += g.P.length / 4; ni += g.I.length; }
   const P = new Float32Array(nv_ * 3), N = new Int8Array(nv_ * 4), T = new Float32Array(nv_ * 2), C = new Uint8Array(nv_ * 4), L = new Float32Array(nv_ * 4), I = new Uint32Array(ni); let o = 0, q = 0;
   for (const [g, u] of pieces) {

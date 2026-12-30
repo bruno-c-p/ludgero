@@ -1,7 +1,7 @@
 import fs from 'fs'; import { registerHooks } from 'module';
 registerHooks({
   resolve: (u, c, n) => u === 'cloudflare:workers' ? { url: 'stub:cloudflare', shortCircuit: true } : n(u, c),
-  load: (u, c, n) => u === 'stub:cloudflare' ? { format: 'module', source: 'export class DurableObject { constructor(ctx) { this.ctx = ctx; } }', shortCircuit: true } : n(u, c),
+  load: (u, c, n) => u === 'stub:cloudflare' ? { format: 'module', source: 'export class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }', shortCircuit: true } : n(u, c),
 });
 globalThis.WebSocketRequestResponsePair = class { };
 const { Sala } = await import('../../servidor/src/sala.js'), { CAR: FIELD, PROTO } = await import('../../game/js/proto.js'); import { ANSWERS } from './protocol.mjs';
@@ -55,9 +55,9 @@ pub const RESPOSTAS: [u8; ${ANSWERS.length}] = [${[...ANSWERS].map(c => `'${c}'`
 function relay() {
   const real = Date.now; let now = 1.79e12; Date.now = () => now;
   try {
-    const sockets = [], sql = { exec: () => Object.assign([], { one: () => ({ hora: 9, chuva: 0, em: now }) }) }, ctx = { storage: { sql }, setWebSocketAutoResponse() { }, getWebSockets: () => sockets.filter(w => w.readyState === 1), getWebSocketAutoResponseTimestamp: () => new Date(now) }; let s = new Sala(ctx, {});
+    const sockets = [], sql = { exec: () => Object.assign([], { one: () => ({ hora: 9, chuva: 0, em: now }) }) }, ctx = { storage: { sql, setAlarm() { } }, setWebSocketAutoResponse() { }, getWebSockets: () => sockets.filter(w => w.readyState === 1), getWebSocketAutoResponseTimestamp: () => new Date(now) }, env = { INDICE: { idFromName: n => n, get: () => ({ avisa() { } }) } }; let s = new Sala(ctx, env);
     const J = {}, heard = () => Object.fromEntries(Object.entries(J).map(([n, w]) => [n, w.inbox.splice(0)]).filter(([, l]) => l.length)), steps = [];
-    const join = (n, extra) => { let a = '{"i":0}'; const w = J[n] = { readyState: 1, inbox: [], send: t => w.inbox.push(JSON.parse(t)), close(code) { w.readyState = 3; w.inbox.push({ closed: code }); }, serializeAttachment: v => { a = JSON.stringify(v); }, deserializeAttachment: () => JSON.parse(a) }; sockets.push(w); s.webSocketMessage(w, JSON.stringify({ t: 'oi', v: PROTO, k: 'key' + n, n, a: 3, h: 9, c: 0, ...extra })); };
+    const join = (n, extra) => { let a = '{"i":0,"sala":"fusca-4821"}'; const w = J[n] = { readyState: 1, inbox: [], send: t => w.inbox.push(JSON.parse(t)), close(code) { w.readyState = 3; w.inbox.push({ closed: code }); }, serializeAttachment: v => { a = JSON.stringify(v); }, deserializeAttachment: () => JSON.parse(a) }; sockets.push(w); s.webSocketMessage(w, JSON.stringify({ t: 'oi', v: PROTO, k: 'key' + n, n, a: 3, h: 9, c: 0, ...extra })); };
     const step = (what, f) => { f(); steps.push({ what, heard: heard() }); }, say = (n, m) => s.webSocketMessage(J[n], JSON.stringify(m)), at = { A: 0, B: 20, C: 5000 };
     const state = (n, more = {}) => ({ t: 'e', ms: 5, p: [at[n], 1, 2, .5, 'walk', 1.5, 0, 0, 0, 0], c: [], ...more }), car = (id, driving, claims, x) => [id, 'fusca', 255, driving, claims, x, 1, 2, .5, .1, .2, 3, 0, 4, .3, 900, 2.25, 1, .4, .5, .6, 0, 7, 8, 9];
     const liveCar = (id, x, d) => [id, 'gol', x, 1, 2, .5, .1, .2, 3, 0, 4, .3, 900, 1.25, 1, .4, .5, .6, ...(d ? [d] : [])], person = (id, x, d) => [id, 'p', x, 1, 2, .5, 0, 1.2, ...(d ? [d] : [])], cow = (id, x, d) => [id, 'v', x, 1, 2, .5, 0, 0, ...(d ? [d] : [])];
@@ -71,7 +71,9 @@ function relay() {
     step('B takes the car of A', () => say('B', { ...state('B', { c: [car('s9-1', 1, 1, 3)] }), p: [20, 1, 2, .5, 'sit', 0, 0, 0, 's9-1', 0] })); step('A wants it back', () => say('A', state('A', { c: [car('s9-1', 1, 1, 3)] })));
     step('B removes the car they drive', () => say('B', { t: 'x', id: 's9-1' })); at.B = 9000; step('B goes far away', () => say('B', state('B'))); now += 2000; step('C hears of nothing new', () => say('C', state('C'))); at.A = 5010; now += 2000; step('A gets near C', () => say('A', state('A')));
     step('A hides the page', () => say('A', { t: 'fora' })); step('A leaves, and the time passes to someone else', () => s.webSocketClose(J.A, 1000)); delete J.A; step('B changes the time', () => say('B', { t: 'm', h: 11, c: 0 })); step('C changes the time', () => say('C', { t: 'm', h: 12, c: 0 }));
-    for (const n of 'DEFG') step(`${n} joins`, () => join(n)); step('H does not fit', () => join('H')); step('the room sleeps and wakes up', () => { s = new Sala(ctx, {}); }); return steps;
+    step('A returns, and is the host again', () => join('A')); step('B makes the room public', () => say('B', { t: 'pub', v: 1 })); step('A makes the room public', () => say('A', { t: 'pub', v: 1 })); step('Z joins', () => join('Z')); step('B removes Z', () => say('B', { t: 'tira', i: 4 })); step('A removes Z', () => say('A', { t: 'tira', i: 4 })); step('Z tries to return', () => join('Z')); delete J.Z;
+    step('A makes the room private', () => say('A', { t: 'pub', v: 0 })); step('A leaves again', () => s.webSocketClose(J.A, 1000)); delete J.A;
+    for (const n of 'DEFG') step(`${n} joins`, () => join(n)); step('H does not fit', () => join('H')); step('the room sleeps and wakes up', () => { s = new Sala(ctx, env); }); return steps;
   } finally { Date.now = real; }
 }
 const relayed = `[\n${relay().map(l => JSON.stringify(l)).join(',\n')}\n]\n`, outputs = [[OUTPUT, text], [RELAY, relayed]];

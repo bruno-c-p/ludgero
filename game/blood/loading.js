@@ -3,7 +3,7 @@ const TOUCH = matchMedia('(pointer:coarse)').matches || new URLSearchParams(loca
 /** @type {[name: string, seconds: number, text: string][]} */
 const STAGES = [
   ['game', 3, 'Baixando o jogo'],
-  ['programs', TOUCH ? 0 : 40, 'Preparando os desenhos'],
+  ['programs', TOUCH ? 8 : 40, 'Preparando os desenhos'],
   ['start', TOUCH ? 4 : 2, 'Ligando o jogo'],
   ['city', TOUCH ? 16 : 20, 'Carregando a cidade'],
   ['streets', TOUCH ? 5 : 8, 'Montando as ruas'],

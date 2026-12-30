@@ -18,14 +18,14 @@ class Reading {
     const n = nx * ny * 4, b = this.livre.pop() || { buf: gl.createBuffer(), n: 0 }; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b.buf); if (b.n !== n) { gl.bufferData(gl.PIXEL_PACK_BUFFER, n, gl.STREAM_READ); b.n = n; } gl.readPixels(0, 0, nx, ny, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
     b.f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); b.info = info; info.nx = nx; info.ny = ny; this.fila.push(b); R.setRenderTarget(before);
   }
-  chegou() { const { gl, fila: queue } = this; let good = null; while (queue.length) { const b = queue[0]; const e = gl.clientWaitSync(b.f, 0, 0); if (e !== gl.ALREADY_SIGNALED && e !== gl.CONDITION_SATISFIED) break; queue.shift(); gl.deleteSync(b.f); b.f = null; if (good) this.livre.push(good); good = b; }
+  onArrived() { const { gl, fila: queue } = this; let good = null; while (queue.length) { const b = queue[0]; const e = gl.clientWaitSync(b.f, 0, 0); if (e !== gl.ALREADY_SIGNALED && e !== gl.CONDITION_SATISFIED) break; queue.shift(); gl.deleteSync(b.f); b.f = null; if (good) this.livre.push(good); good = b; }
     if (!good) return null; const { info, n, buf } = good; info.d = this.d?.length === n ? this.d : (this.d = new Uint8Array(n)); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, info.d); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); this.livre.push(good); return info; }
 }
 let L = null, q = 0, asked = -9, I = null, valid = false, made = null, until = 0, before = new THREE.Vector3(1e9), eye = null, NX = 0, NY = 0, distant, near, E, F, radius, list, levels = [], cx0, cx1, cy0, cy1; const PV = new Float64Array(16);
-export const OCCLUSION = { liga: (new URLSearchParams(location.search).get('tapa') ?? '0') !== '0', testes: 0, tapados: 0, idade: 0, carros: () => [] };
+export const OCCLUSION = { liga: (new URLSearchParams(location.search).get('tapa') ?? '0') !== '0', testCount: 0, hiddenCount: 0, idade: 0, carros: () => [] };
 export function storeDepth(R, prof, w, h, cam) { if (!OCCLUSION.liga || q - asked < 2) return; asked = q; L ||= new Reading(R); L.pede(prof, w, h, Math.max(2, Math.ceil(w / COL)), cam, { q, w, h, S: Math.max(2, Math.ceil(w / COL)), e: cam.position.clone(), vp: M4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).clone(), f: cam.projectionMatrix.elements[5] * h / 2, carros: OCCLUSION.carros().map(v => [v, v.x, v.z]) }); }
 export function prepareOcclusion(cam) {
-  q++; valid = false; eye = null; OCCLUSION.testes = OCCLUSION.tapados = 0; if (!OCCLUSION.liga || !L) return; const n = L.chegou(); if (n) { I = n; made = null; open(); } if (!I || q - I.q > OLD) return; OCCLUSION.idade = q - I.q;
+  q++; valid = false; eye = null; OCCLUSION.testCount = OCCLUSION.hiddenCount = 0; if (!OCCLUSION.liga || !L) return; const n = L.onArrived(); if (n) { I = n; made = null; open(); } if (!I || q - I.q > OLD) return; OCCLUSION.idade = q - I.q;
   const e = cam.position, dx = e.x - I.e.x, dz = e.z - I.e.z, dl = Math.hypot(dx, e.y - I.e.y, dz); if (dl > 2.5) return; PV.set(I.vp.elements);
   M4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert(); cx0 = cy0 = 1e9; cx1 = cy1 = -1e9; for (let i = 0; i < 4; i++) { V3.set(i & 1 ? 1 : -1, i & 2 ? 1 : -1, .5).applyMatrix4(M4).sub(e); const { x, y, z } = V3, w = PV[3] * x + PV[7] * y + PV[11] * z; if (w <= 1e-6) return; const X = (PV[0] * x + PV[4] * y + PV[8] * z) / w, Y = (PV[1] * x + PV[5] * y + PV[9] * z) / w; cx0 = Math.min(cx0, X); cx1 = Math.max(cx1, X); cy0 = Math.min(cy0, Y); cy1 = Math.max(cy1, Y); }
   const step = Math.min(.6, e.distanceTo(before) * 1.3); before.copy(e); if (made !== I || dl > until || I.carros.some(c => Math.hypot(c[0].x - c[1], c[0].z - c[2]) > c[3])) { until = dl + step; stepBack(dl, dx, dz, step); rise(); made = I; } valid = true; eye = cam;
@@ -61,10 +61,10 @@ const lx = X => Math.floor((X * .5 + .5) * I.w / I.S), ly = Y => Math.floor((Y *
 function rectangle(...c) { if (!project(...c)) return null; RET[0] = lx(rx0); RET[1] = lx(rx1); RET[2] = ly(ry0); RET[3] = ly(ry1); RET[4] = rz; return RET; }
 export const isOccluding = cam => cam === eye;
 export function isOccluded(cam, x0, y0, z0, x1, y1, z1) {
-  if (cam !== eye) return false; OCCLUSION.testes++; if (!project(x0, y0, z0, x1, y1, z1)) return false; const f = .02;
+  if (cam !== eye) return false; OCCLUSION.testCount++; if (!project(x0, y0, z0, x1, y1, z1)) return false; const f = .02;
   const X0 = Math.max(rx0, cx0 - f), X1 = Math.min(rx1, cx1 + f), Y0 = Math.max(ry0, cy0 - f), Y1 = Math.min(ry1, cy1 + f); if (X0 > X1 || Y0 > Y1) return false;
   if (X0 < -1 && cx0 < -1.0005 || X1 > 1 && cx1 > 1.0005 || Y0 < -1 && cy0 < -1.0005 || Y1 > 1 && cy1 > 1.0005) return false;
   const z = rz * .997 - .06; let a = Math.max(0, lx(X0)), b = Math.min(NX - 1, lx(X1)), c = Math.max(0, ly(Y0)), d = Math.min(NY - 1, ly(Y1)), l = 0; while (b - a > 7 || d - c > 7) { a >>= 1; b >>= 1; c >>= 1; d >>= 1; l++; }
-  const N = levels[l], A = N[0], D = N[2]; if (D[(c + d >> 1) * A + (a + b >> 1)] >= z) return false; for (let y = c; y <= d; y++) for (let i = y * A + a, e = y * A + b; i <= e; i++) if (D[i] >= z) return false; OCCLUSION.tapados++; return true;
+  const N = levels[l], A = N[0], D = N[2]; if (D[(c + d >> 1) * A + (a + b >> 1)] >= z) return false; for (let y = c; y <= d; y++) for (let i = y * A + a, e = y * A + b; i <= e; i++) if (D[i] >= z) return false; OCCLUSION.hiddenCount++; return true;
 }
 export function isBehind(cam, A, i, S) { if (S[i] > q) return false; const o = i * 6; if (isOccluded(cam, A[o], A[o + 1], A[o + 2], A[o + 3], A[o + 4], A[o + 5])) return true; S[i] = q + 4 + (i & 3); return false; }

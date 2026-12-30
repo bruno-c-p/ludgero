@@ -121,7 +121,7 @@ const CASOS = {
   },
   async 'Ultra Leve: opens on a computer and on a phone, keeps the controls of each, and stays after a reload'() {
     let j; for (const [device, touch] of [[{}, false], [TOQUE, true]]) {
-      if (j) await j.cx.close(); j = await jogador(device, { gtasl_opt: JSON.stringify({ q: -1 }) }); const { p } = j; await abre(p); const look = () => p.evaluate(() => [window.PLACA().includes('ultra leve'), document.body.classList.contains('dedo')]);
+      if (j) await j.cx.close(); j = await jogador(device, { gtasl_opt: JSON.stringify({ q: -1 }) }); const { p } = j; await p.addInitScript(() => { window.MATTE = 0; const P = WebGL2RenderingContext.prototype, f = P.shaderSource; P.shaderSource = function (s, t) { if (t.includes('#define ULTRA')) MATTE++; return f.call(this, s, t); }; }); await abre(p); const look = () => p.evaluate(() => [window.PLACA().includes('ultra leve') && MATTE > 50, document.body.classList.contains('dedo')]);
       assert.deepEqual(await look(), [true, touch]); await grupo(p, 'graficos'); assert.equal(await p.locator('#ops [data-q].on').getAttribute('data-q'), '-1'); assert.equal(await p.locator('#recarrega').isVisible(), false);
       await denovo(p); assert.deepEqual(await look(), [true, touch]); assert.equal((await opt(p)).q, -1);
     } return j;

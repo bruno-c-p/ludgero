@@ -39,7 +39,7 @@ pub struct Alguem {
     pub papel: u64 = 0, pub alvo: u64 = 0, pub ponto: u64 = 0, pub falta: u64 = 0, pub volta_: bool = false, pub lider: u32 = 0
     pub tt: f32 = 1.6, pub tx: f32 = 0.0, pub tz: f32 = 0.0, pub presa: f32 = 0.0, pub des: f32 = 0.0, pub dea: f32 = 0.0
     pub embora: bool = false, pub some: bool = false
-    pub porta: u64 = 0, pub entra: bool = false, pub ao_lado: f32 = 0.0
+    pub porta: u64 = 0, pub entra: bool = false, pub ao_lado: f32 = 0.0, pub spot: u64 = 0
     pub terra: u32 = 0, pub calado: f32 = 0.0
     pub preso: bool = false, pub sai: f32 = 1.0, pub banco: Banco = Banco {}
     pub emp: f32 = 1.0
@@ -208,6 +208,11 @@ pub fn Povo.ocupa_linha(mut p: Povo) -> u64 {
 
 pub fn Povo.larga_linha(mut p: Povo, lin: u64) { p.linhas[lin] = false }
 
+priv fn Povo.someone_at(p: Povo, x: f32, z: f32, r: f32) -> bool {
+    for a in p.l { if hip(a.x - x, a.z - z) < r { return true } }
+    false
+}
+
 priv fn Povo.acha(p: Povo, id: u32) -> u64 {
     for i in 0..p.l.len() { if p.l[i].id == id { return i } }
     NAO
@@ -286,6 +291,7 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
     let na_calcada: f32 = 0.0
     let na_praca: f32 = 0.0
     let molha = j.tempo_.chuva > 0.4
+    let mass = Mass.at(j.hora)
     let i: u64 = 0
     while i < j.povo.l.len() {
         let p = j.povo.l[i]
@@ -303,7 +309,7 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
         if p.faz == .Calcada || p.faz == .Foge { na_calcada += 1.0 }
         if p.faz == .Passeio {
             na_praca += 1.0
-            if (noite > 0.8 || molha) && !p.embora && j.vida.so.u() < 0.03 { j.povo.l[i].embora = true }
+            if (noite > 0.8 || molha || mass.sends_home()) && !p.embora && j.vida.so.u() < 0.03 { j.povo.l[i].embora = true }
         }
         if p.faz == .Papel && (noite > 0.8 && !PAPEIS[p.papel].noite || molha && !PAPEIS[p.papel].seco) && j.vida.so.u() < 0.04 { j.povo.l[i].passeia_de(mut j.vida.so) }
         i += 1
@@ -350,10 +356,10 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
         j.povo.ate[k] = j.tempo + 90.0
     }
     if molha { return }
-    if da_praca > 130.0 || na_praca >= NA_PRACA[q] * (if noite > 0.8 { 0.3f32 } else { 1.0f32 }) || !(cheio || j.vida.so.u() < 0.22) { return }
-    if !cheio && j.vida.so.u() < 0.4 {
+    if da_praca > 130.0 || na_praca >= NA_PRACA[q] * (if noite > 0.8 || mass == .Seated { 0.3f32 } else { 1.0f32 }) || !(cheio || j.vida.so.u() < 0.22) { return }
+    if !cheio && (mass == .Leaving || mass == .Quiet && j.vida.so.u() < 0.4) {
         let (px, pz) = PORTA_DA_IGREJA[4]
-        if hip(px - x, pz - z) < 14.0 || j.nova_pessoa(px, pz) == 0 { return }
+        if hip(px - x, pz - z) < 14.0 || j.povo.someone_at(px, pz, 1.2) || j.nova_pessoa(px, pz) == 0 { return }
         let k = j.povo.l.len() - 1
         j.povo.l[k].faz = .Passeio
         j.povo.l[k].porta = 4
@@ -361,8 +367,8 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
         j.povo.l[k].yaw = 2.371
         return
     }
-    let a = destino(mut j.vida.so, NAO, !cheio)
-    let b = destino(mut j.vida.so, a, false)
+    let a = destino(mut j.vida.so, mass, NAO, !cheio || mass == .Gathering)
+    let b = destino(mut j.vida.so, mass, a, false)
     let (ini, n, vol) = trilha(a, b)
     if n == 0 { return }
     let ponto = if cheio { j.vida.so.ate(n) } else { 0 }
@@ -405,8 +411,8 @@ pub fn solta_ciclista(mut j: Jogo, cheio: bool) {
     let n: u64 = 0
     for v in j.carros { if v.dono == .Morador { n += 1 } }
     if n >= DE_BICI[j.vida.q] { return }
-    let a = destino(mut j.vida.so, NAO, true)
-    let b = destino(mut j.vida.so, a, true)
+    let a = destino(mut j.vida.so, .Quiet, NAO, true)
+    let b = destino(mut j.vida.so, .Quiet, a, true)
     let (ini, quantos, vol) = trilha(a, b)
     if quantos == 0 { return }
     let ponto = if cheio { j.vida.so.ate(quantos) } else { 0 }
@@ -519,15 +525,15 @@ pub fn Jogo.pedala_na_praca(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: 
     q.passa = p
 }
 
-priv fn destino(mut so: Sorte, menos: u64, sai: bool) -> u64 {
+priv fn destino(mut so: Sorte, mass: Mass, menos: u64, sai: bool) -> u64 {
     let soma: f32 = 0.0
-    for k in 0..DESTINOS.len() { if k != menos && (DESTINOS[k].3 || !sai) { soma += DESTINOS[k].2 } }
+    for k in 0..DESTINOS.len() { if k != menos && (DESTINOS[k].3 || !sai) { soma += if k == 0 { mass.pull(DESTINOS[k].2) } else { DESTINOS[k].2 } } }
     let t = so.u() * soma
     let ult: u64 = 1
     for k in 0..DESTINOS.len() {
         if k == menos || (sai && !DESTINOS[k].3) { continue }
         ult = k
-        t -= DESTINOS[k].2
+        t -= if k == 0 { mass.pull(DESTINOS[k].2) } else { DESTINOS[k].2 }
         if t < 0.0 { return k }
     }
     ult
@@ -1006,12 +1012,15 @@ pub fn Alguem.retoma(mut p: Alguem, r: Ruas, mut so: Sorte) {
     p.lado = if (x - p.x) * tz - (z - p.z) * tx > 0.0 { 1.0 } else { -1.0 }
 }
 
-const PORTA_DA_IGREJA: [(f32, f32); 5] = [(15.83, -5.4), (14.296, -3.818), (12.207, -1.664), (9.422, 1.207), (4.548, 6.231)]
+pub const PORTA_DA_IGREJA: [(f32, f32); 5] = [(15.83, -5.4), (14.296, -3.818), (12.207, -1.664), (9.422, 1.207), (4.548, 6.231)]
 
-priv fn na_porta(mut p: Alguem, dt: f32, mut so: Sorte) -> (f32, f32, bool) {
+priv fn na_porta(mut p: Alguem, mass: Mass, dt: f32, mut so: Sorte) -> (f32, f32, bool) {
     let k = p.porta - 1
-    let x = PORTA_DA_IGREJA[k].0 - 0.7178 * p.ao_lado - p.x
-    let z = PORTA_DA_IGREJA[k].1 - 0.6963 * p.ao_lado - p.z
+    let last = PORTA_DA_IGREJA.len()
+    let (gx, gz) = if k == last { aisle_spot(p.spot) } else { (PORTA_DA_IGREJA[k].0 - 0.7178 * p.ao_lado, PORTA_DA_IGREJA[k].1 - 0.6963 * p.ao_lado) }
+    let x = gx - p.x
+    let z = gz - p.z
+    if p.entra && mass == .Leaving { p.entra = false }
     let a = std.f32.atan2(x, z)
     p.tt -= dt
     let travou = p.tt < 0.0 && hip(p.x - p.tx, p.z - p.tz) < 0.4
@@ -1022,16 +1031,19 @@ priv fn na_porta(mut p: Alguem, dt: f32, mut so: Sorte) -> (f32, f32, bool) {
     }
     if hip(x, z) >= 0.4 && !travou { return (p.pv, a, false) }
     if p.entra {
-        if k + 1 < PORTA_DA_IGREJA.len() {
+        if k + 1 >= last && (p.dist > 14.0 || !p.visto) {
+            p.some = true
+            return (0.0, p.yaw, false)
+        }
+        if k < last {
             p.porta += 1
             return (p.pv, p.yaw, false)
         }
-        if p.dist > 14.0 || !p.visto { p.some = true }
         return (0.0, p.yaw, false)
     }
     p.porta -= 1
     if p.porta == 0 {
-        let b = destino(mut so, 0, p.embora)
+        let b = destino(mut so, mass, 0, p.embora)
         p.vai_para(0, b)
     }
     (p.pv, p.yaw, false)
@@ -1065,11 +1077,11 @@ priv fn passeio(mut p: Alguem, j: Jogo, dt: f32, mut so: Sorte) -> (f32, f32, bo
         if d <= 0.5 { p.presa = 0.0 }
         return (0.0, std.f32.atan2(l.x - p.x, l.z - p.z), true)
     }
-    if p.porta > 0 { return na_porta(mut p, dt, mut so) }
+    if p.porta > 0 { return na_porta(mut p, Mass.at(j.hora), dt, mut so) }
     if p.espera > 0.0 {
         p.espera -= dt
         if p.espera <= 0.0 {
-            let b = destino(mut so, p.alvo, p.embora)
+            let b = destino(mut so, Mass.at(j.hora), p.alvo, p.embora)
             p.vai_para(p.alvo, b)
         }
         return (0.0, p.yaw, p.conversa)
@@ -1087,8 +1099,14 @@ priv fn passeio(mut p: Alguem, j: Jogo, dt: f32, mut so: Sorte) -> (f32, f32, bo
         p.falta -= 1
         if p.falta > 0 { return (p.pv, p.yaw, false) }
         if p.alvo == 0 {
+            let spot = j.povo.free_spot()
+            if spot == NAO {
+                p.vai_para(0, destino(mut so, .Quiet, 0, p.embora))
+                return (0.0, p.yaw, false)
+            }
             p.porta = 1
             p.entra = true
+            p.spot = spot
             p.ao_lado = (so.u() - 0.5) * 0.3
             return (p.pv, p.yaw, false)
         }

@@ -2,6 +2,10 @@
 
 ## Próxima versão
 
+**Missa das 19h**
+- No fim da tarde, a partir das 18h20, quem passeia na praça começa a ir para a Igreja Matriz. Durante a missa a praça esvazia, e às 20h o povo sai pela porta e vai para casa.
+- Quem entra na igreja contigo por perto fica em pé no corredor, cada um no seu lugar, até a missa acabar.
+
 **Abertura com menos espera**
 - O jogo baixa uns 13 MB a menos antes de abrir no computador, e uns 11 MB a menos no celular. As fotos começam menores e ganham nitidez uma a uma, com o jogo já aberto.
 

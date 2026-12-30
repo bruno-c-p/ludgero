@@ -24,7 +24,7 @@ const FIXOS = [
   T('telemetria', 'telemetria.mjs', ['--jogo'], { portas: [8795], gb: 4 }), N('servidor', 'servidor/teste.mjs', { sala: true }), N('telemetria no servidor', 'servidor/teste-telemetria.mjs', { pasta: 'servidor', portas: [8796, 8797], usa: ['servidor/telemetria.mjs'] }),
   N('executor: affected tests', 'tests/affected.test.mjs', { usa: ['tests', 'game/blood', 'game/js', 'servidor/src'] }),
   N('comparação de quadros', 'tests/quadros/teste.mjs', { usa: ['tests/quadros'] }), N('executor', 'tests/roda.teste.mjs', { vagas: 2, usa: ['tests/roda.mjs', 'tests/blood'] }),
-  ...fs.readdirSync(path.join(RAIZ, 'tests/propriedades')).filter(f => f.endsWith('.test.mjs')).map(f => N('propriedades: ' + f.slice(0, -9), 'tests/propriedades/' + f, { gb: 1, minutos: 10, usa: ['tests/propriedades', 'blood/jogo', 'pipeline/blood', 'pipeline/frota', 'pipeline/aperta.mjs'] })),
+  ...fs.readdirSync(path.join(RAIZ, 'tests/propriedades')).filter(f => f.endsWith('.test.mjs')).map(f => N('propriedades: ' + f.slice(0, -9), 'tests/propriedades/' + f, { gb: 1, minutos: 10, usa: ['tests/propriedades', 'blood/jogo', 'pipeline/blood', 'pipeline/frota', 'pipeline/pack.mjs'] })),
 ];
 if (tem('--json')) { console.log(JSON.stringify([...COMPLETA, ...RAPIDA, ...FIXOS])); process.exit(0); }
 

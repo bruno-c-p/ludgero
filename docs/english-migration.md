@@ -70,10 +70,10 @@ git grep -cIE "$A|$P" 48389e5a6 -- tests/blood
 | `servidor` | names, comments, tests, scripts | errors a player can see, and the old address page |
 | `tests` | names, test titles, assertion messages, runner options, `defeitos.tsv` | labels the tests look for on screen |
 | `provas` | seven reports, proofs, mutation scripts | labels quoted from the game |
-| `pipeline`, except `gerador` | names, comments, script output, `origens.json` | signs and lettering, voice lines, place names |
+| `pipeline`, except `gerador` | names, comments, script output, `origins.json` | signs and lettering, voice lines, place names |
 | `pipeline/gerador` | the old three.js game, kept as a recording tool | text it records into the map |
 
-JSON is not in the table, because most of it is data. `pipeline/blood/origens.json`, `pacotes.json` and `cedo.json` are first-party configuration and belong to the pipeline batch.
+JSON is not in the table, because most of it is data. `pipeline/blood/origins.json`, `pacotes.json` and `cedo.json` are first-party configuration and belong to the pipeline batch.
 
 ### Excluded
 
@@ -95,6 +95,7 @@ Something outside the source file depends on these names. Renaming one takes a c
 | Published addresses | `/sala/*`, `/telemetria/*`, every file under `game/` | cached pages request files that no longer exist |
 | WebAssembly exports | 77 distinct `jogo_*` names in `blood/` | the page, tests and proofs that call them |
 | Data formats | `.bin` headers (`vivo`, `mostradores`), `catalogo.js` fields | generators, page and Blood must change together |
+| Build scripts run on other commits | `pipeline/blood/compila.sh`, `pipeline/blood/versao.mjs` | `publicar.yml` and `game_at.mjs` run them by path on older commits, which have the old names |
 | Required checks | job ids `regras` and `origens` | pull requests wait forever for a check that never reports |
 | Commit trailer | `Gerado-ok:` | the generated-data check stops accepting it |
 

@@ -73,6 +73,7 @@ One launch of each, with other work on the machine, so take the times as an orde
 - About 90 MB remain, nearly all in mappings that the system does not name.
 - The opening still peaks higher than WebGL 2, by 332 to 367 MB in three of four pairs and 576 MB in the other (`check-opening.mjs`, 30 December 2026, busy machine). The medians are 1564 MB against 1199 MB. Six seconds after opening they are 1157 MB against 1135 MB.
 - Little of that is work the GPU has not finished: at most 48 MB of copies were ever waiting. Leaving photos for later while 32 MB of others waited did not lower the peak, so that limit is gone. About 250 MB of graphics memory stay with the process while nothing is waiting, and go in steps 2 to 5 s after the game opens. It looks like memory that was let go and is kept for reuse, which is not proven.
+- Keeping the temporary textures of a photo for the next one of the same size made the peak worse, in four of four rounds: a median of 2084 MB against 1736 MB without it and 1190 MB on WebGL 2. The page itself held 197 MB more at its peak. That code is gone too. The peak without it went from 1534 to 1869 MB between openings of the same code, so small gains need many rounds.
 - In that later run, on a busy machine, the process ended the trip at 1182 MB, against 1135 MB on WebGL 2.
 
 ## Browsers
@@ -81,7 +82,7 @@ One launch of each, with other work on the machine, so take the times as an orde
 |---|---|
 | Chromium 161 and Chrome 159 | the whole check passes |
 | Firefox 162, from Playwright, without a window | no WebGPU adapter. The match plays on WebGL 2 |
-| Firefox 162, from Playwright, with a window | the whole check passes, but it took 52 to 57 s to open on a busy machine, with a frame p99 of 116 to 192 ms. The pipelines were ready after 7 s in one run and 33 s in the other, so they are not the whole cause. WebGL 2 was not timed there |
+| Firefox 162, from Playwright, with a window | the whole check passes, but it took 52 to 57 s to open on a busy machine, with a frame p99 of 116 to 192 ms. `check-phases.mjs` later found WebGL 2 as slow there: 25.5 and 19.0 s, against 20.4 and 19.1 s on WebGPU, also on a busy machine, so neither pair counts |
 | Safari 27.2 | not tested: its remote automation is off on the test Mac |
 
 Two players in a room, one on each backend, see each other, and the one on WebGPU comes back to the room on WebGL 2 after losing the device (`check-rooms.mjs`). On the M4, with the room limits of #424, a declared jump of 2 km was accepted from both. The player was back in 5 s, 0.0 m from where they were.

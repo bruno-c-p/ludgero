@@ -27,14 +27,3 @@ test('ponte.js gives up waiting on WebGL only', () => {
   assert.equal(run({}), 0, 'WebGPU never draws ahead'); assert.ok(run(null) > 5, 'WebGL keeps its escape');
   assert.equal(run(null, false, 2) > 5, true); for (const side of [{}, null]) { assert.equal(run(side, true, 1), 0, 'one frame at a time on a simulated GPU'); assert.equal(run(side, true, 0), 1); }
 });
-
-test('with reuse, photos of one size share their temporary textures, and all of them go when the photos stop', async t => {
-  t.mock.timers.enable({ apis: ['setTimeout'] }); const { Squeezer } = await import('../play/squeeze.mjs');
-  const run = reuse => {
-    const made = [], thing = d => { const x = { label: d.label, createView: () => ({}), getMappedRange: () => new ArrayBuffer(16), unmap() {}, destroy() { x.dead = true; } }; made.push(x); return x; }, pass = { setPipeline() {}, setBindGroup() {}, draw() {}, end() {} };
-    const device = { features: new Set(['texture-compression-bc']), createBindGroupLayout: () => ({}), createPipelineLayout: () => ({}), createShaderModule: () => ({}), createRenderPipeline: () => ({}), createBindGroup: () => ({}), createTexture: thing, createBuffer: thing };
-    const b = { device, epoch: 0, unit: 0, units: [{}], garbage: [], manifest: { tools: { bc7: { interface: { textures: [] } } }, modules: {} }, applyClear() {}, endPass() {}, commands: () => ({ beginRenderPass: () => pass, copyTextureToBuffer() {}, copyBufferToTexture() {} }), allocate(t) { t.gpu = device.createTexture({ label: t.label }); }, uploadImage() {}, makeMips() {}, submit() { for (const g of b.garbage.splice(0)) g.destroy(); } };
-    const s = new Squeezer(b, reuse), temporary = () => made.filter(x => x.label === 'temporary'); s.photo({}, { width: 64, height: 64 }, true, false); const first = temporary().length; s.photo({}, { width: 64, height: 64 }, true, false); const second = temporary().length - first; const alive = temporary().filter(x => !x.dead).length; t.mock.timers.tick(1500); b.submit(); return { first, second, alive, left: temporary().filter(x => !x.dead).length };
-  };
-  const plain = run(false), reused = run(true); assert.equal(plain.second, plain.first); assert.equal(plain.alive, 0); assert.equal(reused.second, 0); assert.ok(reused.alive > 0); assert.equal(reused.left, 0);
-});

@@ -5,16 +5,14 @@ import { Squeezer } from './squeeze.mjs';
 const VERTEX = '#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID<<1&2,gl_VertexID&2)*2.-1.,0.,1.);}', COPY = '#version 300 es\nprecision highp float;uniform highp sampler2D t;uniform int k;out vec4 o;void main(){o=texelFetch(t,ivec2(gl_FragCoord.xy),k);}';
 const WGSL = '@group(0)@binding(0) var t:texture_2d<f32>;@vertex fn v(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{return vec4f(f32(i&1u)*4.-1.,f32(i>>1u)*4.-1.,0.,1.);}@fragment fn f(@builtin(position) p:vec4f)->@location(0) vec4f{return textureLoad(t,vec2i(p.xy),0);}';
 
-/** With `reuse`, another picture of the same size goes first through the same temporary textures, and nothing of it may remain. */
-export async function compare(photos, defines, reuse = false) {
+export async function compare(photos, defines) {
   const gl = document.createElement('canvas').getContext('webgl2'), { compressorDe, semCompressao } = await import('/blood/aperta.js'), squeeze = compressorDe(gl); if (!squeeze || squeeze.tipo !== 'BC') return { skipped: `WebGL has no BC here: ${semCompressao || squeeze?.tipo}` };
   const { device, adapter } = await openDevice(); if (!device.features.has('texture-compression-bc')) return { skipped: 'WebGPU has no BC here' };
-  const b = new Backend(document.createElement('canvas'), device, adapter, await (await fetch('/webgpu/out/shaders.json')).json(), defines), s = new Squeezer(b, reuse), program = gl.createProgram();
+  const b = new Backend(document.createElement('canvas'), device, adapter, await (await fetch('/webgpu/out/shaders.json')).json(), defines), s = new Squeezer(b), program = gl.createProgram();
   for (const [kind, text] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, COPY]]) { const x = gl.createShader(kind); gl.shaderSource(x, text); gl.compileShader(x); gl.attachShader(program, x); } gl.linkProgram(program);
   const module = device.createShaderModule({ code: WGSL }), copy = device.createRenderPipeline({ layout: 'auto', vertex: { module }, fragment: { module, targets: [{ format: 'rgba8unorm' }] } }), found = [];
   for (const [url, color, two] of photos) {
-    const image = await createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), a = gl.createTexture(), t = { params: {}, views: new Map() }; if (reuse) { const c = new OffscreenCanvas(image.width, image.height), x = c.getContext('2d'); x.fillStyle = '#f0f'; x.fillRect(0, 0, c.width, c.height); s.photo({ params: {}, views: new Map() }, c.transferToImageBitmap(), color, two); }
-    if (!squeeze(a, image, color, two) || !s.photo(t, image, color, two)) { found.push({ url, refused: true }); continue; } b.submit();
+    const image = await createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), a = gl.createTexture(), t = { params: {}, views: new Map() }; if (!squeeze(a, image, color, two) || !s.photo(t, image, color, two)) { found.push({ url, refused: true }); continue; } b.submit();
     for (const level of [0, 2, t.levels - 1]) {
       const w = Math.max(1, t.w >> level), h = Math.max(1, t.h >> level), one = new Uint8Array(w * h * 4), row = Math.ceil(w * 4 / 256) * 256;
       const to = gl.createTexture(), f = gl.createFramebuffer(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, to); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, to, 0);

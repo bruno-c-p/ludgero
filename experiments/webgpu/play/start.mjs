@@ -52,7 +52,7 @@ export async function start(tela, { defines, manifest }) {
   b.hidden = true; b.prepare(recipes).then(() => { mark('pipelines'); b.hidden = false; if (!query.has('keepmodules')) b.releaseModules(); // the switch is for check-memory.mjs
     if (b.errors.length) stop(b.errors[0]);  });
   badge('WebGPU experimental'); window.RENDER = { name: 'webgpu', backend: b, stop, marks };
-  const squeezer = new Squeezer(b, query.has('reuse')), compressor = squeezer.blocks ? Object.assign((t, image, color, two) => { try { return squeezer.photo(t.texture, image, color, two); } catch (x) { stop(`compression: ${x.message}`); return true; } }, { tipo: 'BC', motivo: '' }) : null;
+  const squeezer = new Squeezer(b), compressor = squeezer.blocks ? Object.assign((t, image, color, two) => { try { return squeezer.photo(t.texture, image, color, two); } catch (x) { stop(`compression: ${x.message}`); return true; } }, { tipo: 'BC', motivo: '' }) : null;
   return { busy: () => b.hidden && !b.stopped, gl: pageGl(b, `WebGPU ${info.vendor} ${info.architecture}`, stop), compressor, wrap: (env, page) => wrap(b, query.has('solta') ? null : squeezer, stop, env, page) };
 }
 

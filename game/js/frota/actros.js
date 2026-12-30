@@ -1,6 +1,6 @@
 export const CORES = { prata: 0xa7abad, branco: 0xe8e8e4, vermelho: 0x9c1c1c, azul: 0x1f3f73, preto: 0x17181a };
 const senta = x => ({ em: [x, 0, 2.42], quadril: 1.965, costas: .22, curva: .32, pe: [.10, 1.465, 2.96, .35] });
-export default { ficha: { nome: 'MB Actros 2651', jeito: { peso: .56, mola: 30, amort: 3.2, curso: .14, mergulho: 1.35, rola: 1.40, treme: 1.05, cg: 1.0, freio: .74, volante: .56, inercia: 1.15, tras: 1.02, solta: .82, vao: .26, piso: 1.05, resiste: 4.6, morro: .70, marchas: [6.4, 3.8, 2.4, 1.60, 1.15, .82], torque: [1, 1, .96, .84, .55], turbo: { ganho: .18, atraso: .9 }, folga: 1.04, cambio: .38 },
+export default { ficha: { nome: 'MB Actros 2651', traffic: { a: 1.43, freio: .74 }, jeito: { peso: .62, mola: 30, amort: 3.2, curso: .14, mergulho: 1.35, rola: 1.25, treme: 1.05, cg: 1, freio: .8, volante: .6, inercia: 1.15, tras: 1.02, solta: .82, vao: .26, piso: 1.05, resiste: 4.6, morro: .70, marchas: [6.4, 3.8, 2.4, 1.60, 1.15, .82], torque: [1, 1, .96, .84, .55], turbo: { ganho: .18, atraso: .9 }, folga: 1.04, cambio: .38 },
   L: 7.1, w: 1.25, wb: 3.25, zf: 2.11, eixo: [1.04, .93], eixo3: 1.35, r: .522, tw: .285, y0: .75, h: 3.8, teto: 3.80, hx: 1.25, v: 34, acc: 2.75, grip: .8, m: 9300, terra: .85, gl: [1.29, 3.66], sg: [2.23, 3.03],
   idade: .12, cols: Object.values(CORES), metal: [CORES.prata, CORES.azul] },
   caminhao: 1, lugares: [{ ...senta(.62), volante: [.62, 2.335, 2.8, .225] }, senta(-.62)], rua: .06, letra: 'A',

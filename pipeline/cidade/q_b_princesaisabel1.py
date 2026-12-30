@@ -1,5 +1,5 @@
-from bairro import *
-from dest2_pecas import *
+from district import *
+from highlight2_pieces import *
 def yard(p):
     L, D = p.L, p.D; ground_mat(p, .3, L, -D, .02, 'concreto', 0x99958c, .13, 5); g = .5; a, b = 4.6, 9.
     def fence(x0, x1): muro(p, x0, x1, g, 0x8f8679, 'pedra', e=.2, sol=0); railing2(p, x0, x1, g, 2.2, 0x8d9294, 't', -.09, 2.5, dd=1); solid(p, x0, x1, -.2, 0, -.5, 2.2)

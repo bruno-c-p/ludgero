@@ -1,5 +1,5 @@
-import os, casas, pecas; os.environ.setdefault("AM", "400")
-from casas import *
+import os, houses, pieces; os.environ.setdefault("AM", "400")
+from houses import *
 put_ = Mesh.put; Mesh.put = lambda s, P, N, U, F, cor, tipo, lm=None: put_(s, P, N, U if tipo[0] != 24 else np.zeros((np.size(U) // 2, 2)), F, cor, tipo, lm)
 cx_ = Building.cx; Building.cx = lambda p, x0, x1, y0, y1, z0, z1, ch=0, tira='', lm=0, tinta=None: cx_(p, x0, x1, y0, y1, z0, z1, 0, tira, lm, tinta)
 def sill_(p, x, X, y, z, d, c): p.piece(('pei', round(X - x, 2), c), x, y, z, lambda: (p.mat('granito', c), p.cx(-.05, X - x + .05, -.05, -.006, -d + .05, .07, 0, 't')))
@@ -20,7 +20,7 @@ def split(p, x, y, z, sup=1, far=0):
     def f(): p.mat('liso', 0xdfe0dc); p.cx(-.4, .4, 0, .55, .12, .42, 0, ''); p.mat('borracha', 0x2a2d2e); p.disc(-.1, .28, .422, .225, 14); p.mat('alu', 0xb9bbb9); p.cx(-.33, .13, .27, .29, .422, .43, 0, 't'); p.cx(-.11, -.09, .06, .5, .422, .43, 0, 't'); [p.cx(s - .018, s + .018, -.05, 0, 0, .42, 0, 't') for s in (-.28, .28)]
     p.piece(('spl',), x, y, z, f)
 def texto(p, s, x, y, h, z, c, mt='liso', e=.03, meio=1, larg=None, grosso=0, deita=0):
-    cu = casas.bpy.data.curves.new('t', 'FONT'); cu.body = s; cu.resolution_u = 2 if h > .5 else 1; cu.offset = grosso; cu.shear = deita; g = e if h > .4 else 0; cu.extrude = g / 2; cu.fill_mode = 'BACK' if not g else 'BOTH'; ob = casas.bpy.data.objects.new('t', cu); casas.bpy.context.scene.collection.objects.link(ob); me = ob.evaluated_get(casas.bpy.context.evaluated_depsgraph_get()).to_mesh(); me.calc_loop_triangles(); V = np.array([v.co[:] for v in me.vertices]); F = np.array([t.vertices[:] for t in me.loop_triangles]); casas.bpy.data.objects.remove(ob)
+    cu = houses.bpy.data.curves.new('t', 'FONT'); cu.body = s; cu.resolution_u = 2 if h > .5 else 1; cu.offset = grosso; cu.shear = deita; g = e if h > .4 else 0; cu.extrude = g / 2; cu.fill_mode = 'BACK' if not g else 'BOTH'; ob = houses.bpy.data.objects.new('t', cu); houses.bpy.context.scene.collection.objects.link(ob); me = ob.evaluated_get(houses.bpy.context.evaluated_depsgraph_get()).to_mesh(); me.calc_loop_triangles(); V = np.array([v.co[:] for v in me.vertices]); F = np.array([t.vertices[:] for t in me.loop_triangles]); houses.bpy.data.objects.remove(ob)
     k = h / V[:, 1].max(); V = V * [k if not larg else larg / np.ptp(V[:, 0]), k, 1]; V[:, 0] += x - (V[:, 0].min() + V[:, 0].max()) / 2 if meio else x - V[:, 0].min(); V[:, 1] += y; V[:, 2] += z + g / 2 + (0 if g else .012); a = V[F]; n = nz(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0])); 
     if not g: F = np.where((n[:, 2] < 0)[:, None], F[:, ::-1], F); n = abs(n)
     P, N, G = [], [], []; ix = {}
@@ -37,13 +37,13 @@ def gate_l(p, v, x, y, Z, w, h):
 def ridge_(p, a, b, cor=0xffffff):
     a, b = np.array(a, float), np.array(b, float); d = nz(b - a); l = nz(np.cross(d, [0, 1, 0])); u = np.cross(l, d); p.mat('telha', cor, 7); p.strip_of(np.array([[q + l * x + u * y for x, y in ((.15, -.05), (.07, .07), (-.07, .07), (-.15, -.05))] for q in (a, b)]), [0, np.linalg.norm(b - a)], [0, .14, .28, .42])
 def gutter_(p, x0, x1, y, z, c=0x8f9496, r=.065): p.mat('zinco', c); p.cx(x0, x1, y - .1, y, z, z + .12, 0, 't')
-pecas.portao = gate_l; pecas.sill, pecas.porta, pecas.vitrine, casas.ridge, casas.gutter = sill_, door_, shopwindow_, ridge_, gutter_; pecas.ridge = ridge_
-opening_ = pecas.opening
+pieces.portao = gate_l; pieces.sill, pieces.porta, pieces.vitrine, houses.ridge, houses.gutter = sill_, door_, shopwindow_, ridge_, gutter_; pieces.ridge = ridge_
+opening_ = pieces.opening
 def opening(p, v, cor, z, mat, suj):
     if p.inside: return opening_(p, v, cor, z, mat, suj)
     y0 = 1. if v['y'] > .02 else v['y']; dx, dy = v['x'], v['y'] - y0; m = lambda u: {k: ([m(i) for i in a] if k == 'vs' else round(a - dx, 3) if k == 'x' else round(a - dy, 3) if k == 'y' else a) for k, a in u.items()}; u = m(v); p.nv = getattr(p, 'nv', 0) + 1; p.piece(('vao', repr(u), cor, mat, p.nv % 3 if v['t'] == 'j' else 0), dx, dy, z, lambda: opening_(p, u, cor, 0, mat, suj))
-pecas.opening = opening
-main_body_ = casas.main_body
+pieces.opening = opening
+main_body_ = houses.main_body
 def main_body(p, x0, x1, z0, z1, y1, cor, f=(), d=(), e=(), t=(), y0=None, mat='reboco', suj=1.):
     main_body_(p, x0, x1, z0, z1, y1, cor, *[[v for v in l if v['t'] != 's'] for l in (f, d, e, t)], y0=y0, mat=mat, suj=suj)
     for q, l in zip('adef', (f, d, e, t)):

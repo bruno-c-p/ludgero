@@ -1,4 +1,4 @@
-from bairro import *
+from district import *
 from shapely.geometry import LineString
 COMUM = 1; AXIS = [[-452, -86], [-420, -128], [-415, -132], [-410, -132], [-346, -76], [-267, 6], [-311, 48]]; BR_ = 0xe4e2da
 v_ = lambda k, x, y, w, h, c=0xd4d6d6, **o: dict(dict(k=k, x=x, y=y, w=w, h=h, c=c, rc=BR_), **o)
@@ -156,7 +156,7 @@ def put(R, nome, lado, s0, s1, o, D, fn, cl=0, **k):
     R.obras.clear(); R.put(nome, lado, s0, s1, o, D, fn, **k); q = R.obras[0]; cola(q) if cl else WORKS.append(q)
 QF = {l.id: l for l in B.lotes}
 def aberto(l):
-    from bairro_casas import flat
+    from district_houses import flat
     c = l.casas[0]; G = flat(l, c); L = l.L; lx = lambda x: l.lo(c['a'] + c['u'] * x)[0]; car = plinth = None
     if G['gar']: x = lx(G['gar']['x']); car = [x - 1.7, x + 1.7]; k = max(0, .3 - car[0]) - max(0, car[1] - (L - .3)); car = [car[0] + k, car[1] + k]
     x = lx(G['porta']['x'])

@@ -1,5 +1,5 @@
-from bairro import *
-from dest5_pecas import *
+from district import *
+from highlight5_pieces import *
 def becker(p):
     L, D = p.L, p.D; H = 7.; vm = 0xb52e2a; b = 0xe2e2dd; F = [dict(k='W', ramo=0, x=12.2, y=.02, w=6.4, h=3., c=0x55585a)]
     par(p, L, p.low, H, vm, F)

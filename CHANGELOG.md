@@ -7,6 +7,12 @@
 - No celular a página também não fica mais parada na logo enquanto a placa prepara os desenhos. E se a placa nunca responder, o jogo para de esperar e abre assim mesmo.
 - Na primeira visita, o menu aparece em poucos segundos e o jogo abre antes: só os desenhos da primeira imagem são preparados na carga. Chuva, faíscas e outros efeitos ficam prontos depois.
 
+**Salas mais justas**
+- A sala não aceita mais o que o jogo não faz: tiro de longe demais ou rápido demais, carro puxado do outro lado da cidade e gente que atravessa o mapa de repente. Quem joga com internet ruim não perde nada com isso, e o "Ir pra lá" do mapa segue valendo.
+
+**Carro dos amigos**
+- O carro de um amigo não dá mais tranco quando a internet de um dos dois é lenta ou perde dados. Antes ele parava e pulava umas duas vezes por segundo com 300 ms de ping.
+
 **Tela de carregar**
 - Do primeiro segundo até dar para jogar, a tela diz o que está fazendo: baixando o jogo, preparando os desenhos, carregando a cidade, montando as ruas. A barra não volta para trás, e a porcentagem acompanha melhor o tempo que falta.
 - Enquanto carrega, o botão Jogar fica apagado. Se tu apertar antes da hora, o jogo começa sozinho quando ficar pronto.
@@ -18,6 +24,7 @@
 **Pausa com abas**
 - A pausa agora é uma tela só, com abas no topo: Jogo, Sala, Opções e Ajuda. Os controles e os créditos ficam em Ajuda, separados em a pé, no veículo e drone. A hora e o dinheiro aparecem no topo.
 - Dá para usar o menu inteiro sem mouse. Setas ou WASD andam também dentro dos painéis, Q e E trocam de aba, Esc volta uma coluna e depois pro jogo, e P volta direto. No controle: direcional, LB e RB, B e Start. As dicas do rodapé mudam para o aparelho usado por último.
+- O mapa virou uma aba da pausa: filtros, lugares por distância, detalhe do lugar, rota e legenda, tudo por teclado, controle ou toque. M ou um toque no mapinha abre direto nela. Sozinho, o jogo agora fica pausado com o mapa aberto.
 - Sair da sala e rodar o benchmark pedem confirmação. No celular, os botões da pausa têm pelo menos 44 px.
 
 **Opções explicadas**

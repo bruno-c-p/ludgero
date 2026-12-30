@@ -1,5 +1,5 @@
-from bairro import *
-from dest7_pecas import *
+from district import *
+from highlight7_pieces import *
 B = District(__name__, ficha='pedro_hipolito_rodrigues', limits=(117, 240.2), seed=280, skip_list=['casa e5', 'frente e5'])
 REMOVED, WORKS = B.build(); REMOVED += [[round(v, 1) for v in world_().b[i][3]] for i in (4252, 4253)]
 WORKS.append(on_map('bloco da escola', (1637.84, 247.79), (1673.6, 253.84), 9, block5, low=-2.6))

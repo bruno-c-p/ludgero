@@ -1,6 +1,6 @@
-from bairro_pecas import *
+from district_pieces import *
 from q_joseeing import walk, block3, globe, cypress
-casas.telha, casas.ridge = telha, ridge
+houses.telha, houses.ridge = telha, ridge
 def face_(p, w, y0, y1, c, F=(), z=0, mt='reboco'):
     with p.at(mv(0, 0, z)): par(p, w, y0, y1, c, F, mt)
 def nome(p, s, x, y, h, z, c, larg):

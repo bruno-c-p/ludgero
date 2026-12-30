@@ -12,7 +12,7 @@ pub const LUZ: u32 = 50
 
 /// A pole and its two meshes: the full one and `far`, a few flat pieces.
 @derive(Copy)
-pub struct Pole { pub x: f32, pub y: f32, pub z: f32, pub start: u32, pub end: u32, pub far_start: u32, pub far_end: u32 }
+pub struct Pole { pub bounds: Caixa, pub start: u32, pub end: u32, pub far_start: u32, pub far_end: u32 }
 
 pub struct Bloco { pub poles: Vec<Pole>, pub caixa: Caixa }
 
@@ -216,15 +216,21 @@ pub fn bloco(mut f: Malha, m: Mundo, r: Ruas, bi: u64, bj: u64) -> Bloco {
         let (x, y, z) = (r.postes[k], r.postes[k + 1], r.postes[k + 2])
         let (start, v0) = (f.i.len().to_u32(), f.conta())
         poste(mut f, x, y, z, r.postes[k + 3], r.postes[k + 4], r.postes[k + 5])
-        for q in v0..f.conta() { caixa.junta(f.x(q), f.y(q), f.z(q)) }
-        poles.push(Pole { x, y, z, start, end: f.i.len().to_u32(), far_start: 0, far_end: 0 })
+        let bounds = Caixa.vazia()
+        for q in v0..f.conta() {
+            bounds.junta(f.x(q), f.y(q), f.z(q))
+            caixa.junta(f.x(q), f.y(q), f.z(q))
+        }
+        poles.push(Pole { bounds, start, end: f.i.len().to_u32(), far_start: 0, far_end: 0 })
     }
     // together at the end, so the far poles of a street join into few draws
     for n in 0..here.len() {
         let k = here[n]
+        let v0 = f.conta()
         poles[n].far_start = f.i.len().to_u32()
         far_pole(mut f, r.postes[k], r.postes[k + 1], r.postes[k + 2], r.postes[k + 3], r.postes[k + 4], r.postes[k + 5])
         poles[n].far_end = f.i.len().to_u32()
+        for q in v0..f.conta() { poles[n].bounds.junta(f.x(q), f.y(q), f.z(q)) }
     }
     Bloco { poles, caixa }
 }

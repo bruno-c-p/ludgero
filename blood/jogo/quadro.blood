@@ -970,6 +970,8 @@ const NO_WALL: f32 = 2800.0
 /// in place of the size bands of a building: it is in view, and its plain box is what gets drawn
 const AS_BOX: u64 = 99
 
+priv fn box_from(c: Caixa) -> f32 { BOX_FROM * (if c.y1 - c.y0 > TALL { 2.5 } else { 1.0 }) }
+
 const PAREDE_CURTA: f32 = 45.0
 
 @derive(Copy)
@@ -1028,7 +1030,7 @@ priv fn see_pieces(mut o: Oculto, i: u64, q: Quadra, l: [Pedaco], pl: [f32; 24],
         let c = l[w].caixa
         let d = c.longe(x, z) * peso
         let (a, b) = q.box_of(w)
-        o.vista.push(if !ve_caixa(pl, c) || (d > NO_WALL && q.bairro && q.obras[w].cola) || !o.ainda_ve(i, w, c) { 0u64 } else if b > a && d > BOX_FROM * (if c.y1 - c.y0 > TALL { 2.5f32 } else { 1.0f32 }) { AS_BOX } else { std.num.min(n, faixa_de(d)) + 1 })
+        o.vista.push(if !ve_caixa(pl, c) || (d > NO_WALL && q.bairro && q.obras[w].cola) || !o.ainda_ve(i, w, c) { 0u64 } else if b > a && d > box_from(c) { AS_BOX } else { std.num.min(n, faixa_de(d)) + 1 })
     }
     o.guarda(i)
 }
@@ -1089,6 +1091,8 @@ priv fn block_boxes(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, t: Distancia) {
 /// Distance times `peso` from which a pole is a few flat pieces.
 const FULL_POLE: f32 = 320.0
 
+priv fn pole_reach(peso: f32) -> f32 { (ALCANCE_RUA + 200.0) / std.f32.max(1.0, peso * 0.6) }
+
 priv fn ruas_de_pe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     if j.montes != 0 {
         placa.Gl.liga_vao(j.montes)
@@ -1106,13 +1110,13 @@ priv fn ruas_de_pe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl 
         }
         if n > 0 { j.tri(n, ini, 1) }
     }
-    let reach = (ALCANCE_RUA + 200.0) / std.f32.max(1.0, j.peso * 0.6)
+    let reach = pole_reach(j.peso)
     for i in 0..j.ruas3d.len() {
         let q = j.ruas3d[i]
         if q.peca.vaga.ni == 0 || q.b.caixa.longe(x, z) > reach || !ve_caixa(pl, q.b.caixa) || !j.oculto.ve(q.b.caixa) { continue }
         for p in q.b.poles {
-            let d = hip(p.x - x, p.z - z)
-            if d > reach || !ve_bola(pl, p.x, p.y + 4.5, p.z, 5.2) || !j.oculto.ve_bola(p.x, p.y + 4.5, p.z, 5.2) { continue }
+            let d = p.bounds.longe(x, z)
+            if d > reach || !ve_caixa(pl, p.bounds) || !j.oculto.ve(p.bounds) { continue }
             if d * j.peso < FULL_POLE { j.folhas.quer(q.peca.vaga, p.start, p.end - p.start) } else { j.folhas.quer(q.peca.vaga, p.far_start, p.far_end - p.far_start) }
         }
     }

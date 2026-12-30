@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { aperta } from '../aperta.mjs'; import { medianRoads } from './canteiro.mjs';
+import { readFileSync, writeFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { pack } from '../aperta.mjs'; import { medianRoads } from './canteiro.mjs';
 const GAME = new URL('../../game/', import.meta.url), w = JSON.parse(readFileSync(new URL('data/world.json', GAME))), r = gunzipSync(readFileSync(new URL('data/roads.bin', GAME)));
 const g = gunzipSync(readFileSync(new URL('data/height.bin', GAME))), CX = 2049, nh = g.length / 2, CZ = nh / CX, H = new Uint16Array(nh);
 for (let z = 0, k = 0; z < CZ; z++) for (let x = 0, q = 0; x < CX; x++, k++) { const e = g[k] | g[k + nh] << 8; q += (e >> 1) ^ -(e & 1); H[k] = (z ? H[k - CX] : 0) + q; }
@@ -7,7 +7,7 @@ const mm = x => +x.toFixed(3);
 const floorAt = ([x, z], [bx, bz], D, alt = 0) => { const l = Math.hypot(bx - x, bz - z) + 1e-5, e = (bx - x) / l, s = (bz - z) / l, h = [[0, 0], [l, 0], [0, -D], [l, -D], [l / 2, 0]].map(([u, v]) => heightAt(x + e * u - s * v, z + s * u + e * v)), lo = Math.min(...h); return mm(Math.max(h[4] + .19, lo + (Math.max(...h) - lo) * .7 + .12) + alt); };
 const corners = b => { const [x, z] = b[3], c = Math.cos(b[4]), s = Math.sin(b[4]), p = b[7] || !(b[8]?.length >= 8) ? [-1, -1, 1, -1, 1, 1, -1, 1].map((_, i, l) => i % 2 ? z + s * b[5] * l[i - 1] + c * b[6] * l[i] : x + c * b[5] * l[i] - s * b[6] * l[i + 1]) : b[8].flat(); const r = []; for (let i = 0; i + 1 < p.length; i += 2) r.push(mm(heightAt(p[i], p[i + 1]))); return r; };
 let o = 0; const bl = [], curb = w.mesh.curb.map(([i, j, offset, n]) => { const c = r.subarray(offset, offset + n * 8), l = [i, j, o, c.length / 8]; bl.push(c); o += c.length; return l; });
-const all = Buffer.concat(bl); writeFileSync(new URL('blood/guias.bin', GAME), aperta(all, [[0, all.length / 8, 4, 2]]));
+const all = Buffer.concat(bl); writeFileSync(new URL('blood/guias.bin', GAME), pack(all, [[0, all.length / 8, 4, 2]]));
 writeFileSync(new URL('blood/mundo.json', GAME), JSON.stringify({ river: w.river, bld: w.bld.map(b => [b[0], b[1], 0, ...b.slice(3, 9), corners(b)]), roads: w.roads.map(r => { if (!r[4]) return r; const q = r.slice(), p = r[6].flat(); q[11] = [heightAt(p[0], p[1]), heightAt(p.at(-2), p.at(-1))].map(mm); return q.length > 12 ? (() => { throw Error('the road already uses position 11'); })() : Array.from(q, v => v ?? null); }), cant: medianRoads(w.roads), mesh: { curb } }));
 const list = JSON.parse(readFileSync(new URL('arv/q/lista.json', GAME))).filter(q => q && typeof q === 'object' && !Array.isArray(q));
 const cityBlocks = list.map(({ nome, c, r, bairro, tira, obras }) => ({ nome, c, r, y: mm(heightAt(...c)), ...bairro && { bairro: 1 }, ...tira && { tira }, obras: obras.map(({ a, b, D, cola, alt, solidos = [], fundo }) => {

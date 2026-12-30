@@ -1,5 +1,5 @@
 import { acha } from '../gerador/acha.mjs';
-import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { aperta } from '../aperta.mjs';
+import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { pack } from '../aperta.mjs';
 const ROOT = path.resolve(new URL('../../game', import.meta.url).pathname), OUT_DIR = path.join(ROOT, 'blood');
 const MIME = { html: 'text/html', js: 'text/javascript', json: 'application/json', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', css: 'text/css', wasm: 'application/wasm' };
 const S = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = acha(u); if (!f) { r.writeHead(404); return r.end(); }
@@ -31,5 +31,5 @@ const cells = new Map(); for (const q of o.l) { const k = Math.floor(q[0] / 256)
 const squares = [], L = Buffer.alloc(o.l.length * 14); let at = 0; for (const [k, l] of cells) { const [i, j] = k.split(',').map(Number); squares.push([i, j, l.length]); l.sort((a, b) => a[3] - b[3] || a[0] - b[0]);
   for (const [x, y, z, t, s, r, , hit] of l) { L.writeFloatLE(x, at); L.writeFloatLE(z, at + 4); L.writeUInt16LE(Math.max(0, Math.min(65535, Math.round((y + 64) * 64))), at + 8); L[at + 10] = t; L[at + 11] = Math.max(1, Math.min(255, Math.round(s * 64))); L[at + 12] = Math.round(((r / 6.2831853 % 1) + 1) % 1 * 255); L[at + 13] = hit; at += 14; } }
 const raw = Buffer.concat([...P, Buffer.from(Uint32Array.from(I).buffer), L]), header = Buffer.from(JSON.stringify({ nv, ni: I.length, tipos: kinds, quadros: squares, limpos: o.limpos, plantas: o.l.length })), H = Buffer.alloc(4); H.writeUInt32LE(header.length);
-fs.writeFileSync(path.join(OUT_DIR, 'mato.bin'), Buffer.concat([H, header, aperta(raw, [[0, nv, 7, 4], [nv * 28, I.length / 3, 3, 4], [nv * 28 + I.length * 4, o.l.length, 7, 2]])])); o.f.forEach((f, k) => fs.writeFileSync(path.join(OUT_DIR, `mato${k}.webp`), Buffer.from(f, 'base64')));
+fs.writeFileSync(path.join(OUT_DIR, 'mato.bin'), Buffer.concat([H, header, pack(raw, [[0, nv, 7, 4], [nv * 28, I.length / 3, 3, 4], [nv * 28 + I.length * 4, o.l.length, 7, 2]])])); o.f.forEach((f, k) => fs.writeFileSync(path.join(OUT_DIR, `mato${k}.webp`), Buffer.from(f, 'base64')));
 console.log(nv, 'vertices', I.length / 3, 'triangles', o.l.length, 'plants', squares.length, 'squares', o.limpos.length, 'fenced points', ['mato.bin', 'mato0.webp', 'mato1.webp', 'mato2.webp', 'mato3.webp'].map(f => f + ' ' + (fs.statSync(path.join(OUT_DIR, f)).size / 1024 | 0) + ' KB').join(', '), 'largest texture', uv);

@@ -38,7 +38,7 @@ export function maxSteer(v, vf, mu = 1) { const wb = v.S.wb || 2.4; return Math.
 
 export function roll(v, dt, o) {
   const [a, b, wb] = axes(v), k2 = inertia(v), S = v.S, J = v.J, s = Math.sin(v.yaw), c = Math.cos(v.yaw); let f = v.vx * s + v.vz * c, l = v.vx * c - v.vz * s, w = v.yr; const f0 = f, l0 = l;
-  const dizzy = v.tonto > 0, so = !v.drv && !v.ai, th = o.morto || dizzy ? 0 : v.th, hand = v.hb || so, vm = S.v * (o.off ? S.terra || .62 : 1) * (1 - v.dmg * .25) * (v.boost || 1);
+  const dizzy = v.dizzyTime > 0, so = !v.drv && !v.ai, th = o.isDead || dizzy ? 0 : v.th, hand = v.hb || so, vm = S.v * (o.off ? S.terra || .62 : 1) * (1 - v.dmg * .25) * (v.boost || 1);
   const detour = Math.abs(f) > 2 && f > 0 ? Math.atan2(l, f) : 0, aj = v.drv ? clamp(Math.abs(detour) * 4 - .25) : 0;
   const lim = maxSteer(v, f, o.mu) + Math.abs(detour) * .9; const st = clamp(v.steer + detour * .62 * aj, -Math.min(.7, lim), Math.min(.7, lim)), cs = Math.cos(st), sn = Math.sin(st);
   if (J.marchas) gearbox(v, f, th, dt); if (J.turbo) v.sopro = damp(v.sopro || 0, th > 0 && spin(v, f, v.mar || 0) > .22 ? th : 0, th > 0 ? 2.3 / J.turbo.atraso : 5, dt);
@@ -65,18 +65,18 @@ export function roll(v, dt, o) {
 }
 
 export function driveStep(v, dt, o) {
-  const S = v.S, lv = isLight(v), s = Math.sin(v.yaw), c = Math.cos(v.yaw); let f = v.vx * s + v.vz * c, l = v.vx * c - v.vz * s; const f0 = f, l0 = l, ar = highness(v), pull = 1 - .5 * ar; const so = !v.drv && !v.ai, th = o.morto ? 0 : v.th, hand = v.hb || so, vm = S.v * (o.off ? S.terra || .62 : 1) * (1 - v.dmg * .25) * (v.boost || 1);
-  if (S.eletrica) v.puxa = th > 0 ? Math.min(1, (v.puxa || 0) + dt * 1.5) : 0;
-  if (S.eletrica && th > 0 && f > -.5) { const q = Math.max(0, f / vm); f += S.acc * (v.boost || 1) * th * v.puxa * Math.max(0, 1 - q ** 5) * (o.off ? .7 : 1) * pull * dt; }
+  const S = v.S, lv = isLight(v), s = Math.sin(v.yaw), c = Math.cos(v.yaw); let f = v.vx * s + v.vz * c, l = v.vx * c - v.vz * s; const f0 = f, l0 = l, ar = highness(v), pull = 1 - .5 * ar; const so = !v.drv && !v.ai, th = o.isDead ? 0 : v.th, hand = v.hb || so, vm = S.v * (o.off ? S.terra || .62 : 1) * (1 - v.dmg * .25) * (v.boost || 1);
+  if (S.eletrica) v.pullTime = th > 0 ? Math.min(1, (v.pullTime || 0) + dt * 1.5) : 0;
+  if (S.eletrica && th > 0 && f > -.5) { const q = Math.max(0, f / vm); f += S.acc * (v.boost || 1) * th * v.pullTime * Math.max(0, 1 - q ** 5) * (o.off ? .7 : 1) * pull * dt; }
   else if (S.pedala && th > 0 && f > -.5) f += pedalPush(v, f, th, vm) * (v.boost || 1) * (o.off ? .8 : 1) * pull * dt;
   else if (th > 0 && f > -.5) { const m = gear(v, f); if (m > (v.mar ?? m) && !v.bici) v.corte = .13; v.mar = m; const q = Math.max(0, f / vm); f += S.acc * (v.boost || 1) * (v.bici ? 1 : .8 + GEAR[m] * .25) * th * Math.max(0, 1 - q * q * .92 - .08 * q) * (o.off ? .8 : 1) * (v.corte > 0 ? .15 : 1) * pull * dt; }
   else if (th < 0 && f < .5) f = Math.max(-2.2, f - 2.5 * dt); else if (th < 0) f -= Math.min(f, (lv ? 6 : 9.6) * v.J.freio * (1 - .6 * ar) * o.mu * -th * dt); else f -= Math.sign(f) * Math.min(Math.abs(f), (.5 + Math.abs(f) * .03 + (o.off ? 1.3 : 0)) * (v.grau ? 1 - .85 * ar : 1) * dt); v.corte = Math.max(0, (v.corte || 0) - dt);
   if (hand) f -= Math.sign(f) * Math.min(Math.abs(f), 4.6 * o.mu * dt); if (o.off) f -= f * .12 * dt;
-  const V = Math.abs(f); let w = balance(v, dt, f, o.mu, pull); if (v.hb && V > 4) w += (v.guia || 0) * 1.1 * clamp(V / 14); v.yr = damp(v.yr, w, 16, dt); f -= Math.sign(f) * Math.min(V, Math.abs(v.yr * f) * .035 * dt);
+  const V = Math.abs(f); let w = balance(v, dt, f, o.mu, pull); if (v.hb && V > 4) w += (v.guidePath || 0) * 1.1 * clamp(V / 14); v.yr = damp(v.yr, w, 16, dt); f -= Math.sign(f) * Math.min(V, Math.abs(v.yr * f) * .035 * dt);
   const seg = o.mu * (v.hb ? 3.6 : 13) * dt; l -= clamp(l, -seg, seg); f -= o.dh * g0 * dt; if ((hand || !th && Math.abs(o.dh) < .035) && Math.hypot(f, l) < .3) f = l = v.yr = 0;
   v.af = (f - f0) / dt + o.dh * g0; v.al = v.yr * f; v.vf = f; v.vl = l; v.vx = s * f + c * l; v.vz = c * f - s * l; v.skid = Math.abs(l) > 1.4 ? clamp((Math.abs(l) - 1) / 4) : 0; if (v.hb && V > 4) v.skid = Math.max(v.skid, .5); if (th < -.8 && f > 8) v.skid = Math.max(v.skid, .35);
 }
-export function dragStep(v, dt, mu) { const V = Math.hypot(v.vx, v.vz), k = V ? Math.max(0, 1 - g0 * .5 * mu * dt / V) : 0, s = Math.sin(v.yaw), c = Math.cos(v.yaw); v.vx *= k; v.vz *= k; v.yr *= 1 - 1.4 * dt; if (V < .3) { v.vx = v.vz = v.yr = 0; } v.vf = v.vx * s + v.vz * c; v.vl = v.vx * c - v.vz * s; v.af = v.al = v.guia = v.pede = 0; if (v.inc) { v.roll = clamp(v.roll - v.inc, -1.36, 1.36); v.inc = v.incv = 0; } v.skid = V > 2 ? .4 : 0; }
+export function dragStep(v, dt, mu) { const V = Math.hypot(v.vx, v.vz), k = V ? Math.max(0, 1 - g0 * .5 * mu * dt / V) : 0, s = Math.sin(v.yaw), c = Math.cos(v.yaw); v.vx *= k; v.vz *= k; v.yr *= 1 - 1.4 * dt; if (V < .3) { v.vx = v.vz = v.yr = 0; } v.vf = v.vx * s + v.vz * c; v.vl = v.vx * c - v.vz * s; v.af = v.al = v.guidePath = v.pede = 0; if (v.inc) { v.roll = clamp(v.roll - v.inc, -1.36, 1.36); v.inc = v.incv = 0; } v.skid = V > 2 ? .4 : 0; }
 
 function face(v, px, pz, s, c) { const x = px - v.x, z = pz - v.z, u = x * s + z * c, l = x * c - z * s, a = v.hz - Math.abs(u), b = v.hx - Math.abs(l); if (a <= 0 || b <= 0) return null; if (a < b) { const q = -Math.sign(u) || 1; return [s * q, c * q, a]; } const q = -Math.sign(l) || 1; return [c * q, -s * q, b]; }
 const CORNERS = [[1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1], [0, 1]];

@@ -169,7 +169,7 @@ pub struct Vulto { pub x: f32, pub z: f32, pub s: f32, pub c: f32, pub hx: f32, 
 pub fn vulto_de(c: Carrinho, q: Motorista) -> Vulto {
     let fi = FROTA[c.tipo]
     let (s, co) = std.f32.sin_cos(c.yaw)
-    Vulto { x: c.x, z: c.z, s, c: co, hx: fi.hx, hz: fi.hz, v: c.rapidez(), re: q.re > 0.0, fora: q.fora > 0.0, freia: 4.4f32 * fi.grip * std.f32.min(1.0, fi.freio), dono: if c.entrando { .Jogador } else { c.dono } }
+    Vulto { x: c.x, z: c.z, s, c: co, hx: fi.hx, hz: fi.hz, v: c.rapidez(), re: q.re > 0.0, fora: q.fora > 0.0, freia: 4.4f32 * fi.grip * std.f32.min(1.0, if c.dono == .Jogador || fi.moto { fi.freio } else { fi.calm[3] }), dono: if c.entrando { .Jogador } else { c.dono } }
 }
 
 priv fn Vulto.ate_parar(v: Vulto, d: f32) -> f32 { std.f32.sqrt(2.0f32 * v.freia * std.f32.max(0.0, d)) }

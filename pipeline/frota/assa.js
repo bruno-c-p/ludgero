@@ -1,4 +1,4 @@
-import { grava, peso } from './arquivo.mjs'; import { FROTA } from '../../game/js/frota/catalogo.js'; import { MeshoptSimplifier as MS } from 'meshoptimizer'; import { merge, mirror } from './geo.js'; import { oclui } from './oclusao.mjs'; await MS.ready;
+import { writeVehicle, weigh } from './arquivo.mjs'; import { FROTA } from '../../game/js/frota/catalogo.js'; import { MeshoptSimplifier as MS } from 'meshoptimizer'; import { merge, mirror } from './geo.js'; import { occlude } from './oclusao.mjs'; await MS.ready;
 const CARS = Object.keys(FROTA), which = process.argv.slice(2).filter(x => CARS.includes(x));
 const BASE = {
   pintura: [0xffffff, .42, 0, 1, 1], pinturaDentro: [0xffffff, .42, 0, 1, 1], dobra: [0xffffff, .42, 0, 1, 1], cromo: [0xe4e7ea, .07, 1, 0, 0], borracha: [0x2a2b2e, .62, 0, 0, 0], preto: [0x26272a, .55, 0, 0, 0], fundo: [0x0c0c0d, 1, 0, 0, 0], forro: [0x9b9382, .95, 0, 0, 0], painel: [0x25221d, .7, 0, 0, 0],
@@ -40,8 +40,8 @@ if (moto) for (const n of [0, 1, 2]) {
   if (n) place('inteiro' + n, [...op, ...[[r, X.xd, X.zd], ...[X.zt, X.zu].filter(z => z !== undefined).map(z => [c.rodat ? Object.entries(c.rodat) : r, X.xt, z])].flatMap(([R, x, z]) => R.flatMap(([k, m]) => [[k, shift(m, x, X.r, z)], [k, shift(rotate(m), -x, X.r, z)]]))], MAX_ERRORS[n] * (n < 2 ? SIMPLIFY.inteiro || 2.4 : 1), WEIGHTS[n], 0);
   place('vidro' + n, tr, MAX_ERRORS[n], WEIGHTS[n]);
 }
-if (!moto) oclui(Object.fromEntries(pieces), carro(2).eixo, 8);
+if (!moto) occlude(Object.fromEntries(pieces), carro(2).eixo, 8);
 const L = Math.max(2.3, Math.ceil(Math.max(...pieces.map(([, m]) => m.P.reduce((a, x) => Math.max(a, Math.abs(x)), 0))) * 100) / 100), h = [], bl = []; let o = 0; const store = a => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength), r = o; bl.push(b); o += b.length; const s = (4 - o % 4) % 4; if (s) { bl.push(Buffer.alloc(s)); o += s; } return r; };
 for (const [nome, m] of pieces) { const n = m.P.length / 3, p = new Int16Array(n * 4), q = new Int16Array(n * 4), c = new Uint8Array(n * 4), a = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { p[i * 4 + k] = Math.round(m.P[i * 3 + k] / L * 32767); q[i * 4 + k] = Math.round(m.N[i * 3 + k] * 32767); } for (let k = 0; k < 4; k++) { c[i * 4 + k] = m.C[i * 8 + k]; a[i * 4 + k] = m.C[i * 8 + 4 + k]; } } h.push({ nome, n, ni: m.I.length, p: store(p), q: store(q), c: store(c), a: store(a), i: store(n < 65536 ? new Uint16Array(m.I) : new Uint32Array(m.I)) }); }
-grava(vehicle, { L, eixo: (moto || carro)(2).eixo, vivo: live, pecas: h }, Buffer.concat(bl)); const [overLimit] = peso(vehicle); if (overLimit.length) { console.log(vehicle, 'TOO HEAVY:', overLimit.join('; ')); process.exitCode = 1; }
+writeVehicle(vehicle, { L, eixo: (moto || carro)(2).eixo, vivo: live, pecas: h }, Buffer.concat(bl)); const [overLimit] = weigh(vehicle); if (overLimit.length) { console.log(vehicle, 'TOO HEAVY:', overLimit.join('; ')); process.exitCode = 1; }
 }

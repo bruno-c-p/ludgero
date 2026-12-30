@@ -8,9 +8,9 @@ It opens at `/blood/`. `?medir` runs through seven scenes by itself and shows th
 
 The browser only lets WebAssembly reach the GPU, the network and the keyboard through JavaScript. That is why `game/blood/ponte.js` exists, and it only relays: it calls WebGL2, fetches files, opens images and delivers key presses. Map, meshes, physics, camera, sky, shadows, what to draw and the shaders are in Blood.
 
-`game/blood/rede.js` does the downloading. Every address carries the file's hash (`game/blood/somas.js`), which is why `game/_headers` tells the device to keep the data for a year: the second visit only asks for the page and the `.js` and `.css` files. `pipeline/blood/versao.mjs` recomputes the hashes and must run whenever a file in `game/` changes; for a conflict in `somas.js` or in `?v=`, just run it again. What startup needs is requested as soon as jogo.wasm arrives, following the list in `pipeline/blood/cedo.json`, which `pipeline/blood/cedo.mjs` rebuilds, in three waves: the world, then streets and blocks, then photos and vehicles. The world is assembled while the last wave arrives, and so are streets and blocks on computers (`assemble`, in `jogo.blood`). On phones they wait for the end of it, so they do not add to the photos at the memory peak. The world moves and consumes random numbers while it loads: a block or pavement that startup leaves for later changes how many frames the first jump waits, and with it the traffic. Every device opens with the materials in `mat/c`, and on computers the ones in `mat/m` replace them, one at a time, after opening. Photos the game uses at a smaller size are already downloaded smaller: `pipeline/blood/reduzidas.py` (materials, clothes, undergrowth and ground maps) and `pipeline/blood/modelos.py` (trees, church and objects) make the copies, and must run when the original changes. After `detalhe.mjs` or `pele.mjs`, run `pipeline/blood/reparte.py`, which separates what startup uses from what only appears far from the square. `world.json`, `roads.bin` and `arv/q/lista.json` belong to the JavaScript version: `pipeline/blood/mundo.mjs` extracts from them only what this one uses (`mundo.json`, `guias.bin` and `quadras.json`). Finally, `pipeline/blood/espreme.py` compresses every changed `.bin` better, without touching its contents.
+`game/blood/rede.js` does the downloading. Every address carries the file's hash (`game/blood/somas.js`), which is why `game/_headers` tells the device to keep the data for a year: the second visit only asks for the page and the `.js` and `.css` files. `pipeline/blood/versao.mjs` recomputes the hashes and must run whenever a file in `game/` changes; for a conflict in `somas.js` or in `?v=`, just run it again. What startup needs is requested as soon as jogo.wasm arrives, following the list in `pipeline/blood/cedo.json`, which `pipeline/blood/cedo.mjs` rebuilds, in three waves: the world, then streets and blocks, then photos and vehicles. The world is assembled while the last wave arrives, and so are streets and blocks on computers (`assemble`, in `jogo.blood`). On phones they wait for the end of it, so they do not add to the photos at the memory peak. The world moves and consumes random numbers while it loads: a block or pavement that startup leaves for later changes how many frames the first jump waits, and with it the traffic. Every device opens with the materials in `mat/c`, and on computers the ones in `mat/m` replace them, one at a time, after opening. Photos the game uses at a smaller size are already downloaded smaller: `pipeline/blood/small_copies.py` (materials, clothes, undergrowth and ground maps) and `pipeline/blood/models.py` (trees, church and objects) make the copies, and must run when the original changes. After `detail.mjs` or `skin.mjs`, run `pipeline/blood/split_chunks.py`, which separates what startup uses from what only appears far from the square. `world.json`, `roads.bin` and `arv/q/lista.json` belong to the JavaScript version: `pipeline/blood/world.mjs` extracts from them only what this one uses (`mundo.json`, `guias.bin` and `quadras.json`). Finally, `pipeline/blood/recompress.py` compresses every changed `.bin` better, without touching its contents.
 
-On a PR, CI runs `node pipeline/blood/origens.mjs <base>`: if the PR changes something a generator in `pipeline/blood` reads and does not change the output that comes from it, the check fails and names the command that rebuilds it (the table is `pipeline/blood/origens.json`). If the change does not affect the output, put the line `Gerado-ok: <generator>: <why>` in one of the PR's commits. Two things go unseen: a change only in a module of the old game that the generator does not name in the table, and a file those modules download that the table does not list.
+On a PR, CI runs `node pipeline/blood/origins.mjs <base>`: if the PR changes something a generator in `pipeline/blood` reads and does not change the output that comes from it, the check fails and names the command that rebuilds it (the table is `pipeline/blood/origins.json`). If the change does not affect the output, put the line `Gerado-ok: <generator>: <why>` in one of the PR's commits. Two things go unseen: a change only in a module of the old game that the generator does not name in the table, and a file those modules download that the table does not list.
 
 A file that stops halfway, arrives wrong or never arrives is requested again, and if that fails the screen says so; `node tests/blood/rede_ruim.mjs` checks each case.
 
@@ -47,6 +47,7 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/mundo.blood`, `cidade.blood`, `ruas.blood`, `avulsas.blood`, `bosque.blood` | terrain, buildings, streets, trees |
 | `jogo/fisica.blood`, `frota.blood` | vehicles and the person on foot |
 | `jogo/efeitos.blood` | rain, wet ground, lightning, smoke, dust, sparks and tire marks |
+| `jogo/character.blood` | the character screen: the body that turns in front of the camera |
 | `jogo/parkour.blood` | getting over things: vaulting low walls, climbing walls and parked cars, and the poses with a hand on the edge |
 | `jogo/carta.blood` | the corner minimap and the street name |
 | `jogo/policia.blood` | crime, stars, patrol cars, officers, punching, pistol, health and waking up afterwards |
@@ -56,22 +57,22 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/relato.blood` | what the page needs to know to play sound (`game/blood/som.js` uses the current game's sounds) |
 | `jogo/equilibrio.blood`, `motos.blood` | leaning, wheelies, falling and the rider's body |
 | `jogo/transito.blood`, `vida.blood`, `povo.blood`, `gente.blood` | traffic, parked cars and people |
-| `jogo/piso.blood`, `pele.blood` | asphalt, sidewalk, curb, road markings, river and grass with the game's mesh and shaders, recorded by `pipeline/blood/pele.mjs`. The street uses the fine mesh, which in the game only exists near the viewer |
+| `jogo/piso.blood`, `pele.blood` | asphalt, sidewalk, curb, road markings, river and grass with the game's mesh and shaders, recorded by `pipeline/blood/skin.mjs`. The street uses the fine mesh, which in the game only exists near the viewer |
 | `jogo/noite.blood` | light from each street lamp and headlight, glow around the lamps, and eyes adapting to the dark |
 | `jogo/turnos.blood` | daytime programs, without the street lamp calculation, and night ones, compiled with the game open and swapped one per frame |
 | `jogo/capim.blood` | mown grass in the city and tall grass in the wild, around the camera |
-| `jogo/beira.blood` | tufts at the edge of the sidewalk and median, fallen leaves and the carpet of leaves under the canopy; the grass strips come from `beira.bin`, made by `pipeline/blood/beira.mjs` |
+| `jogo/beira.blood` | tufts at the edge of the sidewalk and median, fallen leaves and the carpet of leaves under the canopy; the grass strips come from `beira.bin`, made by `pipeline/blood/verges.mjs` |
 | `jogo/treino.blood` | gyms: the equipment, the exercises, the bar, and the body that gains and loses muscle |
 | `jogo/comercio.blood`, `bebida.blood` | places to use on foot, money and drinks |
 | `jogo/pombos.blood` | pigeons in the square: they peck, walk, and take flight when someone runs or a car passes |
 | `jogo/cabine.blood` | inside the car: mirrors, water on the glass, wiper and rosary |
-| `jogo/relogios.blood` | dashboard gauges, recorded by `pipeline/blood/relogios.mjs` from `pipeline/gerador/js/cabine.js` |
-| `jogo/serra.blood` | mountains around the map, prebuilt in `serra.bin` by `pipeline/blood/serra.mjs` |
+| `jogo/relogios.blood` | dashboard gauges, recorded by `pipeline/blood/gauges.mjs` from `pipeline/gerador/js/cabine.js` |
+| `jogo/serra.blood` | mountains around the map, prebuilt in `serra.bin` by `pipeline/blood/hills.mjs` |
 | `jogo/cantos.blood` | shadow in the corners and reflections on wet ground |
 | `jogo/junta.blood` | on computers: temporal accumulation of frames, contact shadows, light in the air, sun rays, motion blur, bloom, and eyes adapting to brightness |
-| `jogo/tons.blood`, `parede.blood` | walls, roofs, glass and shop windows with the game's shader, recorded by `pipeline/blood/parede.mjs` |
-| `jogo/detalhe.blood` | downtown, square, street furniture and wires, recorded by `pipeline/blood/detalhe.mjs` |
-| `jogo/lugares.blood` | places recorded by `pipeline/blood/lugares.mjs` |
+| `jogo/tons.blood`, `parede.blood` | walls, roofs, glass and shop windows with the game's shader, recorded by `pipeline/blood/wall.mjs` |
+| `jogo/detalhe.blood` | downtown, square, street furniture and wires, recorded by `pipeline/blood/detail.mjs` |
+| `jogo/lugares.blood` | places recorded by `pipeline/blood/places.mjs` |
 
 `jogo/praca_planta.blood` copies the measurements in `pipeline/gerador/js/praca_planta.js`: if the square changes there, it changes here too.
 
@@ -163,6 +164,37 @@ The spoiler and the new wheels only become meshes when the first car that uses t
 
 `node tests/blood/oficina.mjs` checks everything with three players, with `npx wrangler dev --port 8799` running in `servidor/`.
 
+## Character
+
+The Personagem (Character) tab in the pause menu shows the player's whole body, with the light and the ground of wherever they are. Dragging turns it; two fingers or the wheel zoom. `game/blood/character.js` runs the screen and saves the choice in `gtasl_av`; `currentBody()`, in `game/blood/body.js`, is the only place that reads it, alone or in a room.
+
+In the engine it is `jogo/character.blood`. `Jogo.draw_character` swaps the camera and the player only while the frame is drawn and puts everything back, so opening the screen does not touch the car, a fall or the position. The body has its own clock: when a solo player pauses, the world stays frozen and only the body breathes. The page paints again while the tab is open and rests when it closes (`descansa`, in `ponte.js`). If the player is not standing, the body appears on the nearest free ground.
+
+In a room, the body only travels in the join message (`oi`). Players can try on as many as they like; on leaving the tab the page joins again with the same key and in the same place, and friends read that they left and joined.
+
+`node --test tests/propriedades/character.test.mjs` checks the engine and `node tests/blood/character.mjs` checks the screen.
+
+### Still to do: skin, beard, hat, glasses and clothes color
+
+The engine already draws all of this from a `Jeito`. What is missing is sending it in a room. The plan is for the same `a` field to become a number with more bits, with no new field:
+
+| Bits of `a` | Meaning | Values |
+| --- | --- | --- |
+| 0-3 | body | 0 to 14, as today |
+| 4-6 | skin | 0 the body's own, 1 to 4 the other tones in `PELES` |
+| 7-8 | beard | 0 none, 1 to 3 |
+| 9-10 | head | 0 nothing, 1 cap, 2 straw hat |
+| 11-12 | glasses | 0 the body's own, 1 none, 2 and 3 the two models |
+| 13-17 | shirt | 0 the one in the photo, 1 to 16 in `CAMISAS` |
+| 18-21 | pants | 0 the ones in the photo, 1 to 8 in `CALCAS` |
+
+With the new bits at zero the look is today's, so saved choices keep working. Where to change:
+
+- `Jeito.jogador`, in `gente.blood`: reads the whole number.
+- `wear_look` and `novo_amigo` already take a finished `Jeito`. Their callers cap the number at `CORPOS - 1` and have to stop.
+- `PARTS`, in `character.js`: one line per part. The list, the strip, the keyboard and the gamepad come from it.
+- `servidor/src/sala.js`: caps `a` at 14 today and has to check each piece. That and `rede.blood` change `PROTO`, so the page and the server are published together.
+
 ## Car weight
 
 The player's tires grip less per kilo the more load they carry (`rende`, in `jogo/fisica.blood`). Under braking the weight moves to the front, in a corner it moves to the outside wheels, and the spec in `game/js/frota` decides how much: `peso` (the share that sits on the front), `cg` (the height) and `eixo` (the track). `mola` says how long it takes to get there. That is why the Onix understeers and the Opala lets its rear go without rules of their own. Traffic does not go through this calculation. The rear only slides further for someone accelerating while steering into the turn; with the steering released the car straightens itself gradually (`HANDS_OFF`). While the player steers, only the tires can straighten it, also when the handbrake is released (`drift_release.test.mjs`). `node --test tests/propriedades/peso.test.mjs` checks this, and `VER=1` shows the numbers.
@@ -195,7 +227,7 @@ The hit appears as a ring around the crosshair (`#marca`) and plays a short soun
 
 ## Gyms
 
-The body goes from -1 (lean) to 1 (muscular), in `Jogo.forma`, and each piece of equipment is a line of `ESTACOES` in `jogo/treino.blood`. How much each point of the mesh grows or shrinks comes from `game/gente/musculo/<body>.bin`, made by `python3 pipeline/musculo.py` followed by `python3 pipeline/blood/espreme.py game/gente/musculo`. The file, 4 to 7 KB, is only requested when someone with that body has muscle. The `.1` in the people shader must equal `ALCANCE` in the script. Test: `npx wrangler dev --port 8799` in `servidor/` and `node tests/blood/academia.mjs`.
+The body goes from -1 (lean) to 1 (muscular), in `Jogo.forma`, and each piece of equipment is a line of `ESTACOES` in `jogo/treino.blood`. How much each point of the mesh grows or shrinks comes from `game/gente/musculo/<body>.bin`, made by `python3 pipeline/muscle.py` followed by `python3 pipeline/blood/recompress.py game/gente/musculo`. The file, 4 to 7 KB, is only requested when someone with that body has muscle. The `.1` in the people shader must equal `ALCANCE` in the script. Test: `npx wrangler dev --port 8799` in `servidor/` and `node tests/blood/academia.mjs`.
 
 ## Map in chunks
 
@@ -203,10 +235,10 @@ The world is cut into 512 m chunks, and the game only keeps in memory the ones a
 
 | File | Contents | Made by |
 |---|---|---|
-| `game/blood/chao/N.bin` | terrain, ground type, woods, dirt, distance to the street and grass of one chunk | `pipeline/blood/pedacos.py` |
-| `game/blood/chao/longe.bin` | coarse terrain of the whole world, for what is seen far away and while the chunk has not arrived | `pipeline/blood/pedacos.py` |
-| `game/blood/detalhe/N.bin` | walls, wires, road markings and shops of one neighborhood | `pipeline/blood/reparte.py` |
-| `game/blood/piso/N.bin` | asphalt and sidewalk | `pele.mjs` and `reparte.py` |
+| `game/blood/chao/N.bin` | terrain, ground type, woods, dirt, distance to the street and grass of one chunk | `pipeline/blood/ground_tiles.py` |
+| `game/blood/chao/longe.bin` | coarse terrain of the whole world, for what is seen far away and while the chunk has not arrived | `pipeline/blood/ground_tiles.py` |
+| `game/blood/detalhe/N.bin` | walls, wires, road markings and shops of one neighborhood | `pipeline/blood/split_chunks.py` |
+| `game/blood/piso/N.bin` | asphalt and sidewalk | `skin.mjs` and `split_chunks.py` |
 
 Nothing that depends on ground height can be assembled before `Mundo.tem` says the chunk is there. These stay whole in memory: the lists of buildings and streets, the walls that stop whoever hits them, the list of hand-placed plants, the aerial photo and the woods mask.
 

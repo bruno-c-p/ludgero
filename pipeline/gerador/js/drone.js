@@ -1,4 +1,4 @@
-import { THREE, Geo, hex, std, clamp, lerp, damp, wrapA, sstep } from './core.js'; import { H, surf, riverY, rayBlocked } from './world.js'; import { lineOfSight, prepareBodies } from './corpo.js'; import { G } from './veh.js'; import { fx } from './fx.js'; import { sfx, zumbido } from './audio.js'; import { ui } from './ui.js';
+import { THREE, Geo, hex, std, clamp, lerp, damp, wrapA, sstep } from './core.js'; import { H, surf, riverY, rayBlocked } from './world.js'; import { lineOfSight, prepareBodies } from './bodies.js'; import { G } from './veh.js'; import { fx } from './fx.js'; import { sfx, zumbido } from './audio.js'; import { ui } from './ui.js';
 export const RANGE = 300, CEILING = 100;
 const V = new THREE.Vector3(), { sin, cos, hypot, abs, max, min, PI } = Math, r2 = v => Math.round(v * 100) / 100, MIDDLE = .34;
 const RISE = 1.55;

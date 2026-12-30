@@ -1,5 +1,5 @@
-from bairro import *
-from dest7_pecas import *
+from district import *
+from highlight7_pieces import *
 B = District(__name__, ficha='pedro_hipolito_rodrigues', limits=(0, 117), seed=406, skip_list=['frente e3'])
 REMOVED, WORKS = B.build()
 P1, P2, M2, M1 = (1629.8, 174.0), (1626.9, 201.0), (1628.9, 201.0), (1638.8, 174.7)

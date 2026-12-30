@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as Pc from './pecas.js'; import * as s from './serie.js'; import { inside } from './serie_dentro.js'; import { shape, AXLE, ARCH } from './vectra_forma.js';
+import * as g from './geo.js'; import * as Pc from './pieces.js'; import * as s from './series.js'; import { inside } from './series_interior.js'; import { shape, AXLE, ARCH } from './vectra_forma.js';
 const { add, norm, mix, smoothstep } = g, AB = p => Math.abs(p[0]);
 const vDoor = s.fromSide([[.728, .950], [.700, 1.020], [.540, 1.140], [.330, 1.262], [.160, 1.332], [.040, 1.354], [-.226, 1.358], [-.142, .958]], .020), vRear = s.fromSide([[-.384, 1.360], [-.830, 1.346], [-.900, 1.316], [-.938, 1.262], [-1.006, .990], [-.326, .964]], .020), vQuarter = s.fromSide([[-.992, 1.314], [-1.090, 1.274], [-1.200, 1.214], [-1.312, 1.132], [-1.390, 1.058], [-1.360, 1.006], [-1.148, .984]], .024);
 const windshield = (() => { const f = s.roundedPolygon(s.symmetric([[0, .990], [.35, .988], [.660, .992], [.598, 1.180], [.538, 1.336], [.500, 1.352], [.25, 1.366], [0, 1.370]]), .032); return p => p[2] < 0 || p[2] > 1.02 ? 1 : f(p[0], p[1]); })();

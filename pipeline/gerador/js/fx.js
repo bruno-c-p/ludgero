@@ -1,4 +1,4 @@
-import { isTouch } from './efeitos.js'; import { THREE, U, clamp } from './core.js';
+import { isTouch } from './effects.js'; import { THREE, U, clamp } from './core.js';
 const N = 900, K = 1400; let P, A, C, D, SG, SP, SI = 0, SC, ip = 0, rain, resp, RP, RT, live = []; const NR = 420;
 export const fx = {
   init(sc) {

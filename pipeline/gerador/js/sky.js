@@ -1,9 +1,9 @@
-// Photographed sky (CC0 HDRI, see pipeline/ceus.py), sun, weather and ambient light.
-import { rebuildStreet, setStreetShine } from './frota/rua.js';
+// Photographed sky (CC0 HDRI, see pipeline/skies.py), sun, weather and ambient light.
+import { rebuildStreet, setStreetShine } from './frota/street.js';
 import { THREE, U, clamp, lerp, sstep, dataTex, fbm, voronoi } from './core.js';
 import { SunLight } from '../vendor/SunLight.js';
-import { CityShadow, patchCascades } from './sombra.js';
-import { fromRows } from './paleta.js';
+import { CityShadow, patchCascades } from './shadow.js';
+import { fromRows } from './palette.js';
 const C = h => new THREE.Color(h), RAD = Math.PI / 180, NAMES = ['dia', 'tarde', 'poente'];
 const K = [
   [-18, 0x93abea, .62, 0x12161f],

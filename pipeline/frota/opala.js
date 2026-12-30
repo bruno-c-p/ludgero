@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as F from './opala_forma.js'; import * as Pc from './pecas.js'; import { inside as cabin } from './opala_dentro.js';
+import * as g from './geo.js'; import * as F from './opala_forma.js'; import * as Pc from './pieces.js'; import { inside as cabin } from './opala_dentro.js';
 const { add, sub, mul, norm, mix, smoothstep, clamp, mix3 } = g, { S, AXLE, ARCH } = F, roundedPolygon = (p, r, v = 2) => g.roundedPolygon(g.softened(p, v), r), symmetric = P => [...P, ...P.slice().reverse().map(p => [-p[0], p[1]]).filter(p => p[0] !== 0)];
 const AB = p => Math.abs(p[0]);
 const sideOf = f => p => Math.max(f(p[2], p[1]), .45 - AB(p));

@@ -1,5 +1,5 @@
-from bairro import *
-from dest7_pecas import *
+from district import *
+from highlight7_pieces import *
 B = District(__name__, ficha='laurita_da_cruz_oliveira', limits=(190, 274.6), seed=535, skip_list=['casa d12', 'frente d12', 'frente d13'], specials={'d11': hall_com})
 REMOVED, WORKS = B.build()
 WORKS.append(on_ground(on_map('terra do telheiro', (1920.2, 203.36), (1911.9, 201.75), 17, terra, cola=1)))

@@ -60,12 +60,11 @@ priv fn inventory(j: Jogo) -> Inventory {
             }
         }
     }
-    for i in 0..j.cid.quadras.len() {
-        let q = j.cid.quadras[i]
-        if q.perto.fase == .Pronta || q.longe.fase == .Pronta || q.fundo_fim == q.fundo_ini { continue }
-        let b = v.block(q.caixa, 0.0, 3000.0, 4, 0)
-        let o = v.leaf(q.caixa, b, ALL_BANDS)
-        v.range(COMUM, o, 0, j.fundo.vaga, q.fundo_ini, q.fundo_fim - q.fundo_ini)
+    for q in j.cid.boxes {
+        if j.cid.views.shown[q.block] != .Boxes { continue }
+        let b = v.block(q.outer, 0.0, 3000.0, 4, TEST_OCCLUSION)
+        let o = v.leaf(q.bounds, b, ALL_BANDS)
+        v.range(COMUM, o, 0, j.fundo.vaga, q.start, q.end - q.start)
     }
     for i in 0..j.ruas3d.len() {
         let q = j.ruas3d[i]

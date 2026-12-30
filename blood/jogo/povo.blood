@@ -841,7 +841,8 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
             .Policial => {
                 let (a, b, c) = j.ronda(mut p, dt)
                 v = a
-                ty = b
+                ty = if a > 0.0 { b + p.rodeio } else { b }
+                p.rodeio = chega(p.rodeio, 0.0, 0.25, dt)
                 mira = c
             }
             .Cliente => {
@@ -918,7 +919,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
                     p.d = limita(p.d + (p.x - x) * tx + (p.z - z) * tz + p.dir * 1.5, 0.0, j.ruas.ruas[p.rua].len)
                 }
             }
-            if p.faz == .Foge {
+            if p.faz == .Foge || p.faz == .Policial {
                 p.travou = if p.sv > 2.0 && hip(p.x - x0, p.z - z0) < p.sv * dt * 0.35 { p.travou + dt } else { 0.0f32 }
                 if p.travou > 0.4 {
                     p.travou = 0.0

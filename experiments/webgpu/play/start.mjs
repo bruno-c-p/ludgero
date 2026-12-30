@@ -59,7 +59,7 @@ export async function start(tela, { defines, manifest }) {
 }
 
 /** ponte.js still answers these: they give out or take back object numbers, or count the bytes sent while the game opens. */
-const SHARED = /^gl_(programa|pede_programa|programa_pronto|uniforme|buffer|vao|textura|alvo|alvo_amostras|apaga_\w+|sentido|ponto_do_alvo|dados|dados_f|dados_em)$/;
+const SHARED = /^gl_(programa|pede_programa|programa_pronto|programa_usable|uniforme|buffer|vao|textura|alvo|alvo_amostras|apaga_\w+|sentido|ponto_do_alvo|dados|dados_f|dados_em)$/;
 
 function wrap(b, squeezer, stop, env, { O, memory }) {
   const out = { ...env }; let heap = null, floats = null, ints = null; const look = () => { const m = memory(); if (m !== heap) { heap = m; floats = new Float32Array(m); ints = new Int32Array(m); } };

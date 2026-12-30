@@ -41,7 +41,7 @@ export function abreJogo({ data = 1.79e9, celular = 1, peso = 2, troca = (_, b) 
   let e, found, nid = 1, relogio = 1000, late = hold, opened = false; const fotos = [], photos = [], pedidos = [], capJobs = [], sai = [], relatos = [], textos = [], perdidos = [], U8 = () => new Uint8Array(e.memory.buffer), texto = (p, n) => Buffer.from(U8().subarray(p >>> 0, (p >>> 0) + n)).toString();
   const faz = {
     pagina_pede: (id, p, n) => { pedidos.push([id, texto(p, n).split('+')[0]]); },
-    pagina_pede_pontos: id => { pedidos.push([id, '', new Uint8Array(4 * 2048 * 2048)]); },
+    pagina_pede_pontos: (id, p, n) => { const u = texto(p, n); pedidos.push([id, u, new Uint8Array(/^light\//.test(u) ? 4 * 512 * 640 : 4 * 2048 * 2048)]); },
     pagina_find_caps: (id, p, n) => { capJobs.push([id, new Float32Array(e.memory.buffer, p >>> 0, n >>> 0).slice()]); }, pagina_caps_found: (p, n) => { found = new Float32Array(e.memory.buffer, p >>> 0, n >>> 0).slice(); },
     pagina_abre: (id, p, n) => { const b = Buffer.from(U8().subarray(p >>> 0, (p >>> 0) + n)); pedidos.push([id, '', b[0] === 31 && b[1] === 139 ? zlib.gunzipSync(b) : b]); },
     pagina_celular: () => celular, pagina_cabe: () => 1, gl_programa_pronto: () => 1, gl_programa_usable: () => 1, pagina_agora: () => relogio, pagina_data: () => data + relogio / 1000, pagina_fotos: () => fotos.length, pagina_pede_foto: (id, p, n) => { fotos.push(id); photos.push(texto(p, n)); }, pagina_abre_foto: id => { fotos.push(id); }, pagina_envia: (p, n) => { sai.push(texto(p, n)); },

@@ -1,5 +1,5 @@
-from bairro import *
-from dest2_pecas import *
+from district import *
+from highlight2_pieces import *
 def plot(p):
     limits = lambda z: 50.8 - (-z + 5 - 6.2) * .652 if z < -1.2 else 50.8
     for i in range(9): z = -i * 4.; g = i < 3; ground_mat(p, .3 if i < 8 else 14, limits(z - 4), z - 4, z, 'grama' if g else 'concreto', 0x8b9a5e if g else 0xa8906c, .12 if g else .1, 5)

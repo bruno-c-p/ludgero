@@ -1,5 +1,5 @@
-from bairro import *
-from dest5_pecas import *
+from district import *
+from highlight5_pieces import *
 def yard(p):
     L, D = p.L, p.D; ground_mat(p, 0, L, -D, 0, 'concreto', 0x86857f, .1, 5)
     for z0, z1 in ((-9.6, -4.8), (-26.5, -21.7)):

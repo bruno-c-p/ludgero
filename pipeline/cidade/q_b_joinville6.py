@@ -1,5 +1,5 @@
-from bairro import *
-from dest4_pecas import *
+from district import *
+from highlight4_pieces import *
 B = District(__name__, ficha='joinville', limits=(743, 863), seed=814, skip_list=['frente e24'], overrides={2604: None, 2605: None, 2606: None, 'd27': {'tipo': 'vazio', 'muro': 'cerca', 'portao': 'nenhum'}, 'd28': {'tipo': 'vazio', 'muro': 'cerca', 'portao': 'nenhum'}}, specials={'e24': rancho})
 REMOVED, WORKS = B.build()
 WORKS.append(B.put('placa turismo', 'e', 743.5, 772.5, 1.6, 9, sign_tourism))

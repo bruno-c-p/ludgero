@@ -1,14 +1,14 @@
-from leve import *
+from lightweight import *
 R = Street((60, -269), (158, -370))
 REMOVED = [[60.3, -293.6], [47.2, -299.0], [84.2, -317.6], [99.6, -338.8], [109.8, -330.8], [109.6, -342.4], [102.3, -350.0], [111.3, -355.2], [117.3, -348.6], [123.5, -356.0], [127.9, -365.2], [137.7, -370.2], [99.0, -358.6], [119.4, -379.0], [107.2, -305.0], [113.4, -310.4], [119.9, -315.9], [126.2, -322.3], [133.9, -332.5], [143.5, -339.8], [150.0, -347.4], [157.0, -353.5], [166.1, -343.2], [174.4, -339.4]]
 VI, BC, TV = 0x43292c, 0xe4e4e0, 0x8a7064
 TB = 'liso'
 esc = lambda c, k: sum(min(255, int((c >> s & 255) * k)) << s for s in (16, 8, 0))
 def clay(c): l = lambda v: ((v / 255 + .055) / 1.055) ** 2.4; g = lambda v: round(255 * (1.055 * min(1, v) ** (1 / 2.4) - .055)); a, b, d = (l(c >> s & 255) for s in (16, 8, 0)); return g(a * .7) << 16 | g(b * 2.5) << 8 | g(d * 4.6)
-_tile, _ridge = casas.telha, casas.ridge
+_tile, _ridge = houses.telha, houses.ridge
 def telha(p, a, b, c, d, cor=0xffffff, mt='telha'): _tile(p, a, b, c, d, clay(cor) if mt == 'telha' else cor, mt)
 def ridge(p, a, b, cor=0xffffff): _ridge(p, a, b, clay(cor))
-casas.telha, casas.ridge = telha, ridge
+houses.telha, houses.ridge = telha, ridge
 def pole(p, a, b, w, z, t=.08):
     d = math.dist(a, b)
     with p.at(mv(a[0], a[1], z) @ turn(math.atan2(b[1] - a[1], b[0] - a[0]))): p.cx(0, d, -w / 2, w / 2, -t, 0)

@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as Pc from './pecas.js'; import * as D from './dentro.js'; import { ARCH } from './opala_forma.js';
+import * as g from './geo.js'; import * as Pc from './pieces.js'; import * as D from './interior.js'; import { ARCH } from './opala_forma.js';
 const { add, sub, mul, norm, mix, smoothstep } = g, { bl, rotate, button } = D;
 const VC = [.355, .885, .420], VN = norm([0, .44, -.90]), VR = .200, PN = norm([0, .14, -.99]), CX = .355, CY = .872, FLOOR = .273;
 const face = (x, y, e = 0) => add([x, y, .628 + (y - .86) * .1414], PN, e), ap = (m, c) => Pc.aim(m, c, PN), wire = (pts, a, b, n = 8) => g.sweep(pts.map(p => ({ p, n: PN })), g.elipse(a, b, n));

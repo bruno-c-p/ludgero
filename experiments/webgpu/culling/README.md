@@ -31,6 +31,7 @@ The processor still builds the occlusion grid, and sends it to the GPU in every 
 ## What is checked
 
 - **Same leaves.** The GPU may draw a leaf that the engine hides, never the opposite. Its tests lean 1 cm, or 0.01 of a grid cell, towards drawing, because GPUs round differently.
+- **Leaves inside their block.** Both sides test the block first, so a leaf that reaches out of it could be hidden while in view.
 - **Same list.** The indirect draws and the index list are compared word by word with a list made in JavaScript.
 - **Same picture.** The depth of every pixel with culling must be equal to the depth without it, with and without glass.
 - **Same scene.** The game's own frame must draw everything that the reference draws, and nothing that the scene file does not have.

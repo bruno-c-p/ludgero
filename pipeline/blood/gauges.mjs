@@ -1,10 +1,10 @@
-import { acha, GERADOR } from '../gerador/acha.mjs';
+import { acha, GERADOR } from '../gerador/find.mjs';
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module';
 const ROOT = path.resolve(new URL('../../game', import.meta.url).pathname), MIME = { html: 'text/html', js: 'text/javascript', json: 'application/json' };
 const S = http.createServer((q, r) => {
   const u = decodeURIComponent(q.url.split('?')[0]), f = acha(u); if (u === '/nada.html') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end(fs.readFileSync(path.join(GERADOR, 'index.html'), 'utf8').match(/<script type="importmap">[\s\S]*?<\/script>/)?.[0] || ''); }
   if (!f) { r.writeHead(404); return r.end(); }
-  let b = fs.readFileSync(f); if (u === '/js/cabine.js') { const a = 'const vira = (o, c, n, d = 0)'; b = b.toString(); if (!b.includes(a)) throw Error('cabine.js changed'); b = b.replace(a, () => 'window.PAINEL = { face, bordo, ESTILO, LUZ };\n' + a); } r.writeHead(200, { 'content-type': MIME[f.split('.').pop()] || 'application/octet-stream' }); r.end(b);
+  let b = fs.readFileSync(f); if (u === '/js/cabin.js') { const a = 'const vira = (o, c, n, d = 0)'; b = b.toString(); if (!b.includes(a)) throw Error('cabin.js changed'); b = b.replace(a, () => 'window.PAINEL = { face, bordo, ESTILO, LUZ };\n' + a); } r.writeHead(200, { 'content-type': MIME[f.split('.').pop()] || 'application/octet-stream' }); r.end(b);
 }).listen(0, '127.0.0.1');
 await new Promise(r => S.on('listening', r)); const playwright = createRequire('/usr/lib/node_modules/')('playwright'), browser = await playwright.chromium.launch(), page = await browser.newPage();
 page.on('console', m => console.log(m.text().slice(0, 200))); page.on('pageerror', e => console.log('ERROR', String(e.stack || e).slice(0, 600))); await page.goto(`http://127.0.0.1:${S.address().port}/nada.html`);

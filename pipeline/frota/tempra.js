@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as Pc from './pecas.js'; import * as M from './molde.js'; import F, { AXLE, CUTS } from './tempra_forma.js'; import { inside } from './tempra_dentro.js';
+import * as g from './geo.js'; import * as Pc from './pieces.js'; import * as M from './mold.js'; import F, { AXLE, CUTS } from './tempra_forma.js'; import { inside } from './tempra_dentro.js';
 const { add, norm, mix, smoothstep } = g, { roundedPolygon, symmetric, sideOf, frontView, rearView, seenFrom } = M;
 const vD = sideOf(roundedPolygon([[.748, .975], [.690, .985], [.583, 1.071], [.447, 1.181], [.296, 1.285], [.184, 1.349], [.082, 1.376], [-.080, 1.390], [-.262, 1.397], [-.290, 1.388], [-.298, 1.352], [-.250, 1.203], [-.181, .972], [-.150, .960], [.258, .947], [.569, .938], [.720, .944]], .012));
 const vT = sideOf(roundedPolygon([[-.415, 1.390], [-.440, 1.396], [-.769, 1.388], [-.848, 1.368], [-.914, 1.306], [-1.032, 1.190], [-1.159, 1.054], [-1.215, .985], [-1.200, .973], [-.861, .973], [-.330, .971], [-.318, .985], [-.371, 1.203], [-.408, 1.360]], .012));

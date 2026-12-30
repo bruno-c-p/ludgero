@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as Pc from './pecas.js'; import * as s from './serie.js'; import { inside } from './serie_dentro.js'; import { shape, AXLE, ARCH } from './monza_forma.js';
+import * as g from './geo.js'; import * as Pc from './pieces.js'; import * as s from './series.js'; import { inside } from './series_interior.js'; import { shape, AXLE, ARCH } from './monza_forma.js';
 const { add, norm, mix, smoothstep } = g, AB = p => Math.abs(p[0]);
 const vDoor = s.fromSide([[.622, .896], [.592, .936], [.449, 1.085], [.300, 1.236], [.240, 1.272], [.120, 1.284], [-.200, 1.288], [-.472, 1.287], [-.398, .896]], .018), vLado = s.fromSide([[-.578, 1.287], [-.800, 1.284], [-.872, 1.262], [-.995, 1.165], [-1.150, .960], [-1.158, .896], [-.504, .896]], .020);
 const windshield = (() => { const f = s.roundedPolygon(s.symmetric([[0, .945], [.35, .942], [.676, .932], [.585, 1.137], [.510, 1.285], [.485, 1.310], [.30, 1.320], [0, 1.325]]), .028); return p => p[2] < 0 ? 1 : f(p[0], p[1]); })();

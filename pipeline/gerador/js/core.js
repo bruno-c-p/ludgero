@@ -1,5 +1,5 @@
-import { glsl } from './mat.js'; import { SSR, SSR_PARS, SSR_UNIFORMS, FX } from './efeitos.js';
-import * as THREE from 'three'; import { abre } from './aperto.js'; import { isDirty, encodeHeight } from './sujeira.js';
+import { glsl } from './mat.js'; import { SSR, SSR_PARS, SSR_UNIFORMS, FX } from './effects.js';
+import * as THREE from 'three'; import { abre } from './aperto.js'; import { isDirty, encodeHeight } from './dirt.js';
 export { THREE };
 export const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 export const lerp = (a, b, t) => a + (b - a) * t;

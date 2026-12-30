@@ -1,4 +1,4 @@
-from leve import *
+from lightweight import *
 R = Street((70, -259), (178, -166)); REMOVED = [[77.5, -213.8], [94.9, -209.1], [132.9, -219.9], [104.3, -198.1], [117.7, -190.3], [167.9, -216.2], [170.2, -225.9], [173.5, -229.5], [177.2, -229.8], [90.3, -252.6]]
 SAND, BEIGE, BROWN = 0x968770, 0xddd0b8, 0x94897d
 def sides(l): return [dict(cq=ALU) | v | dict(t='s') if v['t'] == 'j' else v for v in l]

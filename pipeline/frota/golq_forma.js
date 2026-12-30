@@ -1,4 +1,4 @@
-import { create as fresh, assemble } from './quadrado_forma.js';
+import { create as fresh, assemble } from './boxy_shape.js';
 export const AXLE = { zd: 1.10, zt: -1.258, r: .285, xd: .682, xt: .690 }, ARCH = [{ z: 1.10, y: .325, r: .325 }, { z: -1.248, y: .325, r: .325 }], BOX = [[-.90, .12, -1.98], [.90, 1.46, 2.02]];
 export const PAR = {
   W: [[0.3, 0.758], [0.45, 0.775], [0.6, 0.785], [0.74, 0.784], [0.8, 0.782], [0.85, 0.769], [0.872, 0.747], [0.89, 0.717], [0.93, 0.688], [1.1, 0.630], [1.26, 0.581], [1.36, 0.552]],

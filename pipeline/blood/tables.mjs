@@ -1,9 +1,9 @@
-import { acha } from '../gerador/acha.mjs';
+import { acha } from '../gerador/find.mjs';
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { pack } from '../pack.mjs';
 const ROOT = path.resolve(new URL('../../game', import.meta.url).pathname), OUT_FILE = path.join(ROOT, 'blood', 'mesas.bin'), HOOK = 'let nv = 0, ni = 0; for (const [k] of L)';
 const MIME = { html: 'text/html', js: 'text/javascript', json: 'application/json', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', css: 'text/css' };
 const S = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = acha(u); if (!f) { r.writeHead(404); return r.end(); }
-  let b = fs.readFileSync(f); if (u === '/js/praca_obj.js') { const t = b.toString(); if (!t.includes(HOOK)) throw Error('praca_obj.js changed'); b = t.replace(HOOK, () => 'window.ESCAN = L.map(([k, m, c]) => [k, [...m.elements], c]); ' + HOOK); } r.writeHead(200, { 'content-type': MIME[f.split('.').pop()] || 'application/octet-stream' }); r.end(b); }).listen(0, '127.0.0.1');
+  let b = fs.readFileSync(f); if (u === '/js/square_objects.js') { const t = b.toString(); if (!t.includes(HOOK)) throw Error('square_objects.js changed'); b = t.replace(HOOK, () => 'window.ESCAN = L.map(([k, m, c]) => [k, [...m.elements], c]); ' + HOOK); } r.writeHead(200, { 'content-type': MIME[f.split('.').pop()] || 'application/octet-stream' }); r.end(b); }).listen(0, '127.0.0.1');
 await new Promise(r => S.on('listening', r)); const playwright = createRequire('/usr/lib/node_modules/')('playwright'), browser = await playwright.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), page = await browser.newPage({ viewport: { width: 320, height: 180 } });
 page.on('pageerror', e => console.log('ERROR', String(e.stack || e).slice(0, 600))); await page.goto(`http://127.0.0.1:${S.address().port}/?test`); await page.waitForFunction('window.READY && window.ESCAN', null, { timeout: 200000 });
 const { L, F } = await page.evaluate(async () => {

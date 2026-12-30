@@ -1,5 +1,5 @@
-from bairro import *
-from dest2_pecas import *
+from district import *
+from highlight2_pieces import *
 AM, AZ, RO, RE = 0xe6d68e, 0x2b4a8c, 0xd8aca6, 0x9c5f60
 def column(p, x, z=.02, h=3.3):
     def f(): p.mat('reboco', 0xe6e2da, 3); p.cx(-.28, .28, 0, h, -.05, .16, 0, 'tb'); p.mat('reboco', RE, 3); [qd(p, -.28 + i * .28, i * .28, j * .275, j * .275 + .275, .172) for j in range(12) for i in range(2) if (i + j) % 2]

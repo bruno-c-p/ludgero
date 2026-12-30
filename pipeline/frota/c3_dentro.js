@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as F from './c3_forma.js'; import * as D from './dentro.js'; import { cabin } from './oficina_dentro.js';
+import * as g from './geo.js'; import * as F from './c3_forma.js'; import * as D from './interior.js'; import { cabin } from './workshop_interior.js';
 const { add, mix } = g, x = .350, xc = .350, yc = .962;
 export const inside = () => cabin(F, {
   colors: { topEdge: 'cinzaT', bottom: 'cinzaM', gaugeHood: 'cinzaT', door: 'cinzaM', cloth: 'tramaF', lado: 'ladoF', volante: 'cinzaT', chao: 'carpeteF', forro: 'forroF' },

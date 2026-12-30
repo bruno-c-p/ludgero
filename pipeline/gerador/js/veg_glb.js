@@ -1,4 +1,4 @@
-import { THREE, U, gunzip, solta, upload, enqueue, fromFile, RAW_BITMAP } from './core.js'; import { leafMat, leafMatTwoPass } from './veg_luz.js'; import { canopyField, triangleAreas, settleNormals } from './veg_copa.js';
+import { THREE, U, gunzip, solta, upload, enqueue, fromFile, RAW_BITMAP } from './core.js'; import { leafMat, leafMatTwoPass } from './veg_light.js'; import { canopyField, triangleAreas, settleNormals } from './veg_canopy.js';
 const LIST = { rua: { arq: 'sibipiruna', k: .8, raio: .24, ganho: 1.25 }, jeriva: { arq: 'jeriva', k: 1, h: 10.4, raio: .17, ganho: 1.25 },
   ligustro: { arq: 'arvores', no: 'ligustro_', k: .8, raio: .17, ganho: 1.25 }, platano: { arq: 'arvores', no: 'platano_', k: .76, raio: .2, ganho: 1.25 }, figueira: { arq: 'arvores', no: 'figueira_', k: 1.15, raio: .8, ganho: 1.3 }, extremosa: { arq: 'arvores', no: 'extremosa_', k: .9, raio: .16, ganho: 1.15 } };
 const READY_ONES = {};

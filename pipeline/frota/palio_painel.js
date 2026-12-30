@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import * as Pc from './pecas.js'; import { bl, rotate, rim, backOf, button } from './dentro.js';
+import * as g from './geo.js'; import * as Pc from './pieces.js'; import { bl, rotate, rim, backOf, button } from './interior.js';
 const { add, norm, mix, smoothstep } = g, P = Pc.aim;
 export function create({ zf, y: Y, x: X0, w: W, pe }) {
   const PN = norm([0, .30, -.95]), CN = norm([0, .12, -1]), face = (x, y, e = 0) => add([x, y, zf + .070 + .316 * (y - (Y - .075))], PN, e), con = (x, y, e = 0) => add([x, y, zf + .012 - (y - (Y - .16)) * .12], CN, e);

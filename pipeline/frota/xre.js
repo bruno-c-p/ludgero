@@ -1,4 +1,4 @@
-import * as g from './geo.js'; import { BuildSet, tube, aim as aim0, plate } from './pecas.js'; import { RF, RT, ZF, ZT, RK, PV, P, Q, cage, panel, sticker, extrude, circle, shell, sleeve, letters } from './xre_forma.js';
+import * as g from './geo.js'; import { BuildSet, tube, aim as aim0, plate } from './pieces.js'; import { RF, RT, ZF, ZT, RK, PV, P, Q, cage, panel, sticker, extrude, circle, shell, sleeve, letters } from './xre_forma.js';
 const { add, M4, place, par, merge, mirror, lathe, block, mix } = g, PI = Math.PI, zy = (px, py, x = 0) => { const [y, z] = Q(px, py, x); return [z, y]; };
 export const SIMPLIFY = { maxError: [.0004, .0020, .014], peso: [.005, .006, .010] };
 const aim = (m, c, d) => aim0(m, c, Math.hypot(d[0], d[2]) < 1e-3 * Math.abs(d[1]) ? [0, d[1], 1e-3 * Math.abs(d[1])] : d);

@@ -42,11 +42,11 @@ export const OBJECTS = {
   FRIEND: { i: 'number', n: 'text', a: 'number', p: '[PLAYER]|null' },
 };
 
-/** What a player tells the server. `e` may carry the others inside `ev`. */
+/** What a player tells the server. `e` may carry the others inside `ev`. Its `j` says that `p` is far from the last one because the player jumped. */
 export const TO_SERVER = {
   // `pub` opens a public room, and only counts for whoever opens it
   oi: { v: 'number', k: 'text', n: 'text', a: 'number', h: 'number', c: 'number', p: '[PLACE]?', pub: 'flag' },
-  e: { ms: 'number', p: '[PLAYER]', u: '[VELOCITY]?', c: '[CAR][]', v: '[LIVE][]?', r: 'id[]?', ev: 'event[]?', q: 'id[]?', d: '[DRONE]?' },
+  e: { ms: 'number', p: '[PLAYER]', j: 'flag?', u: '[VELOCITY]?', c: '[CAR][]', v: '[LIVE][]?', r: 'id[]?', ev: 'event[]?', q: 'id[]?', d: '[DRONE]?' },
   // only the host: whether the room is in the public list, and who leaves it
   pub: { v: 'flag' }, tira: { i: 'number' },
   x: { id: 'id' }, b: { id: 'id' }, fora: {}, k: { por: 'number' }, s: { p: '[SHOT]' }, m: { h: 'number', c: 'number' },

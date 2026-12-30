@@ -1,4 +1,4 @@
-from casas import *
+from houses import *
 R = Street((-14, -109), (-92, -26)); RO = Street((-58, -145), (-135, -64)); q_ = lambda s, o: tuple(R.A + R.d * s + R.n * o); AU = Street(q_(106.7, 0), q_(107.0, -50))
 REMOVED = [[-106.8, -73.3], [-101.4, -52.3]]
 PR, BR, CX = 0x23262a, 0xe9e9e6, 0xd2d5d6

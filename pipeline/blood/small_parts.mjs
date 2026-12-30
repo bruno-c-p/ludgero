@@ -1,10 +1,10 @@
-import { acha } from '../gerador/acha.mjs';
+import { acha } from '../gerador/find.mjs';
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module'; import { pack } from '../pack.mjs';
 const ROOT = path.resolve(new URL('../../game', import.meta.url).pathname), OUT_FILE = path.join(ROOT, 'blood', 'pecinhas.bin');
 const MIME = { html: 'text/html', js: 'text/javascript', json: 'application/json', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', css: 'text/css' };
 const G = {
   'chars.js': [['let hats; function mkHats() {', 'let hats; window.CHAPEUS = () => { hats || mkHats(); return hats; }; function mkHats() {']],
-  'vida_praca.js': [['cena.add(m); return m;', 'cena.add(m); window.LOUCA = m; return m;']],
+  'square_life.js': [['cena.add(m); return m;', 'cena.add(m); window.LOUCA = m; return m;']],
   'drone.js': [['  M = { g: g.build()', '  M = window.DRONE = { g: g.build()']],
 };
 const S = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = acha(u); if (!f) { r.writeHead(404); return r.end(); }

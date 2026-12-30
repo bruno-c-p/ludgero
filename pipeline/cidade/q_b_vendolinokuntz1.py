@@ -1,5 +1,5 @@
-from bairro import *
-from dest7_pecas import *
+from district import *
+from highlight7_pieces import *
 B = District(__name__, ficha='vendolino_kuntz', limits=(0, 102.8), seed=2276, skip_list=['casa d1', 'casa d5', 'casa e2', 'frente e1', 'frente e2', 'casa e55', 'frente e55'])
 REMOVED, WORKS = B.build()
 V1, V2, M2, M1 = (1630.4, 200.6), (1645.8, 168.7), (1641.1, 168.5), (1629.2, 200.3)

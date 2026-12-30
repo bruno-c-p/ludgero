@@ -1,4 +1,4 @@
-import { truck } from './caminhao.js'; export { MATERIALS, SIMPLIFY } from './caminhao.js';
+import { truck } from './truck.js'; export { MATERIALS, SIMPLIFY } from './truck.js';
 export const carro = truck({ bumper: { y: .80, h: .19, f: .10, x: 1.18, mat: 'pintura', fogLight: .66 }, fender: { x: 1.18, R: .73, r: .08, c: .08, k: .98 }, wheelArch: { r: .61, y: .55 }, zB: .2, mudFlap: -.35, sobe: .36,
   L: 7.60, bico: 2.36, piso: 1.30, top: 2.94, half: 1.18, base: .62, eixo: [1.03, .92], cx: .60, bed: 1, pneu: { r: .522, aro: .292, larg: .285, vao: .05 },
   cab: { capo: { w: [[.2, 1.04], [1.0, .99], [1.7, .95], [2.36, .91]], topEdge: [[.2, 2.04], [1.0, 1.96], [1.7, 1.86], [2.36, 1.72]], nariz: [[.6, 2.30], [1.0, 2.33], [1.5, 2.31], [1.80, 2.26]], r: { r: .07, f2: .05 } }, W: [[.4, 1.16], [1.0, 1.18], [2.0, 1.17], [2.7, 1.08], [2.94, 1.04]], frente: [[.5, .94], [2.0, .92], [2.09, .88], [2.76, .70], [2.94, .58]], teto: [[-1.3, 2.90], [-.4, 2.94], [.2, 2.93], [.7, 2.85]], costas: -1.18, r: { q: .14, t: .13, c: .14, b: .08, f2: .04 } },

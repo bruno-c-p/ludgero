@@ -1,5 +1,6 @@
 // On the light path (weak GPU) a vehicle more than 10 m away uses its far mesh. Its colour must not change when the mesh does.
 // node tests/blood/far_colour.mjs [--photos=<folder>] [model...]   The photos show the first model named, or the accelo.
+import { GAME } from '../../game/js/readouts.js';
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module';
 import { FROTA } from '../../game/js/frota/catalogo.js';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), ROOT = path.resolve(import.meta.dirname, '../../game'), TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', wasm: 'application/wasm', json: 'application/json', webp: 'image/webp' };
@@ -16,13 +17,13 @@ await page.addInitScript(() => { let seed = 7; Math.random = () => (seed = seed 
 await page.goto(`http://127.0.0.1:${server.address().port}/blood/?teste&mudo&auto=0&fraco=1`); await page.waitForFunction('window.T&&T.jogo', null, { timeout: 90000, polling: 200 });
 await page.evaluate(async () => {
   const G = T.gl, E = T.e, J = T.jogo, X = 150, Z = -260, YAW = 1.57, nap = t => new Promise(r => setTimeout(r, t)); let hour = 15;
-  const settle = async () => { const end = Date.now() + 60000; for (let quiet = 0; quiet < 30; quiet++) { if (Date.now() > end) throw Error(`the scene did not settle: ${[0, 8, 50].map(k => T.n(k))}`); T.quadro(.02); await nap(4); if (T.n(0) !== 1 || T.n(8) !== 0) quiet = 0; } };
-  const car = k => E.jogo_veiculo(J, T.n(14) - 1, k), look = (yaw, d) => { E.jogo_olho(J, at.x, at.y, at.z, at.yaw + yaw, d); for (let i = 0; i < 4; i++) T.quadro(-1); }; let at;
+  const settle = async () => { const end = Date.now() + 60000; for (let quiet = 0; quiet < 30; quiet++) { if (Date.now() > end) throw Error(`the scene did not settle: ${[GAME.placeReady, GAME.pendingRequests, GAME.loaded].map(k => T.n(k))}`); T.quadro(.02); await nap(4); if (T.n(T.GAME.placeReady) !== 1 || T.n(T.GAME.pendingRequests) !== 0) quiet = 0; } };
+  const car = k => E.jogo_veiculo(J, T.n(T.GAME.vehicleCount) - 1, k), look = (yaw, d) => { E.jogo_olho(J, at.x, at.y, at.z, at.yaw + yaw, d); for (let i = 0; i < 4; i++) T.quadro(-1); }; let at;
   const pixels = () => { const w = G.drawingBufferWidth, h = G.drawingBufferHeight, v = new Uint8Array(w * h * 4); G.bindFramebuffer(G.FRAMEBUFFER, null); G.readPixels(0, 0, w, h, G.RGBA, G.UNSIGNED_BYTE, v); return { w, h, v }; };
   window.place = async (type, height) => {
-    const end = Date.now() + 30000; E.jogo_vai(J, X, Z, YAW, hour); while (T.n(0) !== 1) { if (Date.now() > end) throw Error('the place did not load'); T.quadro(.001); await nap(5); } // until then nothing is drawn
-    E.jogo_rua_vazia(J); T.quadro(-1); const before = T.n(14); while (!E.jogo_surge(J, type)) { if (Date.now() > end) throw Error('model did not arrive'); T.quadro(.001); await nap(5); }
-    if (T.n(14) !== before + 1) throw Error('vehicle did not appear'); at = { x: car(0), y: car(11) + height / 2, z: car(1), yaw: car(2) }; E.jogo_enfia(J, X - 25, car(11), Z);
+    const end = Date.now() + 30000; E.jogo_vai(J, X, Z, YAW, hour); while (T.n(T.GAME.placeReady) !== 1) { if (Date.now() > end) throw Error('the place did not load'); T.quadro(.001); await nap(5); } // until then nothing is drawn
+    E.jogo_rua_vazia(J); T.quadro(-1); const before = T.n(T.GAME.vehicleCount); while (!E.jogo_surge(J, type)) { if (Date.now() > end) throw Error('model did not arrive'); T.quadro(.001); await nap(5); }
+    if (T.n(T.GAME.vehicleCount) !== before + 1) throw Error('vehicle did not appear'); at = { x: car(0), y: car(11) + height / 2, z: car(1), yaw: car(2) }; E.jogo_enfia(J, X - 25, car(11), Z);
   };
   // Each picture is taken again without the vehicle, which tells its pixels from the street. With the same camera, a pixel of either mesh counts for both.
   window.compare = () => {

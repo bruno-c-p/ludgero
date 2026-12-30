@@ -1,15 +1,15 @@
-import { rede, roupa } from './rede.js'; import { G } from './veh.js'; import { ui } from './ui.js';
+import { rede, outfit } from './rede.js'; import { G } from './veh.js'; import { ui } from './ui.js';
 const $ = i => document.getElementById(i), PEOPLE = [6, 7, 8, 9, 10, 11, 12, 13, 14, 0, 1, 2, 3, 4, 5];
 const code = s => { s = s.trim(); try { s = new URL(s).searchParams.get('sala') || s; } catch { } s = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-'); return /^[a-z0-9-]{3,24}$/.test(s) ? s : ''; };
 const NAMES = ['fusca', 'cuca', 'praca', 'matriz', 'ponte', 'sino', 'morro', 'polka', 'jeriva', 'ganso'];
 const drawLot = () => { const n = crypto.getRandomValues(new Uint32Array(2)); return `${NAMES[n[0] % NAMES.length]}-${1000 + n[1] % 9000}`; };
 const link = s => { const u = new URL(location.href); u.search = ''; u.hash = ''; if (s) u.searchParams.set('sala', s); return u.href; };
 
-export async function ligaMenu({ store, joga: play, estado: state, cidade: city }) {
+export async function setupMenu({ store, onPlay: play, estado: state, cidade: city }) {
   try { const r = await fetch('./sala/', { cache: 'no-store' }); if (!r.ok || (await r.json()).gtasl !== 1) return; } catch { return; }
   let av = store.get('av', 6), invite = code(new URLSearchParams(location.search).get('sala') || ''), busy = 0; if (!PEOPLE.includes(av)) av = 6;
   const says = t => $('slm').textContent = t; $('amg').hidden = false; $('sln').value = store.get('nome', '');
-  const dress = () => { if (av !== dress.a && !(dress.a === undefined && av === 6)) G.P.veste(roupa(av)); dress.a = av; };
+  const dress = () => { if (av !== dress.a && !(dress.a === undefined && av === 6)) G.P.veste(outfit(av)); dress.a = av; };
   PEOPLE.forEach((a, k) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', `Pessoa ${k + 1}`); b.style.backgroundPosition = `${a / 14 * 100}% 0`; b.onclick = () => { av = a; store.set('av', a); mark(); }; b.a = a; $('slp').append(b); });
   const mark = () => { for (const b of $('slp').children) { b.classList.toggle('on', b.a === av); b.setAttribute('aria-checked', b.a === av); } }; mark();
   const show = () => {

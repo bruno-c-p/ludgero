@@ -1,15 +1,15 @@
 const DIRTY = new Uint8Array(64); for (const t of [1, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 17, 29, 30, 31]) DIRTY[t] = 1;
-export const suja = t => t >= 0 && t < 64 && DIRTY[t | 0] === 1, codifica = h => { const v = Math.round((h + 2.55) * 10); return v < 0 ? 0 : v > 254 ? 254 : v; };
+export const isDirty = t => t >= 0 && t < 64 && DIRTY[t | 0] === 1, encodeHeight = h => { const v = Math.round((h + 2.55) * 10); return v < 0 ? 0 : v > 254 ? 254 : v; };
 const luck = (x, y) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
-export function panos({ p, n, u, a, I }, owner, works) {
+export function wallPanels({ p, n, u, a, I }, owner, works) {
   const N = owner.length, parent = new Int32Array(N).fill(-1), root = i => { let r = i; while (parent[r] >= 0) r = parent[r]; while (parent[i] >= 0) { const q = parent[i]; parent[i] = r; i = q; } return r; }, sd = works.map(o => 1 + Math.floor(luck(Math.round(o.a[0] * 4), Math.round(o.a[1] * 4)) * 28)), pe = i => a[i * 4] === 4 && Math.abs(n[i * 4 + 1]) < 40;
   for (let f = 0; f < I.length; f += 3) { const i = I[f]; if (!pe(i)) continue; const r = root(i); for (const j of [I[f + 1], I[f + 2]]) { const q = root(j); if (q !== r && pe(j)) parent[q] = r; } }
   const T = new Map(); for (let i = 0; i < N; i++) if (pe(i)) { const r = root(i), v = u[i * 2 + 1], y = p[i * 3 + 1]; let t = T.get(r); if (!t) T.set(r, t = [v, y, v, y]); if (v < t[0]) { t[0] = v; t[1] = y; } if (v > t[2]) { t[2] = v; t[3] = y; } }
   for (let i = 0, j = 0; i < N; i++, j += 4) if (a[j] === 4) { let high = 99; if (pe(i)) { const t = T.get(root(i)), d = t[2] - t[0]; if (d > .35 && Math.abs(t[3] - t[1] - d) < .06 + d * .2) high = Math.round(t[2] * 10) / 10; } a[j + 1] = sd[owner[i]]; a[j + 2] = -1; a[j + 3] = high; }
 }
-export function mede(m, H) { const { p, c, a } = m; for (let i = 0, k = a.length / 4; i < k; i++) if (suja(a[i * 4])) c[i * 4 + 3] = codifica(p[i * 3 + 1] - H(p[i * 3], p[i * 3 + 2])); }
+export function measureWalls(m, H) { const { p, c, a } = m; for (let i = 0, k = a.length / 4; i < k; i++) if (isDirty(a[i * 4])) c[i * 4 + 3] = encodeHeight(p[i * 3 + 1] - H(p[i * 3], p[i * 3 + 2])); }
 const END = .62;
-export function peitoris({ p, n, c, u, a, I }, owner, H) {
+export function windowSills({ p, n, c, u, a, I }, owner, H) {
   const N = owner.length, J = new Map(), ret = f => { const i = I[f], j = I[f + 1], k = I[f + 2], l = I[f + 5]; return I[f + 3] === i && I[f + 4] === k && i < N && l < N && Math.abs(n[i * 4 + 1]) < 20 && Math.abs(p[i * 3 + 1] - p[j * 3 + 1]) < .02 && Math.hypot(p[i * 3] - p[l * 3], p[i * 3 + 2] - p[l * 3 + 2]) < .02 && p[l * 3 + 1] > p[i * 3 + 1] ? [i, j, k, l] : null; };
   const plane = i => { const x = n[i * 4], z = n[i * 4 + 2], l = Math.hypot(x, z) || 1; return [x / l, z / l]; }, ao = (q, i) => q[1] * p[i * 3] - q[0] * p[i * 3 + 2], outside = (q, i) => q[0] * p[i * 3] + q[1] * p[i * 3 + 2];
   for (let f = 0; f + 5 < I.length; f += 3) { const i = I[f]; if (a[i * 4] !== 34) continue; const r = ret(f); if (!r) continue; f += 3; const q = plane(i), s = ao(q, r[0]), t = ao(q, r[1]), y0 = p[i * 3 + 1], y1 = p[r[3] * 3 + 1]; if (y0 - H(p[i * 3], p[i * 3 + 2]) < END + .3) continue; const L = J.get(owner[i]) || J.set(owner[i], []).get(owner[i]), v = { q, d: outside(q, i), s: Math.min(s, t), t: Math.max(s, t), y0, y1 };

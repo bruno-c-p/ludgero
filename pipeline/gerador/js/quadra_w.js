@@ -1,8 +1,8 @@
-import { abre } from './aperto.js'; import { fatia, raro, blocos } from './fatia.js'; import { comum } from './comum.js'; import { panos, mede, peitoris } from './sujeira.js';
+import { abre } from './aperto.js'; import { slice, isRare, toBlocks } from './fatia.js'; import { comum } from './comum.js'; import { wallPanels, measureWalls, windowSills } from './sujeira.js';
 const LOADING = new Map(), lower = (name, url) => LOADING.get(name) || LOADING.set(name, abre(url)).get(name);
 onmessage = async ({ data: d }) => {
   if (d.t === 'baixa') { lower(d.nome, d.url).catch(() => LOADING.delete(d.nome)); return; }
-  try { const b = await lower(d.nome, d.url); LOADING.delete(d.nome); const r = build(b, d.alturas, d.chao, d.nome.startsWith('longe/')); postMessage({ id: d.id, ...r }, [r.p, r.n, r.c, r.u, r.a, r.t, r.I].map(x => x.buffer)); } catch (e) { LOADING.delete(d.nome); postMessage({ id: d.id, erro: e.message }); }
+  try { const b = await lower(d.nome, d.url); LOADING.delete(d.nome); const r = build(b, d.heightList, d.chao, d.nome.startsWith('longe/')); postMessage({ id: d.id, ...r }, [r.p, r.n, r.c, r.u, r.a, r.t, r.I].map(x => x.buffer)); } catch (e) { LOADING.delete(d.nome); postMessage({ id: d.id, erro: e.message }); }
 };
 const relevo = ({ u: iu, v: iv, w, X0, Z0, a }) => (x, z) => { const u = (x - X0) / 4, v = (z - Z0) / 4, i = u | 0, j = v | 0, f = u - i, g = v - j, k = (j - iv) * w + i - iu, h00 = a[k], h10 = a[k + 1], h01 = a[k + w], h11 = a[k + w + 1]; return f + g < 1 ? h00 + (h10 - h00) * f + (h01 - h00) * g : h11 + (h01 - h11) * (1 - f) + (h10 - h11) * (1 - g); };
 const smooth = (a, b, x) => { const t = x < a ? 0 : x > b ? 1 : (x - a) / (b - a); return t * t * (3 - 2 * t); }, goDown = l => (x, z) => { let m = 0; for (const [rx, rz, tx, tz, nx, nz, hw] of l) { const X = x - rx, Z = z - rz, u = Math.abs(X * tx + Z * tz), v = X * nx + Z * nz; if (u < hw + .5 && v < 1.3 && v > -.6) m = Math.max(m, .115 * (1 - smooth(hw, hw + .45, u)) * (1 - smooth(.18, 1.3, v))); } return m; };
@@ -27,8 +27,8 @@ function build(b, heights, ground, distant) {
     }
     if (o.cola) floor.push([f0, f]);
   });
-  let m = { p: P, n: Nn, c: Cc, u: Uu, a: Aa, I: ix }; panos(m, owner, J.obras); if (H && floor.length) m = fold(m, floor, H, goDown(ground.rampas || []), ground.rampas || []); if (H) { mede(m, H); if (!distant) m = peitoris(m, owner, H); } ({ p: P, n: Nn, c: Cc, u: Uu, a: Aa, I: ix } = m);
-  const { I, q } = fatia(P, ix, null, i => raro(Math.floor(Aa[i * 4] + .5)), 1), [I2, B] = blocos(I, q, 1); return { p: P, n: Nn, c: Cc, ...squeeze(Uu, Aa), I: I2, q, b: B, nt: I.length };
+  let m = { p: P, n: Nn, c: Cc, u: Uu, a: Aa, I: ix }; wallPanels(m, owner, J.obras); if (H && floor.length) m = fold(m, floor, H, goDown(ground.rampas || []), ground.rampas || []); if (H) { measureWalls(m, H); if (!distant) m = windowSills(m, owner, H); } ({ p: P, n: Nn, c: Cc, u: Uu, a: Aa, I: ix } = m);
+  const { I, q } = slice(P, ix, null, i => isRare(Math.floor(Aa[i * 4] + .5)), 1), [I2, B] = toBlocks(I, q, 1); return { p: P, n: Nn, c: Cc, ...squeeze(Uu, Aa), I: I2, q, b: B, nt: I.length };
 }
 function squeeze(u, a) {
   const n = a.length / 4, K = new Map(), t = [], I = new Uint16Array(n), S = new Int16Array(n * 2); let x = NaN, y, z, w, k = 0;

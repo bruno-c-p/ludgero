@@ -50,10 +50,10 @@ await go(41, -28, 1.4, 15); await page.evaluate('T.e.jogo_tecla(T.jogo,0,1);live
 for (const n of ['vento', 'folhas', 'chuva', 'pingos', 'passo_']) check([...heard].some(s => s.startsWith(n)), `still plays: ${n}`);
 
 // Five minutes near the cows, in a few seconds. Nobody touches them, so none may moo
-let cows = 0; for (const [x, z] of [[900, 900], [-900, 900], [900, -900], [-900, -900], [1300, 0], [0, 1300]]) { await go(x, z, 0, 15); await page.evaluate('skip(10)'); if (cows = await page.evaluate('T.n(40)')) break; }
+let cows = 0; for (const [x, z] of [[900, 900], [-900, 900], [900, -900], [-900, -900], [1300, 0], [0, 1300]]) { await go(x, z, 0, 15); await page.evaluate('skip(10)'); if (cows = await page.evaluate('T.n(T.GAME.cowCount)')) break; }
 if (!cows) check(false, 'cows', 'found no pasture');
 else {
-  await page.evaluate('T.e.jogo_vai(T.jogo,T.n(41)+15,T.n(42),0,15);T.pronto()'); await page.evaluate('STARTED.clear();skip(300)');
-  check(!(await started()).some(n => MOO.test(n)), 'cows left alone do not moo', `${await page.evaluate('T.n(40)')} cows`);
+  await page.evaluate('T.e.jogo_vai(T.jogo,T.n(T.GAME.firstCowX)+15,T.n(T.GAME.firstCowZ),0,15);T.pronto()'); await page.evaluate('STARTED.clear();skip(300)');
+  check(!(await started()).some(n => MOO.test(n)), 'cows left alone do not moo', `${await page.evaluate('T.n(T.GAME.cowCount)')} cows`);
 }
 await browser.close(); server.close(); process.exit(failures ? 1 : 0);

@@ -1,12 +1,12 @@
 import { THREE, solta } from '../core.js';
 const used = new Set(); let env = null, force = 1, scene = null, cubo, target, pm, ground, ring, lights;
 const put = m => { m.envMapIntensity = force * (m.userData.reflexo ?? 1); if (m.envMap !== env) { m.envMap = env; m.needsUpdate = true; } };
-export const BRILHO = `{ float br_=mix(1.6,1.,uNight); reflectedLight.indirectSpecular*=br_;
+export const SHINE = `{ float br_=mix(1.6,1.,uNight); reflectedLight.indirectSpecular*=br_;
 #ifdef USE_CLEARCOAT
 clearcoatSpecularIndirect*=br_;
 #endif
 }`;
-export function comRua(m, k = 1) { m.userData.reflexo = k; used.add(new WeakRef(m)); if (env) put(m); return m; }
+export function withStreet(m, k = 1) { m.userData.reflexo = k; used.add(new WeakRef(m)); if (env) put(m); return m; }
 function silhueta() {
   const c = document.createElement('canvas'); c.width = 2048; c.height = 256; const g = c.getContext('2d'); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, walls = ['#d8d2c4', '#c9b79c', '#b9b4aa', '#cfa27e', '#a9b3a4', '#e2dfd6', '#9c8f80'];
   for (let x = 0; x < 2048;) { const w = 60 + r() * 130, t = r();
@@ -26,8 +26,8 @@ function build(R, sky, size) {
   lights = new THREE.Group(); for (const [x, y, z, k] of [[-5, 5.2, 4, 1], [5, 5.4, -5, 1], [-5, 5.4, -13, .8], [5, 5.2, 14, .8], [-9, 1.6, 1, .5], [9, 1.7, 5, .5]]) { const m = new THREE.Mesh(new THREE.SphereGeometry(k > .6 ? .2 : .8, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .80, .52).multiplyScalar(k > .6 ? 5 * k : .10) })); m.position.set(x, y, z); m.renderOrder = 3; lights.add(m); } scene.add(ring, ground, lights);
   target = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType }); cubo = new THREE.CubeCamera(.1, 200, target); pm = new THREE.PMREMGenerator(R);
 }
-export function refazRua(R, sky, sun, light, high, night, shine, size = 256) {
+export function rebuildStreet(R, sky, sun, light, high, night, shine, size = 256) {
   if (!scene) { const v = R.getRenderTarget(); build(R, sky, size); cubo.update(R, scene); R.setRenderTarget(v); } const u = ring.material.uniforms; u.uS.value.copy(sun); u.uL.value.copy(light); u.uA.value.copy(high).multiplyScalar(.55); u.uN.value = night; lights.visible = night > .3;
-  const v = R.getRenderTarget(), x = R.xr.enabled; cubo.update(R, scene); const rt = pm.fromCubemap(target.texture, env ? pm.meu : null); pm.meu = rt; env = rt.texture; R.setRenderTarget(v); R.xr.enabled = x; brilhoRua(shine);
+  const v = R.getRenderTarget(), x = R.xr.enabled; cubo.update(R, scene); const rt = pm.fromCubemap(target.texture, env ? pm.ownTarget : null); pm.ownTarget = rt; env = rt.texture; R.setRenderTarget(v); R.xr.enabled = x; setStreetShine(shine);
 }
-export function brilhoRua(b) { force = b; for (const w of used) { const m = w.deref(); m ? put(m) : used.delete(w); } }
+export function setStreetShine(b) { force = b; for (const w of used) { const m = w.deref(); m ? put(m) : used.delete(w); } }

@@ -1,6 +1,6 @@
-import { THREE, U, hook, gunzip, marca, solta } from '../core.js'; import { FROTA, daRua } from './catalogo.js'; import { vulto, vazia } from './vulto.js'; import { comRua, BRILHO } from './rua.js';
+import { THREE, U, hook, gunzip, mark, solta } from '../core.js'; import { FROTA, daRua } from './catalogo.js'; import { silhouetteOf, emptyGeo } from './vulto.js'; import { withStreet, SHINE } from './rua.js';
 export { FROTA, ELENCO, elenco, daRua, eMoto } from './catalogo.js';
-export const NIVEL = { detalhe: 7, rua: 27, longe: 38, parado: 14 };
+export const LEVEL_DISTANCE = { detalhe: 7, rua: 27, longe: 38, parado: 14 };
 const VP = 'attribute vec4 aP; varying vec4 vP; varying vec3 vCar; varying vec4 vCor;', VB = 'vP=aP; vCar=position; vCor=aCor;';
 const FP = `varying vec4 vP; varying vec3 vCar; varying vec4 vCor; uniform vec3 uC,uC2; uniform float uBr,uHL,uRe,uDmg,uSi,uIda,uMet; uniform vec2 uPi; uniform vec3 uLcd,uMo; uniform float uRel; uniform vec4 uPlaca; uniform sampler2D uPlacas; uniform vec3 uCab; uniform highp sampler3D uRuido;
 float R=.5,Me=0.,CC=0.,teto_=0.; vec3 Em=vec3(0.);
@@ -69,49 +69,49 @@ function asInstanced(o) {
   o.key += 'i'; o.vp = 'attribute vec4 iA,iB; attribute vec3 iC; varying vec4 vA_,vB_; varying vec3 vC_;' + o.vp; o.vb += 'vA_=iA; vB_=iB; vC_=iC;'; o.fp = o.fp.replace('uniform vec3 uC,uC2;', '').replace('uniform float uBr,uHL,uRe,uDmg,uSi,uIda,uMet;', 'uniform float uBr,uHL,uRe,uDmg;').replace('uniform vec4 uPlaca;', '');
   for (const k in o) if (k[0] === 'f' || k === 'semLuz') o[k] = o[k].replace(/\b(uC2|uC|uSi|uPlaca|uIda|uMet)\b/g, n => QUEUE[n].replace('PLW_', `${(1 / PX).toFixed(4)},${(1 / PY).toFixed(4)}`)); o.fp = 'varying vec4 vA_,vB_; varying vec3 vC_;' + o.fp;
 }
-export const matParado = (u, type) => { const m = mat(u, type, 1); m.forceSinglePass = true; return m; }; // double-sided glass would take two draws
+export const parkedMat = (u, type) => { const m = mat(u, type, 1); m.forceSinglePass = true; return m; }; // double-sided glass would take two draws
 let noise = null; const NOISE = () => { if (noise) return noise; const n = 64, d = new Uint8Array(n ** 3); let s = 90017; for (let i = 0; i < d.length; i++) { s = Math.imul(s ^ s >>> 15, 1 | s) + 0x6D2B79F5 | 0; d[i] = (s ^ s >>> 14) >>> 24; } const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return noise = { value: t }; };
 export function mat(u, type, join) {
   u.uRuido = NOISE();
-  const p = { side: THREE.DoubleSide, shadowSide: THREE.BackSide }, o = { key: 'fusca' + type, u, vp: 'attribute vec4 aCor;' + VP, vb: VB, fp: (type === 'I' ? '#define PAREDE_\n#define FOSCO_ .3\n' : '') + FP + (type === 'V' ? FV : type === 'I' ? FI : ''), fc: FC + (type === 'V' ? 'diffuseColor.a=min(1.,vCor.a+uHL*.5*step(7.5,vP.w*255.));' + DROP : '') + (type === 'V' ? '' : LINING), fl: BRILHO + (type === 'V' ? '' : GAP), fr: 'roughnessFactor=R;', fm: 'metalnessFactor=Me;', ...(type === 'V' ? { fo: GLASS } : {}), fe: 'totalEmissiveRadiance+=Em-diffuseColor.rgb*lamps(vWP,wN_)*Me*.85;' };
+  const p = { side: THREE.DoubleSide, shadowSide: THREE.BackSide }, o = { key: 'fusca' + type, u, vp: 'attribute vec4 aCor;' + VP, vb: VB, fp: (type === 'I' ? '#define PAREDE_\n#define FOSCO_ .3\n' : '') + FP + (type === 'V' ? FV : type === 'I' ? FI : ''), fc: FC + (type === 'V' ? 'diffuseColor.a=min(1.,vCor.a+uHL*.5*step(7.5,vP.w*255.));' + DROP : '') + (type === 'V' ? '' : LINING), fl: SHINE + (type === 'V' ? '' : GAP), fr: 'roughnessFactor=R;', fm: 'metalnessFactor=Me;', ...(type === 'V' ? { fo: GLASS } : {}), fe: 'totalEmissiveRadiance+=Em-diffuseColor.rgb*lamps(vWP,wN_)*Me*.85;' };
   if (type === 'P' || type === 'L') { o.semLuz = '(kd==0||kd>15)&&CC<.01&&Me<.5&&abs(vCar.x)<.66&&vCar.y<uCab.x-.10&&vCar.z>uCab.y-.3*step(.85,vCar.y)&&vCar.z<uCab.z'; o.fe = 'if(!gl_FrontFacing&&kd!=7&&uCab.z>uCab.y) Em=vec3(0.); ' + o.fe; }
   if (join) asInstanced(o);
   if (type === 'V') Object.assign(p, { transparent: true, depthWrite: false }); const m = hook(type === 'L' || type === 'I' ? new THREE.MeshStandardMaterial(p) : new THREE.MeshPhysicalMaterial({ ...p, clearcoat: 1, clearcoatRoughness: .035 }), o);
   if (type === 'I') { const h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', 'worldPosition=modelMatrix*vec4(position*vec3(.86,1.,.95)+vec3(0.,.04,0.),1.);\n#include <shadowmap_vertex>'); };
     o.fn = FN; o.fe = 'float eS_=es_(vCar); totalEmissiveRadiance=totalEmissiveRadiance*eS_*.35+Em;'; o.fl = 'reflectedLight.indirectDiffuse*=eS_; { float ry_=reflect(normalize(vWP-cameraPosition),wN_).y; reflectedLight.indirectSpecular*=mix(.22,1.25,smoothstep(-.12,.10,ry_)*(1.-smoothstep(.30,.62,ry_))); }' + GAP; o.fr = 'roughnessFactor=mix(R,.16,CC*.7);'; } else if (type !== 'L') { const h = m.onBeforeCompile; m.onBeforeCompile = s => { h(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=CC; material.clearcoatF0=vec3(.065);'); for (const [k, t] of VARNISH) s.fragmentShader = s.fragmentShader.replace('#include <' + k + '>', () => t); }; } else { o.fr = 'roughnessFactor=mix(R,.16,CC*.7);'; o.fl = VARNISH_FAR + o.fl; }
-  return type === 'I' ? m : comRua(m, 1.1);
+  return type === 'I' ? m : withStreet(m, 1.1);
 }
 const PX = 4, PY = 8, W = 384, H = 124; let tex = null;
 const drawLot = i => { let s = (i * 7919 + 104729) >>> 0; const r = n => (s = (Math.imul(s, 1103515245) + 12345) >>> 0, (s >>> 8) % n), l = () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[r(26)]; return ['M', 'Q', 'R'][r(3)] + l() + l() + r(10) + (i % 3 ? l() : r(10)) + r(10) + r(10); };
-export const PLACAS = Array.from({ length: PX * PY }, (_, i) => drawLot(i)); PLACAS[0] = 'GSL1C73';
+export const PLATES = Array.from({ length: PX * PY }, (_, i) => drawLot(i)); PLATES[0] = 'GSL1C73';
 function placas() {
   if (tex) return tex; const c = document.createElement('canvas'); c.width = PX * W; c.height = PY * H; const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle';
-  PLACAS.forEach((t, i) => { g.save(); g.translate(i % PX * W, (i / PX | 0) * H); g.fillStyle = '#e9e9e4'; g.fillRect(0, 0, W, H); g.fillStyle = '#14389a'; g.fillRect(0, 0, W, 28); g.fillStyle = '#fff'; g.font = '700 20px sans-serif'; g.fillText('BRASIL', W / 2, 15); g.fillStyle = '#1d8a3a'; g.fillRect(342, 6, 27, 17); g.fillStyle = '#f4cf1c'; g.beginPath(); g.moveTo(355, 7); g.lineTo(367, 14.5); g.lineTo(355, 22); g.lineTo(344, 14.5); g.fill(); g.fillStyle = '#14389a'; g.beginPath(); g.arc(355, 14.5, 4, 0, 7); g.fill(); g.fillStyle = '#111'; g.font = '700 84px "Liberation Sans Narrow","Arial Narrow",Arial,sans-serif'; for (let k = 0; k < 7; k++) g.fillText(t[k], 35 + k * 52.3, 79, 47); g.strokeStyle = '#111'; g.lineWidth = 4; g.strokeRect(3, 3, W - 6, H - 6); g.restore(); });
+  PLATES.forEach((t, i) => { g.save(); g.translate(i % PX * W, (i / PX | 0) * H); g.fillStyle = '#e9e9e4'; g.fillRect(0, 0, W, H); g.fillStyle = '#14389a'; g.fillRect(0, 0, W, 28); g.fillStyle = '#fff'; g.font = '700 20px sans-serif'; g.fillText('BRASIL', W / 2, 15); g.fillStyle = '#1d8a3a'; g.fillRect(342, 6, 27, 17); g.fillStyle = '#f4cf1c'; g.beginPath(); g.moveTo(355, 7); g.lineTo(367, 14.5); g.lineTo(355, 22); g.lineTo(344, 14.5); g.fill(); g.fillStyle = '#14389a'; g.beginPath(); g.arc(355, 14.5, 4, 0, 7); g.fill(); g.fillStyle = '#111'; g.font = '700 84px "Liberation Sans Narrow","Arial Narrow",Arial,sans-serif'; for (let k = 0; k < 7; k++) g.fillText(t[k], 35 + k * 52.3, 79, 47); g.strokeStyle = '#111'; g.lineWidth = 4; g.strokeRect(3, 3, W - 6, H - 6); g.restore(); });
   tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; return solta(tex);
 }
 const PERTO = '.perto', MOD = {}, LIVE = {}, LOADING = {}, READY = new Set(), queue = []; let downloading = 0; const sleeps = ms => new Promise(r => setTimeout(r, ms));
-export const pecas = name => MOD[name] ||= vulto(FROTA[name].ficha, FROTA[name].moto);
-export const peca = (name, part) => pecas(name)[part] ||= vazia();
+export const piecesOf = name => MOD[name] ||= silhouetteOf(FROTA[name].ficha, FROTA[name].moto);
+export const pieceOf = (name, part) => piecesOf(name)[part] ||= emptyGeo();
 export const vivo = name => LIVE[name];
-export const tem = name => READY.has(name);
-export const temPerto = name => READY.has(name + PERTO);
-export const carrega = everyone => Promise.all((everyone ? Object.keys(FROTA) : ['fusca']).map(k => pedePerto(k, 1, 1)));
-export const quieto = () => Promise.all(Object.values(LOADING).map(v => v.p));
-export function pede(name, hurry = 0, strict = 0) {
+export const isLoaded = name => READY.has(name);
+export const isNearLoaded = name => READY.has(name + PERTO);
+export const loadFleet = everyone => Promise.all((everyone ? Object.keys(FROTA) : ['fusca']).map(k => pedePerto(k, 1, 1)));
+export const idle = () => Promise.all(Object.values(LOADING).map(v => v.p));
+export function request(name, hurry = 0, strict = 0) {
   let v = LOADING[name]; if (!v) { v = LOADING[name] = { nome: name }; v.p = new Promise((ok, error) => { v.ok = ok; v.erro = error; }); queue.push(v); }
   if (hurry && queue.includes(v)) { queue.splice(queue.indexOf(v), 1); bring(v, strict); } else advance(); return v.p;
 }
-export const pedePerto = (name, hurry = 0, strict = 0) => pede(name, hurry, strict).then(() => pede(name + PERTO, hurry, strict));
+export const pedePerto = (name, hurry = 0, strict = 0) => request(name, hurry, strict).then(() => request(name + PERTO, hurry, strict));
 async function advance() { if (downloading || !queue.length) return; downloading = 1; await bring(queue.shift()); downloading = 0; advance(); }
 async function bring(v, strict) {
-  for (let n = 0; ; n++) try { await lower(v.nome); READY.add(v.nome); marca('veículo ' + v.nome); v.ok(); return; } catch (e) { if (strict) { delete LOADING[v.nome]; v.erro(e); return; } console.warn('fleet: ' + e.message); if (n > 5) { delete LOADING[v.nome]; v.ok(); return; } await sleeps(3000 * 2 ** n); }
+  for (let n = 0; ; n++) try { await lower(v.nome); READY.add(v.nome); mark('veículo ' + v.nome); v.ok(); return; } catch (e) { if (strict) { delete LOADING[v.nome]; v.erro(e); return; } console.warn('fleet: ' + e.message); if (n > 5) { delete LOADING[v.nome]; v.ok(); return; } await sleeps(3000 * 2 ** n); }
 }
-const dress = (name, part, n) => { const g = peca(name, part); g.dispose(); for (const k in n.attributes) g.setAttribute(k, n.attributes[k]); g.setIndex(n.index); g.boundingSphere = n.boundingSphere; g.boundingBox = n.boundingBox; };
+const dress = (name, part, n) => { const g = pieceOf(name, part); g.dispose(); for (const k in n.attributes) g.setAttribute(k, n.attributes[k]); g.setIndex(n.index); g.boundingSphere = n.boundingSphere; g.boundingBox = n.boundingBox; };
 // the same numbers in another mesh: each piece needs its own copy on the GPU, otherwise releasing one erases the other
 const copy = g => { const n = new THREE.BufferGeometry(), b = a => a.isInterleavedBufferAttribute ? new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(a.data.array, a.data.stride), a.itemSize, a.offset, a.normalized) : new THREE.BufferAttribute(a.array, a.itemSize, a.normalized); for (const k in g.attributes) n.setAttribute(k, b(g.attributes[k])); n.setIndex(b(g.index)); n.boundingSphere = g.boundingSphere; n.boundingBox = g.boundingBox; return n; };
 function noDetail(name) {
-  const G = pecas(name); if (!FROTA[name].moto) { for (const k of ['corpo', 'roda', 'vidro']) dress(name, k + 0, copy(G[k + 1])); for (const k of ['interior0', 'volante0', 'limpador0']) if (G[k]) dress(name, k, vazia()); return; }
-  for (const k in G) if (!/[12]$/.test(k)) dress(name, k, k === 'corpo0' ? copy(G.inteiro1) : vazia());
+  const G = piecesOf(name); if (!FROTA[name].moto) { for (const k of ['corpo', 'roda', 'vidro']) dress(name, k + 0, copy(G[k + 1])); for (const k of ['interior0', 'volante0', 'limpador0']) if (G[k]) dress(name, k, emptyGeo()); return; }
+  for (const k in G) if (!/[12]$/.test(k)) dress(name, k, k === 'corpo0' ? copy(G.inteiro1) : emptyGeo());
 }
 function noHole(g) {
   const N = g.attributes.normal.data.array, P = g.attributes.position.array, I = g.index.array, z = new Map(); for (let i = 0; i < N.length; i += 4) if (Math.abs(N[i]) + Math.abs(N[i + 1]) + Math.abs(N[i + 2]) < 3000) z.set(i / 4, [0, 0, 0]); if (!z.size) return;
@@ -135,34 +135,34 @@ async function lower(file) {
   if (perto && !FROTA[name].moto) { for (const [k, g] of A) { dress(name, k, g); await sleeps(30); } LIVE[name] = J.vivo; return; }
   for (const [k, g] of A) dress(name, k, g); if (!perto && !READY.has(name + PERTO)) noDetail(name);
 }
-export const GUARDA = { rua: 20, perto: 12, chega: 32, longe: 80 }; const USAGE = {};
-export function cuida(cars, x, z, fast) {
+export const KEEP_SECONDS = { rua: 20, perto: 12, chega: 32, longe: 80 }; const USAGE = {};
+export function manage(cars, x, z, fast) {
   const D = {}, t = performance.now(), old = (a, b) => (USAGE[a] || 0) - (USAGE[b] || 0); for (const v of cars) { const k = v.m.g.name; if (!Object.hasOwn(FROTA, k)) continue; const d = v.drv ? 0 : Math.hypot(v.x - x, v.z - z); if (!(D[k] < d)) D[k] = d; }
-  for (const k in D) { USAGE[k] = t; if (!temPerto(k) && READY.has(k) && D[k] < (fast ? 8 : GUARDA.chega)) pedePerto(k, D[k] < 10); }
-  const P = [...READY].filter(k => k.endsWith(PERTO)).map(k => k.slice(0, -PERTO.length)); if (P.length > GUARDA.perto) { const k = P.filter(k => k !== 'fusca' && !(D[k] < GUARDA.longe)).sort(old)[0]; if (k) { READY.delete(k + PERTO); delete LOADING[k + PERTO]; delete LIVE[k]; noDetail(k); } }
-  if (READY.size - P.length > GUARDA.rua) { const k = [...READY].filter(k => !k.endsWith(PERTO) && k !== 'fusca' && !(k in D) && !(LOADING[k + PERTO] && !temPerto(k))).sort(old)[0]; if (k) { for (const q of Object.values(MOD[k])) q.dispose(); for (const n of [k, k + PERTO]) { READY.delete(n); delete LOADING[n]; } delete MOD[k]; delete LIVE[k]; } }
+  for (const k in D) { USAGE[k] = t; if (!isNearLoaded(k) && READY.has(k) && D[k] < (fast ? 8 : KEEP_SECONDS.chega)) pedePerto(k, D[k] < 10); }
+  const P = [...READY].filter(k => k.endsWith(PERTO)).map(k => k.slice(0, -PERTO.length)); if (P.length > KEEP_SECONDS.perto) { const k = P.filter(k => k !== 'fusca' && !(D[k] < KEEP_SECONDS.longe)).sort(old)[0]; if (k) { READY.delete(k + PERTO); delete LOADING[k + PERTO]; delete LIVE[k]; noDetail(k); } }
+  if (READY.size - P.length > KEEP_SECONDS.rua) { const k = [...READY].filter(k => !k.endsWith(PERTO) && k !== 'fusca' && !(k in D) && !(LOADING[k + PERTO] && !isNearLoaded(k))).sort(old)[0]; if (k) { for (const q of Object.values(MOD[k])) q.dispose(); for (const n of [k, k + PERTO]) { READY.delete(n); delete LOADING[n]; } delete MOD[k]; delete LIVE[k]; } }
 }
-export function escolhe(u, ja) { const k = daRua(u); if (!Object.hasOwn(FROTA, k) || READY.has(k)) return k; pede(k); return ja ? k : daRua(u, tem); }
-export const malha = (g, m, glass) => { const x = new THREE.Mesh(g, m); x.receiveShadow = !glass; if (glass) x.renderOrder = 6; return x; };
-let muted_ = null; export const mudo = () => muted_ ||= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, shadowSide: THREE.BackSide });
-export const sombra = G => { const x = new THREE.Mesh(G.inteiro2 ||= vazia(), mudo()); x.castShadow = true; x.renderOrder = -1; return x; };
-export function uniformes(S, cor, sd = 0, plate) {
-  const i = plate ?? Math.floor(sd * 997) % PLACAS.length, C = new THREE.Color(cor ?? S.cols[Math.floor(sd * 131) % S.cols.length]);
+export function chooseModel(u, ja) { const k = daRua(u); if (!Object.hasOwn(FROTA, k) || READY.has(k)) return k; request(k); return ja ? k : daRua(u, isLoaded); }
+export const mkMesh = (g, m, glass) => { const x = new THREE.Mesh(g, m); x.receiveShadow = !glass; if (glass) x.renderOrder = 6; return x; };
+let muted_ = null; export const muteMat = () => muted_ ||= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, shadowSide: THREE.BackSide });
+export const shadowMesh = G => { const x = new THREE.Mesh(G.inteiro2 ||= emptyGeo(), muteMat()); x.castShadow = true; x.renderOrder = -1; return x; };
+export function uniformsFor(S, cor, sd = 0, plate) {
+  const i = plate ?? Math.floor(sd * 997) % PLATES.length, C = new THREE.Color(cor ?? S.cols[Math.floor(sd * 131) % S.cols.length]);
   return { uC: { value: C }, uC2: { value: new THREE.Color(S.dentro?.[cor ?? C.getHex()] ?? 0x1b1c1e) }, uBr: { value: 0 }, uHL: { value: 0 }, uRe: { value: 0 }, uMet: { value: S.metal?.includes(cor ?? C.getHex()) ? .80 : 0 }, uPi: { value: new THREE.Vector2() }, uLcd: { value: new THREE.Vector3() }, uRel: { value: S.relogio || 140 }, uCab: { value: new THREE.Vector3(S.h, ...(S.gl || [0, 0])) }, uGota: { value: 0 }, uLf: { value: -1 }, uLp: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uLe: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uLn: { value: new THREE.Vector3(0, 0, 1) }, uLr: { value: new THREE.Vector2() }, uDmg: { value: 0 }, uSi: { value: sd }, uIda: { value: (.25 + (sd * 7.3 % 1) * .5) * S.idade * 2 }, uPlaca: { value: new THREE.Vector4(i % PX / PX, 1 - ((i / PX | 0) + 1) / PY, 1 / PX, 1 / PY) }, uPlacas: { value: placas() }, uMo: { value: new THREE.Vector3(...(S.painel || [.335, .932, .07])) } };
 }
-export const MONTA = {};
-export function mkCarro(name, cor, sd = Math.random() * 9, { placa: plate } = {}) {
-  if (!READY.has(name)) pede(name); const G = pecas(name), { ficha: S, lugares: places } = FROTA[name], [xd, xt] = S.eixo, zt = S.zf - S.wb;
-  const u = uniformes(S, cor, sd, plate);
+export const BUILDERS = {};
+export function mkFleetCar(name, cor, sd = Math.random() * 9, { placa: plate } = {}) {
+  if (!READY.has(name)) request(name); const G = piecesOf(name), { ficha: S, lugares: places } = FROTA[name], [xd, xt] = S.eixo, zt = S.zf - S.wb;
+  const u = uniformsFor(S, cor, sd, plate);
   const mp = mat(u, 'P'), mv = mat(u, 'V'), ml = mat(u, 'L'), mi = mat(u, 'I'), g = new THREE.Group(), perto = new THREE.Group(), body = new THREE.Group(); g.name = name;
-  const lods = [], two = (a, b) => { const l = new THREE.LOD(); l.addLevel(a, 0); l.addLevel(b, NIVEL.detalhe, .08); lods.push(l); return l; }, gr = n => { const x = new THREE.Group(); x.add(malha(G['corpo' + n], mp), malha(G['vidro' + n], mv, 1)); return x; }, g0 = gr(0), loose = n => { const x = malha(peca(name, n), mi); g0.add(x); return x; }, inside = { fixo: loose('interior0'), volante: loose('volante0'), limpa: [loose('limpador0'), loose('limpador1')], nome: name }; body.add(two(g0, gr(1)), sombra(G)); perto.add(body);
-  const wheels = [[1, xd, S.zf], [-1, xd, S.zf], [1, xt, zt], [-1, xt, zt]].map(([s, x, z]) => { const w = new THREE.Group(), l = two(malha(G.roda0, mp), malha(G.roda1, mp)); if (s < 0) l.rotation.y = Math.PI; w.add(l); w.position.set(s * x, S.r, z); w.r = S.r; perto.add(w); return w; });
-  const L = new THREE.LOD(), n1 = new THREE.Group(), n2 = new THREE.Group(); n1.add(malha(G.inteiro1, ml), malha(G.vidro1, mv, 1)); n2.add(malha(G.inteiro2, ml), malha(G.vidro2, mv, 1)); L.addLevel(perto, 0); L.addLevel(n1, NIVEL.rua, .06); L.addLevel(n2, NIVEL.longe, .06); g.add(L); n1.add(sombra(G)); n2.children[0].castShadow = true;
-  return { g, body, wheels, u, S, type: name, mats: [mp, mv, ml, mi], perto, lods, dentro: inside, volta: VOLTA, seat: places[0].em, lugares: places, hx: S.hx, hz: S.L / 2, h: S.h };
+  const lods = [], two = (a, b) => { const l = new THREE.LOD(); l.addLevel(a, 0); l.addLevel(b, LEVEL_DISTANCE.detalhe, .08); lods.push(l); return l; }, gr = n => { const x = new THREE.Group(); x.add(mkMesh(G['corpo' + n], mp), mkMesh(G['vidro' + n], mv, 1)); return x; }, g0 = gr(0), loose = n => { const x = mkMesh(pieceOf(name, n), mi); g0.add(x); return x; }, inside = { isFixed: loose('interior0'), volante: loose('volante0'), limpa: [loose('limpador0'), loose('limpador1')], nome: name }; body.add(two(g0, gr(1)), shadowMesh(G)); perto.add(body);
+  const wheels = [[1, xd, S.zf], [-1, xd, S.zf], [1, xt, zt], [-1, xt, zt]].map(([s, x, z]) => { const w = new THREE.Group(), l = two(mkMesh(G.roda0, mp), mkMesh(G.roda1, mp)); if (s < 0) l.rotation.y = Math.PI; w.add(l); w.position.set(s * x, S.r, z); w.r = S.r; perto.add(w); return w; });
+  const L = new THREE.LOD(), n1 = new THREE.Group(), n2 = new THREE.Group(); n1.add(mkMesh(G.inteiro1, ml), mkMesh(G.vidro1, mv, 1)); n2.add(mkMesh(G.inteiro2, ml), mkMesh(G.vidro2, mv, 1)); L.addLevel(perto, 0); L.addLevel(n1, LEVEL_DISTANCE.rua, .06); L.addLevel(n2, LEVEL_DISTANCE.longe, .06); g.add(L); n1.add(shadowMesh(G)); n2.children[0].castShadow = true;
+  return { g, body, wheels, u, S, type: name, mats: [mp, mv, ml, mi], perto, lods, dentro: inside, volta: WHEEL_TURN, seat: places[0].em, lugares: places, hx: S.hx, hz: S.L / 2, h: S.h };
 }
-export const VOLTA = 2.2; const Qg = new THREE.Quaternion(), Vn = new THREE.Vector3(), Vc = new THREE.Vector3();
+export const WHEEL_TURN = 2.2; const Qg = new THREE.Quaternion(), Vn = new THREE.Vector3(), Vc = new THREE.Vector3();
 const spin = (o, c, n, a) => { o.quaternion.setFromAxisAngle(Vn.fromArray(n), a); o.position.fromArray(c).sub(Vc.fromArray(c).applyQuaternion(o.quaternion)); };
-export function mexe(m, steer, t) {
-  const V = LIVE[m.dentro.nome], d = m.dentro; if (!V) return; if (d.s !== steer) { d.s = steer; spin(d.volante, V.volante.c, V.volante.n, steer * VOLTA); }
+export function animate(m, steer, t) {
+  const V = LIVE[m.dentro.nome], d = m.dentro; if (!V) return; if (d.s !== steer) { d.s = steer; spin(d.volante, V.volante.c, V.volante.n, steer * WHEEL_TURN); }
   if (d.t !== t) { d.t = t; V.limpadores.forEach((l, i) => spin(d.limpa[i], l.p, l.n, -l.ang * (.5 - .5 * Math.cos(t)))); }
 }

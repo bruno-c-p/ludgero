@@ -1,7 +1,7 @@
 const AREA = [.6, .16, .05, .02, 0]; export const NF = AREA.length;
-export const raro = T => T === 2 || T === 14 || T === 20 || T > 32;
+export const isRare = T => T === 2 || T === 14 || T === 20 || T > 32;
 const side = (x, z) => Math.abs(x) < 320 && Math.abs(z) < 320 ? 32 : 64;
-export function fatia(P, ix, owner, raroV, sizeClass) {
+export function slice(P, ix, owner, raroV, sizeClass) {
   const nt = ix.length / 3, I = new Uint32Array(ix.length), kt = new Uint32Array(nt), q = [], map = new Map(); let uk = -1, ud = null;
   for (let t = 0, i = 0; t < nt; t++, i += 3) {
     const A = ix[i] * 3, B = ix[i + 1] * 3, D = ix[i + 2] * 3, x = (P[A] + P[B] + P[D]) / 3, z = (P[A + 2] + P[B + 2] + P[D + 2]) / 3, S = side(x, z), im = owner ? owner(t) : 0, ra = raroV && raroV(ix[i]) ? 1 : 0, k = (((im * 1024 + Math.floor(x / S) + 512) * 1024 + Math.floor(z / S) + 512) * 2 + (S === 32 ? 1 : 0)) * 2 + ra; let c = k === uk ? ud : map.get(k);
@@ -14,7 +14,7 @@ export function fatia(P, ix, owner, raroV, sizeClass) {
   return { I, q };
 }
 const BLOCK = 256;
-export function blocos(I, q, sizeClass, porIm) {
+export function toBlocks(I, q, sizeClass, porIm) {
   const M = new Map(); for (const c of q) { const k = [Math.floor(c.x / BLOCK), Math.floor(c.z / BLOCK), c.ra, porIm ? c.im : 0].join(); (M.get(k) || M.set(k, []).get(k)).push(c); }
   const G = [...M.values()], queue = v => Math.floor(v / BLOCK); G.sort(([a], [b]) => a.ra - b.ra || (a.m?.fundo | 0) - (b.m?.fundo | 0) || queue(a.z) - queue(b.z) || queue(a.x) - queue(b.x));
   let n = I.length, o = 0; if (sizeClass) for (const c of q) n += c.fim[1]; const J = new Uint32Array(n), B = [];

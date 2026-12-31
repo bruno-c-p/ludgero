@@ -31,21 +31,27 @@ pub fn Rua.movimento(r: Rua) -> f32 { if r.classe == .Tronco { 1.0 } else if r.c
 
 pub struct Ruas {
     pub ruas: Vec<Rua>, pub postes: Vec<f32>
-    pub no: Vec<u32>, pub pontas: Vec<Vec<u32>>
+    pub no: Vec<u32>, pub pontas: Vec<Vec<u32>>, tips: Vec<f32>
     pub juntas: bool
     pub leads: Vec<Lead>
 }
 
-pub fn Ruas.vazia() -> Ruas { Ruas { ruas: [], postes: [], no: [], pontas: [], juntas: true, leads: [] } }
+pub fn Ruas.vazia() -> Ruas { Ruas { ruas: [], postes: [], no: [], pontas: [], tips: [], juntas: true, leads: [] } }
 
 pub fn Ruas.le(mut m: Mundo, j: Json) -> Ruas {
+    let r = Ruas.vazia()
+    r.add(mut m, j)
+    r
+}
+
+pub fn Ruas.add(mut r: Ruas, mut m: Mundo, j: Json) {
+    let first = r.ruas.len()
     for p in j.itens(j.em(0, "river")) { for k in 0..3u64 { m.rio.push(j.f(j.item(p, k))) } }
     for b in j.itens(j.em(0, "bld")) {
         let c = j.item(b, 3)
         let k = quadra64(j.f(j.item(c, 0)), j.f(j.item(c, 1)))
         if m.casas[k] < 200 { m.casas[k] += 1 }
     }
-    let r = Ruas.vazia()
     for q in j.itens(j.em(0, "roads")) {
         let classe = j.str(j.item(q, 0))
         let pe = classe == "footway" || classe == "steps" || classe == "path" || classe == "pedestrian" || classe == "track"
@@ -66,13 +72,11 @@ pub fn Ruas.le(mut m: Mundo, j: Json) -> Ruas {
             carro: classe != "footway" && classe != "steps" && classe != "path", ponte: j.num(j.item(q, 4)) != 0.0, principal,
         })
     }
-    for i in j.nums(j.em(0, "cant")) { r.ruas[i.to_u64()].canteiro = true }
-    r
+    for i in j.nums(j.em(0, "cant")) { r.ruas[first + i.to_u64()].canteiro = true }
 }
 
 pub fn Ruas.emenda(mut r: Ruas) {
-    let lugar: Vec<f32> = []
-    for i in 0..r.ruas.len() {
+    for i in r.no.len() / 2..r.ruas.len() {
         for e in 0..2u64 {
             if r.ruas[i].classe == .Pe {
                 r.no.push(0xFFFFFFFF)
@@ -84,9 +88,9 @@ pub fn Ruas.emenda(mut r: Ruas) {
             let qual = NAO
             let perto: f32 = 1.5
             for n in 0..r.pontas.len() {
-                let dx = modulo(lugar[n * 2] - x)
+                let dx = modulo(r.tips[n * 2] - x)
                 if dx > 1.5 { continue }
-                let d = hip(dx, lugar[n * 2 + 1] - z)
+                let d = hip(dx, r.tips[n * 2 + 1] - z)
                 if d < perto {
                     perto = d
                     qual = n
@@ -95,8 +99,8 @@ pub fn Ruas.emenda(mut r: Ruas) {
             if qual == NAO {
                 qual = r.pontas.len()
                 r.pontas.push([])
-                lugar.push(x)
-                lugar.push(z)
+                r.tips.push(x)
+                r.tips.push(z)
             }
             r.no.push(qual.to_u32())
             r.pontas[qual].push((i * 2 + e).to_u32())
@@ -176,8 +180,9 @@ pub fn Ruas.perto(r: Ruas, x: f32, z: f32, so_cidade: bool, menos: u64) -> (u64,
     (qual, onde, std.f32.sqrt(bd))
 }
 
-pub fn Ruas.vaos(r: Ruas, mut m: Mundo) {
-    for q in r.ruas {
+pub fn Ruas.vaos(r: Ruas, mut m: Mundo, first: u64) {
+    for w in first..r.ruas.len() {
+        let q = r.ruas[w]
         if !q.ponte || q.p.len() < 4 { continue }
         let n = q.p.len() / 2
         let total: f32 = 0.0

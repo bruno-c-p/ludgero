@@ -45,6 +45,7 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `placa/gl.blood` | the functions the bridge offers |
 | `jogo/jogo.blood` | state, block loading, input and camera |
 | `jogo/quadro.blood`, `pintor.blood`, `sombreado.blood` | drawing each frame, and the shaders |
+| `jogo/north.blood` | the strip north of the town: when its files are asked for, how they join the world, and its buildings, raised in 256 m tiles near the player |
 | `jogo/caps.blood` | the job a helper of the page runs to find what hides behind the walls of a block |
 | `jogo/mundo.blood`, `cidade.blood`, `ruas.blood`, `avulsas.blood`, `bosque.blood` | terrain, buildings, streets, trees |
 | `jogo/fisica.blood`, `frota.blood` | vehicles and the person on foot |
@@ -308,12 +309,18 @@ The body goes from -1 (lean) to 1 (muscular), in `Jogo.forma`, and each piece of
 
 The world is cut into 512 m chunks, and the game only keeps in memory the ones around the player: an 8 by 8 window that moves along (`Mundo.centra`). The map can grow without making the game heavier.
 
+The corridor to Braço do Norte (z < -3196) is not part of startup. Its files are in `game/blood/north`, and `jogo/north.blood` asks for them when the window first reaches it, about 1.7 km before the old edge. It puts them together one step per frame, and only then are its chunks asked for, so whoever outruns the download waits like on any other missing ground. Chunk files are numbered from the town: `chao/0.bin` is the first chunk of the town, and the ones to the north count down from `-1`, so a new strip renames nothing.
+
 | File | Contents | Made by |
 |---|---|---|
 | `game/blood/chao/N.bin` | terrain, ground type, woods, dirt, distance to the street and grass of one chunk | `pipeline/blood/ground_tiles.py` |
 | `game/blood/chao/longe.bin` | coarse terrain of the whole world, for what is seen far away and while the chunk has not arrived | `pipeline/blood/ground_tiles.py` |
 | `game/blood/detalhe/N.bin` | walls, wires, road markings and shops of one neighborhood. Everything more than 160 m from the square is here, not in `detalhe.bin`: it only draws, so the game opens without it and a jump waits for it | `pipeline/blood/split_chunks.py` |
 | `game/blood/piso/N.bin` | asphalt and sidewalk | `skin.mjs` and `split_chunks.py` |
+| `game/blood/north/world.json`, `curbs.bin` | roads, buildings, river and curbs of the north | `pipeline/blood/world.mjs` |
+| `game/blood/north/coarse.bin` | its coarse terrain, in the format of `longe.bin` | `pipeline/blood/ground_tiles.py` |
+| `game/blood/north/ground.webp`, `mask.webp` | the aerial photo of the whole world, and the woods mask of the north | `pipeline/north.py` |
+| `game/blood/north/pavement.bin`, `pavement/N.bin` | its asphalt, sidewalks and lamp posts | `pipeline/blood/join_north.mjs` |
 | `game/blood/far_plants.bin` | plants that do not stand on the ground loaded at startup. The game asks for it when it opens, a jump waits for it, and until its trunks can be hit the world stops before reaching them | `pipeline/blood/split_plants.mjs`, after `weeds.mjs` |
 
 Nothing that depends on ground height can be assembled before `Mundo.tem` says the chunk is there. These stay whole in memory: the lists of buildings and streets, the walls that stop whoever hits them, the list of hand-placed plants, the aerial photo and the woods mask.

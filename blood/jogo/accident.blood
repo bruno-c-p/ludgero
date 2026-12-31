@@ -99,8 +99,10 @@ priv fn Ruas.lead_to(r: Ruas, id: u32, x: f32, z: f32) -> Lead {
 pub fn Ruas.way(r: Ruas, lead: u32, i: u64, end: u64) -> f32 {
     let l = r.leads[lead.to_u64() - 1]
     if i == l.road { return if end == 0 { l.d } else { r.ruas[i].len - l.d } }
-    r.ruas[i].len + l.far[r.no[i * 2 + 1 - end].to_u64()]
+    r.ruas[i].len + l.from(r.no[i * 2 + 1 - end])
 }
+
+priv fn Lead.from(l: Lead, node: u32) -> f32 { if node.to_u64() < l.far.len() { l.far[node.to_u64()] } else { FAR_OFF } }
 
 pub fn Jogo.scare(mut j: Jogo, x: f32, z: f32, r: f32) {
     for q in 0..j.povo.l.len() {
@@ -279,7 +281,7 @@ priv fn Jogo.send(mut j: Jogo, mut s: Scene, k: u64, duty: Duty) {
         for dir in [1.0f32, -1.0] {
             if dir < 0.0 && (j.ruas.ruas[i].canteiro || j.ruas.ruas[i].ring) { continue }
             let end: u64 = if dir > 0.0 { 1 } else { 0 }
-            let cost = (if dir > 0.0 { j.ruas.ruas[i].len - d } else { d }) + j.ruas.leads[k].far[j.ruas.no[i * 2 + end].to_u64()]
+            let cost = (if dir > 0.0 { j.ruas.ruas[i].len - d } else { d }) + j.ruas.leads[k].from(j.ruas.no[i * 2 + end])
             if cost < best.0 && cost > 80.0 {
                 let (px, pz, _, _) = j.ruas.ruas[i].em(d)
                 let e = hip(px - x, pz - z)

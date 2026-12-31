@@ -144,7 +144,6 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
     j.pombos.liga()
     j.vacas.liga()
     j.turnos.pede_carros()
-    placa.Pagina.pede(24, "${modelos}mesas.bin")
     std.hot.box_new(move j)
 }
 
@@ -1562,6 +1561,7 @@ priv fn refine(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     }
     if j.model_sharp != 0 || placa.Pagina.fotos() > 0 { return }
     while j.model_at < 7 && j.model_photo >= j.modelos[j.model_at].photos.len() {
+        if j.model_at == 6 && j.modelos[6].vao == 0 { return }
         j.model_at += 1
         j.model_photo = 0
     }
@@ -2050,6 +2050,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
                 j.pede_carro(CG)
                 j.bosque.ask_far()
                 if !j.p.rapido { placa.Pagina.pede(21, "beira.bin") } // tufts and fallen leaves: nothing waits for them, so they must not take the network from what startup needs
+                placa.Pagina.pede(24, if j.p.rapido { "../arv/c/mesas.bin" } else { "../arv/m/mesas.bin" })
                 placa.Pagina.pede_pontos(WHOLE_MASK, "../data/mask.webp")
                 refine(mut j)
                 j.quadro = 0

@@ -1,0 +1,77 @@
+namespace jogo
+
+const ALWAYS: Hours = Hours { opens: 0.0, shuts: 24.0 }
+
+@derive(Copy)
+pub struct Hours { pub opens: f32 = 0.0, pub shuts: f32 = 24.0, pub again: f32 = 0.0, pub ends: f32 = 0.0 }
+
+priv fn within(hour: f32, from: f32, to: f32) -> bool { (hour >= from && hour < to) || hour + 24.0 < to }
+
+pub fn Hours.open_at(h: Hours, hour: f32) -> bool { within(hour, h.opens, h.shuts) || within(hour, h.again, h.ends) }
+
+pub fn Hours.next_opening(h: Hours, hour: f32) -> f32 {
+    if h.again == h.ends || hour < h.opens || hour >= h.again { h.opens } else { h.again }
+}
+
+pub fn clock_text(hour: f32) -> str {
+    let minutes = std.f32.round(hour * 60.0).to_u32()
+    if minutes % 60 == 0 { "${minutes / 60}h" } else { "${minutes / 60}h${if minutes % 60 < 10 { "0" } else { "" }}${minutes % 60}" }
+}
+
+pub fn hours_of(trade: Ramo, name: str) -> Hours {
+    match trade {
+        .Bar => if name == "Quiosque da praça" { Hours { opens: 9.0, shuts: 24.0 } } else if name == "Bar da esquina" { Hours { opens: 10.0, shuts: 26.0 } } else { Hours { opens: 14.0, shuts: 25.0 } }
+        .Loja => if name == "Loja do posto" { ALWAYS } else if name.contains("Supermercado") { Hours { opens: 8.0, shuts: 20.5 } } else { Hours { opens: 7.0, shuts: 20.0 } }
+        .Restaurante => if name == "Lanchonete da SC-108" { ALWAYS } else if name == "Sabores da Paty" { Hours { opens: 6.0, shuts: 19.5 } } else if name == "Lanchonete" { Hours { opens: 6.5, shuts: 22.0 } } else if name == "Vikings Lanches" { Hours { opens: 11.0, shuts: 15.5, again: 18.0, ends: 25.0 } } else { Hours { opens: 11.0, shuts: 15.5, again: 18.0, ends: 23.5 } }
+        .Academia => if name == "Academia da praça" { ALWAYS } else { Hours { opens: 5.5, shuts: 11.5, again: 14.0, ends: 22.0 } }
+        .Outro => ALWAYS
+    }
+}
+
+pub fn Jogo.serves(j: Jogo, i: u64) -> bool { j.pontos[i].hours.open_at(j.hora) }
+
+pub fn Jogo.closed_text(j: Jogo, i: u64) -> str { "Fechado. Abre às ${clock_text(j.pontos[i].hours.next_opening(j.hora))}." }
+
+pub fn Jogo.turn_away(mut j: Jogo, i: u64) {
+    let said = j.closed_text(i)
+    if j.pontos[i].ramo == .Restaurante {
+        let near: f32 = 1.0e9
+        let which = NAO
+        for k in 0..j.pontos.len() {
+            let d = hip(j.pontos[k].x - j.eu.x, j.pontos[k].z - j.eu.z)
+            if j.pontos[k].ramo != .Restaurante || !j.serves(k) || d >= near { continue }
+            near = d
+            which = k
+        }
+        said = if which == NAO { "$said Nenhum restaurante aberto agora." } else { "$said Aberto agora: ${j.pontos[which].nome}." }
+    }
+    j.avisa(said)
+}
+
+test "hours that run past midnight stay open until they end" {
+    let bar = Hours { opens: 10.0, shuts: 26.0 }
+    assert bar.open_at(23.9) && bar.open_at(0.0) && bar.open_at(1.9)
+    assert !bar.open_at(2.0) && !bar.open_at(9.9) && bar.open_at(10.0)
+    assert bar.next_opening(3.0) == 10.0
+}
+
+test "a place with two services says when the next one starts" {
+    let lunch = Hours { opens: 11.0, shuts: 15.5, again: 18.0, ends: 23.5 }
+    assert lunch.open_at(12.0) && !lunch.open_at(16.0) && lunch.open_at(19.0) && !lunch.open_at(23.5) && !lunch.open_at(3.0)
+    assert lunch.next_opening(16.0) == 18.0 && lunch.next_opening(23.8) == 11.0 && lunch.next_opening(3.0) == 11.0
+    assert clock_text(18.0) == "18h" && clock_text(6.5) == "6h30"
+}
+
+test "at any hour somewhere sells and some restaurant has deliveries" {
+    let l = pontos_da_cidade()
+    for q in 0..96u64 {
+        let hour = q.to_f32() / 4.0
+        let (sells, delivers) = (false, false)
+        for p in l {
+            if !p.hours.open_at(hour) { continue }
+            if p.ramo == .Loja || p.ramo == .Bar { sells = true }
+            if p.ramo == .Restaurante { delivers = true }
+        }
+        assert sells && delivers
+    }
+}

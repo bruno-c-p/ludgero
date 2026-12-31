@@ -69,7 +69,7 @@ export function ligaMapa({ onde, marca, vai, nomes }) {
     for (const [id, b] of botoes) { const l = acha(id); b.lastChild.textContent = metros(longe(l)); b.setAttribute('aria-current', id === atual); }
     for (const b of filtros) b.setAttribute('aria-pressed', b.dataset.filtro === filtro);
     const l = acha(atual); $('mdet').hidden = !l; sujo = true; if (!l) return;
-    const daEntrega = l.tipo === 'cliente' && !alvo && rota.length > 3, minha = alvo === l.id, perto = longe(l) < CHEGOU, entrega = l.tipo === 'restaurante' && P.marcas.some(m => m[2] === DA_ENTREGA);
+    const daEntrega = l.tipo === 'cliente' && !alvo && rota.length > 3, minha = alvo === l.id, perto = longe(l) < CHEGOU, entrega = l.tipo === 'restaurante' && P.marcas.some(m => m[2] === DA_ENTREGA && Math.hypot(m[0] - l.x, m[1] - l.z) < 2);
     let anda = 0; for (let i = 2; i < rota.length; i += 2) anda += Math.hypot(rota[i] - rota[i - 2], rota[i + 1] - rota[i - 1]);
     $('mnome').textContent = l.nome; $('mtipo').textContent = TIPO[l.tipo][1].split(',')[0] + (entrega ? '. Tem entrega pra pegar aqui.' : ''); $('mlonge').textContent = `${metros(longe(l))} daqui` + ((minha || daEntrega) && anda ? `, ${metros(anda)} pela rua` : '');
     const b = $('mrota'); b.textContent = minha ? 'Tirar a rota' : daEntrega ? 'Rota já marcada' : perto ? 'Perto demais' : 'Marcar rota'; b.setAttribute('aria-disabled', !minha && (daEntrega || perto));

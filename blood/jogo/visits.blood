@@ -19,7 +19,7 @@ const WALK_LIMIT: f32 = 170.0
 @derive(Copy, Eq)
 pub enum Place { Bar, Shop, Restaurant, Gym, School, Works }
 
-pub struct Door { pub kind: Place, pub name: str, pub hours: Option<Ramo>, pub steps: u64, pub long: u64, pub spots: u64, pub room: u64 }
+pub struct Door { pub kind: Place, pub name: str, pub hours: Option<Ramo>, pub steps: u64, pub long: u64, pub spots: u64, pub room: u64, pub rural: bool }
 
 @derive(Copy, Eq)
 pub enum Visit { None, Coming, Entering, Standing, Leaving }
@@ -84,7 +84,7 @@ pub fn Jogo.resolve_gates(mut j: Jogo) {
     if j.town.gates.len() > 0 { return }
     for door in DOORS {
         let (x, z, _) = STEPS[door.steps]
-        let (road, d, _) = j.ruas.perto(x, z, true, NAO)
+        let (road, d, _) = j.ruas.perto(x, z, !door.rural, NAO)
         let (mx, mz, tx, tz) = j.ruas.ruas[road].em(d)
         let side: f32 = if (x - mx) * (0.0f32 - tz) + (z - mz) * tx > 0.0 { 1.0 } else { -1.0 }
         let hours = match door.hours {
@@ -210,6 +210,7 @@ pub fn Jogo.visits(mut j: Jogo, mut p: Alguem, dt: f32) -> (bool, f32, f32) {
         if p.step == 0 {
             p.back_to_sidewalk(g)
             p.dir = if j.town.so.u() < 0.5 { 1.0 } else { -1.0 }
+            p.embora = DOORS[k].rural
         } else { p.next_step(.Leaving, p.step - 1) }
         return (true, p.pv, p.yaw)
     }
@@ -255,7 +256,7 @@ pub fn Jogo.turn_to_door(j: Jogo, mut p: Alguem) {
     for q in j.ruas.pontas[j.ruas.no[p.rua * 2 + end].to_u64()] {
         let i = (q / 2).to_u64()
         let r = j.ruas.ruas[i]
-        if i == p.rua || !r.cidade { continue }
+        if i == p.rua || !r.cidade && !DOORS[p.door].rural { continue }
         let n = r.p.len()
         let far = if i == g.road { -1.0f32 } else if q % 2 == 1 { hip(r.p[0] - x, r.p[1] - z) } else { hip(r.p[n - 2] - x, r.p[n - 1] - z) }
         if far < best {

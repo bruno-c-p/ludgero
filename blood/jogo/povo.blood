@@ -313,6 +313,7 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
             j.povo.tira(i)
             continue
         }
+        if p.embora && p.faz == .Calcada && p.visit == .None && !p.visto && d > 30.0 { j.povo.l[i].some = true }
         if surplus >= 1.0 && p.faz == .Calcada && p.visit == .None && !p.watches && !p.visto && d > 40.0 {
             surplus -= 1.0
             j.povo.l[i].some = true

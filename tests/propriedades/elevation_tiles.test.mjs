@@ -31,7 +31,7 @@ function cleanCheckout(t) {
 }
 
 test('each region covers every corner of the terrain, the horizon and the river', () => {
-  for (const region of ['current', 'braco-corridor', 'braco-do-norte']) {
+  for (const region of ['current', 'braco-do-norte']) {
     const plan = dryRun(region);
     for (const [x0, z0, x1, z1] of [plan.terrain, plan.far, plan.river]) for (const corner of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) assert.ok(covers(plan, tileOf(toDegrees(corner))), `${region}: ${corner}`);
     assert.equal(plan.tiles, (plan.x[1] - plan.x[0] + 1) * (plan.y[1] - plan.y[0] + 1));
@@ -44,18 +44,18 @@ test('the current region matches the published world', () => {
   assert.equal(((far[2] - far[0]) / 125 + 1) * ((far[3] - far[1]) / 125 + 1), w.longe.length);
 });
 
-test('Braço do Norte is in the last region only, and the corridor stops short of its center', () => {
+test('Braço do Norte is in the last region only, and the published world stops short of its center', () => {
   const center = toLocal(BRACO_DO_NORTE), church = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'pipeline/raw/poi.json.gz')))).find(p => p.names.primary === 'Igreja Matriz De Braço Do Norte');
   const mapped = toLocal(church.wkt.match(/-?[\d.]+/g).map(Number)); assert.ok(Math.hypot(mapped[0] - center[0], mapped[1] - center[1]) < 300);
   for (const p of [center, mapped]) {
     assert.ok(inside(dryRun('braco-do-norte').terrain, p)); assert.ok(covers(dryRun('braco-do-norte'), tileOf(toDegrees(p))));
-    for (const region of ['current', 'braco-corridor']) assert.ok(!inside(dryRun(region).terrain, p), region);
+    assert.ok(!inside(dryRun('current').terrain, p));
   }
 });
 
-test('the new regions extend the current one by whole 2048 m strips', () => {
+test('the next region extends the current one by a whole 2048 m strip', () => {
   const [x0, z0, x1, z1] = dryRun('current').terrain;
-  assert.deepEqual(dryRun('braco-corridor').terrain, [x0, z0 - 2048, x1, z1]); assert.deepEqual(dryRun('braco-do-norte').terrain, [x0, z0 - 4096, x1, z1]);
+  assert.deepEqual(dryRun('braco-do-norte').terrain, [x0, z0 - 2048, x1, z1]);
 });
 
 test('generate.sh on a clean checkout downloads exactly the tiles of the map before it builds', t => {

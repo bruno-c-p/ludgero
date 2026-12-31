@@ -3,26 +3,27 @@ import { VERTEX_BYTES } from './lists.mjs';
 
 const CLEAR = [.62, .74, .86, 1];
 // the packed position of Folhas.aperta_lugar
-const WGSL = `
+const triple = l => l.map(x => x.toFixed(1)).join(', ');
+const wgsl = ({ steps, origin }) => `
 @group(0) @binding(0) var<uniform> camera: mat4x4f;
 struct Out { @builtin(position) at: vec4f, @location(0) color: vec4f, @location(1) normal: vec3f }
 @vertex fn vertex(@location(0) p: vec4u, @location(1) n: vec4f, @location(2) c: vec4f) -> Out {
-  let low = vec3u(p.w & 63u, p.w >> 12u, (p.w >> 6u) & 63u); let world = vec3f(vec3u(p.xyz) * vec3u(64u, 16u, 64u) + low) / vec3f(512., 1024., 400.) - vec3f(4296., 128., 3196.);
+  let low = vec3u(p.w & 63u, p.w >> 12u, (p.w >> 6u) & 63u); let world = vec3f(vec3u(p.xyz) * vec3u(64u, 16u, 64u) + low) / vec3f(${triple(steps)}) + vec3f(${triple(origin)});
   return Out(camera * vec4f(world, 1.), c, n.xyz);
 }
 fn light(i: Out) -> vec3f { return i.color.rgb * (.55 + .45 * abs(dot(normalize(i.normal + vec3f(0., 1e-4, 0.)), vec3f(.48, .8, .36)))); }
 @fragment fn solid(i: Out) -> @location(0) vec4f { return vec4f(light(i), 1.); }
 @fragment fn glass(i: Out) -> @location(0) vec4f { return vec4f(light(i), .4); }`;
-const GLSL = [`#version 300 es
+const glsl = ({ steps, origin }) => [`#version 300 es
 layout(location=0) in uvec4 p;layout(location=1) in vec4 n;layout(location=2) in vec4 c;uniform mat4 camera;uniform float half_;out vec4 color;out vec3 normal;
-void main(){uvec3 low=uvec3(p.w&63u,p.w>>12,(p.w>>6)&63u);vec3 world=vec3(p.xyz*uvec3(64u,16u,64u)+low)/vec3(512.,1024.,400.)-vec3(4296.,128.,3196.);gl_Position=camera*vec4(world,1.);if(half_>0.)gl_Position.z=gl_Position.z*2.-gl_Position.w;color=c;normal=n.xyz;}`, `#version 300 es
+void main(){uvec3 low=uvec3(p.w&63u,p.w>>12,(p.w>>6)&63u);vec3 world=vec3(p.xyz*uvec3(64u,16u,64u)+low)/vec3(${triple(steps)})+vec3(${triple(origin)});gl_Position=camera*vec4(world,1.);if(half_>0.)gl_Position.z=gl_Position.z*2.-gl_Position.w;color=c;normal=n.xyz;}`, `#version 300 es
 precision highp float;in vec4 color;in vec3 normal;uniform float alpha;out vec4 o;void main(){o=vec4(color.rgb*(.55+.45*abs(dot(normalize(normal+vec3(0.,1e-4,0.)),vec3(.48,.8,.36)))),alpha);}`];
 
 /** `what` is either { draws, list }, the buffers of a culler, or { ranges, solid }: [first, count] pairs over the original indices, the first `solid` pairs being the opaque ones. */
 export async function createPainter(device, scene, source, format = 'rgba8unorm') {
   const U = GPUBufferUsage, vertex = device.createBuffer({ size: scene.vertex.byteLength, usage: U.VERTEX | U.COPY_DST }), camera = device.createBuffer({ size: 64, usage: U.UNIFORM | U.COPY_DST });
   for (let at = 0; at < scene.vertex.byteLength; at += 1 << 25) device.queue.writeBuffer(vertex, at, scene.vertex, at, Math.min(1 << 25, scene.vertex.byteLength - at));
-  const module = device.createShaderModule({ code: WGSL }), layout = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX, buffer: {} }] });
+  const module = device.createShaderModule({ code: wgsl(scene.packing) }), layout = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX, buffer: {} }] });
   const pipeline = (entryPoint, blend, depthWriteEnabled) => device.createRenderPipelineAsync({
     layout: device.createPipelineLayout({ bindGroupLayouts: [layout] }), primitive: { topology: 'triangle-list' }, depthStencil: { format: 'depth32float', depthWriteEnabled, depthCompare: 'greater-equal' },
     vertex: { module, entryPoint: 'vertex', buffers: [{ arrayStride: VERTEX_BYTES, attributes: [{ shaderLocation: 0, offset: 0, format: 'uint16x4' }, { shaderLocation: 1, offset: 8, format: 'snorm8x4' }, { shaderLocation: 2, offset: 12, format: 'unorm8x4' }] }] },
@@ -45,7 +46,7 @@ export async function createPainter(device, scene, source, format = 'rgba8unorm'
 /** The path for a browser without WebGPU: the processor chose the ranges, and WebGL 2 draws them. */
 export function createWebglPainter(canvas, scene) {
   const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true }); if (!gl) throw new Error('no WebGL 2'); const clip = gl.getExtension('EXT_clip_control'), many = gl.getExtension('WEBGL_multi_draw'), program = gl.createProgram();
-  GLSL.forEach((s, i) => { const x = gl.createShader(i ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); gl.attachShader(program, x); }); gl.linkProgram(program); gl.useProgram(program);
+  glsl(scene.packing).forEach((s, i) => { const x = gl.createShader(i ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); gl.attachShader(program, x); }); gl.linkProgram(program); gl.useProgram(program);
   gl.bindVertexArray(gl.createVertexArray()); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, scene.vertex, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, scene.index, gl.STATIC_DRAW);
   gl.vertexAttribIPointer(0, 4, gl.UNSIGNED_SHORT, VERTEX_BYTES, 0); gl.vertexAttribPointer(1, 4, gl.BYTE, true, VERTEX_BYTES, 8); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, VERTEX_BYTES, 12); for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i);
   clip?.clipControlEXT(clip.LOWER_LEFT_EXT, clip.ZERO_TO_ONE_EXT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.GEQUAL); gl.clearDepth(0); gl.clearColor(...CLEAR); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); const at = n => gl.getUniformLocation(program, n); gl.uniform1f(at('half_'), clip ? 0 : 1);

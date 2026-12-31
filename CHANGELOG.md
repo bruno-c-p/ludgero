@@ -2,6 +2,14 @@
 
 ## Próxima versão
 
+**Estrada pra Braço do Norte**
+- O mapa cresceu 2 km para o norte: dá para sair de São Ludgero pela Rodovia Daniel Bruning e chegar na Avenida Felipe Schmidt, já em Braço do Norte, com as ruas, os morros e as casas no lugar de verdade.
+- Quem fica em São Ludgero não baixa nada a mais. O trecho novo vem quando tu chega perto dele.
+- O centro de Braço do Norte e a igreja ainda não estão no mapa.
+
+**Conserto**
+- Passar voando num topo de morro, no máximo do carro, podia travar o jogo. Não trava mais.
+
 **Jeito de se mexer**
 - Correr, frear e pular correndo foram refeitos com movimento de gente de verdade. Quem solta a corrida freia em um passo, em vez de se jogar para trás de braço erguido.
 - O joelho não vira mais para o lado no meio da passada, e o pé não escorrega quando tu para.

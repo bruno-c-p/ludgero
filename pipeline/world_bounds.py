@@ -19,8 +19,7 @@ class Region(NamedTuple):
 
 
 REGIONS = {
-    'current': Region(Bounds(-4296, -3196, 3896, 7044), Bounds(-6000, -6000, 6000, 9000)),
-    'braco-corridor': Region(Bounds(-4296, -5244, 3896, 7044), Bounds(-6000, -8125, 6000, 9000)),
+    'current': Region(Bounds(-4296, -5244, 3896, 7044), Bounds(-6000, -8125, 6000, 9000)),
     'braco-do-norte': Region(Bounds(-4296, -7292, 3896, 7044), Bounds(-6000, -10125, 6000, 9000)),
 }
 CURRENT = REGIONS['current']

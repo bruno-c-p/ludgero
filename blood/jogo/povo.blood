@@ -37,7 +37,7 @@ pub struct Alguem {
     pub t: f32 = 0.0, pub espera: f32 = 0.0, pub conversa: bool = false, pub vez: f32 = 0.0
     pub rua: u64 = 0, pub d: f32 = 0.0, pub dir: f32 = 1.0, pub lado: f32 = 1.0
     pub papel: u64 = 0, pub alvo: u64 = 0, pub ponto: u64 = 0, pub falta: u64 = 0, pub volta_: bool = false, pub lider: u32 = 0
-    pub tt: f32 = 1.6, pub tx: f32 = 0.0, pub tz: f32 = 0.0, pub presa: f32 = 0.0, pub des: f32 = 0.0, pub dea: f32 = 0.0
+    pub tt: f32 = 1.6, pub tx: f32 = 0.0, pub tz: f32 = 0.0, pub presa: f32 = 0.0, pub des: f32 = 0.0, pub dea: f32 = 0.0, nearest: f32 = 1.0e9
     pub embora: bool = false, pub some: bool = false
     pub porta: u64 = 0, pub entra: bool = false, pub ao_lado: f32 = 0.0, pub spot: u64 = 0
     pub terra: u32 = 0, pub calado: f32 = 0.0
@@ -562,6 +562,37 @@ priv fn Alguem.vai_para(mut p: Alguem, de: u64, b: u64) {
     p.falta = n
     p.volta_ = vol
     p.tt = 1.6
+    p.nearest = 1.0e9
+}
+
+priv fn Alguem.clear_trail(mut p: Alguem, w: Paredes) {
+    let best: f32 = 25.0
+    let near: Vec<u32> = []
+    w.perto(p.x, p.z, best, mut near)
+    p.nearest = 1.0e9
+    for (_, b, ini, n) in TRILHAS {
+        if !DESTINOS[b].3 { continue }
+        for k in 0..n {
+            let (x, z) = TRILHA[ini + k]
+            let d = hip(x - p.x, z - p.z)
+            if d >= best { continue }
+            let clear = true
+            let steps = std.f32.ceil(d / 0.2).to_u64()
+            for q in 1..steps {
+                let t = q.to_f32() / steps.to_f32()
+                if w.ocupa(near, mistura(p.x, x, t), mistura(p.z, z, t), 0.2, p.y + 0.4, p.y + 1.7) {
+                    clear = false
+                    break
+                }
+            }
+            if !clear { continue }
+            best = d
+            p.alvo = b
+            p.ponto = ini
+            p.falta = n - k
+            p.volta_ = false
+        }
+    }
 }
 
 priv fn Alguem.passeia_de(mut p: Alguem, mut so: Sorte) {
@@ -1103,6 +1134,7 @@ priv fn passeio(mut p: Alguem, j: Jogo, dt: f32, mut so: Sorte) -> (f32, f32, bo
     let ez = z - p.z
     if hip(ex, ez) < (if p.sv > 1.9 { 1.4f32 } else if p.falta == 1 { 0.45f32 } else { 0.7f32 }) {
         p.falta -= 1
+        p.nearest = 1.0e9
         if p.falta > 0 { return (p.pv, p.yaw, false) }
         if p.alvo == 0 {
             let spot = j.povo.free_spot()
@@ -1133,9 +1165,13 @@ priv fn passeio(mut p: Alguem, j: Jogo, dt: f32, mut so: Sorte) -> (f32, f32, bo
                 p.presa = 0.0
                 let vai = p.embora
                 p.passeia_de(mut so)
+                p.clear_trail(j.cid.paredes)
                 p.embora = vai
             }
-        } else { p.presa = 0.0 }
+        } else if hip(ex, ez) < p.nearest - 0.5 {
+            p.nearest = hip(ex, ez)
+            p.presa = 0.0
+        }
         p.tx = p.x
         p.tz = p.z
     }

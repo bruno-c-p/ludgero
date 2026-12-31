@@ -63,6 +63,11 @@ def ground(f):
     Image.fromarray(m).save(f.replace('.webp', '.m.webp'), lossless=True, quality=100, method=6)
 
 
+def mask(f):
+    a = np.asarray(Image.open(f).convert('RGB'))
+    Image.fromarray(np.round(half(a)).astype(np.uint8)).save(f.replace('.webp', '.m.webp'), lossless=True, quality=100, method=6)
+
+
 def weeds(f):
     # mato0 and mato2 are color on top and cutout below. mato3 is relief: each channel goes in a gray strip, because webp blurred it in color; the cutout is the fourth
     m = half(np.asarray(Image.open(f).convert('RGB')))
@@ -96,7 +101,7 @@ def run(t):
 
 if __name__ == '__main__':
     l = [(material, f) for f in glob.glob(f'{GAME}/mat/m/*.webp')] + [(clothes, f) for f in glob.glob(f'{GAME}/gente/*.webp')]
-    l += [(ground, f'{GAME}/blood/{n}.webp') for n in ('quintal',)] + [(weeds, f'{GAME}/blood/mato{n}.webp') for n in (0, 2, 3)]
+    l += [(ground, f'{GAME}/blood/{n}.webp') for n in ('quintal',)] + [(weeds, f'{GAME}/blood/mato{n}.webp') for n in (0, 2, 3)] + [(mask, f'{GAME}/data/mask.webp')]
     with ProcessPoolExecutor() as ex:
         list(ex.map(run, l))
         list(ex.map(light, LIGHT))

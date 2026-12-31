@@ -1,5 +1,3 @@
-// Opens the game on a slow computer (processor, network and GPU) and follows what the player sees, from the first paint until the game is playable: the stage or the progress must keep changing, and progress never goes back.
-// node tests/blood/loading_screen.mjs [--touch] [--firefox] [--cpu=4] [--gpu=<ms per program, 0 for the real GPU>] [--rate=<KB/s>] [--out=<folder for the timeline, the video and a still of each stage>]
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { slowGpu } from './slow_gpu.mjs';
 const opt = Object.fromEntries(process.argv.slice(2).map(a => { const [k, v = true] = a.replace(/^--/, '').split('='); return [k, v]; })), CPU = +(opt.cpu ?? 4), GPU = +(opt.gpu ?? 150), RATE = +(opt.rate ?? 4000), STILL = 4000, OUT = opt.out;
 const playwright = createRequire('/usr/lib/node_modules/')('playwright'), ROOT = path.resolve(process.env.RAIZ || new URL('../../game', import.meta.url).pathname), wait = ms => new Promise(r => setTimeout(r, ms));

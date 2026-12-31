@@ -1,4 +1,3 @@
-// Cada chamada da placa atravessa do jogo para outro processo do navegador, e no celular isso pesa mais que os pontos da tela.
 export function cacheGlState(gl, enabled) {
   const raw = {}; for (const k of ['activeTexture', 'bindTexture', 'bindVertexArray', 'bindBuffer', 'useProgram', 'enable', 'disable', 'enableVertexAttribArray', 'vertexAttribPointer', 'vertexAttribDivisor', 'uniform4f', 'deleteTexture', 'deleteVertexArray', 'deleteBuffer', 'deleteProgram']) raw[k] = gl[k].bind(gl);
   if (!enabled) return (i, n, t, normalized, stride, offset, divisor) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, normalized, stride, offset); gl.vertexAttribDivisor(i, divisor); };

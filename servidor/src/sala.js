@@ -1,5 +1,3 @@
-// Uses the hibernation API: an idle room costs nothing and nobody is disconnected. So whatever must
-// survive lives in each connection's attachment (player) or in the database (cars, time and weather).
 import { DurableObject } from 'cloudflare:workers';
 
 import { FROTA } from '../../game/js/frota/catalogo.js'; import { CAR, JOLT, LIMITS, LIVE_CAR, LIVE_PERSON, PLAYER, POSES as POSE_NAMES, PROTO } from '../../game/js/proto.js';
@@ -11,8 +9,6 @@ const ENTRA = 430, SAI = 520;
 export const NEAR = 200, MIDDLE = 900, MIDDLE_GAP = 200, FAR_GAP = 900;
 const gapAt = d => d <= NEAR ? 0 : d <= MIDDLE ? MIDDLE_GAP : FAR_GAP;
 const MUDO = 150e3;
-// What a modified client cannot exceed. Each limit is the most the game can do, measured in the engine and on a line with 300 ms of ping and 5% loss, plus a margin: docs/room-limits.md.
-// A budget refills at `rate` per second up to `burst`, which covers what a stalled line delivers at once.
 const MESSAGES = { rate: 30, burst: 400 }, TOO_MANY = 200;
 const TRAVEL = { rate: 90, burst: 1200 }, JUMP = { rate: 1 / 3, burst: 6 };
 const HIT = { rate: 5, burst: 8 }, CAR_DAMAGE = { rate: .45, burst: 2 }, HITS_PER_MESSAGE = 2;
@@ -48,7 +44,6 @@ export function leVivo(v) {
   const n = nums(v, LIVE_CAR.x, end - LIVE_CAR.x), x = v[end]; if (!n) return null; if (x === undefined) return [v[0], v[1], ...n]; if (!x || typeof x !== 'object' || Array.isArray(x) || JSON.stringify(x).length > 700) return null; return [v[0], v[1], ...n, x];
 }
 const flat = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz), carAt = k => k.c ? [k.c[CAR.x], k.c[CAR.z]] : [k.v[LIVE_CAR.x], k.v[LIVE_CAR.z]];
-// The budget after paying `cost`, or null when it does not fit. A refusal leaves the old budget, so it keeps refilling past `burst` and whoever was refused can always catch up.
 export function spend(b, { rate, burst }, cost, now) { const n = (b ? b.n + Math.max(0, now - b.at) / 1000 * rate : burst) - cost; return n < 0 ? null : { n: Math.min(burst, n), at: now }; }
 const temExtra = v => typeof v[v.length - 1] === 'object';
 
@@ -102,19 +97,16 @@ export class Sala extends DurableObject {
   }
 
   budget(ws) { let b = this.budgets.get(ws); if (!b) this.budgets.set(ws, b = { hits: new Map() }); return b; }
-  // Every message costs 1. Past the budget they are dropped, and whoever insists is disconnected.
   flooding(ws) {
     const b = this.budget(ws), a = Date.now(), { rate, burst } = MESSAGES, n = Math.min(burst, b.messages ? b.messages.n + Math.max(0, a - b.messages.at) / 1000 * rate : burst) - 1; b.messages = { n, at: a };
     if (n < 0) b.missed = true; if (n < -TOO_MANY) { this.sai(ws); try { ws.close(4006, 'too many messages'); } catch { } } return n < 0;
   }
-  // Whether a player can be at `p` by now. The client says when it jumped: the map's "Ir pra lá" and waking up after being knocked out go anywhere.
   reached(b, eu, p, jumped, a) {
     let next = eu.p ? spend(b.travel, TRAVEL, flat(p[PLAYER.x], p[PLAYER.z], eu.p[PLAYER.x], eu.p[PLAYER.z]), a) : { n: TRAVEL.burst, at: a };
     if (!next && jumped) { const jump = spend(b.jump, JUMP, 1, a); if (jump) { b.jump = jump; next = { n: TRAVEL.burst, at: a }; } }
     if (next) b.travel = next; return !!next;
   }
   within(eu, at, range) { return !!eu.p && flat(eu.p[PLAYER.x], eu.p[PLAYER.z], at[0], at[1]) <= range; }
-  // Too far to take it: whoever asked goes back to seeing the car where the room has it.
   denies(ws, eu, id, k, from, asked) { if (k) { if (asked) ws.send(JSON.stringify({ t: 'n', id, c: comDono(k) })); return; } ws.send(JSON.stringify({ t: 'x', id })); if (from) this.mostra(ws, eu.i, [from]); }
   hits(ws, target, limit, cost) { const { hits } = this.budget(ws), next = spend(hits.get(target), limit, cost, Date.now()); if (next) hits.set(target, next); return !!next; }
 
@@ -174,9 +166,8 @@ export class Sala extends DurableObject {
     if (!gente.length && this.carros.size) this.zera();
     let i = 1; while (gente.some(g => g.i === i)) i++;
     const perto = nums(m.p || [], 0, 2) || gente.find(g => g.p)?.p.filter((_, n) => n === PLAYER.x || n === PLAYER.z), vs = perto ? [...this.vivos.values()].filter(k => this.dista([perto[0], 0, perto[1]], k) < ENTRA) : []; for (const k of vs) k.sabe.add(i);
-    const nome = texto(m.n, 16), returned = gente.length && chave && chave === this.lista.criou, eu = { i, n: nome && !feio(nome) ? nome : 'Visitante', a: Math.max(0, Math.min(14, m.a | 0)), p: null, k: chave, order: returned ? 0 : kept ?? 1 + Math.max(0, ...gente.map(g => g.order)) }; ws.serializeAttachment(eu); // the creator comes back as the host
+    const nome = texto(m.n, 16), returned = gente.length && chave && chave === this.lista.criou, eu = { i, n: nome && !feio(nome) ? nome : 'Visitante', a: Math.max(0, Math.min(14, m.a | 0)), p: null, k: chave, order: returned ? 0 : kept ?? 1 + Math.max(0, ...gente.map(g => g.order)) }; ws.serializeAttachment(eu);
     this.known.set(ws, eu);
-    // a room with people and no name here comes from before the public list: it woke up in this code
     if (!gente.length || !this.lista.sala) { this.lista = { sala, nasceu: Date.now(), criou: gente.length ? '' : chave, pub: +(!gente.length && m.pub === 1 && !feio(sala)), fora: [] }; this.guardaLista(); }
     if (!gente.length) this.guardaMundo(num(m.h, 24) ?? 19, Math.max(0, num(m.c, 1) ?? 0), wetness(m.w));
     const w = this.sql.exec('SELECT hora, chuva, em FROM mundo WHERE k = 1').one(), [road] = this.sql.exec('SELECT wet FROM road WHERE k = 1');
@@ -241,7 +232,6 @@ export class Sala extends DurableObject {
     for (const [i, ids] of da) this.avisaDono(i, ids); if (some.length) this.esquece(some);
   }
 
-  // Only this player may change the time and the rain: whoever created the room or, once they leave, whoever has been in it the longest.
   get host() { return this.todos.map(w => this.who(w)).reduce((a, b) => b.order < a.order ? b : a, { i: 0, order: Infinity }).i; }
   get presentes() { return new Set(this.todos.map(w => this.who(w).i)); }
   guardaMundo(h, c, w = 0) { this.sql.exec('INSERT OR REPLACE INTO mundo VALUES (1, ?, ?, ?)', h, c, Date.now()); this.sql.exec('INSERT OR REPLACE INTO road VALUES (1, ?)', w); }
@@ -252,7 +242,6 @@ export class Sala extends DurableObject {
   recusa(ws, por, codigo) { ws.send(JSON.stringify({ t: 'nao', por })); this.sai(ws); ws.close(codigo, por); }
   guardaLista() { this.sql.exec('INSERT OR REPLACE INTO lista VALUES (1, ?)', JSON.stringify(this.lista)); }
   contaLista() { this.manda({ t: 'lista', pub: this.lista.pub }); }
-  // One report at a time, in order. The alarm renews a listed room, and repeats the removal if it failed: leaving the list does not cancel an alarm already set.
   avisa() {
     const { sala, pub, nasceu } = this.lista, n = pub ? this.todos.length : 0; if (n) this.ctx.storage.setAlarm(Date.now() + RENOVA);
     return this.avisos = this.avisos.then(() => indice(this.env).avisa(sala, n, nasceu)).catch(x => console.warn('the room list did not respond:', x.message));

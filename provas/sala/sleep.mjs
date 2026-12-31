@@ -1,4 +1,3 @@
-// Room sleep: Cloudflare discards the memory and keeps the connections, their attachments and the database. Whoever was driving has to wake up driving the same car.
 import { Mundo, carrega, percorre, confere, pessoa, carro, relata, PROTO } from './mundo.mjs';
 const e = (p, ...c) => ({ t: 'e', ms: 1, p, c });
 const snapshot = m => JSON.stringify([...m.sala.carros].map(([id, k]) => [id, k.mot, k.c[3], k.c[5]]).sort());

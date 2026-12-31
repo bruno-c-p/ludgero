@@ -1,4 +1,3 @@
-// The page to look at. With WebGPU the GPU culls; without it, or with ?webgl, the processor's answer is drawn with WebGL 2.
 import { createCuller, needs, openDevice } from './culler.mjs';
 import { createPainter, createWebglPainter, fromAbove } from './draw.mjs';
 import { cameraOf, visible } from './lists.mjs';
@@ -8,7 +7,6 @@ const $ = id => document.getElementById(id), query = new URLSearchParams(locatio
 PLACES.forEach((n, i) => $('place').add(new Option(n, i))); for (const k of ['place', 'view', 'camera', 'mode']) if (query.has(k) && k !== 'view') $(k).value = query.get(k);
 
 let current = null, canvas = $('screen');
-/** A canvas keeps its first kind of context, so each attempt gets a new one. */
 const freshCanvas = () => { const c = canvas.cloneNode(); canvas.replaceWith(c); canvas = c; };
 async function load() {
   window.READY = false; $('status').textContent = 'Carregando…'; const scene = await loadScene(`/culling-out/${$('place').value}`); current?.close(); current = null; freshCanvas();
@@ -31,7 +29,6 @@ function openWebgl(scene) { const painter = createWebglPainter(canvas, scene); r
 async function show() {
   const { scene, paint, fallback } = current, view = scene.views[$('view').value], mode = $('mode').value, eye = new Float32Array(view.grid.buffer, view.grid.byteOffset, 3), camera = $('camera').value === 'above' ? fromAbove(eye, scene.size[0] / scene.size[1]) : cameraOf(view.view);
   const chosen = visible(scene, mode === 'none' ? view.distance : view.occlusion), triangles = chosen.counts.reduce((a, b) => a + b) / 3; await paint(camera, mode === 'gpu' ? null : chosen, view);
-  // the GPU keeps its own count, which is up to 1% higher and is not read back
   $('status').textContent = `${{ gpu: 'Recorte na placa de vídeo, desenho com WebGPU', cpu: `Recorte no processador, desenho com ${fallback ? 'WebGL 2' : 'WebGPU'}`, none: 'Sem recorte' }[mode]}. ${mode === 'gpu' ? 'Cerca de ' : ''}${number(triangles)} triângulos desenhados.${fallback ? ' WebGPU não está em uso neste navegador.' : ''}`; window.READY = true;
 }
 const fail = x => { console.error(x); $('status').textContent = 'Não consegui abrir esta cena. Gera as cenas de novo e recarrega a página.'; };

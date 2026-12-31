@@ -1,4 +1,3 @@
-// Confere o caminho inteiro: game/blood/telemetria.js numa página vazia, o servidor local e abas que caem de verdade. --jogo abre também o jogo, pequeno e sem desenhar.
 import { spawn } from 'child_process'; import assert from 'assert/strict'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), SERVIDOR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../servidor'), PORTA = 8795, BASE = `http://localhost:${PORTA}`, PASTA = fs.mkdtempSync(path.join(os.tmpdir(), 'ludgero-tel-')), dorme = ms => new Promise(r => setTimeout(r, ms));
 const srv = spawn(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'dev', '--port', String(PORTA), '--persist-to', PASTA, '--var', 'TELEMETRIA_CHAVE:local'], { cwd: SERVIDOR, stdio: 'ignore', detached: true, env: { ...process.env, WRANGLER_SEND_METRICS: 'false' } });
@@ -9,7 +8,7 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', 
 const PAGINA = '<!doctype html><title>x</title><script type="module">import { startTelemetry } from "/blood/telemetria.js"; const v = new URLSearchParams(location.search).get("v"); window.tel = startTelemetry({ version: v, readState: () => ({ etapa: "jogando", fase: 4, aparelho: "computador", q: 1, fps: 58.6, baixo: 31, wasm: 210.4 }) }); addEventListener("error", e => tel.erro(e)); addEventListener("unhandledrejection", e => tel.erro(e)); window.PRONTA = 1;</script>';
 const guardados = p => p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('ludgero_tel_') && !k.startsWith('ludgero_tel_s_')).map(k => k.slice(0, 14)).sort());
 const vistas = async (p, n) => { for (let i = 0; i < 60; i++) { if ((await guardados(p)).filter(k => k === 'ludgero_tel_v_').length === n) return; await dorme(50); } assert.fail(`esperava ${n} vistas, há ${await guardados(p)}`); };
-let nv = 0; const VERSION = /src="ponte\.js\?v=(\w*)"/.exec(fs.readFileSync(path.join(SERVIDOR, '../game/blood/index.html'), 'utf8'))[1]; // empty until the site is published
+let nv = 0; const VERSION = /src="ponte\.js\?v=(\w*)"/.exec(fs.readFileSync(path.join(SERVIDOR, '../game/blood/index.html'), 'utf8'))[1];
 async function cenario(prepara) {
   const v = (++nv).toString(16).padStart(12, '0'), cx = await b.newContext({ viewport: { width: 160, height: 90 } }), pedidos = [], todos = [], quebras = []; cx.setDefaultTimeout(10e3);
   await cx.route(u => u.pathname === '/blood/leve.html', r => r.fulfill({ contentType: 'text/html', body: PAGINA })); await prepara?.(cx);

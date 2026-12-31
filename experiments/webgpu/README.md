@@ -18,11 +18,23 @@ node --test experiments/webgpu/test/*.test.mjs
 `uv` is needed because the headless session opens one photo with Pillow. `check-browser.mjs` needs Playwright, found the same way as in `tests/quadros`.
 
 1. `shaders/capture.mjs` plays the scripted session of `provas/desenho/banca.mjs` with the real `jogo.wasm` in Node, and keeps every program the game asks for. It runs once per device profile: `desktop`, `phone` and `phone-weak`.
-2. `shaders/vulkan.mjs` rewrites each program as the GLSL that naga reads, and describes its uniforms, textures and attributes. The conventions a backend has to follow are at the top of that file.
+2. `shaders/vulkan.mjs` rewrites each program as the GLSL that naga reads, and describes its uniforms, textures and attributes. [Below](#what-a-backend-has-to-follow) are the conventions a backend has to follow.
 3. naga translates it to WGSL, `finishWgsl` fixes two things in the result, and naga validates it again.
 4. `out/shaders.json` maps the hash of the exact GLSL that WebGL would compile to its WGSL modules and interface.
 
 Any program that does not translate fails the build. Any GLSL that the rewriter does not know throws instead of guessing.
+
+## What a backend has to follow
+
+- group 0: binding 0 is the frame table (uC), binding 1 the other uniforms, both std140 and visible to both stages.
+- group 1: texture i at binding 2i, its sampler at 2i+1.
+- Y is flipped in the vertex stage, so row 0 of every render target is the bottom one, as in WebGL. gl_FragCoord, dFdy and
+  texture reads then match. Winding flips too: GL's CCW is WebGPU's "cw". The canvas needs one flipped copy at the end.
+- constant 0 (HALF_Z) is 1 when the draw uses GL's -1..1 depth.
+- constant 1 + location is the integer range (255, 32767...) of an attribute that WebGL read as a plain integer. WebGPU cannot
+  turn integers into floats when it fetches them, so they come in normalized and are scaled back here. 0 leaves it alone.
+  -1 is for 32-bit integers, which have no normalized format: each comes in as two unorm16 halves, low half first. That is why
+  attributes of one or two numbers are declared as vec4.
 
 ## Limits
 

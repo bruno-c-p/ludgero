@@ -1,4 +1,3 @@
-// - x.b.bin is the same content in Brotli, without the inner gzip. Safari opens it natively since 18.4; the other browsers use x.bin.
 import fs from 'fs'; import path from 'path'; import { createHash } from 'crypto'; import { brotliCompressSync, gunzipSync, gzipSync, constants as Z } from 'zlib'; import { fileURLToPath } from 'url';
 const B = fileURLToPath(new URL('../../game/blood/', import.meta.url)), FOLDER = B + 'pac/', BUILT = new URL('packs.json', import.meta.url);
 const SMALL = 300e3, FULL = 1.2e6, MIN_SAVING = 4096, PHOTO = /\.(webp|jpg)$/;
@@ -20,7 +19,7 @@ export function packs() {
     else {
       if (process.argv.includes('--confere')) { console.log('Stale pack:', name); process.exit(1); }
       const whole = single ? data[0] : join(data), raw = g.map((u, k) => payload(u, data[k])), photo = PHOTO.test(g[0]);
-      if (!single) fs.writeFileSync(a, whole); const z = photo ? null : brotli(single ? raw[0] : join(raw)); // Cloudflare already sends .json compressed
+      if (!single) fs.writeFileSync(a, whole); const z = photo ? null : brotli(single ? raw[0] : join(raw));
       const worth = !!z && (g[0].endsWith('.json') && single ? gzipSync(whole).length : whole.length) - z.length >= MIN_SAVING; if (worth) fs.writeFileSync(b, z); else fs.rmSync(b, { force: true });
       now[name] = { s, b: worth }; rebuilt++;
     }

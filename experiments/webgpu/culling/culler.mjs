@@ -1,4 +1,3 @@
-// Culling on the GPU. The processor writes the camera and the occlusion grid, and gets four indirect draws back without reading anything.
 import { BLOCK, padRanges } from './lists.mjs';
 
 const PASSES = ['test_leaves', 'count_ranges', 'place_groups', 'place_ranges', 'copy_indices'];
@@ -6,7 +5,6 @@ const USES = { test_leaves: ['view', 'blocks', 'leaves', 'grid', 'seen'], count_
 const SLOT = ['view', 'blocks', 'leaves', 'grid', 'seen', 'ranges', 'starts', 'kept', 'draws', 'dispatch', 'source', 'list'];
 const VIEW_WORDS = 48, GRID_WORDS = 128 * 96 + 16 * 12;
 
-/** A device for culling, or the reason to stay with the processor and WebGL 2. Never throws. */
 export async function openDevice(gpu = globalThis.navigator?.gpu, need = {}) {
   if (!gpu) return { reason: 'no WebGPU' };
   try {
@@ -33,7 +31,6 @@ export async function createCuller(device, code, scene) {
   words.set(first, 40); words.set([leaves, blocks, 1, 0], 44);
   return {
     buffers,
-    /** `view` and `grid` as the engine reports them (104 and 105 in engine/quadro.blood). */
     write(view, grid, occlusion = true) {
       const rows = new Float32Array(grid.buffer, grid.byteOffset, 12); words.set(view.subarray(0, 24)); words[27] = view[24]; for (let k = 0; k < 4; k++) floats.set(rows.subarray(k * 3, k * 3 + 3), 24 + k * 4);
       words[46] = occlusion ? new Float32Array(view.buffer, view.byteOffset, 26)[25] : 0; device.queue.writeBuffer(buffers.view, 0, words); device.queue.writeBuffer(buffers.grid, 0, grid.buffer, grid.byteOffset + 48, GRID_WORDS * 4);

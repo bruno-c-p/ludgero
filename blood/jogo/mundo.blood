@@ -96,11 +96,9 @@ pub fn hip(a: f32, b: f32) -> f32 { std.f32.sqrt(a * a + b * b) }
 @inline
 pub fn modulo(a: f32) -> f32 { std.f32.abs(a) }
 
-/// The smaller of two numbers. `std.f32.min` also orders NaN and negative zero, which costs more: use this in hot code where neither can matter.
 @inline
 pub fn fast_min(a: f32, b: f32) -> f32 { if a < b { a } else { b } }
 
-/// The larger of two numbers, with the same limits as `fast_min`.
 @inline
 pub fn fast_max(a: f32, b: f32) -> f32 { if a > b { a } else { b } }
 
@@ -221,7 +219,6 @@ pub fn Mundo.centra(mut m: Mundo, x: f32, z: f32) {
     }
 }
 
-/// The nearest missing chunk under a circle of `reach` meters, marked as requested.
 pub fn Mundo.falta(mut m: Mundo, x: f32, z: f32, reach: f32) -> u32 {
     let melhor: f32 = 1.0e9
     let qual = NA_JANELA
@@ -310,7 +307,6 @@ pub fn chunk_touches(id: u32, x: f32, z: f32, r: f32) -> bool {
     x + r >= x0 && x - r <= x0 + LADO_CHUNK && z + r >= z0 && z - r <= z0 + LADO_CHUNK
 }
 
-/// Whether some ground under this circle is inside the window and still on its way. Ground outside the window stays coarse for good.
 pub fn Mundo.awaits(m: Mundo, x: f32, z: f32, r: f32) -> bool {
     for v in m.vagas { if !v.cheio && v.id != SEM_CHUNK && chunk_touches(v.id, x, z, r) { return true } }
     false

@@ -16,10 +16,7 @@ const /** @type {Promise<unknown>[]} */ vezes = [0, 1, 2, 3].map(() => Promise.r
 const MARCA = 'ludgero_conferido', ESTA = import.meta.url.split('v=')[1] || ''; let visto = false, falhou = false; try { const [v, t] = (localStorage[MARCA] || '').split(' '); visto = !!ESTA && v === ESTA && Date.now() - t > 36e5; } catch { }
 export const abriu = () => { try { if (ESTA && !falhou && !(localStorage[MARCA] || '').startsWith(ESTA)) localStorage[MARCA] = ESTA + ' ' + Date.now(); } catch { } };
 const URGE = 6;
-// Pedido que não anda: o fetch não desiste sozinho, e um só parado segurava a abertura para sempre. Desiste com 20 s sem chegar nada em pedido nenhum, ou quando este já tinha
-// começado e parou por 60 s enquanto os outros andam. O que ainda não começou espera: em rede lenta, o servidor pode estar mandando um arquivo de cada vez.
 const abertos = new Set(); let chegou = Date.now(), volta_ = chegou, bytes = 0;
-/** Bytes received so far, for the loading screen. */
 export const received = () => bytes;
 setInterval(() => { const t = Date.now(); if (t - volta_ > 9000) { chegou = t; for (const a of abertos) a.t = t; } volta_ = t; for (const a of abertos) if (a.veio && t - a.t > 60000 || t - a.t > 20000 && t - chegou > 20000) a.c.abort(Object.assign(new Error('parou no meio'), { fila: t - chegou <= 20000 })); }, 3000);
 /** @returns {Promise<[Response, Uint8Array<ArrayBuffer>[]]>} */
@@ -33,14 +30,11 @@ async function vigia(u, o, usa) {
   } finally { abertos.delete(a); }
 }
 const PRIMEIROS = new Set([CEDO, CEDO_CELULAR, CEDO_COMPUTADOR].flat().flatMap(x => x.split(/[|;]/)));
-// O Safari abre Brotli sozinho, e nele os arquivos grandes da abertura vêm num gêmeo 10% menor (pipeline/blood/packs.mjs). Se o gêmeo falhar, vem o de sempre
 const gemeo = (() => { try { new DecompressionStream('brotli'); } catch { return u => u; } return u => { const g = u.replace(/\.(bin|json)$/, '.b.bin'); return !sem.includes('brotli') && somas.has(g) ? g : u; }; })();
-/** Baixa um arquivo e devolve o Blob. Logo depois de publicar, um arquivo pode levar alguns segundos para chegar a todo lugar, e a rede de casa também falha: tenta de novo por uns 25 segundos. */
 async function baixa(u, k = 0, urge = URGE) {
   let cortes = 0;
   for (; ; k++) try {
     const g = k ? u : gemeo(u), s = somas.get(g);
-    // da quarta vez em diante muda o endereço: a rede no meio do caminho pode ter guardado o errado neste
     const [r, l] = await vigia(s && k > 3 ? endereco(g) + '.' + k : endereco(g), k ? { cache: 'reload' } : {}); if (!r.ok) throw new Error(u + ' ' + r.status); const b = new Blob(l, { type: r.headers.get('content-type') || '' }); if (!b.size) throw new Error(u + ' veio vazio');
     if (s && !(visto && !k && (PRIMEIROS.has(u) || u.startsWith('pac/'))) && !await naFila(() => bate(b, s))) { falhou = true; if (k <= urge || !/\.(webp|jpg)$/.test(u)) throw new Error(u + ' é de outra versão'); console.warn(u, 'não bate com a soma'); }
     else if (s && k > 3) fetch(endereco(u), { cache: 'reload' }).catch(() => { });
@@ -62,7 +56,6 @@ if (!sem.includes('cedo')) {
   }); });
   espera.sort((a, b) => a.g - b.g);
 }
-// compila enquanto baixa. Logo após uma troca de versão a rede pode entregar o antigo: confere a soma e pede de novo até bater
 let foi; const veio = new Promise(ok => foi = ok);
 /** @returns {Promise<WebAssembly.Module>} */
 async function programa_(k = 0, avisa) {

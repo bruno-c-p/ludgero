@@ -486,7 +486,6 @@ pub fn pilotos(mut j: Jogo, dt: f32) {
             let lin = if v.dono == .Jogador { 0 } else { k.lin }
             let n: u64 = if k.dist < 25.0 { 1 } else if k.dist < 60.0 { 2 } else { 4 }
             let turn = v.dono == .Jogador || (j.quadro + lin) % n == 0
-            // Whoever falls off close by starts from this pose even when hidden, as in tomba_alguem
             let due = v.dono == .Jogador || pose_due(j.quadro, lin, n, k.visto || k.dist <= 25.0, k.stale)
             if turn || due {
                 let dt = if turn { dt } else { 0.0f32 }

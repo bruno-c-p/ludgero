@@ -7,7 +7,7 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftsha
 async function collect(mode) {
   requests.length = 0; const p = await b.newPage({ viewport: { width: 160, height: 90 } }); await p.addInitScript(() => performance.setResourceTimingBufferSize(5000)); await p.goto(`http://127.0.0.1:${server.address().port}/blood/?teste&mudo&sem=cedo${mode}`);
   await p.evaluate(`(async()=>{const sleep=t=>new Promise(r=>setTimeout(r,t));while(!window.T?.jogo)await sleep(50);const T=window.T;for(const k of ['drawElementsInstanced','drawElements','drawArraysInstanced'])T.gl[k]=()=>{};{const m=T.gl.getExtension('WEBGL_multi_draw');if(m)m.multiDrawElementsWEBGL=()=>{}}let t;while(T.n(50)!==1){t=performance.now();T.quadro(.03);await sleep(10)}window.openedAt=t})()`);
-  await p.waitForLoadState('networkidle'); // what the opening frame itself asks for is what startup leaves for later
+  await p.waitForLoadState('networkidle');
   const late = new Set(await p.evaluate(() => performance.getEntriesByType('resource').filter(r => r.startTime >= window.openedAt).map(r => decodeURIComponent(new URL(r.name).pathname))));
   const l = [...new Set(requests)].filter(u => !late.has(u)); await p.close(); return l;
 }

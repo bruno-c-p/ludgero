@@ -5,7 +5,6 @@ import { openDevice } from '../culling/culler.mjs';
 import { BLOCK, compareSeen, expand, missing, outside, padRanges, visible } from '../culling/lists.mjs';
 
 const read = f => fs.readFileSync(new URL(`../../../${f}`, import.meta.url), 'utf8');
-// two leaves in the first group, none in the second, one in each of the others. A range is [leaf, band, first index, count]
 const scene = { groups: [3, 0, 1, 1], ranges: Uint32Array.from([0, 0, 0, 3, 1, 0, 3, 3, 0, 2, 6, 6, 1, 1, 12, 3, 2, 0, 15, 3]) }, index = Uint32Array.from({ length: 18 }, (_, i) => 100 + i);
 
 test('a leaf draws the bands below its number, in the order of the ranges', () => {

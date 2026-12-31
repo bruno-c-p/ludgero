@@ -6,7 +6,7 @@ let hora = 1000; const PAREDE = [5.08, 48.15, -11.56], ESPERA = 30, eu = () => [
 const longe3 = (a, b) => Math.hypot(...a.map((v, k) => v - b[k])), simula = (seg, antes = () => { }) => { for (let t = 0; t < seg - 1e-9; t += .05) { antes(); e.jogo_simula(j, .05); } }, espera = () => { hora += 100; e.jogo_idade(j, 0, hora); };
 const alcance = () => { const p = eu(); let max = 0; for (let k = 0; k < 8 && max < 1.5; k++) { e.jogo_enfia(j, ...p); e.jogo_olha(j, Math.PI / 4, 0); e.jogo_anda(j, 0, 1); simula(1); e.jogo_anda(j, 0, 0); max = Math.max(max, longe(p, eu())); } return max; };
 const desbuga = () => { e.jogo_desbuga(j); return eu(); };
-function livre(onde) { // parede empurra e chão levanta quem está dentro deles: quem fica parado no lugar está fora dos dois
+function livre(onde) {
   assert.equal(n(GAME.onFoot), 1, 'a pé'); assert.equal(n(GAME.fallen), 0, 'em pé'); const p = eu(); simula(.5); const q = eu();
   assert.ok(longe(p, q) < .05 && Math.abs(p[1] - q[1]) < .1, `${onde}: não parou no lugar, de ${p} para ${q}`); const a = alcance(); assert.ok(a >= 1.5, `${onde}: só andou ${a.toFixed(2)} m`);
 }

@@ -16,11 +16,9 @@ function planos(d) {
 }
 async function dado(b) {
   const k = new Uint8Array(await b.slice(0, 2).arrayBuffer()), z = k[0] === 31 && k[1] === 139;
-  // vários gzip seguidos vão como estão, porque o programa os abre pelo lugar de cada um. Uns navegadores recusam, outros abrem o primeiro ou todos: o tamanho no fim do arquivo não bate
   let c; try { c = new Uint8Array(await (z ? new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))) : b).arrayBuffer()); if (z && new DataView(await b.slice(-4).arrayBuffer()).getUint32(0, true) !== c.length) return b; } catch { return b; }
   const v = planos(c); if (lean && v !== c) c.buffer.transfer?.(0); return v === c && !z ? b : v.buffer;
 }
-// A second copy of the game's program, with no game open and nothing shared, for work that needs only the numbers it is given.
 let program = null, copy = null, found = null, lean = false;
 function open() {
   const env = Object.fromEntries(WebAssembly.Module.imports(program).map(({ name }) => [name, () => 0]));

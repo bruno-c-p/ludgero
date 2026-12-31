@@ -14,7 +14,7 @@ const larga = (x, z, a, tipo = FUSCA) => {
 };
 const frente = (i, f, l = 0) => { const a = V(i, VEHICLE.heading); return [V(i, VEHICLE.x) + Math.sin(a) * f + Math.cos(a) * l, V(i, VEHICLE.z) + Math.cos(a) * f - Math.sin(a) * l]; };
 const vindo = (s, serve) => {
-  abre({ data: 1.79e9 + s.inteiro(0, 1e7) }); // a date of its own: on a single date every case would meet the same few vehicles
+  abre({ data: 1.79e9 + s.inteiro(0, 1e7) });
   for (let k = 0; k < 12; k++) {
     vai(...s.um(PRACAS)); simula(1 + s.u() * 2, () => { });
     const l = carros().filter(i => V(i, VEHICLE.driver) === 2 && V(i, VEHICLE.speed) > 6.5 && V(i, VEHICLE.simulatedBy) === 0 && serve(V(i, VEHICLE.model)) && Math.hypot(V(i, VEHICLE.x) + 55, V(i, VEHICLE.z) + 148) > 90 && carros().every(k => { if (k === i) return true; const a = V(i, VEHICLE.heading), x = V(k, VEHICLE.x) - V(i, VEHICLE.x), z = V(k, VEHICLE.z) - V(i, VEHICLE.z), f = x * Math.sin(a) + z * Math.cos(a); return f < -8 || f > 45 || Math.abs(x * Math.cos(a) - z * Math.sin(a)) > 5; }));

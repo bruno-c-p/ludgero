@@ -1,4 +1,3 @@
-// In a room only the host changes the time and the rain: whoever created it and, once they leave, whoever has been in it the longest.
 import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), ROOM = 'hora-' + (1000 + Math.random() * 9000 | 0);
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });

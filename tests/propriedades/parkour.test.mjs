@@ -2,12 +2,10 @@ import { GAME, VEHICLE, PERSON } from '../../game/js/readouts.js';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { abreJogo, abreSala, paraTodo } from './base.mjs'; import { anda, g, noJogo, V } from './cidade.mjs';
 
 const FRENTE = 0, CORRE = 4, PULA = 5, MAO_E = 10, MAO_D = 14;
-// x, z e topo do muro, para onde se cruza, e metade da espessura
 const GRADIL = { x: -23.75, z: -65, topo: 49.675, yaw: -2.467, e: .08 }, MURO = { x: 43.71, z: -36.44, topo: 50.033, yaw: 2.372, e: .34 }, FINO = { x: -121.73, z: 183.48, topo: 49.536, yaw: -2.234, e: .1 }, PAREDE = { x: 53.24, z: -74.98, topo: 51.493, yaw: .841, e: .2 };
 const eu = () => [g.n(GAME.x), g.n(GAME.bodyY), g.n(GAME.z)], passou = (m, [x, , z] = eu()) => (x - m.x) * Math.sin(m.yaw) + (z - m.z) * Math.cos(m.yaw);
 const tecla = (...l) => { for (const [k, v] of l) g.e.jogo_tecla(g.j, k, v); }, solta = () => tecla([FRENTE, 0], [CORRE, 0], [PULA, 0]);
 const poe = (m, longe, torto = 0) => { solta(); g.vai(m.x - Math.sin(m.yaw) * longe, m.z - Math.cos(m.yaw) * longe, m.yaw + torto); anda(15); };
-/** Anda `n` quadros e confere, em cada um, que o corpo não está dentro do muro nem deu salto. */
 function segue(m, n, dt, cada = () => { }) {
   let antes = eu();
   for (let q = 0; q < n; q++) {

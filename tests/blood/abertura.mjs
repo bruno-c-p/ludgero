@@ -22,9 +22,7 @@ async function abre(alvo) {
   await new Promise(r => srv.on('listening', r));
   const p = await b.newPage({ viewport: { width: 160, height: 90 } }), erros = []; p.on('pageerror', x => erros.push(String(x))); p.on('console', m => m.type() === 'error' && !/favicon|\/sala\//.test(m.location().url) && erros.push(m.text().slice(0, 300)));
   let defeito = '', fechou = false;
-  // The game draws its traffic from the second in which it is created, so the date stands still until then: every startup gets the same cars and asks for the same files.
   await p.addInitScript(minute => { let created; Date.now = () => { if (window.T?.jogo) created ??= performance.now(); return Math.floor(minute + (created === undefined ? 0 : performance.now() - created)); }; }, MINUTO);
-  // The loading text counts the seconds of a slow stage, and a clock is not a sign that the game is still busy
   const vigia = (async () => {
     let antes = '';
     while (!solto && !fechou) {

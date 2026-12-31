@@ -1,4 +1,3 @@
-// Runs in the page. The driver, ../culling.mjs, calls it: the checks and the times of one captured place.
 import { createCuller, needs, openDevice } from './culler.mjs';
 import { createPainter, createWebglPainter } from './draw.mjs';
 import { cameraOf, compareSeen, expand, missing, openScene, outside, visible } from './lists.mjs';
@@ -28,7 +27,6 @@ async function depthOf(what, glassToo) {
   painter.paint(e, color, depthView, what, { glassToo }); e.copyTextureToBuffer({ texture: depth, aspect: 'depth-only' }, { buffer: out, bytesPerRow: row }, [w, h]); device.queue.submit([e.finish()]);
   await out.mapAsync(GPUMapMode.READ); const v = new Float32Array(out.getMappedRange().slice(0)); out.destroy(); return v;
 }
-/** Pixels where the full picture has something that the culled one lost. Depth is reversed: closer is larger. */
 const holes = (full, culled) => { let n = 0; for (let i = 0; i < full.length; i++) n += full[i] !== culled[i]; return n; };
 
 export async function check(i) {
@@ -36,14 +34,11 @@ export async function check(i) {
   const run = async occlusion => { culler.write(view.view, view.grid, occlusion); const e = device.createCommandEncoder(); cull(e); device.queue.submit([e.finish()]); return read(culler.buffers.seen, scene.leaves.length / 2); };
   out.planes = compareSeen(view.planes, await run(false)); const seen = await run(true); out.occlusion = compareSeen(view.occlusion, seen);
   out.seen = { distance: view.distance.filter(Boolean).length, planes: view.planes.filter(Boolean).length, occlusion: view.occlusion.filter(Boolean).length };
-  // the lists that the GPU wrote, word by word against the ones made here from its own answer
   const draws = await read(culler.buffers.draws, 80), want = visible(scene, seen), list = expand(scene.index, want.ranges); let first = 0; out.wrongDraws = 0;
   want.counts.forEach((n, g) => { out.wrongDraws += draws[g * 5] !== n || draws[g * 5 + 1] !== 1 || (n > 0 && draws[g * 5 + 2] !== first) || draws[g * 5 + 3] !== 0 || draws[g * 5 + 4] !== 0; first += n; });
   const got = await read(culler.buffers.list, list.byteLength); out.wrongIndices = 0; for (let k = 0; k < list.length; k++) out.wrongIndices += got[k] !== list[k];
-  // against what the game itself drew in this frame, and what its functions answer when called again
   const cpu = visible(scene, view.occlusion), size = scene.index.length, total = l => { let n = 0; for (let k = 1; k < l.length; k += 2) n += l[k]; return n / 3; };
   out.engine = { missing: missing(size, cpu.ranges, view.drawn) / 3, replayMissing: missing(size, cpu.ranges, view.replayed) / 3, unknown: missing(size, view.drawn, S.everything) / 3, triangles: total(view.drawn), calls: view.calls, ranges: view.drawn.length / 2 }; out.triangles = { cpu: total(cpu.ranges), gpu: list.length / 3, distance: total(visible(scene, view.distance).ranges) };
-  // the picture: everything that distance allows, against what is left after culling
   painter.setCamera(cameraOf(view.view)); const all = visible(scene, view.distance); out.holes = {}; out.covered = 0;
   for (const glassToo of [false, 'solid']) {
     const full = await depthOf(all, glassToo); out.covered = full.reduce((n, x) => n + (x > 0), 0);
@@ -52,7 +47,6 @@ export async function check(i) {
   return { ...out, errors: errors.slice(0, 5) };
 }
 
-/** Milliseconds per frame, going around the views. `cpu`: ranges chosen by the engine, one draw each. `gpu`: camera and grid written, culling passes, four indirect draws. */
 export async function time(side, frames) {
   const { scene, device, culler, painter, color, depthView } = S, cameras = scene.views.map(v => cameraOf(v.view)), lists = scene.views.map(v => ({ ranges: v.replayed, solid: v.replayed.length / 2 })); let script = 0, calls = 0;
   const frame = i => { const v = i % scene.views.length, t = performance.now(); painter.setCamera(cameras[v]); if (side === 'gpu') culler.write(scene.views[v].view, scene.views[v].grid); const e = device.createCommandEncoder(); if (side === 'gpu') cull(e); calls += painter.paint(e, color, depthView, side === 'gpu' ? culler.buffers : lists[v], { glassToo: 'solid' }); device.queue.submit([e.finish()]); script += performance.now() - t; };
@@ -61,7 +55,6 @@ export async function time(side, frames) {
   return { wall: (performance.now() - start) / frames, script: script / frames, calls: calls / frames };
 }
 
-/** GPU time of the culling passes and of drawing, one frame per view, from the GPU's own clock. */
 export async function gpuTime(side) {
   const { scene, device, culler, painter, color, depthView } = S; if (!device.features.has('timestamp-query')) return null;
   const set = device.createQuerySet({ type: 'timestamp', count: 4 }), raw = device.createBuffer({ size: 32, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC }), compute = [], draw = [];
@@ -73,7 +66,6 @@ export async function gpuTime(side) {
   return { compute: compute.length ? middle(compute) : 0, draw: middle(draw) };
 }
 
-/** The path without WebGPU, on the same ranges: how far its picture is from the WebGPU one. */
 export async function fallback(i) {
   const { scene, device, painter, color, depthView } = S, refused = [await openDevice(null), await openDevice({ requestAdapter: async () => null }), await openDevice({ requestAdapter: async () => { throw new Error('broken driver'); } }), await openDevice(navigator.gpu, { maxBufferSize: 2 ** 50 })];
   const [w, h] = scene.size, canvas = Object.assign(document.createElement('canvas'), { width: w, height: h }), web = createWebglPainter(canvas, scene), ranges = visible(scene, scene.views[i].occlusion), camera = cameraOf(scene.views[i].view); web.paint(camera, ranges);

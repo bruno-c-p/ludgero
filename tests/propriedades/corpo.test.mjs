@@ -51,7 +51,7 @@ test('ea7e2c88: quem é pego pela lataria de um carro ou de uma picape sai em pa
 let colados = 0;
 test('ea7e2c88: colado do lado da porta, entra sem dar a volta no carro', () => paraTodo(8, s => ({ ...onde(s), folga: s.entre(0, .1), f: s.entre(-.2, .8) }), com(({ l, tipo, folga, f }) => {
   const num = poe(l, tipo); g.e.jogo_vai(g.j, ...ao(num, HX[tipo] + folga, f), 0, 15);
-  if (g.n(GAME.nearVehicle) !== acha(num) || V(acha(num), VEHICLE.openDoorSide) !== 1) return; toca(ENTRA); // 1: a porta do motorista está livre; com um carro do trânsito nela, dar a volta é o certo
+  if (g.n(GAME.nearVehicle) !== acha(num) || V(acha(num), VEHICLE.openDoorSide) !== 1) return; toca(ENTRA);
   let antes = eu(), andou = 0; for (let q = 0; q < 600 && aPe(); q++) { anda(1, 1 / 60); if (!aPe()) break; const p = eu(); andou += dist(p, antes); antes = p; }
   if (!noVeiculo(num)) { assert.ok(andou < 4.5, `não entrou, e andou ${andou.toFixed(1)} m`); return; }
   colados++; assert.ok(andou < 4.5, `andou ${andou.toFixed(1)} m para entrar pela porta que estava do lado`); desce();
@@ -132,10 +132,9 @@ let desceu = 0, desceuAndando = 0;
 test('89f25a7a: descendo da moto, o primeiro quadro a pé não adianta a pose de quem estava montado', () => paraTodo(5, s => ({ ...moto(s), v: s.um([0, 4]) }), com(({ l, tipo, v }) => {
   const num = poe(l, tipo, 1.3); if (g.n(GAME.nearVehicle) !== acha(num)) return; toca(ENTRA); anda(200); if (!noVeiculo(num)) return; anda(60); if (!noVeiculo(num)) return;
   if (v) g.e.jogo_empurra(g.j, acha(num), v);
-  // Andando, a tecla já põe o corpo ao lado da moto, com a pose ainda do quadro anterior: a mão que vale é a do último quadro desenhado, lida antes da tecla.
   const maos = () => [MAO_E, MAO_D].map(osso); let antes = maos(), salto; toca(ENTRA);
   for (let q = 0; q < 200 && salto === undefined; q++) { anda(1, 1 / 60); const agora = maos(); if (aPe()) salto = Math.max(...agora.map((o, k) => dist(o, antes[k]))); antes = agora; }
-  if (g.n(GAME.fallen) > 0) return; // um carro o derrubou da moto antes de ele descer
+  if (g.n(GAME.fallen) > 0) return;
   assert.ok(aPe(), 'não desceu da moto'); if (v) desceuAndando++; else desceu++; assert.ok(salto < .05, `no primeiro quadro a pé a mão saltou ${(salto * 100).toFixed(0)} cm`);
 })).then(() => assert.ok(desceu && desceuAndando, `desceu de ${desceu} paradas e de ${desceuAndando} andando: o caso não prova nada`)));
 
@@ -190,7 +189,6 @@ let pousos = 0, a_toda = 0;
 test('andando ou correndo, o pé pousa inteiro e a ponta não entra no chão', () => paraTodo(10, s => ({ l: lugar(s), corre: s.sim(.7) }), com(({ l, corre }) => {
   g.vai(...l, 15); anda(20);
   const chao = (x, z) => g.e.jogo_altura(g.j, x, z), piso = (x, z) => g.e.jogo_piso(g.j, x, z), eu = () => [g.n(GAME.x), g.n(GAME.z)], rua = piso(...eu()), alto = () => g.n(GAME.y) - chao(...eu()), alto0 = alto();
-  // Tudo é medido do chão debaixo de cada osso: o de quem joga mais o que o terreno sobe até ali. Fora do piso da rua em que começou (calçada, barranco, teto de carro) ou caído, a conta não vale.
   const sobre = p => p[1] - g.n(GAME.y) - chao(p[0], p[2]) + chao(...eu());
   const pes = () => PES.map(([t, p]) => { const a = osso(t), b = osso(p); return { h: sobre(b), ang: Math.atan2(sobre(a) - sobre(b), Math.hypot(a[0] - b[0], a[2] - b[2])) * 57.3, fora: piso(b[0], b[2]) !== rua || piso(...eu()) !== rua }; });
   const no_ar = [false, false]; let espera = 0; g.e.jogo_tecla(g.j, FRENTE, 1); g.e.jogo_tecla(g.j, CORRE, +corre);
@@ -206,7 +204,6 @@ test('andando ou correndo, o pé pousa inteiro e a ponta não entra no chão', (
   } finally { g.e.jogo_tecla(g.j, FRENTE, 0); g.e.jogo_tecla(g.j, CORRE, 0); }
 })).then(() => process.env.SEMENTE || assert.ok(a_toda > 20 && pousos > a_toda + 5, `só ${pousos} passadas, ${a_toda} delas a toda: o caso não prova nada`)));
 
-// x, z, uphill heading and slope of open spots where the slope is even for 6 m around
 const SLOPES = [[-878.0, -850.1, 0, 0], [-246.5, 742.4, -1.81, 0.05], [41.0, 777.8, -0.17, 0.1], [797.9, 1021.9, -0.95, 0.09], [-249.5, 543.3, 1.75, 0.14], [-733.0, -248.8, -1.96, 0.15], [1015.5, -124.1, -0.06, 0.14], [142.8, 1270.9, -1.85, 0.18], [137.9, 1072.7, 0.68, 0.19], [-119.2, 901.2, 0.02, 0.19]];
 let steps = 0;
 test('on any slope, up, down or across, the planted foot rests on the ground: it neither sinks, floats, slides nor stays level', () => paraTodo(12, s => ({ spot: s.um(SLOPES), turn: s.um([0, Math.PI, Math.PI / 2, -Math.PI / 2]), runs: s.sim() }), com(({ spot: [x, z, uphill, slope], turn, runs }) => {
@@ -217,12 +214,12 @@ test('on any slope, up, down or across, the planted foot rests on the ground: it
   try {
     for (let q = 0; q < 150; q++) {
       anda(1, 1 / 60); const feet = PES.map(([a, t]) => [osso(a), osso(t)]), steady = g.n(GAME.speed) > (runs ? 6.5 : 2.5) && dist(eu(), [x, z]) < 6 && g.e.jogo_piso(g.j, ...eu()) === pavement && Math.abs(height() - start) < .04 && !g.n(GAME.fallen);
-      settled = steady ? settled + 1 : 0; // the first steps out of standing still blend two poses
+      settled = steady ? settled + 1 : 0;
       if (before) feet.forEach(([ankle, toe], k) => {
         const last = before[k][1]; if (settled < 30 || g.e.jogo_piso(g.j, toe[0], toe[2]) !== pavement) { flat[k] = null; swung[k] = false; return; }
         assert.ok(above(toe) > -.02, `${name}, the toe sank ${(-above(toe) * 100).toFixed(1)} cm`);
         if (Math.hypot(toe[0] - last[0], toe[2] - last[2]) * 60 > .6) { finish(k); swung[k] = true; return; }
-        if (!swung[k]) return; // the window opened in the middle of a step, maybe with the heel already up
+        if (!swung[k]) return;
         const f = flat[k] ??= { n: 0, low: 9, ankle: 9, slid: 0, from: toe }; f.n++; f.low = Math.min(f.low, above(toe)); f.ankle = Math.min(f.ankle, above(ankle)); f.slid = Math.max(f.slid, Math.hypot(toe[0] - f.from[0], toe[2] - f.from[2]));
       });
       before = feet;

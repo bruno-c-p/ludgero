@@ -1,11 +1,8 @@
-// Just enough GLSL ES 3.00 to rewrite the game's shaders: preprocessor, tokens and top-level declarations.
-// It covers what the game uses. Anything else throws instead of producing a wrong shader.
 const TOKEN = /\/\/[^\n]*|\/\*[^]*?\*\/|[A-Za-z_]\w*|(?:0[xX][\da-fA-F]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)[uUfF]?|<<=|>>=|\+\+|--|<=|>=|==|!=|&&|\|\||\^\^|<<|>>|[-+*/%&|^]=|[^\s\w]/g;
 const isName = t => t !== undefined && /^[A-Za-z_]/.test(t);
 
 export const tokenize = text => (text.match(TOKEN) || []).filter(t => !t.startsWith('//') && !t.startsWith('/*'));
 
-/** Index of the token that closes the bracket at `open`. */
 export function closing(tokens, open) {
   let depth = 0;
   for (let i = open; i < tokens.length; i++) {
@@ -15,7 +12,6 @@ export function closing(tokens, open) {
   throw new Error(`unbalanced ${tokens[open]} near ${tokens.slice(open, open + 12).join(' ')}`);
 }
 
-/** Splits at commas that are not inside brackets. */
 export function splitCommas(tokens) {
   const parts = [[]];
   let depth = 0;
@@ -51,7 +47,6 @@ function condition(text, macros) {
   return !!Function(`return (${tokens.join(' ')});`)();
 }
 
-/** Runs the preprocessor and returns the live tokens. */
 export function preprocess(source) {
   const macros = new Map([['GL_ES', { body: ['1'] }], ['__VERSION__', { body: ['300'] }]]), blocks = [], out = [];
   const live = () => blocks.every(b => b.live);
@@ -81,10 +76,6 @@ export function preprocess(source) {
 
 const DROPPED = new Set(['highp', 'mediump', 'lowp', 'smooth', 'centroid']);
 
-/**
- * Top-level declarations: { kind: 'function', name, type, params, body } or
- * { kind: 'uniform' | 'in' | 'out' | 'const' | 'global', name, type, size, init, flat, location }.
- */
 export function parse(tokens) {
   const found = [], t = tokens.filter(x => !DROPPED.has(x));
   for (let i = 0; i < t.length;) {
@@ -125,7 +116,6 @@ function param(tokens) {
   return { mode, type: t[0], name: t[1], size: t[2] === '[' ? t.slice(3, -1) : null };
 }
 
-/** Drops what main() never reaches, as the driver would. `extra` names globals to keep. */
 export function reachable(declarations, extra = []) {
   const byName = new Map(), kept = new Set(), queue = ['main', ...extra];
   for (const d of declarations) byName.set(d.name, [...byName.get(d.name) || [], d]);
@@ -136,7 +126,6 @@ export function reachable(declarations, extra = []) {
   return declarations.filter(d => kept.has(d));
 }
 
-/** Tokens back to text, with a space only where two tokens would merge. */
 export function print(tokens) {
   let text = '';
   for (const t of tokens) {

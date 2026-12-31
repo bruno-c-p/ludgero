@@ -1,7 +1,6 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { createHash } from 'node:crypto'; import { readFileSync } from 'node:fs'; import vm from 'node:vm';
 import { abreJogo, le } from './base.mjs';
 
-// The real helper file, in a context that stands in for the worker.
 function helper() {
   const sent = [], scope = vm.createContext({ postMessage: (m, moved) => sent.push([m, moved]), Blob, Response, DecompressionStream, DataView, Uint8Array, Float32Array, WebAssembly, TextDecoder, createImageBitmap: async () => { throw new Error('no photo here'); } });
   vm.runInContext(le('game/blood/ajudantes.js').toString(), scope); assert.deepEqual([...sent.pop()[0]], [0]);
@@ -9,10 +8,8 @@ function helper() {
 }
 const bytes = async r => Buffer.from(r instanceof Blob ? await r.arrayBuffer() : r), CLOSED = /^(piso|detalhe)\//;
 
-// Where each upload keeps its pointer, and how many bytes an element has. Pointers are left out of the hash.
 const UPLOADS = { gl_dados: [1, 4], gl_dados_f: [1, 4], gl_dados_em: [2, 4], gl_sobe_tex: [6, 1], gl_sobe_tex_pares: [6, 2], gl_sobe_tex_u: [6, 2], gl_sobe_tex_f: [6, 4], gl_sobe_camada: [6, 1], gl_sobe_nivel: [8, 1] };
 
-/** Opens the real game, plays a little across the city, and hashes every byte it sends to the GPU, in order. */
 function play(options) {
   const hash = createHash('sha256'), Real = WebAssembly.Instance; let calls = 0, memory;
   WebAssembly.Instance = function (m, { env }) {
@@ -41,7 +38,6 @@ test('what the helper cannot unpack comes back as it was, and a broken photo com
   assert.equal((await ask('foto', new Blob(['x']))).r, null);
 });
 
-/** What six views of the city draw once everything arrived. `caps` answers each job about what hides behind walls. */
 function views(caps) {
   const Real = WebAssembly.Instance, seen = []; let hash = null, triangles = 0, memory; const DRAW = /^gl_(varios|elementos)(_curtos)?$/;
   WebAssembly.Instance = function (m, { env }) {

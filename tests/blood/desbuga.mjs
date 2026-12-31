@@ -20,7 +20,7 @@ async function joga(onde, tela, confirma) {
     const d = await p.evaluate(`(()=>{const p=eu(),pe=T.n(T.GAME.onFoot),caido=T.n(T.GAME.fallen);corre(.5);const q=eu();return{p,pe,caido,mexeu:longe(p,q)+Math.abs(p[1]-q[1]),andou:anda()}})()`);
     confere(!await pausado(), `${onde}, ${nome}: volta pro jogo`); confere(d.pe === 1 && d.caido === 0 && d.mexeu < .1, `${onde}, ${nome}: em pé no chão, fora de parede`, `a ${Math.hypot(d.p[0] - antes[0][0], d.p[2] - antes[0][2]).toFixed(1)} m, mexeu ${d.mexeu.toFixed(3)}`); confere(d.andou >= 1.5, `${onde}, ${nome}: anda`, d.andou.toFixed(2) + ' m');
   }
-  await p.evaluate(`corre(31);T.e.jogo_desbuga(T.jogo);${ESTADOS['dentro da parede da igreja']}`); const preso = await p.evaluate('eu()'); await confirma(p, pausado, 'no intervalo'); await p.evaluate('for(let i=0;i<4;i++)T.quadro(.001)'); // o painel nem sempre sai no primeiro quadro
+  await p.evaluate(`corre(31);T.e.jogo_desbuga(T.jogo);${ESTADOS['dentro da parede da igreja']}`); const preso = await p.evaluate('eu()'); await confirma(p, pausado, 'no intervalo'); await p.evaluate('for(let i=0;i<4;i++)T.quadro(.001)');
   const aviso = await p.textContent('#toast'); confere(await p.evaluate(`longe([${preso}],eu())`) < 1.5 && /^Dá pra desbugar de novo em \d+ s\.$/.test(aviso), `${onde}: antes de 30 s só avisa`, aviso); await c.close();
 }
 await Promise.all([

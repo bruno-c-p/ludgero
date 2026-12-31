@@ -1,6 +1,5 @@
 const QUALITY = ['Leve', 'Médio', 'Bonito'], list = o => Object.entries(o).map(([k, n]) => `${k} (${n})`).join(', ');
 
-/** The `visits` part of the telemetry summary as text, one block per browser, system and GPU. */
 export function visitLines(groups) {
   if (!groups?.length) return ['', 'No visits recorded.'];
   const out = ['', `Visits: ${groups.reduce((n, g) => n + g.visits, 0)}, ${groups.reduce((n, g) => n + g.playable, 0)} reached playable.`];

@@ -46,7 +46,6 @@ pub struct Sala {
     tirei: Vec<u64>, rua: f64, espera: f64
     bateu: u32, bateu_em: f64
     caiu_por: u32
-    /// went somewhere without crossing the way: the room refuses a jump it is not told about
     pub jumped: bool
 }
 
@@ -358,7 +357,6 @@ pub fn Jogo.larga_volante(mut j: Jogo, recado: str) {
 @export("jogo_recado")
 pub fn recado(h: u64, d: [u8]) { std.hot.with_box_mut<Jogo, ()>(h) { j => if j.fase == 3 { ouve(mut j, d) } } }
 
-/// Entrou (1) ou saiu (0) da sala; `av` é o corpo escolhido.
 @export("jogo_sala")
 pub fn sala(h: u64, sim: u32, av: u32, sorte: u32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
@@ -369,7 +367,6 @@ pub fn sala(h: u64, sim: u32, av: u32, sorte: u32) {
     }
 }
 
-/// A demora da linha, em milésimos.
 @export("jogo_linha")
 pub fn linha(h: u64, ms: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.sala.lat = limita(ms, 0.0, 400.0).to_f64() } }
 

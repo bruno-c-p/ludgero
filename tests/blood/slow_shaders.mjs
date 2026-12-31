@@ -1,5 +1,3 @@
-// --touch opens it as on a phone. --stuck simulates a GPU that never reports a program ready: the game must open anyway.
-// Opens the game on a simulated GPU that takes 150 ms per program, one at a time, and has no KHR_parallel_shader_compile, like Firefox on Windows. The page must stay alive while the programs are built.
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { slowGpu } from './slow_gpu.mjs';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), ROOT = path.resolve(process.env.RAIZ || new URL('../../game', import.meta.url).pathname), BUILD = 150, LONGEST = 2000, TOUCH = process.argv.includes('--touch'), LIGHT = process.argv.includes('--light'), STUCK = process.argv.includes('--stuck');
 const TYPE = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css' };

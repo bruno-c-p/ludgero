@@ -2,7 +2,6 @@ import { test } from 'node:test'; import assert from 'node:assert/strict';
 import { importa } from './base.mjs';
 
 const { programQueue, LATER } = await importa('game/blood/programs.js');
-/** A GPU with its own clock. Each program takes `cost`, one at a time, and `stuck` ones never report. */
 function gpu({ wide = 1, cost = () => 10, stuck = () => false, calm = () => true, rested = 0 } = {}) {
   let t = 0, free = 0; const due = new Map(), linked = [], settled = [];
   const q = programQueue({ wide, calm, rested, now: () => t, rest: async ms => { t += Math.max(ms, .1); if (t > 1e7) await new Promise(() => { }); await null; }, link: n => { linked.push(n); free = Math.max(free, t) + cost(n); due.set(n, free); }, built: n => !stuck(n) && t >= due.get(n), settle: n => settled.push(n) });

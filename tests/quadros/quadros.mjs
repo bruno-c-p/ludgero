@@ -74,7 +74,6 @@ const inPage = inicio => {
   let desde = null; window.RELOGIO = () => { desde = performance.now(); }; Date.now = () => inicio + (desde === null ? 0 : Math.round(performance.now() - desde));
   const daTela = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => window.RITMO ? window.RITMO(f) : daTela(f);
 };
-// `footprint` is the memory the system charges to the process; on a Mac, GPU memory counts towards the GPU process.
 const footprint = pid => { const m = /Footprint: ([\d.]+) (KB|MB|GB)/.exec(MAC && pid ? run('footprint', '-p', String(pid)) : ''); return m ? Math.round(m[1] * { KB: 1 / 1024, MB: 1, GB: 1024 }[m[2]]) : null; };
 async function memoryOf(p, browserSession, pageSession) {
   await pageSession.send('HeapProfiler.collectGarbage'); const { usedSize } = await pageSession.send('Runtime.getHeapUsage'), { processInfo } = await browserSession.send('SystemInfo.getProcessInfo'), largest = tipo => processInfo.filter(x => x.type === tipo).map(x => footprint(x.id)).reduce((a, b) => b === null ? a : Math.max(a ?? 0, b), null);

@@ -1,9 +1,6 @@
-// One row per opening of the page: how far loading got, the frame rate and the freezes. The page sends the whole report again each time, and the newest one replaces the others.
-// `navegador`, `sistema`, `gpu` and `versao` keep the names the other telemetry uses.
 import { detectEnvironment } from '../../game/blood/ambiente.js';
 import { isValidEnvironment } from './environment.js';
 
-/** In the order the page reaches them. The report has one time per stage, in milliseconds since navigation, or null for a stage it skipped or did not reach. */
 export const STAGES = ['start', 'page', 'compiled', 'created', 'world', 'models', 'city', 'playable'];
 const PLAYABLE = STAGES.length - 1, WEEK = 7 * 864e5, MAX_GROUPS = 50, MAX_SETUPS = 5;
 
@@ -17,7 +14,6 @@ const isShaped = exactly({
   play: nullable(exactly({ q: oneOf(0, 1, 2), scale: integer(1, 100), auto: integer(50, 100), limit: oneOf(0, 30, 60), eased: FLAG, fold: FLAG, seconds: integer(0, 604800), fps: RATE, low: RATE, engine: MS, js: MS, draws: nullable(integer(0, 1e6)), gpu: MS })),
 });
 
-/** What to store for a report, or null when any field is off. Browser and system come from the request, because the first report leaves before the page can work them out; the text they come from is not stored. */
 export function readVisit(d, userAgent) {
   if (!isShaped(d) || d.gpu !== null && !isValidEnvironment({ gpu: d.gpu })) return null;
   const { v, id, ms, touch, installed, ...rest } = d, { navegador, sistema } = detectEnvironment('', { userAgent, maxTouchPoints: touch ? 5 : 0, standalone: !!installed });
@@ -28,7 +24,6 @@ const quantile = (l, q) => { const v = l.filter(x => x !== null).sort((a, b) => 
 const median = l => quantile(l, .5), seconds = ms => ms === null ? null : Math.round(ms / 100) / 10;
 const groupBy = (l, f) => [...Map.groupBy(l, f)].sort((a, b) => b[1].length - a[1].length), tally = l => Object.fromEntries(groupBy(l.filter(x => x !== null), x => x).map(([k, m]) => [k, m.length]));
 const lastStage = d => d.stages.findLastIndex(t => t !== null);
-/** Time spent getting to stage `i` from the one before it that was reached. */
 const spent = (d, i) => d.stages[i] === null ? null : d.stages[i] - (i ? d.stages.slice(0, i).findLast(t => t !== null) : 0);
 
 function summarizeGroup(l) {

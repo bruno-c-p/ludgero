@@ -1,5 +1,3 @@
-// Stands still in the square, on a street and beside the cows, by day, at night and in the rain, and lists every sound the page starts: no animal in the background, and the rest still there.
-// node tests/blood/animal_sounds.mjs [folder]   with the folder, writes 20 s of each quiet scene there as WAV. RAIZ=other/game listens to another version of the game.
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), ROOT = path.resolve(process.env.RAIZ || path.join(import.meta.dirname, '../../game')), FOLDER = process.argv[2], SECONDS = FOLDER ? 20 : 8;
 const TYPE = { html: 'text/html', js: 'text/javascript', css: 'text/css', wasm: 'application/wasm', json: 'application/json', webp: 'image/webp' };
@@ -8,7 +6,6 @@ await new Promise(r => server.on('listening', r));
 let failures = 0; const check = (ok, name, more = '') => { console.log(ok ? 'ok' : 'RUIM', name, more); if (!ok) failures++; };
 const BACKGROUND_ANIMAL = /^(grilo|sabia|bemtevi|pardal|rolinha|joaodebarro|queroquero|ticotico|corruira|sapo|ra$)/, MOO = /^vaca\d/;
 
-// Follows each recipe from the worker to the buffer, so every source that starts has a name
 const SPY = () => {
   const names = new WeakMap(); window.MADE = new Set(); window.STARTED = new Set(); window.HEARD = [];
   const W = window.Worker; window.Worker = class extends W { constructor(...a) { super(...a); this.addEventListener('message', ({ data: m }) => { if (m?.n && m.d) { MADE.add(m.n); names.set(m.d, m.n); } }); } };
@@ -29,7 +26,6 @@ await page.addInitScript(SPY); await page.goto(`http://127.0.0.1:${server.addres
 await page.evaluate(PREPARE); await page.mouse.click(160, 90); await page.waitForFunction('window.RATE', null, { timeout: 30000 }); await page.evaluate(`import('../js/audio.js').then(a=>a.audio.pronto)`);
 
 const go = (x, z, yaw, hour, rain = 0) => page.evaluate(async ([x, z, yaw, hour, rain]) => { T.e.jogo_vai(T.jogo, x, z, yaw, hour); T.e.jogo_tempo(T.jogo, rain, -1); await T.pronto(); await skip(rain ? 20 : 2); T.e.jogo_tempo(T.jogo, -1, hour); await live(2); HEARD.length = 0; }, [x, z, yaw, hour, rain]);
-// what started since the last call, warm-up included: a loop starts once and never again
 const started = () => page.evaluate('(()=>{const s=[...STARTED].sort();STARTED.clear();return s})()');
 async function save(name) {
   const { rate, left, right } = await page.evaluate(() => { const H = HEARD.splice(0), join = k => { const d = new Int16Array(H.length * 128); H.forEach((q, i) => q[k].forEach((v, j) => { d[i * 128 + j] = Math.max(-1, Math.min(1, v)) * 32767; })); const u = new Uint8Array(d.buffer); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); }; return { rate: RATE, left: join(0), right: join(1) }; });
@@ -49,7 +45,6 @@ for (const [name, x, z, yaw, hour, rain] of [['square-day', 41, -28, 1.4, 15], [
 await go(41, -28, 1.4, 15); await page.evaluate('T.e.jogo_tecla(T.jogo,0,1);live(2).then(()=>T.e.jogo_tecla(T.jogo,0,0))'); (await started()).forEach(n => heard.add(n));
 for (const n of ['vento', 'folhas', 'chuva', 'pingos', 'passo_']) check([...heard].some(s => s.startsWith(n)), `still plays: ${n}`);
 
-// Five minutes near the cows, in a few seconds. Nobody touches them, so none may moo
 let cows = 0; for (const [x, z] of [[900, 900], [-900, 900], [900, -900], [-900, -900], [1300, 0], [0, 1300]]) { await go(x, z, 0, 15); await page.evaluate('skip(10)'); if (cows = await page.evaluate('T.n(T.GAME.cowCount)')) break; }
 if (!cows) check(false, 'cows', 'found no pasture');
 else {

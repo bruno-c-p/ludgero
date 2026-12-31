@@ -1,4 +1,3 @@
-// Two real clients in one room on the local server: the friend moves on the pause map, the room keeps running, and the route and the session survive closing and reopening it.
 import fs from 'fs'; import assert from 'assert/strict'; import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), BASE = 'http://localhost:8799', SHOTS = process.argv[2]; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] }), sleep = ms => new Promise(r => setTimeout(r, ms)), errors = [];

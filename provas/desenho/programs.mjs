@@ -14,7 +14,6 @@ const CONFIG = {
 const EXPECTED = { P0: 'PROVED', P1: 'PROVED', P2: 'PROVED', P3: 'PROVED', P4: 'PROVED', P6: 'PROVED', P7: 'PROVED' };
 if (mutation && !(mutation in EXPECTED)) throw new Error('--muta unknown: ' + mutation);
 if (mutation) EXPECTED[mutation] = 'REFUTED';
-// Minimums of every WebGL 2 (table 6.33 of GLES 3.0): what an entry-level device guarantees
 const MIN = { stageSamplers: 16, combinedSamplers: 32, vectorsV: 256, vectorsF: 224 };
 
 const PAINTER = readFileSync(path.join(RAIZ, 'blood/jogo/pintor.blood'), 'utf8');

@@ -1,5 +1,3 @@
-// Counts the native draw calls of one frame, by pass, in the square and on the avenue. node tests/blood/draw_calls.mjs [extra address parameters]
-// WEBGL_multi_draw is hidden, as in Firefox, so each range of a batch is one call. This is still Chromium: it gives counts, not Firefox times.
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../game');

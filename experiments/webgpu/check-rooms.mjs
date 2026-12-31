@@ -1,8 +1,3 @@
-// Two players in one room, one on WebGPU and the other on WebGL 2. Each has to see the other move, and the one on WebGPU has to come back
-// to the room on WebGL 2 after losing the device. Run `npm ci` in servidor/ and build-wgsl.mjs first.
-//   node experiments/webgpu/check-rooms.mjs [--rooms=8791] [--software] [--out=folder] [--save=folder]
-// Each player has their own browser, as on two computers. Pages of one browser share its GPU process, and there every small step of an
-// opening waits for the frames of the other page.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -16,28 +11,22 @@ const { values: o } = parseArgs({ options: { rooms: { type: 'string', default: '
 const version = f => createHash('sha256').update(fs.readFileSync(path.join(import.meta.dirname, '../..', f))).digest('hex').slice(0, 8); console.log(`room server ${version('servidor/src/sala.js')}, jogo.wasm ${version('game/blood/jogo.wasm')}`);
 const state = fs.mkdtempSync(path.join(os.tmpdir(), 'ludgero-rooms-')), slow = o.software ? 5 : 1, rest = ms => new Promise(r => setTimeout(r, ms)); let bad = 0; const check = (ok, name, more = '') => { console.log(ok ? 'ok  ' : 'FAIL', name, more); if (!ok) bad++; };
 const server = spawn(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'dev', '--port', o.rooms, '--persist-to', state], { cwd: path.join(import.meta.dirname, '../../servidor'), stdio: 'ignore', detached: true, env: { ...process.env, WRANGLER_SEND_METRICS: 'false' } });
-process.on('exit', () => { try { process.kill(-server.pid); } catch { /* it is already gone */ } fs.rmSync(state, { recursive: true, force: true }); }); fs.mkdirSync(o.save, { recursive: true });
+process.on('exit', () => { try { process.kill(-server.pid); } catch { } fs.rmSync(state, { recursive: true, force: true }); }); fs.mkdirSync(o.save, { recursive: true });
 for (let i = 0; !await fetch(`http://localhost:${o.rooms}/sala/`).then(r => r.ok, () => false); i++) { if (i > 160) throw new Error('the room server did not open: run npm ci in servidor/'); await rest(250); }
 const site = await servePlay({ out: o.out, rooms: +o.rooms }), launch = () => chromium().launch({ channel: 'chromium', args: o.software ? SOFTWARE : HARDWARE }), browsers = [await launch()], room = `gpu-${Date.now() % 1e7}`;
 async function player(nick, query) {
   if (nick !== 'Ana') browsers.push(await launch()); const page = await (await browsers.at(-1).newContext({ viewport: o.software ? { width: 640, height: 360 } : { width: 800, height: 450 } })).newPage(); page.on('pageerror', x => check(false, `${nick}: page error`, String(x).slice(0, 300)));
   await page.addInitScript(nick => {
     localStorage.gtasl_telemetria = '0'; localStorage.gtasl_nome = JSON.stringify(nick); const real = WebAssembly.instantiate; WebAssembly.instantiate = async (...a) => { const { exports } = await real.apply(WebAssembly, a); const mine = { ...exports, jogo_novo() { window.E = mine; return window.J = exports.jogo_novo(); }, jogo_passo(...a) { window.FRAMES++; const t = performance.now(); try { return exports.jogo_passo(...a); } finally { window.LAST = performance.now(); window.BUSY += LAST - t; } } }; return { exports: mine }; }; window.FRAMES = window.BUSY = window.LAST = 0; window.N = k => E.jogo_numero(J, k);
-    // The room refuses a jump that the message does not declare (docs/room-limits.md)
     window.JUMPS = 0; const send = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { if (typeof d === 'string' && d.includes('"j":1')) JUMPS++; return send.call(this, d); };
-    // How often the page itself gets to draw: a click needs the button to stand still for two of these
     window.SEEN = window.GAP = 0; let seen = performance.now(); const beat = t => { SEEN++; const now = performance.now(); GAP = Math.max(GAP, now - seen); seen = now; requestAnimationFrame(beat); }; requestAnimationFrame(beat);
-    // The opening, stage by stage. The time inside the game's step is the page's own work, and the rest is waiting for the GPU or for files
     window.STAGES = []; const look = () => { const text = document.getElementById('load')?.textContent.replace(/ ·.*|\d+/g, '').trim(), name = window.READY ? 'open' : text; if (name && name !== STAGES.at(-1)?.name) STAGES.push({ name, at: performance.now(), frames: FRAMES, busy: BUSY, files: performance.getEntriesByType('resource').length }); if (window.READY) clearInterval(timer); }, timer = setInterval(look, 250);
     window.story = () => { const now = { at: performance.now(), frames: FRAMES, busy: BUSY, files: performance.getEntriesByType('resource').length }; return STAGES.filter(s => s.name !== 'open').map((s, i) => { const to = STAGES[i + 1] || now; return `${s.name} ${((to.at - s.at) / 1000).toFixed(0)} s (${to.frames - s.frames} steps, ${((to.busy - s.busy) / 1000).toFixed(0)} s inside them, ${to.files - s.files} files)`; }).join('; ') + (window.READY ? '' : `. Last step ${((now.at - LAST) / 1000).toFixed(0)} s ago`); };
-    // where this page draws the friend: the number 9 of a person is their number in the room
     window.friendAt = () => { for (let i = 0; i < N(18); i++) if (E.jogo_alguem(J, i, 9) > 0) return [E.jogo_alguem(J, i, 0), E.jogo_alguem(J, i, 1)]; return null; };
   }, nick);
   await page.goto(`${site.url}/blood/?mudo&q=0&light=0&escala=${o.software ? .25 : .5}&sala=${room}${o.software ? '&software&offscreen' : ''}${query}`); await page.waitForFunction('window.READY', null, { timeout: 90000 * slow, polling: 200 }); await page.waitForTimeout(300); console.log(`     ${nick} opened: ${await page.evaluate('story()')}`); return page;
 }
-/** Both a time and a number of frames of the game, because a simulated GPU draws less than one a second. */
 const frames = async (p, n, ms) => { const from = await p.evaluate('FRAMES'); await rest(ms); await p.waitForFunction(n => FRAMES >= n, from + n, { timeout: 60000 * slow, polling: 50 }); };
-/** Waits for the page that follows a loss. If it does not come, says which step it is on: the reload, the choice of a backend or the opening. */
 async function reopened(p, limit) {
   const start = Date.now(), steps = [['reloaded', '!window.OLD'], ['chose a backend', '!window.OLD && window.RENDER'], ['opened', '!window.OLD && window.READY']], took = [];
   for (const [name, ready] of steps) {
@@ -46,8 +35,6 @@ async function reopened(p, limit) {
   }
   await p.waitForTimeout(300); console.log(`     opened again: ${await p.evaluate('story()')}`); return took.join(', ');
 }
-/** A real click. The browser waits for a button that is visible, enabled, still and on top. The limit is 30 s and 120 frames of the page, or 90 s
- * without any, because a simulated GPU can hold the page for longer than 30 s. When it runs out, the error says what the button looked like. */
 async function press(p, button) {
   const start = Date.now(), from = await p.evaluate(() => { GAP = 0; return SEEN; }); let done = false, seen = from, moved = start, last = null;
   const click = p.locator(button).click({ timeout: 0 }).then(() => { done = true; }), told = () => `${button}: ${seen - from} frames of the page in ${((Date.now() - start) / 1000).toFixed(1)} s, ${JSON.stringify(last)}`; click.catch(() => {});
@@ -71,9 +58,8 @@ try {
   }
   for (const [name, p] of [['webgpu', ana], ['webgl2', beto]]) {
     const { png, ...d } = await p.evaluate(async ms => (await import('/webgpu/play/look.mjs')).look(ms), 60000 * slow); fs.writeFileSync(path.join(o.save, `${name}-drawn.png`), Buffer.from(png.split(',')[1], 'base64'));
-    check(d.plausible && (!d.shown || d.shown.size === d.size && !d.shown.off), `${name} drew a picture of the city`, JSON.stringify(d)); if (!o.software) await p.screenshot({ path: path.join(o.save, `${name}.png`) }); // the canvas as the player sees it
+    check(d.plausible && (!d.shown || d.shown.size === d.size && !d.shown.off), `${name} drew a picture of the city`, JSON.stringify(d)); if (!o.software) await p.screenshot({ path: path.join(o.save, `${name}.png`) });
   }
-  // 2 km at once, past the 1,200 m that the room accepts without being told. A refused jump would leave the friend drawn at the old place
   const [old, told] = [await place(ana), await Promise.all([ana, beto].map(p => p.evaluate('JUMPS')))]; await ana.evaluate(() => E.jogo_vai(J, -1500, 1200, 1, 15)); await beto.evaluate(() => E.jogo_vai(J, -1497, 1200, 1, 15));
   for (const p of [ana, beto]) { await frames(p, 10, 2500); await p.evaluate(async () => (await import('/webgpu/replay/arrival.mjs')).untilReady('after the long jump', () => FRAMES, N)); } await frames(ana, 15, 1000); await frames(beto, 15, 1000);
   for (const [k, [name, p, watcher]] of [['webgpu', ana, beto], ['webgl2', beto, ana]].entries()) {

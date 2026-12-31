@@ -10,7 +10,6 @@ function project(t) {
   const run = (cmd, ...a) => spawnSync(cmd, a, { cwd: root, env, encoding: 'utf8' }), git = (...a) => { const r = run('git', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...a); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
   const commit = files => { for (const [f, text] of Object.entries(files)) { const at = path.join(root, f); if (text === null) { fs.rmSync(at); continue; } fs.mkdirSync(path.dirname(at), { recursive: true }); fs.writeFileSync(at, text); } git('add', '-A'); git('commit', '-qm', 'x'); };
   const read = f => fs.readFileSync(path.join(root, f), 'utf8'), adopt = () => run(process.execPath, path.join(ROOT, 'pipeline/blood/adopt.mjs'), 'main');
-  // As every branch was before: main and two pull requests, each with its own generated files.
   const old = (hash, ...parts) => ({ [PAGE]: page(hash), [BRIDGE]: bridge(hash, ...parts), ...Object.fromEntries(GENERATED.map(f => [f, `${f} ${hash}\n`])) });
   git('init', '-q', '-b', 'main'); commit({ ...old('aaaaaaaaaaaa'), 'blood/jogo/a.blood': 'a\n' });
   const branch = (name, files) => { git('switch', '-qc', name, 'main'); commit(files); git('switch', '-q', 'main'); };

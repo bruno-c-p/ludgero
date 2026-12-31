@@ -1,7 +1,3 @@
-// Serves the game of this checkout with WebGPU, to play in a browser on this computer. Production is not involved. Run build-wgsl.mjs first.
-//   node experiments/webgpu/play.mjs [--port=8795] [--rooms=8787] [--out=folder]
-// --rooms is the port of a room server: npx wrangler dev, in servidor/.
-// ?render=webgl opens the same page with WebGL 2, and ?render=webgpu tries again after a failure.
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';

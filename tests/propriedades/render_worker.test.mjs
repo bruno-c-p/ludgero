@@ -1,4 +1,3 @@
-// The two halves of ?render=worker, joined without a browser: what the page asks of glremote.js has to reach the real context in glworker.js unchanged and in order.
 import assert from 'node:assert/strict'; import test from 'node:test';
 const tick = (ms = 0) => new Promise(r => setTimeout(r, ms));
 const K = { TEXTURE0: 0x84C0, TEXTURE_2D: 0xDE1, TEXTURE_2D_ARRAY: 0x8C1A, TEXTURE_BINDING_2D: 0x8069, TEXTURE_BINDING_2D_ARRAY: 0x8C1D, ARRAY_BUFFER: 0x8892, ELEMENT_ARRAY_BUFFER: 0x8893, FRAMEBUFFER: 0x8D40, READ_FRAMEBUFFER: 0x8CA8, DRAW_FRAMEBUFFER_BINDING: 0x8CA6, CURRENT_PROGRAM: 0x8B8D, VIEWPORT: 0xBA2, ARRAY_BUFFER_BINDING: 0x8894, ELEMENT_ARRAY_BUFFER_BINDING: 0x8895, TEXTURE_WRAP_S: 0x2802, TEXTURE_WRAP_T: 0x2803, TEXTURE_MIN_FILTER: 0x2801, TEXTURE_MAG_FILTER: 0x2800, REPEAT: 0x2901, NEAREST_MIPMAP_LINEAR: 0x2702, LINEAR: 0x2601, LINK_STATUS: 0x8B82, SYNC_STATUS: 0x9114, SIGNALED: 0x9119, UNSIGNALED: 0x9118, SYNC_GPU_COMMANDS_COMPLETE: 0x9117, RENDERER: 0x1F01, R11F_G11F_B10F: 0x8C3A, DEPTH_COMPONENT32F: 0x8CAC, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401 };
@@ -13,7 +12,6 @@ function fakeContext() {
 class Bitmap { constructor(width, height) { Object.assign(this, { width, height, open: true }); } close() { this.open = false; } }
 class Canvas { constructor() { this.size = [300, 150]; } get width() { return this.size[0]; } set width(w) { this.size[0] = w; world.log.push(['width', w]); } get height() { return this.size[1]; } set height(h) { this.size[1] = h; world.log.push(['height', h]); } getContext() { return this.gl ||= fakeContext(); } addEventListener(_, f) { this.lost = f; } }
 let started;
-/** One page and one worker. The worker module keeps its state in globals, so each start imports it again. */
 async function start({ fail } = {}) {
   Object.assign(world, { log: [], signaled: false, links: true, compiled: false, alpha: 255 }); let worker; started = (started || 0) + 1; const lost = [], store = {}, canvas = new Canvas();
   const element = { transferControlToOffscreen: () => canvas, cloneNode: () => ({ fresh: true }), replaceWith(x) { this.replaced = x; }, dispatchEvent: v => lost.push(v.type) };

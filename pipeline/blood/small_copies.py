@@ -70,7 +70,6 @@ def mask(f):
 
 
 def weeds(f):
-    # mato0 and mato2 are color on top and cutout below. mato3 is relief: each channel goes in a gray strip, because webp blurred it in color; the cutout is the fourth
     m = half(np.asarray(Image.open(f).convert('RGB')))
     if 'mato3' in f:
         n = m.shape[0] // 2
@@ -79,11 +78,10 @@ def weeds(f):
 
 
 def light(t):
-    # what startup shows until Pintor.refine brings the real photo: half the sides of the smallest copy the phone uses
     source, name, q = t
     im = Image.open(f'{GAME}/{source}')
     a = np.asarray(im.convert('RGBA' if im.mode in ('RGBA', 'LA', 'PA') else 'RGB'))
-    if q == 100:  # a map, not a picture
+    if q == 100:
         Image.fromarray(np.round(half(a)).astype(np.uint8)).save(f'{GAME}/blood/light/{name}.webp', lossless=True, quality=100, method=6)
     else:
         save_file(half(a), f'{GAME}/blood/light/{name}.webp', q)

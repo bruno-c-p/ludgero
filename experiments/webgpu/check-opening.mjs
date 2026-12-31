@@ -1,6 +1,3 @@
-// What the GPU process holds while the game opens, against what the page asked for and what the GPU has not finished yet. Every opening gets
-// its own browser, and the order of the sides turns around every round. macOS only: the peak is the one the system keeps for the process.
-//   node experiments/webgpu/check-opening.mjs [--rounds=4] [--sides=webgl2,webgpu] [--size=1280x720] [--out=folder] [--save=folder]
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';

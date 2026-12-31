@@ -5,10 +5,8 @@ const s = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('
 await new Promise(r => s.listen(0, '127.0.0.1', r));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
 let ruins = 0; const confere = (ok, nome, mais = '') => { console.log(ok ? 'ok' : 'RUIM', nome, mais); if (!ok) ruins++; };
-// x, z e altura do topo, para onde se cruza e metade da espessura
 const GRADIL = [-23.75, -65, 49.675, -2.467, .08], MURO = [-121.73, 183.48, 49.536, -2.234, .1], PAREDE = [53.24, -74.98, 51.493, .841, .2];
 
-/** Abre o jogo, joga por `aperta` e `solta`, e só o tempo do jogo passa: cada quadro vale 1/60 s. */
 async function joga(como, opcoes, comandos) {
   const c = await b.newContext({ viewport: { width: 800, height: 400 }, ...opcoes }), p = await c.newPage(); p.on('pageerror', x => confere(false, 'erro na página', String(x).slice(0, 300)));
   await p.goto(`http://127.0.0.1:${s.address().port}/blood/?teste&mudo&escala=.4`); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 120000, polling: 300 });

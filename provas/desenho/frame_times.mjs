@@ -1,5 +1,3 @@
-// Processor time per frame of two builds, without the GPU. Both run in one process and take turns frame by frame, so they see the same machine noise.
-// Pass the same file twice to see that noise. node provas/desenho/frame_times.mjs <square|avenue|night|drive> <before.wasm> <after.wasm> [frames]
 const [, , scene, before, after, frames = 700] = process.argv, games = [], times = [[], []];
 const SCENES = { square: g => g.vai(41, -28, 1.4, 15), avenue: g => g.vai(60, -85, 2, 15), night: g => g.vai(60, -85, 2, 22), drive: g => { g.vai(g.n(11) + 1.5, g.n(12), 2, 15); g.e.jogo_carro(g.j); g.e.jogo_tecla(g.j, 0, 1); } };
 for (const file of [before, after]) {

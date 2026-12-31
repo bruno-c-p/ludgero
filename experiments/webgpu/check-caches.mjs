@@ -1,6 +1,3 @@
-// Plays the scripted session of provas/desenho on two copies of the replay backend: one as it is, and one that forgets every cache
-// before each draw. Both have to send the GPU the same thing for every draw. No GPU or browser is needed. Run build-wgsl.mjs first.
-//   node experiments/webgpu/check-caches.mjs [--out=folder]
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';

@@ -1,11 +1,9 @@
-// Runs in the page before the game. Adds up how long each WebGL call holds the page, and reports it to measure.mjs every half second.
 (() => {
   const set = /options=([^&]*)/.exec(location.hash)?.[1]; if (set) localStorage.setItem('gtasl_opt', decodeURIComponent(set));
   const bench = () => { try { return JSON.parse(localStorage.getItem('gtasl_blood_medir')); } catch { return null; } }, benching = /[?&]medir\b/.test(location.search);
   const calls = {}, programs = [], stalls = [], phases = [], sources = new WeakMap(), made = new WeakMap(), G = WebGL2RenderingContext.prototype;
   const after = 1000 * (/after=(\d+)/.exec(location.hash)?.[1] || 0); let ready = 0, played = 0, picture = 0, gpu = '', done = false, extensions = null;
   const frozen = [], play = /play=1/.test(location.hash);
-  // The game places one fence per image: the time between two of them is how long the image stood still, even when the page itself was alive
   const image = t => { if (played && t - picture > 150) frozen.push([Math.round(picture), Math.round(t - picture)]); picture = t; };
   const note = (k, ms) => { const c = calls[k] ||= [0, 0, 0]; c[0] += ms; c[1]++; if (ms > c[2]) c[2] = ms; };
   const entry = p => { let x = made.get(p); if (!x) { x = { ms: 0, at: performance.now(), size: 0 }; made.set(p, x); programs.push(x); } return x; };

@@ -5,8 +5,6 @@ await new Promise(r => s.on('listening', r));
 let ruins = 0; const confere = (ok, nome, mais = '') => { console.log(ok ? 'ok' : 'RUIM', nome, mais); if (!ok) ruins++; };
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
 const espia = () => { const f = window.fetch; window.baixando = window.pedidos = 0; window.fetch = (...a) => { baixando++; pedidos++; const r = f(...a); r.then(x => x.clone().blob()).catch(() => { }).finally(() => baixando--); return r; }; const P = WebGL2RenderingContext.prototype, ss = P.shaderSource, at = P.attachShader; P.shaderSource = function (s, t) { s.__src = t; return ss.call(this, s, t); }; P.attachShader = function (p, s) { (p.__s ||= []).push(s); (window.__progs ||= new Set()).add(p); return at.call(this, p, s); }; };
-// Em par(), T.quadro(-1) pinta sem o tempo andar. A sombra guardada se refaz em quadro incerto, por isso jogo_sem_guarda; e o reflexo do céu leva 14 quadros (PASSOS_CEU), por isso 20 antes das fotos.
-// T.pronto() não vê o que é pedido depois da abertura, e o detalhe de um carro só é pedido, a cada 12 quadros, quando ele está perto. No Android os programas da noite são montados um por vez. Por isso espera() quer 30 quadros seguidos sem pedido novo e sem nada baixando nem montando.
 const NA_PAGINA = `(async()=>{const G=T.gl,md=G.getExtension('WEBGL_multi_draw');window.pinta=0;window.conta=null;window.dorme=t=>new Promise(r=>setTimeout(r,t));
   const limpa=t=>{const d=new Set(),p=[],o=[];for(const l of t.split('\\n')){const x=l.trim(),vale=p.every(a=>a.v);if(x.startsWith('#ifdef'))p.push({v:d.has(x.split(/\\s+/)[1])});else if(x.startsWith('#ifndef'))p.push({v:!d.has(x.split(/\\s+/)[1])});
     else if(x.startsWith('#if'))p.push({v:!!eval(x.slice(3).replace(/defined\\((\\w+)\\)/g,(_,n)=>d.has(n)))});else if(x.startsWith('#else'))p[p.length-1].v=!p[p.length-1].v;else if(x.startsWith('#endif'))p.pop();
@@ -48,7 +46,7 @@ for (const fraco of [0, 1]) {
     confere(!r.C[1].inteiro && !r.C[1].batido && r.C[1].completo > 0, `${nome}${M_}: com o botão vai tudo no completo`, usa(r.C[1])); return r;
   };
   const ids = await p.evaluate(`(async()=>{const l=[];l.push(await surge(${em(10, -5.5)},${Y},1));l.push(await surge(${em(10, 0)},${Y},22));l.push(await surge(${em(10, 6)},${Y},3));l.push(await surge(${em(5.5, 2.6)},${Y},5|256));
-    T.e.jogo_vai(T.jogo,${em(0, 0)},${Y},HORA);await anda(.5);window.desamassa=1;return l})()`); // carro do trânsito bate sozinho durante a espera, e a foto da rua é só de carro inteiro, sem peça caída (T.n(T.GAME.fallenPartCount)), que some em 90 s
+    T.e.jogo_vai(T.jogo,${em(0, 0)},${Y},HORA);await anda(.5);window.desamassa=1;return l})()`);
   await cena('rua', u => u.inteiro > 0 && !u.batido && !u.completo);
   await p.evaluate(`(async()=>{window.inteira=ultima;const [a,k,c]=${JSON.stringify(ids)}.map(nid);T.e.jogo_lata(T.jogo,a,0o23456712|1<<25);T.e.jogo_lata(T.jogo,k,0o77777777|1<<25|1<<26|1<<27|1<<29);
     const f=(i,lx,ly,lz,dx,dz)=>{const s=Math.sin(V(i,T.VEHICLE.heading)),q=Math.cos(V(i,T.VEHICLE.heading));T.e.jogo_fura(T.jogo,i,V(i,T.VEHICLE.x)+lx*q+lz*s,V(i,T.VEHICLE.y)+ly,V(i,T.VEHICLE.z)-lx*s+lz*q,dx*q+dz*s,0,dz*q-dx*s)};f(c,.75,.8,.3,-1,0);f(c,.75,.9,-.6,-1,0);f(c,-.75,.8,.2,1,0);f(c,-.75,1.15,0,1,0);await anda(.3)})()`);

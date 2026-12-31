@@ -1,5 +1,3 @@
-// Takes the WebGL context away from the running game and checks where the player lands. It starts its own server; run `npm ci` in servidor/ first.
-// Usage: node tests/blood/recovery.mjs [cases] [--port=8792] [--photos=folder]
 import { spawn } from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { createRequire } from 'module'; import { PROTO } from '../../game/js/proto.js';
 const args = process.argv.slice(2), option = n => args.find(a => a.startsWith(`--${n}=`))?.split('=')[1], only = args.filter(a => !a.startsWith('--')), PHOTOS = option('photos'), PORT = option('port') || '8792', BASE = `http://localhost:${PORT}`, STATE = fs.mkdtempSync(path.join(os.tmpdir(), 'ludgero-recovery-'));
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), wait = ms => new Promise(r => setTimeout(r, ms));
@@ -19,7 +17,6 @@ async function player(name, search = '', nick = '') {
     const real = WebAssembly.instantiate; WebAssembly.instantiate = async (...a) => { const { exports } = await real.apply(WebAssembly, a); return { exports: { ...exports, jogo_novo() { window.E = exports; return window.J = exports.jogo_novo(); } } }; };
     window.N = k => E.jogo_numero(J, k); window.me = () => ({ x: N(3), y: N(6), z: N(4), yaw: N(32), hour: N(29), foot: N(7), camera: Math.atan2(N(3) - N(70), N(4) - N(72)) });
     const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (...a) { const g = get.apply(this, a); if (this.id === 'tela') window.GL = g; return g; };
-    // Loses the context while the page builds the programs. 'waiting': with the menu already there, and they stay unready from then on. 'gaveUp': they are never ready, and the GPU is lost before the cover, at the moment the page stops waiting for it
     if (sessionStorage.loseWhileBuilding) {
       const waiting = sessionStorage.loseWhileBuilding === 'waiting'; delete sessionStorage.loseWhileBuilding; const P = WebGL2RenderingContext.prototype, ask = P.getProgramParameter, READY_KHR = 0x91B1; P.getProgramParameter = function (o, k) { return k === READY_KHR && (window.OLD || !waiting) && !this.isContextLost() ? false : ask.call(this, o, k); };
       const lose = () => { window.OLD = 1; GL.getExtension('WEBGL_lose_context').loseContext(); }, warn = console.warn;
@@ -32,13 +29,13 @@ async function player(name, search = '', nick = '') {
 }
 const opened = p => p.waitForFunction('window.READY', null, { timeout: 90000, polling: 100 }), settle = p => p.waitForFunction('N(0)===1', null, { timeout: 30000, polling: 50 });
 const play = async p => { if (!await p.evaluate("document.body.classList.contains('jogando')")) await p.locator('#play').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); };
-const go = async (p, x, z, yaw = 1) => { await p.evaluate(a => E.jogo_vai(J, ...a, 15), [x, z, yaw]); await settle(p); await wait(1200); }; // longer than the second between two samples of the place
+const go = async (p, x, z, yaw = 1) => { await p.evaluate(a => E.jogo_vai(J, ...a, 15), [x, z, yaw]); await settle(p); await wait(1200); };
 const lose = async p => { await p.evaluate(() => { window.OLD = 1; GL.getExtension('WEBGL_lose_context').loseContext(); }); };
 const loseAndReopen = async p => { await lose(p); await p.waitForFunction('!window.OLD', null, { timeout: 15000, polling: 50 }); await opened(p); };
 const turned = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))), apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), record = p => p.evaluate(k => JSON.parse(sessionStorage[k] ?? 'null'), KEY), photo = (p, n) => PHOTOS && p.screenshot({ path: path.join(PHOTOS, n + '.png') });
 const codeInUrl = p => new URL(p.url()).searchParams.get('sala'), inRoom = p => p.evaluate("document.getElementById('social').classList.contains('on')"), cover = p => p.evaluate("document.querySelector('.so-pronta').textContent");
 const joins = async p => { await p.locator('#slv').click(); await p.waitForFunction("document.getElementById('social').classList.contains('on')", null, { timeout: 15000 });
-  await wait(900); if (!await p.evaluate("document.body.classList.contains('jogando')")) await p.locator('#sai').click(); await play(p); }; // alone in the room, the invitation panel stays open
+  await wait(900); if (!await p.evaluate("document.body.classList.contains('jogando')")) await p.locator('#sai').click(); await play(p); };
 const friends = (p, n) => p.waitForFunction(n => document.querySelectorAll('.amigo').length === n, n, { timeout: 15000 }).then(() => true, () => false);
 
 const CASES = {

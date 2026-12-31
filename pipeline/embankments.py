@@ -36,7 +36,7 @@ def soften(A, slope, edge, site, wet):
     for _ in range(int(REACH / 4) + 2):
         a0, b0 = high, low
         for j, i, d in neighbors: high = np.minimum(high, np.roll(a0, (j, i), (0, 1)) + d * slope); low = np.maximum(low, np.roll(b0, (j, i), (0, 1)) - d * slope)
-        high[border] = 1e9; low[border] = -1e9 # np.roll wraps around the map
+        high[border] = 1e9; low[border] = -1e9
     target = np.where(high >= low, np.clip(A, low, high), (high + low) / 2); fade = np.clip((REACH - edge) / 12, 0, 1)
     B = np.where(free, A + (target - A) * fade, A); m = free & (abs(B - A) > .05); near = m.copy()
     for j, i, _ in neighbors[:8]: near |= np.roll(m, (j, i), (0, 1))

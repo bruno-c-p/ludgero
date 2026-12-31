@@ -17,7 +17,7 @@ test('an arm with several numbers has as many names, and one that cannot be read
   const several = to => planted(GAME_FILE, FRIEND_ARM, `${FRIEND_ARM}            ${to}\n`); assert.deepEqual(['front', 'rear'].map(n => several('20 | 21 => p.pv // front, rear: pace')()['PERSON'].names.get(n).k), [20, 21]);
   assert.throws(several('20 | 21 => p.pv // front'), /2 numbers and 1 names/); assert.throws(several('20 | 18 => p.pv // front, rear'), /jogo_alguem 18 is already taken/); assert.throws(several('20..22 => p.pv // front'), /cannot read this arm/);
 });
-test('every name the page, the tests and the proofs use is declared in Blood', () => { // a name that does not exist reads number 0 without an error
+test('every name the page, the tests and the proofs use is declared in Blood', () => {
   const tables = readouts(read), files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'game/blood/*.js', 'tests', 'provas'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(f => /\.m?js$/.test(f) && fs.existsSync(path.join(ROOT, f)));
   const uses = files.flatMap(f => read(f).split('\n').flatMap((l, i) => [...l.matchAll(/\b(GAME|VEHICLE|PERSON)\.(\w+)/g)].map(([, t, name]) => ({ at: `${f}:${i + 1}`, t, name }))));
   assert.ok(uses.length > 1000, `found only ${uses.length} uses`); assert.deepEqual(uses.filter(u => !tables[u.t].names.has(u.name)).map(u => `${u.at}: ${u.t}.${u.name}`), []);

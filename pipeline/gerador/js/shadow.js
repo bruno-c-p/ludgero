@@ -15,7 +15,6 @@ function copy(i, sz) {
   const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); o.customDepthMaterial = m; o.castShadow = true; o.frustumCulled = false; return { mapa: map, o };
 }
 export class CityShadow extends SunLightShadow {
-  // only the depth is read: the color image three.js creates with it takes one byte per pixel instead of four
   get map() { return this.mapa_; } set map(v) { if (v && v !== this.mapa_) v.texture.format = THREE.RedFormat; this.mapa_ = v; }
   constructor(cuts) {
     super(); this.cutList = cuts; const n = cuts.length; this._viewportCount = n; this._frameExtents.set(n, 1); this._cameras = []; this._matrices = []; this._frustums = []; this._cascadeData = []; this._viewports.length = 0;
@@ -68,8 +67,7 @@ export class CityShadow extends SunLightShadow {
         const g = S.G[i]; if (g.map?.width !== sz) { g.map?.dispose(); if (g.copia) { g.copia.geometry.dispose(); g.copia.customDepthMaterial.dispose(); } const c = copy(i, sz); g.map = c.mapa; g.copia = c.o; }
         S.isFixed = S.so = true; S.map = g.map; S._frameExtents.set(1, 1); owner.children = stoppedOnes; passes(l, owner, cam, [i]); S.map = map; S._frameExtents.set(n, 1); S.isFixed = S.so = false;
       }
-      // pass: everything that changes in the map goes in a single pass, from the full clear to the last car. A tile-based GPU (Apple, phones) stores and reloads the map at each new pass.
-      const target = R.getRenderTarget(), face = R.getActiveCubeFace(), level = R.getActiveMipmapLevel(), P = S.passe; if (P) R.setRenderTarget(map); // already bound, so three.js does not switch targets between the bands
+      const target = R.getRenderTarget(), face = R.getActiveCubeFace(), level = R.getActiveMipmapLevel(), P = S.passe; if (P) R.setRenderTarget(map);
       passes(l, scene, cam, [0], P ? null : () => corner(0, () => clean.call(R)));
       for (let i = 1; i < n; i++) {
         const g = S.G[i]; owner.children = furniture.filter(o => { const e = o.matrixWorld.elements, r = o.isMesh && o.geometry.boundingSphere?.radius || 9; const f = S._frustums[i]; for (const p of f.planes) if (p.normal.x * e[12] + p.normal.y * e[13] + p.normal.z * e[14] + p.constant < -r) return false; return S.canReach(i, e[12], e[13], e[14], r, e[13] + r); });

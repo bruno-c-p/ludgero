@@ -1,15 +1,7 @@
-// Merges main into a branch from before generated files left git, one time per branch. It ignores everything generated, so only real conflicts are left.
-// On the branch, with nothing uncommitted:
-//   git fetch origin && git show origin/main:pipeline/blood/adopt.mjs > /tmp/adopt.mjs && node /tmp/adopt.mjs
-// Exit code 0: merged and committed, or there was nothing to do. 1: real conflicts are left in the files, to resolve and commit as in any merge. 2: nothing was done.
-// It uses only Node and git, because the branch does not have the rest yet.
 import { spawnSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 
-/** What pipeline/blood/compila.sh writes and git ignores. */
 export const GENERATED = ['game/blood/jogo.wasm', 'game/blood/somas.js', 'game/js/proto.js', 'game/js/readouts.js'];
-/** The files whose addresses the publish step fills in with hashes. */
 export const isStamped = f => /^game\/blood\/[^/]+\.(js|css)$/.test(f) && !GENERATED.includes(f) || f === 'game/blood/index.html';
-/** A stamped file as git keeps it: no hash, and only the import map entry that is not a hash. */
 export const blank = text => text.replace(/([\w./]+\.(?:js|css|bin))\?v=\w*/g, '$1?v=')
   .replace(/<script type="importmap">.*?<\/script>/s, '<script type="importmap">{"imports":{"../js/pedalada.js":"./pedalada.js?v="}}</script>').replace(/<!--pre-->.*?<!--\/pre-->/s, '<!--pre--><!--/pre-->');
 
@@ -41,7 +33,6 @@ function adopt(main) {
   const next = 'Run pipeline/blood/compila.sh before testing. From now on an ordinary merge is enough.';
   if (!merged.status) { git(['merge', '--ff-only', '--quiet', git(['commit-tree', tree, '-p', 'HEAD', '-p', main, '-F', '-'], { input: message })]); leave(0, `Merged and committed. ${next}`); }
 
-  // The same state an ordinary merge leaves: files with markers, conflicted paths in the index, and MERGE_HEAD for the commit to come.
   const files = [...new Set(conflicts.map(l => l.split('\t')[1]))];
   git(['read-tree', '-m', '-u', 'HEAD', tree]); git(['update-index', '--force-remove', '-z', '--stdin'], { input: files.join('\0') + '\0' }); git(['update-index', '-z', '--index-info'], { input: conflicts.join('\0') + '\0' });
   const at = f => git(['rev-parse', '--git-path', f]); fs.writeFileSync(at('MERGE_MSG'), message); fs.writeFileSync(at('MERGE_HEAD'), git(['rev-parse', main]) + '\n');

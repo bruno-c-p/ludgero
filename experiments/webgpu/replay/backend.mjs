@@ -1,13 +1,9 @@
-// The gl_* functions of blood/placa/gl.blood on WebGPU, for the desktop path. It receives the calls the game makes to ponte.js,
-// with the same object numbers, so both backends can draw the same frame. The shader conventions are in ../shaders/vulkan.mjs.
-// What the desktop path never uses (multisampled targets, block compression) throws.
 import { textureLayout, uniformLayout } from '/shaders/layout.mjs';
 import { programKey, withDefines } from '/shaders/key.mjs';
 
 const GL = { ARRAY: 0x8892, INDEX: 0x8893, T2: 0x0DE1, T2A: 0x8C1A, BYTE: 0x1400, UBYTE: 0x1401, SHORT: 0x1402, USHORT: 0x1403, INT: 0x1404, FLOAT: 0x1406, FRAMEBUFFER: 0x8D40, READ: 0x8CA8, DRAW: 0x8CA9, COLOR0: 0x8CE0, DEPTH: 0x8D00, DEPTH_TEST: 0x0B71, CULL: 0x0B44, BLEND: 0x0BE2, OFFSET: 0x8037, COVERAGE: 0x809E, FRONT: 0x0404 };
-/** GL internal format -> [WebGPU format, bytes per texel]. */
 export const FORMATS = { 0x8058: ['rgba8unorm', 4], 0x8C43: ['rgba8unorm-srgb', 4], 0x8229: ['r8unorm', 1], 0x822B: ['rg8unorm', 2], 0x881A: ['rgba16float', 8], 0x8C3A: ['rg11b10ufloat', 4], 0x8230: ['rg32float', 8], 0x8814: ['rgba32float', 16], 0x823C: ['rg32uint', 8], 0x8D76: ['rgba16uint', 8], 0x81A5: ['depth16unorm', 2], 0x8CAC: ['depth32float', 4] };
-const VERTEX = { [GL.BYTE]: ['snorm8', 1, 127], [GL.UBYTE]: ['unorm8', 1, 255], [GL.SHORT]: ['snorm16', 2, 32767], [GL.USHORT]: ['unorm16', 2, 65535], [GL.FLOAT]: ['float32', 4, 0] }; // name, bytes, integer range
+const VERTEX = { [GL.BYTE]: ['snorm8', 1, 127], [GL.UBYTE]: ['unorm8', 1, 255], [GL.SHORT]: ['snorm16', 2, 32767], [GL.USHORT]: ['unorm16', 2, 65535], [GL.FLOAT]: ['float32', 4, 0] };
 const FACTOR = { 0: 'zero', 1: 'one', 0x0302: 'src-alpha', 0x0303: 'one-minus-src-alpha' };
 const PARAM = { MIN: 0x2801, MAG: 0x2800, S: 0x2802, T: 0x2803, MAX_LEVEL: 0x813D, COMPARE: 0x884C, ANISOTROPY: 0x84FE };
 const NEAREST = 0x2600, LINEAR = 0x2601, REPEAT = 0x2901, up = (v, a) => Math.ceil(v / a) * a;
@@ -18,7 +14,6 @@ const QUAD = 'struct V{@builtin(position) p:vec4f,@location(0) u:vec2f}@vertex f
 const MIP = `${QUAD}@group(0)@binding(0) var t:texture_2d<f32>;@group(0)@binding(1) var s:sampler;@fragment fn f(i:V)->@location(0) vec4f{return textureSampleLevel(t,s,i.u,0.);}`;
 const PRESENT = `${QUAD}@group(0)@binding(0) var t:texture_2d<f32>;@fragment fn f(i:V)->@location(0) vec4f{let n=vec2i(textureDimensions(t));let p=vec2i(i.p.xy);return textureLoad(t,vec2i(p.x,n.y-1-p.y),0);}`;
 
-/** Never touches a canvas, so a caller that gets an error can still open WebGL 2 on it. `software` accepts a GPU simulated on the processor. */
 export async function openDevice({ software = true } = {}) {
   if (!navigator.gpu) throw new Error('no WebGPU adapter: the browser has no WebGPU'); const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }); if (!adapter) throw new Error('no WebGPU adapter');
   if (!software && adapter.info?.isFallbackAdapter) throw new Error('only a simulated GPU');
@@ -27,7 +22,6 @@ export async function openDevice({ software = true } = {}) {
   const device = await adapter.requestDevice({ requiredFeatures, requiredLimits: { maxBufferSize: adapter.limits.maxBufferSize } });
   return { device, adapter };
 }
-/** Stands in for a canvas: frames are presented to a texture that nobody sees, and `read` gives back the last one, top row first. */
 export function textureCanvas(device, { width, height }) {
   let t = null; const format = navigator.gpu.getPreferredCanvasFormat(), order = format === 'bgra8unorm' ? [2, 1, 0, 3] : [0, 1, 2, 3];
   const c = { width, height, getContext: () => ({ configure() {}, getCurrentTexture() { if (t?.width !== c.width || t.height !== c.height) { t?.destroy(); t = device.createTexture({ size: [c.width, c.height], format, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC }); } return t; } }), async read() {
@@ -56,10 +50,8 @@ export class Backend {
   }
   newCount() { return { draws: 0, passes: 0, submits: 0, midFrameSubmits: 0, pipelines: 0, waited: 0, bindGroups: 0, uniformBytes: 0, unboundTextures: 0 }; }
 
-  // ---- command stream ----
   commands() { return this.encoder ??= this.device.createCommandEncoder(); }
   endPass() { if (this.pass) { this.pass.end(); this.pass = null; } }
-  /** Sends what is recorded. `mid` marks a submit forced by an upload to something this batch already used. */
   submit(mid = false) {
     this.applyClear(); this.endPass(); if (!this.encoder) return;
     for (const r of this.ring) if (r.used) this.queue.writeBuffer(r.buffer, 0, r.bytes, 0, r.used);
@@ -67,7 +59,6 @@ export class Backend {
     for (const r of this.ring) r.used = 0; this.ringAt = 0;
     for (const g of this.garbage.splice(0)) g.destroy();
   }
-  /** Where a uniform block already sits in this batch, or null when it changed or the batch is new. */
   placed(b) { return b?.at && b.at[2] === this.epoch ? b.at : null; }
   applyClear() { if (this.draw.clear && !this.pass) this.openPass(); }
   openPass() {
@@ -91,18 +82,15 @@ export class Backend {
     if (!t || t.w !== w || t.h !== h) { if (t) this.garbage.push(t.gpu); t = this.screen.texture = { w, h, layers: 1, levels: 1, format: 'rgba8unorm', params: {}, views: new Map(), id: ++this.serial }; this.allocate(t); }
     return t;
   }
-  /** Sends what is recorded, and shows the picture only when something was drawn on the canvas since the last time. */
   flush() { this.applyClear(); if (this.shown === false) { this.shown = true; this.present(); } else this.submit(); }
-  /** Ends the frame: flips the picture onto the canvas and submits. */
   present() {
-    this.applyClear(); this.endPass(); const pipeline = this.helper(PRESENT, this.canvasFormat), picture = this.screenTexture(); // it may resize the canvas, so it comes before getCurrentTexture
+    this.applyClear(); this.endPass(); const pipeline = this.helper(PRESENT, this.canvasFormat), picture = this.screenTexture();
     const pass = this.commands().beginRenderPass({ colorAttachments: [{ view: this.context.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store' }], ...this.timestamps('present') });
     pass.setPipeline(pipeline); pass.setBindGroup(0, this.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: picture.gpu.createView() }] })); pass.draw(3); pass.end();
     this.submit();
   }
   startTiming() { this.timing = []; this.querySet ??= this.device.createQuerySet({ type: 'timestamp', count: 256 }); }
   timestamps(label) { const l = this.timing; if (!l || l.length === 128) return {}; l.push(label); return { timestampWrites: { querySet: this.querySet, beginningOfPassWriteIndex: l.length * 2 - 2, endOfPassWriteIndex: l.length * 2 - 1 } }; }
-  /** Passes overlap on tile-based GPUs, so a pass counts for how much later the frame ends because of it. */
   async readTiming() {
     const l = this.timing, size = l.length * 16, from = this.device.createBuffer({ size, usage: BU.QUERY_RESOLVE | BU.COPY_SRC }), to = this.device.createBuffer({ size, usage: BU.COPY_DST | BU.MAP_READ }); this.timing = null;
     const e = this.device.createCommandEncoder(); e.resolveQuerySet(this.querySet, 0, l.length * 2, from, 0); e.copyBufferToBuffer(from, 0, to, 0, size); this.queue.submit([e.finish()]);
@@ -114,7 +102,6 @@ export class Backend {
     return p;
   }
 
-  // ---- textures ----
   allocate(t) {
     const usage = TB.TEXTURE_BINDING | TB.COPY_DST | TB.COPY_SRC | (/^(bc|rgb9)/.test(t.format) ? 0 : TB.RENDER_ATTACHMENT);
     t.gpu = this.device.createTexture({ label: t.label || '', size: [t.w, t.h, t.layers], format: t.format, mipLevelCount: t.levels, usage }); t.views.clear(); t.id = ++this.serial; t.version = ++this.serial; t.keys = null; t.written = false;
@@ -123,10 +110,9 @@ export class Backend {
   readView(t, dimension) { const levels = Math.min(t.levels, (t.params[PARAM.MAX_LEVEL] ?? 1000) + 1), key = `read${dimension}${levels}`; let v = t.views.get(key); if (!v) t.views.set(key, v = t.gpu.createView({ dimension, mipLevelCount: levels, ...isDepth(t.format) ? { aspect: 'depth-only' } : {} })); return v; }
   current(target) { return this.units[this.unit][target]; }
   storage(t, levels, format, w, h, layers) { const f = FORMATS[format]; if (!f) throw new Error(`texture format 0x${format.toString(16)}`); Object.assign(t, { w, h, layers, levels, format: f[0], bytes: f[1] }); this.allocate(t); this.textureState++; }
-  /** Queue writes run before the batch being recorded, so the batch goes first when it already used the texture. */
   beforeWrite(o) { if (o.used === this.epoch && this.encoder) this.submit(true); }
   upload(t, level, x, y, z, w, h, data) {
-    if (data instanceof Float32Array && t.format === 'rgba16float') data = new Float16Array(data); // WebGL converts, WebGPU copies bytes
+    if (data instanceof Float32Array && t.format === 'rgba16float') data = new Float16Array(data);
     if (data.byteLength !== w * h * t.bytes) throw new Error(`${data.byteLength} bytes for ${w}x${h} of ${t.format}`);
     this.beforeWrite(t); t.written = true; this.queue.writeTexture({ texture: t.gpu, mipLevel: level, origin: [x, y, z] }, data, { bytesPerRow: w * t.bytes, rowsPerImage: h }, [w, h, 1]);
   }
@@ -144,20 +130,17 @@ export class Backend {
     t.sampler ??= {}; if (t.sampler[mode]) return t.sampler[mode];
     const p = t.params, min = p[PARAM.MIN] ?? 0x2702, wrap = v => v === undefined || v === REPEAT ? 'repeat' : v === 0x8370 ? 'mirror-repeat' : 'clamp-to-edge', sharp = mode === 'nearest';
     const d = { addressModeU: wrap(p[PARAM.S]), addressModeV: wrap(p[PARAM.T]), magFilter: sharp || p[PARAM.MAG] === NEAREST ? 'nearest' : 'linear', minFilter: sharp || [NEAREST, 0x2700, 0x2702].includes(min) ? 'nearest' : 'linear', mipmapFilter: !sharp && (min === 0x2702 || min === 0x2703) ? 'linear' : 'nearest' };
-    if (min === NEAREST || min === LINEAR) d.lodMaxClamp = 0; // no mipmaps in this filter
+    if (min === NEAREST || min === LINEAR) d.lodMaxClamp = 0;
     if (mode === 'compare') d.compare = 'less-equal';
     const a = Math.min(16, p[PARAM.ANISOTROPY] || 1); if (a > 1 && d.magFilter === 'linear' && d.minFilter === 'linear' && d.mipmapFilter === 'linear') d.maxAnisotropy = a;
     return t.sampler[mode] = this.sampler(d);
   }
-  /** WebGL reads opaque black from a unit with nothing in it. */
   blank(t) {
     const key = t.dimension + t.sample; let b = this.empty.get(key);
     if (!b) { const format = t.sample === 'depth' ? 'depth32float' : t.sample === 'uint' ? 'rgba8uint' : 'rgba8unorm'; b = { w: 1, h: 1, layers: 1, levels: 1, format, params: {}, views: new Map() }; this.allocate(b); if (t.sample !== 'depth') this.queue.writeTexture({ texture: b.gpu }, t.sample === 'uint' ? new Uint8Array([0, 0, 0, 1]) : new Uint8Array([0, 0, 0, 255]), {}, [1, 1]); this.empty.set(key, b); }
     this.count.unboundTextures++; return b;
   }
 
-  // ---- buffers ----
-  /** `bytes` is the content, or a size for a buffer of zeros: a new one, because WebGPU already delivers it that way. */
   bufferData(target, bytes) {
     const empty = typeof bytes === 'number', b = target === GL.INDEX ? this.vao.index : this.arrayBuffer, size = Math.max(16, up(empty ? bytes : bytes.byteLength, 4));
     if (empty || !b.gpu || b.size !== size || b.used === this.epoch) { if (b.gpu) this.garbage.push(b.gpu), this.commands(); b.gpu = this.device.createBuffer({ size, usage: BU.VERTEX | BU.INDEX | BU.COPY_DST | BU.COPY_SRC }); b.size = size; b.used = 0; }
@@ -165,7 +148,6 @@ export class Backend {
   }
   writeBuffer(gpu, offset, bytes) { const n = bytes.byteLength & ~3; if (n) this.queue.writeBuffer(gpu, offset, bytes.buffer, bytes.byteOffset, n); if (n !== bytes.byteLength) { const last = new Uint8Array(4); last.set(new Uint8Array(bytes.buffer, bytes.byteOffset + n, bytes.byteLength - n)); this.queue.writeBuffer(gpu, offset + n, last); } }
 
-  // ---- drawing ----
   addUniforms(bytes, size) {
     const step = up(size, 256); let r = this.ring[this.ringAt];
     if (r && r.used + step > RING) r = this.ring[++this.ringAt];
@@ -173,7 +155,6 @@ export class Backend {
     r.bytes.set(bytes, r.used); const at = r.used; r.used += step; this.count.uniformBytes += bytes.byteLength; return [r, at, this.epoch];
   }
   bindUniforms(p) {
-    // both blocks are bound with one group, so they have to sit in the same ring buffer
     const [a, b] = p.blocks, most = up(this.blockSize[0], 256) + up(this.blockSize[1], 256); let r = this.ring[this.ringAt];
     const elsewhere = x => this.placed(x) && x.at[0] !== r, need = (a && !this.placed(a) ? up(this.blockSize[0], 256) : 0) + (b && !this.placed(b) ? up(this.blockSize[1], 256) : 0);
     if (!r || r.used + need > RING || elsewhere(a) || elsewhere(b)) { if (a) a.at = null; if (b) b.at = null; if (r && r.used + most > RING) this.ringAt++; if (!this.ring[this.ringAt]) this.addUniforms(new Uint8Array(0), 0); r = this.ring[this.ringAt]; }
@@ -182,7 +163,6 @@ export class Backend {
     if (bound.ring !== r || bound.table !== x || bound.rest !== y) { this.pass.setBindGroup(0, r.group, [x, y]); bound.ring = r; bound.table = x; bound.rest = y; }
   }
   module(id) { let m = this.modules?.get(id); if (!m) { m = this.device.createShaderModule({ code: this.manifest.modules[id], label: id }); this.modules?.set(id, m); } return m; }
-  /** Chromium keeps the parsed shader of every module that the page still holds: hundreds of megabytes here. With the pipelines ready, a module is only needed again for a rare late one, which makes its own. */
   releaseModules() { this.modules = null; }
   bindings(program, textures, plain) {
     const key = `${program}|${[...plain]}`; let layout = this.layouts.get(key);
@@ -190,11 +170,6 @@ export class Backend {
     return layout;
   }
   vertexLayout(buffers, constants) { const key = JSON.stringify([buffers, constants]); let l = this.vertexLayouts.get(key); if (!l) this.vertexLayouts.set(key, l = { number: ++this.serial, buffers, constants }); return l; }
-  /**
-   * Asks for every pipeline of a recipe list at once. Those that arrive are found by the draws as if they had made them. While `hidden`,
-   * a cover is over the picture, so a color draw with a mesh whose pipeline is still coming is left out instead of building it twice.
-   * Everything else may be drawn only once and kept (sky, photos, still shadows), so it never waits.
-   */
   async prepare(recipes) {
     let made = 0; const jobs = recipes.map(r => {
       const entry = this.manifest.programs[r.program]; if (!entry) return null; const p = { key: r.program, interface: entry.interface, vertex: entry.vertex, fragment: entry.fragment }, layout = this.bindings(p.key, entry.interface.textures, new Set(r.plain)), vertex = this.vertexLayout(r.buffers, r.constants), t = { ...r.targets, key: `${r.targets.colors}|${r.targets.depth}` }, key = this.pipelineKey(r.state, t, vertex, layout);
@@ -205,7 +180,6 @@ export class Backend {
     });
     await Promise.all(jobs.map(job => job?.())); return made;
   }
-  /** What a texture adds to the name of a bind group. Kept until its storage or its parameters change. */
   textureKey(t, mode) { t.keys ??= {}; return t.keys[mode] ??= `${t.id}.${Math.min(t.levels, (t.params[PARAM.MAX_LEVEL] ?? 1000) + 1)}.${mode === 'fetch' ? '' : this.samplerOf(t, mode).number}`; }
   textures(p) {
     if (p.textureState === this.textureState) return p.textureUse;
@@ -227,7 +201,6 @@ export class Backend {
     }
     return p.textureUse = { list: [...list], versions: list.map(t => t.version), layout, group };
   }
-  /** Turns the attributes of a VAO into WebGPU vertex buffers for one program. `shape` changes when formats do, `place` when only buffers or offsets do. */
   vertexUse(p) {
     const { vao } = this, old = vao.uses.get(p);
     if (old && old.shape === vao.shape && !old.absent.some(a => a.buffer?.gpu)) { if (old.place === vao.place || this.moveSlots(old, vao)) return old; }
@@ -244,7 +217,6 @@ export class Backend {
     const buffers = slots.map(s => ({ arrayStride: s.stride, stepMode: s.step, attributes: s.attributes })), layout = this.vertexLayout(buffers, constants);
     const use = { shape: vao.shape, place: vao.place, slots, absent, layout }; vao.uses.set(p, use); return use;
   }
-  /** The formats are the same, so only where each slot starts can change. False when attributes that shared a slot no longer can. */
   moveSlots(use, vao) {
     for (const s of use.slots) if (s.source) {
       const first = s.from[0], base = first.offset - first.offset % s.stride;
@@ -254,7 +226,6 @@ export class Backend {
     use.place = vao.place; return true;
   }
   set(name, value) { const s = this.state; if (s[name] !== value) { s[name] = value; s.number = 0; } }
-  /** A number for the fixed-function state, so a draw compares numbers instead of building text. */
   stateNumber(s = this.state) {
     if (s.number) return s.number;
     const key = `${s.depth && s.write} ${s.depth} ${s.reversed} ${s.cull ? s.face : ''} ${s.blend ? `${s.src},${s.dst}` : ''} ${s.offset ? `${s.factor},${s.bias}` : ''}`; let n = this.states.get(key); if (!n) this.states.set(key, n = this.states.size + 1);
@@ -276,7 +247,7 @@ export class Backend {
     return {
       label: p.key, layout: layout.pipeline, vertex: { module: this.module(p.vertex), buffers: vertex.buffers, constants },
       fragment: { module: this.module(p.fragment), targets: t.colors.map((format, i) => written.has(i) ? { format, ...blend && !isInteger(format) ? { blend } : {} } : { format, writeMask: 0 }) },
-      primitive: { topology: 'triangle-list', frontFace: 'cw', cullMode: s.cull ? s.face : 'none' }, // Y is flipped in the shader, so the winding is too
+      primitive: { topology: 'triangle-list', frontFace: 'cw', cullMode: s.cull ? s.face : 'none' },
       ...t.depth ? { depthStencil: { format: t.depth, depthWriteEnabled: s.depth && s.write, depthCompare: s.depth ? s.reversed ? 'greater-equal' : 'less-equal' : 'always', depthBias: bias[0], depthBiasSlopeScale: bias[1] } } : {},
     };
   }
@@ -298,7 +269,6 @@ export class Backend {
   ranges(list, format) { if (!this.ready(format)) return; const size = format === 'uint32' ? 4 : 2; for (let i = 0; i < list.length; i += 2) if (list[i + 1]) { this.pass.drawIndexed(list[i + 1], 1, list[i] / size); this.count.draws++; } }
   indexed(n, offset, copies, format) { if (n > 0 && copies > 0 && this.ready(format)) { this.pass.drawIndexed(n, copies, offset / (format === 'uint32' ? 4 : 2)); this.count.draws++; } }
 
-  /** Megabytes the game holds now, by kind. The process holds more: staging copies, compiled pipelines and what waits to be freed. */
   holds() {
     const mb = { buffers: 0, squeezed: 0, textures: 0, ring: this.ring.length * RING };
     for (const o of this.objects) if (o?.gpu) {
@@ -308,7 +278,6 @@ export class Backend {
     return Object.fromEntries(Object.entries(mb).map(([k, v]) => [k, Math.round(v / 2 ** 20)]));
   }
 
-  // ---- objects shared with ponte.js by number ----
   put(number, object) { object.number = ++this.serial; object.slot = number; this.objects[number] = object; return object; }
   addProgram(number, vertex, fragment) {
     const key = programKey(withDefines(vertex, this.defines), withDefines(fragment, this.defines)), entry = this.manifest.programs[key], p = this.put(number, { key, units: {}, blocks: [null, null], places: new Map() });
@@ -318,15 +287,13 @@ export class Backend {
   }
   attach(point, a) { if (this.draw === this.screen) throw new Error('attachment on the canvas'); this.applyClear(); this.endPass(); if (point === GL.DEPTH) this.draw.depth = a; else this.draw.colors[point - GL.COLOR0] = a; }
   bindTarget(target, f) { const o = f ? this.objects[f] : this.screen; if (target !== GL.READ && o !== this.draw) { this.applyClear(); this.endPass(); this.draw = o; } if (target !== GL.DRAW) this.read = o; }
-  toggle(what, on) { if (what === GL.DEPTH_TEST) this.set('depth', on); else if (what === GL.CULL) this.set('cull', on); else if (what === GL.BLEND) this.set('blend', on); else if (what === GL.OFFSET) this.set('offset', on); else if (what !== GL.COVERAGE) throw new Error(`state 0x${what.toString(16)}`); /* coverage does nothing without samples */ }
+  toggle(what, on) { if (what === GL.DEPTH_TEST) this.set('depth', on); else if (what === GL.CULL) this.set('cull', on); else if (what === GL.BLEND) this.set('blend', on); else if (what === GL.OFFSET) this.set('offset', on); else if (what !== GL.COVERAGE) throw new Error(`state 0x${what.toString(16)}`); }
   uniform(l, write) { const u = l > 0 && this.objects[l]; if (!u?.place) return; write(u.place.block, u.place.offset >> 2); u.place.block.at = null; }
   drop(number, kind) { const o = this.objects[number]; this.objects[number] = null; if (!o) return; if (o.gpu) { this.garbage.push(o.gpu); this.commands(); } if (kind === 'texture') { for (const u of this.units) for (const k in u) if (u[k] === o) u[k] = null; this.textureState++; } if (kind === 'target' && (o === this.draw || o === this.read)) { this.applyClear(); this.endPass(); if (o === this.draw) this.draw = this.screen; if (o === this.read) this.read = this.screen; } }
 }
 
-/** `shape` counts changes of format and `place` changes of buffer or offset. */
 const newVao = () => ({ attributes: [], index: null, shape: 0, place: 0, uses: new Map() });
 const refuse = name => () => { throw new Error(`${name} is not part of the desktop path`); };
-/** One entry per gl_* function: (backend, result that ponte.js returned, ...arguments). Lists arrive as typed arrays. */
 export const CALLS = {
   gl_programa: (b, r, v, f) => b.addProgram(r, v, f), gl_pede_programa: (b, r, v, f) => b.addProgram(r, v, f), gl_programa_pronto: () => {}, gl_programa_usable: () => {},
   gl_usa: (b, _, p) => { b.program = b.objects[p]; },

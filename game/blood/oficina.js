@@ -40,7 +40,6 @@ export function ligaOficina({ e, jogo, guarda, economy, garage, withCash, tela, 
   const escolha = (peca, nome, ate, diz) => { const v = le(kit, peca), t = diz(v), seta = (d, s, rotulo) => `<button type="button" tabindex="-1" data-peca="${peca}" data-v="${v + d}" aria-label="${nome}: ${rotulo}"${v + d < 0 || v + d > ate ? ' disabled' : ''}>${s}</button>`; return `<div class="escolha" tabindex="-1" role="group" aria-label="${nome}: ${t}"><span>${nome}</span>${seta(-1, '‹', 'antes')}<b>${t}</b>${seta(1, '›', 'depois')}</div>`; };
   const deLista = (peca, nome, l) => escolha(peca, nome, l.length - 1, v => l[v] ?? 'Original'), medida = (k, u) => v => v ? (v * k).toFixed(1).replace('.', ',') + u : 'Original', neon = () => le(kit, 'neon') ? longa(le(kit, 'neon')) : null, corDaRoda = () => le(kit, 'temCor') ? longa(le(kit, 'corRoda')) : null;
   const MOTOR = ['Original', 'Estágio 1', 'Estágio 2', 'Estágio 3'], SOM = ['Sem som', 'Funk', 'Eletrônico', 'Rap', 'Vanerão'], ALTURAS = [['Original', 0], ['Baixo', -10], ['Socado', -16], ['Raspando', -20]];
-  // cada parte: o nome, como está agora, as cartas de baixo e os ajustes do lado
   const PARTES = {
     altura: ['Altura', () => nivel(altura('frente')), () => ALTURAS.map(([n, v]) => carta(`data-altura="${v}"`, altura('frente') === v && altura('tras') === v, n, doLado(-v * .3))), () => barra('frente', 'Frente') + barra('tras', 'Traseira') + deLista('mola', 'Mola', ['Original', 'Macia', 'Firme', 'De pista'])],
     rodas: ['Rodas', () => RODAS[le(kit, 'roda')]?.[0] ?? '', () => pecas('roda', RODAS.map(r => r[0]), i => svg(`<path d="${DESENHO}"/>${RODAS[i][1] || '<circle cx="50" cy="50" r="20"/>'}`)), () => faixa('Cor da roda', cores('roda', ARO, corDaRoda(), 'Original'), ' miuda') + escolha('aro', 'Aro', 7, v => v ? `+${v}` : 'Original') + escolha('fora', 'Para fora', 7, medida(.8, ' cm')) + escolha('cambagem', 'Cambagem', 7, medida(1.2, '°'))],
@@ -89,13 +88,11 @@ export function ligaOficina({ e, jogo, guarda, economy, garage, withCash, tela, 
     return [cards, `<h3>${name}</h3><p><b>${state}</b></p><p>${resumo(c)}</p>${actions && `<div class="botoes">${actions}</div>`}${solo ? `<p>Tu tem ${reais(cash())}.</p>` : ''}${offer()}`];
   };
 
-  /* desenha o que muda e devolve a rolagem e o foco a quem estava com eles */
   const FOCAVEIS = '.item,.carta:not(label),.livre input,.escolha,.row input,.botao', modo = () => document.documentElement.dataset.modo;
   const foca = b => { if (!b || modo() === 'toque') return; b.focus({ preventScroll: true }); (b.closest('.livre') || b).scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
   const visto = b => !!b.offsetParent && !b.disabled, itens = () => todos('.item'), linhas = () => todos('.cartas,.escolha,.row,.lado .botao'), linhaDe = b => b.closest('.cartas,.escolha,.row,.lado .botao');
   const alvoDe = l => l && (l.matches('.cartas') ? l.querySelector('[aria-pressed=true]') || l.querySelector('.carta') : l.matches('.row') ? l.querySelector('input') : l);
   const daLista = () => $('.item[aria-current=true]'), inicial = () => daLista() || alvoDe(linhas()[0]) || $('[data-fecha]'), garante = () => { const a = document.activeElement; if (!caixa.contains(a) || !visto(a)) foca(inicial()); };
-  // para onde o Esc volta antes de sair: a lista, se o foco está fora dela. A dica do rodapé lê daqui também
   const recuo = () => { const b = daLista(); return b !== document.activeElement && b; };
   function dicas() {
     const a = document.activeElement, muda = a.matches?.('.escolha,[type=range]'); for (const o of todos('.ombro')) o.textContent = modo() === 'pad' ? o.dataset.pad : o.dataset.tecla;
@@ -107,7 +104,6 @@ export function ligaOficina({ e, jogo, guarda, economy, garage, withCash, tela, 
     const [cartas, lado] = naGaragem ? daGaragem() : [faixa(PARTES[parte][0], PARTES[parte][2]()), `<h3>${PARTES[parte][0]}</h3>${PARTES[parte][3]()}`]; $('.meio').innerHTML = (dela ? '<p class="ofh">Arrasta para girar</p>' : '') + cartas; $('.lado').innerHTML = lado; for (const c of todos('[data-tinta]')) c.firstChild.style.color = c.dataset.tinta;
     todos('.cartas').forEach((f, n) => { if (!outra && rolou[n]) f.scrollLeft = rolou[n]; else f.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }); if (!outra) $('.lado').scrollTop = desceu; if (i >= 0) foca(todos(FOCAVEIS)[i]); garante(); if (outra) mede();
   }
-  // o carro fica no vão entre os painéis
   const vao = () => { const m = TELA.caixa($('.meio')), f = $('.meio .cartas'), baixo = f ? TELA.caixa(f).top : m.bottom, W = caixa.clientWidth, H = caixa.clientHeight; return [(m.left + m.width / 2) / W, (m.top + baixo) / 2 / H, m.width / W, (baixo - m.top) / H]; };
   const mede = () => { if (!dela) return; const v = vao(); faz(() => e.jogo_oficina_vao(jogo, ...v)); };
   const abreParte = p => { parte = p; naGaragem = false; corpo(true); };
@@ -127,13 +123,11 @@ export function ligaOficina({ e, jogo, guarda, economy, garage, withCash, tela, 
     const meio = ps.reduce((s, p) => s + p.x, 0) / (ps.length || 1);
     for (const p of ps) { p.b.hidden = false; p.b.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`; p.b.classList.toggle('e', p.x > meio); }
   };
-  // a foto do carro na garagem é o próprio quadro do jogo, no vão da oficina; fica à parte para nunca atrapalhar o que está guardado
   const tiraFoto = () => {
     fotografa = 0; const [x, y, l, a] = vao(), W = tela.width, H = tela.height, h = Math.min(a * H, l * W / 1.6), w = h * 1.6, c = Object.assign(document.createElement('canvas'), { width: 224, height: 140 });
     c.getContext('2d').drawImage(tela, x * W - w / 2, y * H - h / 2, w, h, 0, 0, 224, 140); const tipos = garagem().map(g => g.tipo); guarda.set('garagem_fotos', Object.fromEntries(Object.entries({ ...guarda.get('garagem_fotos', {}), [kit.tipo]: c.toDataURL('image/webp', .75) }).filter(([t]) => tipos.includes(+t)))); if (naGaragem) corpo();
   };
 
-  /* teclado e controle, com as teclas que menu.js entrega: a lista, depois as cartas e os ajustes, linha a linha */
   const TECLAS = {
     anda(dx, dy) {
       const a = document.activeElement; if (!caixa.contains(a) || !visto(a) || a.matches('.ofo')) return foca(inicial());
@@ -153,7 +147,6 @@ export function ligaOficina({ e, jogo, guarda, economy, garage, withCash, tela, 
   };
 
   caixa.addEventListener('focusin', dicas);
-  // clicar no carro ou no vazio de um painel não tira o foco de onde estava
   caixa.addEventListener('mousedown', v => { if (!v.target.closest('button,input,label')) v.preventDefault(); });
   caixa.addEventListener('input', v => { const t = v.target, p = t.dataset.peca; if (t.type === 'range') { muda(p, daBarra(+t.value)); t.style.setProperty('--v', (altura(p) + 20) / .31 + '%'); t.previousElementSibling.lastElementChild.textContent = nivel(altura(p)); } else if (t.type === 'color') pinta(t, parseInt(t.value.slice(1), 16)); });
   caixa.addEventListener('change', () => corpo());
@@ -161,7 +154,7 @@ export function ligaOficina({ e, jogo, guarda, economy, garage, withCash, tela, 
     if ('cor' in t.dataset) bota({ ...kit, cor: c }); else if ('neon' in t.dataset) bota(poe(kit, 'neon', c < 0 ? 0 : curta(c) || 1)); else if ('roda' in t.dataset) bota(poe(poe(kit, 'corRoda', c < 0 ? 0 : curta(c)), 'temCor', c < 0 ? 0 : 1)); salva();
   }
   caixa.addEventListener('click', v => {
-    const b = v.target.closest('button'); if (!b) return; const d = b.dataset; if (modo() !== 'toque') (b.closest('.escolha') || b).focus({ preventScroll: true }); // o Safari não dá foco a botão clicado
+    const b = v.target.closest('button'); if (!b) return; const d = b.dataset; if (modo() !== 'toque') (b.closest('.escolha') || b).focus({ preventScroll: true });
     if ('fecha' in d) return fecha();
     if (d.parte) return abreParte(d.parte);
     if (d.ponto) { abreParte(d.ponto); return foca(daLista()); }
@@ -198,7 +191,6 @@ export function ligaOficina({ e, jogo, guarda, economy, garage, withCash, tela, 
   }
   function fecha() { if (!kit) return; if (mexido() && !mine) toast(`${nomeDe(kit.tipo)} não é teu: as mudanças não ficam na garagem.`); kit = null; navega(null); comando().prendeBotoes(); dedos.clear(); releaseStrip(); caixa.hidden = true; caixa.innerHTML = ''; caixa.classList.remove('girou'); document.body.classList.remove('oficina'); faz(() => e.jogo_oficina(jogo, 0)); if (comando().estado() === 'play') comando().prende(); }
   setInterval(() => { if (kit && dela && numero(5) !== 1) faz(() => { if (kit && dela && numero(5) !== 1) fecha(); }); }, 500);
-  // a alavanca direita gira e os gatilhos aproximam, como no jogo
   const alavanca = () => { const agora = performance.now(), dt = Math.min(.05, (agora - antes) / 1000), g = navigator.getGamepads?.()?.[0]; antes = agora; if (!g || !dela) return; const d = v => Math.abs(v) < .16 ? 0 : v || 0, x = d(g.axes[2]), y = d(g.axes[3]), z = (g.buttons[6]?.value || 0) - (g.buttons[7]?.value || 0); if (x || y) faz(() => e.jogo_olha(jogo, x * 2.7 * dt, y * 1.8 * dt)); if (Math.abs(z) > .16) faz(() => e.jogo_aproxima(jogo, z * dt)); };
   return { abre, fecha, aberta, quadro: () => { if (!kit) return; poePontos(); alavanca(); if (fotografa && dela && performance.now() > fotografa) tiraFoto(); } };
 }

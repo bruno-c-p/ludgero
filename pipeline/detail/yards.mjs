@@ -43,11 +43,16 @@ export function planLane(site) {
 }
 const onFoot = (x, z) => { const s = surfaceAt(x, z); return s !== WATER && s !== undefined && !solidWithin(x, z, .45) && !propWithin(x, z, .45); }, tight = (x, z) => { const s = surfaceAt(x, z); return s !== WATER && s !== undefined && !solidWithin(x, z, 1.2) && !propWithin(x, z, 1.2); };
 export function keepDoors(site) { for (const d of site.doors) if (d.ground) addLane([[d.x + d.nx * .3, d.z + d.nz * .3], [d.x + d.nx * 1.9, d.z + d.nz * 1.9]], d.w / 2 + .15); }
+function keepRing(site) {
+  const [x0, x1, z0, z1] = site.box, g = .6, c = [[x0 - g, z0 - g], [x1 + g, z0 - g], [x1 + g, z1 + g], [x0 - g, z1 + g]];
+  for (let k = 0; k < 4; k++) addLane([site.frame.out(...c[k]), site.frame.out(...c[(k + 1) % 4])], .4);
+}
 export function keepWays(site) {
   for (const d of site.doors) {
     if (!d.ground) continue; const at = t => [d.x + d.nx * t, d.z + d.nz * t], wide = d.w > 2.1; let r = wide ? route([at(2.6), at(3.4)], tight, 70, true) : null; if (r && r.path.length > 1) addLane([at(1), ...r.path], 1.6);
     r = route([at(1), at(1.5)], onFoot, 70, true); if (r && r.path.length > 1) { addLane([at(.4), ...r.path], .6); if (!wide) (site.paths ||= []).push(r.path); }
   }
+  keepRing(site);
 }
 export function drawLane(mesh, whole, seed) {
   for (const path of unpaved(whole)) drawTrack(mesh, path, seed);
@@ -60,7 +65,7 @@ function drawTrack(mesh, path, seed) {
 }
 
 export function yardRect(site, roll, others) {
-  const [x0, x1, z0, z1] = site.box, f = site.frame, want = [-roll.between(3.5, 8), roll.between(3.5, 8), -roll.between(3.5, 9), roll.between(5, 10)], r = [x0 - 1.4, x1 + 1.4, z0 - 1.4, z1 + 2], ends = [x0 + want[0], x1 + want[1], z0 + want[2], z1 + want[3]];
+  const [x0, x1, z0, z1] = site.box, f = site.frame, want = [-roll.between(3.5, 8), roll.between(3.5, 8), -roll.between(3.5, 9), roll.between(5, 10)], r = [x0 - 1.9, x1 + 1.9, z0 - 1.9, z1 + 2], ends = [x0 + want[0], x1 + want[1], z0 + want[2], z1 + want[3]];
   const good = (x, z) => { const s = surfaceAt(x, z); return open(s) && roadEdge(x, z) > 1.8 && slopeAt(x, z) < .5 && !solidWithin(x, z, .6, b => b.tag.work !== site.work) && !others.some(o => o !== site && o.rect && (([u, v]) => u > o.rect[0] - .8 && u < o.rect[1] + .8 && v > o.rect[2] - .8 && v < o.rect[3] + .8)(o.frame.into(x, z))); };
   const stuck = [false, false, false, false];
   for (let n = 0; n < 24 && !stuck.every(Boolean); n++) for (let k = 0; k < 4; k++) { if (stuck[k]) continue; const sign = k % 2 ? 1 : -1, next = r[k] + sign * .5; if (sign * (next - ends[k]) > 0) { stuck[k] = true; continue; } const across = k < 2, a = across ? r[2] : r[0], b = across ? r[3] : r[1], m = Math.max(2, Math.ceil((b - a) / 2)); let bad = 0; for (let i = 0; i <= m; i++) { const t = a + (b - a) * i / m; if (!good(...f.out(...across ? [next, t] : [t, next]))) bad++; } if (bad) stuck[k] = true; else r[k] = next; }
@@ -109,7 +114,7 @@ export function fence(mesh, site, roll, props, tally) {
   for (const p of ends) for (const q of ends) { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (p !== q && d > 1.6 && d < 6.5 && laneWithin((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0) && (!gate || Math.abs(d - 3.6) < Math.abs(gate.d - 3.6))) gate = { p, q, d }; }
   if (gate) {
     for (const p of [gate.p, gate.q]) mesh.piece('gatepost' + white, new Frame(p[0], p[1], f.e, f.s), m => m.box(-.11, .11, -.5, 1.5, -.11, .11, paint(white ? 0xe4e2da : 0x5b4a3a), row(white ? PLAIN : WOOD), 'b'));
-    const dx = (gate.q[0] - gate.p[0]) / gate.d, dz = (gate.q[1] - gate.p[1]) / gate.d, inward = (site.cx - gate.p[0]) * -dz + (site.cz - gate.p[1]) * dx > 0 ? 1 : -1, leaf = Math.min(2.6, gate.d * (gate.d < 2.6 ? .8 : .55)), swing = (from, k) => { const g = new Frame(from[0], from[1], -dz * k, dx * k); return clearSpot(g, [.12, leaf, -.06, .06]) && [.5, .8, 1.1, leaf / 2 + .5, leaf].every(t => { const p = g.out(t, 0); return !laneWithin(...p, .02) && !solidWithin(...p, .25) && !propWithin(...p, .1); }) ? g : null; }, g = swing(gate.p, inward) || swing(gate.q, inward) || swing(gate.p, -inward) || swing(gate.q, -inward), clear = !!g;
+    const dx = (gate.q[0] - gate.p[0]) / gate.d, dz = (gate.q[1] - gate.p[1]) / gate.d, inward = (site.cx - gate.p[0]) * -dz + (site.cz - gate.p[1]) * dx > 0 ? 1 : -1, leaf = Math.min(2.6, gate.d * (gate.d < 2.6 ? .8 : .55)), swing = (from, k) => { const g = new Frame(from[0], from[1], -dz * k, dx * k); return clearSpot(g, [.12, leaf, -.06, .06]) && [.5, .8, 1.1, leaf / 2 + .5, leaf].every(t => { const p = g.out(t, 0); return !laneWithin(...p, .02) && !solidWithin(...p, .95) && !propWithin(...p, .1); }) ? g : null; }, g = swing(gate.p, inward) || swing(gate.q, inward) || swing(gate.p, -inward) || swing(gate.q, -inward), clear = !!g;
     if (clear) { mesh.tiny(() => mesh.piece(`leaf${leaf.toFixed(1)}${color}`, g, mesh => { for (const x of [.2, leaf]) mesh.box(x - .04, x + .04, .12, 1.2, -.03, .03, color, row(white ? PLAIN : WOOD), ''); for (const y of [.25, .55, .85, 1.13]) mesh.box(.2, leaf, y - .045, y + .045, -.02, .02, color, row(white ? PLAIN : WOOD), 'de'); mesh.beam([.25, .3, .03], [leaf - .05, 1.1, .03], .035, color, row(white ? PLAIN : WOOD)); })); const box = [.12, leaf, -.06, .06, -.4, 1.2]; props.push([g, box]); addProp(g, box, heightAt(...g.out(leaf / 2, 0)), 'gate'); }
     tally.gates++; site.gate = gate;
   }

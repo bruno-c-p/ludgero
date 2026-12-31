@@ -22,4 +22,4 @@ export function places() {
   }
   return out.sort((a, b) => b.sure - a.sure);
 }
-export const shops = [...readFileSync(new URL('../../blood/jogo/comercio.blood', import.meta.url), 'utf8').matchAll(/\(\.(\w+), "([^"]+)", (-?[\d.]+), (-?[\d.]+), ([\d.]+)\)/g)].map(m => ({ name: m[2], group: { Bar: 'food', Loja: 'market', Restaurante: 'food' }[m[1]], x: +m[3], z: +m[4], sure: 1, known: true }));
+export const shops = [...readFileSync(new URL('../../blood/jogo/comercio.blood', import.meta.url), 'utf8').matchAll(/\(\.(\w+), "([^"]+)", (-?[\d.]+), (-?[\d.]+), ([\d.]+)\)/g)].map(m => ({ name: m[2], group: { Bar: 'food', Loja: 'market', Restaurante: 'food' }[m[1]], x: +m[3], z: +m[4], reach: +m[5], sure: 1, known: true }));

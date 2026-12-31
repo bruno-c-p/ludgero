@@ -22,7 +22,7 @@ It reads the finished block files, so it also reaches the 375 blocks whose stree
 
 Three more rules edit the finished blocks and live in `pipeline/repair_blocks.mjs`: near-black tile roofs become terracotta or aged tile (about one in six stays dark), a front fence opens where a street crosses it, and the lines of a pitch face up.
 
-Nothing is placed in a street, on a sidewalk, in water, on a pitch, on a parking spot, in front of a door, or on the way from a door or garage to its road: those ways are reserved before the first fence. `tests/propriedades/city_detail.test.mjs` checks it.
+Nothing is placed in a street, on a sidewalk, in water, on a pitch, on a parking spot, within the reach of a shop of `comercio.blood`, in front of a door, in the ring a person needs to walk around a house, or on the way from a door or garage to its road: those ways are reserved before the first fence. `tests/propriedades/city_detail.test.mjs` checks it.
 
 ## What it costs, and where
 

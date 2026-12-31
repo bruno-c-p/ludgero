@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'; import { execFileSync } from 'node:child_process'; import { availableParallelism } from 'node:os'; import { fileURLToPath } from 'node:url';
-import { BLOCKS, openBlock, saveBlock } from './detail/block_file.mjs'; import { Mesh, Frame, dice, hash } from './detail/mesh.mjs'; import { fill, roadNear, freeAt, plantWithin, clearSpot, TOWN } from './detail/town.mjs'; import { facesOf } from './detail/faces.mjs';
+import { BLOCKS, openBlock, saveBlock } from './detail/block_file.mjs'; import { Mesh, Frame, dice, hash } from './detail/mesh.mjs'; import { fill, addLane, roadNear, freeAt, plantWithin, clearSpot, TOWN } from './detail/town.mjs'; import { facesOf } from './detail/faces.mjs';
 import { siteOf, isRural, planLane, drawLane, yardRect, drawEarth, drawApron, fence, furnish, silos, keepDoors, keepWays } from './detail/yards.mjs'; import { dress } from './detail/walls.mjs'; import { places, shops } from './detail/places.mjs'; import { nameOn, post, postSpot, lettered, cross } from './detail/signs.mjs';
 
 import { finishSteps } from './detail/steps.mjs'; import { crown, roofOver } from './detail/roofs.mjs'; import { openStreets, pave, lotsAlong, stake, forSale, site } from './detail/lots.mjs'; import { NAMED, FARMS, FUEL, TOWN_HALL, grounds, pitchAt, ground, flags, totem } from './detail/landmarks.mjs';
@@ -20,6 +20,7 @@ for (const b of blocks) if (rural(b.name)) for (const s of b.sites) { if (OPENIN
 
 const centres = blocks.map(b => ({ b, sites: b.sites.length ? b.sites.map(s => [s.cx, s.cz]) : b.head.obras.map(w => w.a) })), blockNear = (x, z) => { let best = null; for (const { b, sites } of centres) if (!OPENING.has(b.name)) for (const [cx, cz] of sites) { const d = Math.hypot(cx - x, cz - z); if (!best || d < best.d) best = { b, d }; } return best; };
 for (const b of blocks) for (const s of b.sites) keepDoors(s);
+for (const p of shops) addLane([[p.x, p.z], [p.x + .01, p.z]], p.reach);
 const landmark = [];
 for (const [name, x, z] of grounds) { const [away, pitch] = pitchAt(x, z); if (away > 60) continue; const { b } = blockNear(pitch[0], pitch[1]), made = ground(groundOn(b), name, pitch, b.props, tally, true, /^Est/.test(name) ? 2 : 0); landmark.push([name, b.name, made.join(', ')]); reach('landmarks', b); }
 for (const f of FUEL) { const spot = postSpot(f[1], f[2], [f[1], f[2]]); if (!spot) { landmark.push([f[0], '', 'no room for a totem']); continue; } const { b } = blockNear(f[1], f[2]); totem(groundOn(b), f, ...spot, b.props); landmark.push([f[0], b.name, 'price totem']); reach('landmarks', b); }

@@ -95,16 +95,16 @@ test('dafea66e: ninguém fala gíria gaúcha nem manezinho', async () => {
 });
 
 test('345d1e17: se a página fechou sozinha, abre de novo no gráfico leve, e o resto das opções fica', async () => {
-  paginaDeMentira(); const { confere } = await importa('game/blood/diario.js');
+  paginaDeMentira(); const { checkPreviousRun } = await importa('game/blood/diario.js');
   await paraTodo(200, s => ({ opt: { q: s.inteiro(0, 2), sens: s.entre(.3, 2.5), vol: s.u(), ...(s.sim(.7) ? { esc: s.um([.6, .75, 1, 1.25]) } : {}) }, saiu: +s.sim(.3) }), async ({ opt, saiu }) => {
-    globalThis.localStorage = { gtasl_opt: JSON.stringify(opt), ludgero_blood_diario: JSON.stringify({ saiu, vezes: 1, etapa: 'cidade', seg: 3, versao: 'x' }) }; await confere('x'); const fica = JSON.parse(localStorage.gtasl_opt);
+    globalThis.localStorage = { gtasl_opt: JSON.stringify(opt), ludgero_blood_diario: JSON.stringify({ saiu, vezes: 1, etapa: 'cidade', seg: 3, versao: 'x' }) }; await checkPreviousRun('x'); const fica = JSON.parse(localStorage.gtasl_opt);
     if (saiu) return assert.deepEqual(fica, opt, 'saiu de propósito e as opções mudaram'); assert.equal(fica.q, 0, 'voltou no gráfico em que caiu'); assert.deepEqual([fica.sens, fica.vol], [opt.sens, opt.vol]);
   });
 });
 test('8e6be1c3: depois de uma queda a escala de resolução escolhida volta ao inicial', async () => {
-  paginaDeMentira(); const { confere } = await importa('game/blood/diario.js');
+  paginaDeMentira(); const { checkPreviousRun } = await importa('game/blood/diario.js');
   await paraTodo(100, s => ({ q: s.inteiro(0, 2), esc: s.um([.5, .75, 1, 1.25, 1.5]) }), async opt => {
-    globalThis.localStorage = { gtasl_opt: JSON.stringify(opt), ludgero_blood_diario: JSON.stringify({ saiu: 0, vezes: 1 }) }; await confere('x'); assert.ok(!('esc' in JSON.parse(localStorage.gtasl_opt)), `a escala ${opt.esc} ficou guardada`);
+    globalThis.localStorage = { gtasl_opt: JSON.stringify(opt), ludgero_blood_diario: JSON.stringify({ saiu: 0, vezes: 1 }) }; await checkPreviousRun('x'); assert.ok(!('esc' in JSON.parse(localStorage.gtasl_opt)), `a escala ${opt.esc} ficou guardada`);
   });
 });
 

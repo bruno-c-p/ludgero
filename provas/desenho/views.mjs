@@ -74,7 +74,7 @@ const RECEIVERS = [
     if (f !== 'ponte.js' && /getContext\('webgl2'/.test(t)) l.push(`${f} gets another context`);
   }
   const at = s => BRIDGE.indexOf(s);
-  if (!(at('const atributo = poupa(gl') < at('contaPlaca(gl)') && at('const atributo = poupa(gl') < at('compressorDe(gl)') && at('const atributo = poupa(gl') < at("await import('./custo.js"))) l.push('ponte.js binds something that touches the GPU before poupa');
+  if (!(at('const atributo = poupa(gl') < at('trackGpuMemory(gl)') && at('const atributo = poupa(gl') < at('compressorDe(gl)') && at('const atributo = poupa(gl') < at("await import('./custo.js"))) l.push('ponte.js binds something that touches the GPU before poupa');
   const device = read('aparelho.js');
   if (/activeTexture|bindVertexArray|useProgram|enable\(|bindBuffer\(/.test(device) || !/gl\.bindFramebuffer\(gl\.FRAMEBUFFER, null\); gl\.bindRenderbuffer\(gl\.RENDERBUFFER, null\); gl\.bindTexture\(gl\.TEXTURE_2D, null\);/.test(device)) l.push('aparelho.js leaves state that poupa does not know about');
   const P = read('poupa.js');

@@ -26,6 +26,12 @@ On Android, `game/blood/aparelho.js` tests which color format the GPU can render
 
 A weak GPU (Mali-G57 and similar; `placaFraca`, in `game/blood/aparelho.js`) gets `#define FRACO` in every shader and a weight 4 mesh. A new shader that covers a lot of the screen gets a short path there. On an ordinary phone, a wall more than 45 m away uses its short material with full lighting (`T_LONGE`, in `turnos.blood`). `?fraco` turns this on for any device, `?fraco=0` turns it off, `?peso=1` brings back the full mesh.
 
+A phone with a weak GPU (`WEAK_PHONE`, in `ponte.js`, which tells the engine through `jogo_weak_phone`) also holds less memory. None of it changes a computer or another phone:
+
+- Pavement is loaded and kept only as far as that phone draws it (`Jogo.keeps_pavement`, in `piso.blood`), not as far as a computer does.
+- The ground photo stays at its startup size, and the photos of trees, plants and objects go to the GPU with half the side. The church keeps its full size, because its floor is seen from up close. `experiments/memory/README.md` has the comparison that chose them.
+- What loading leaves behind is released at once and does not wait for the collector: a downloaded file after it is copied into the engine, the helper's copy of a file it unpacked, and a raw sound after it becomes an `AudioBuffer`.
+
 ## Drawing from a worker (`?render=worker`)
 
 Opt-in and experimental. Without the parameter, the page loads none of this code and nothing changes.
@@ -335,7 +341,7 @@ The query also says how many sessions failed. A session is one opening of the pa
 
 The session number does not carry over from one opening to the next, disappears from the browser after the page closes and the server confirms, does not appear in any response and is not stored with the event. The server keeps it for 14 days, only so it does not count the same session twice, with the start day, the version, the environment and whether it failed. The maximum is 2000 sessions per day. Those beyond that are left out of the rate together with their failures, so a day with exactly 2000 is a sample of the first ones. Someone who turned collection off is not counted, and a session that crashed and never opened the game again in that browser appears without a failure.
 
-Each event carries the page version, the step, the phase, the seconds open, the device type (`android`, `toque` or `computador`), the graphics setting, the error type, the reason from a fixed list, `arquivo.js:linha` (file and line) or the first four functions of the WASM stack (`jogo.wasm:122<441<345<948`), the average and worst frames per second, and the memory of WASM, JavaScript (Chrome only) and the GPU (touch only, counted up to 20 seconds after opening). It carries no error message, address, room, nickname, exact GPU name or number that links one session to another. Browser, system and GPU are optional, come from a fixed list and become `outro` when missing. The server rejects any field outside this, stores only the whole hour, for 14 days and at most 5000 events, and accepts 120 per minute, events and session starts together, across everyone. The page sends at most 10 requests per opening and keeps up to 20 events and 20 starts while offline.
+Each event carries the page version, the step, the phase, the seconds open, the device type (`android`, `toque` or `computador`), the graphics setting, the error type, the reason from a fixed list, `arquivo.js:linha` (file and line) or the first four functions of the WASM stack (`jogo.wasm:122<441<345<948`), the average and worst frames per second, and the memory of WASM, JavaScript (Chrome only) and the GPU (touch only, counted as each buffer, texture and render target is made and deleted, for the whole session). It carries no error message, address, room, nickname, exact GPU name or number that links one session to another. Browser, system and GPU are optional, come from a fixed list and become `outro` when missing. The server rejects any field outside this, stores only the whole hour, for 14 days and at most 5000 events, and accepts 120 per minute, events and session starts together, across everyone. The page sends at most 10 requests per opening and keeps up to 20 events and 20 starts while offline.
 
 ### Visits
 

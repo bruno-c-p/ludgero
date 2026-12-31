@@ -3,7 +3,7 @@ const android = /Android/i.test(navigator.userAgent);
 const voices = voiceCache((android ? 4 : 24) * 1024 * 1024), loadingVoices = new Set();
 import { semMotor } from './pedalada.js'; import { posicao } from './falas.js'; import { FROTA } from './frota/catalogo.js';
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, rnd = (a, b) => a + (b - a) * Math.random();
-export const audio = { on: false, pronto: null };
+export const audio = { on: false, pronto: null, lean: false };
 
 const PADRAO = { geral: .8, veic: 1, amb: 1, gente: 1, menu: 1, mudo: 0 };
 let cfg = { ...PADRAO }; try { cfg = { ...PADRAO, ...JSON.parse(localStorage.getItem('gtasl_som') || '{}') }; } catch { }
@@ -14,9 +14,9 @@ function aplica() { if (!A) return; const t = A.currentTime; saida.gain.setTarge
 
 const BRUTO = {}, BUF = {}, VAR = {}, ULT = {}; let fimForja; const forjado = new Promise(r => fimForja = r);
 function recebe(m) { BRUTO[m.n] = m; const q = /^(.*?)(\d+)$/.exec(m.n); if (q) VAR[q[1]] = Math.max(VAR[q[1]] || 0, +q[2] + 1); if (A) monta(m.n); }
-function monta(n) { const { d, d2, sr } = BRUTO[n]; if (!d) return; BRUTO[n] = { n }; const b = A.createBuffer(d2 ? 2 : 1, d.length, sr); b.copyToChannel(d, 0); if (d2) b.copyToChannel(d2, 1); BUF[n] = b; if (n.startsWith('ir_')) sala(n); }
+function monta(n) { const { d, d2, sr, forged } = BRUTO[n]; if (!d) return; BRUTO[n] = { n }; const b = A.createBuffer(d2 ? 2 : 1, d.length, sr); b.copyToChannel(d, 0); if (d2) b.copyToChannel(d2, 1); BUF[n] = b; if (n.startsWith('ir_')) sala(n); if (forged && audio.lean) for (const x of [d, d2]) x?.buffer.transfer?.(0); }
 async function naMao() { const { R } = await import('./som/sons.js'), { SR } = await import('./som/dsp.js'); for (const n in R) if (!BRUTO[n]) { const o = R[n](); recebe({ n, d: o.d || o, d2: o.d2, sr: o.sr || SR }); await new Promise(r => setTimeout(r)); } fimForja(); }
-(function forja() { try { const w = new Worker(new URL('./som/forja.js', import.meta.url), { type: 'module' }); w.onmessage = e => { if (e.data.fim) { w.terminate(); fimForja(); } else recebe(e.data); }; w.onerror = () => { w.terminate(); naMao(); }; w.postMessage(1); } catch { naMao(); } })();
+(function forja() { try { const w = new Worker(new URL('./som/forja.js', import.meta.url), { type: 'module' }); w.onmessage = e => { if (e.data.fim) { w.terminate(); fimForja(); } else recebe({ ...e.data, forged: true }); }; w.onerror = () => { w.terminate(); naMao(); }; w.postMessage(1); } catch { naMao(); } })();
 
 let A, saida, mundoG, G = {}, REV = {}, CONV = {}, POOL = [], M = {};
 const L = { x: 0, y: 0, z: 0, cab: 0, int: 0 };

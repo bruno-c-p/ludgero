@@ -54,6 +54,7 @@ pub struct Jogo {
     junta: Vec<Junta>
     pub dobra: Dobra
     pub peso: f32 = 1.0
+    pub weak_phone: bool = false
     /// a partir de quando dá para desbugar de novo, no relógio do jogo
     desbuga_de: f32 = 0.0
     pub botao: [f32; 16] = [0.0f32; 16]
@@ -791,6 +792,14 @@ pub fn dobra_pronta(h: u64) -> u32 needs { placa.Gl } { std.hot.with_box_mut<Jog
 /// Para medir: a malha simples entra `k` vezes mais perto.
 @export("jogo_peso")
 pub fn muda_peso(h: u64, k: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.peso = k } }
+
+@export("jogo_weak_phone")
+pub fn weak_phone(h: u64, on: u32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        j.weak_phone = on == 1
+        j.p.light_ground = on == 1
+    }
+}
 
 @export("jogo_botao")
 pub fn muda_botao(h: u64, k: u32, v: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => if k < 16 { j.botao[k.to_u64()] = v } } }
@@ -1926,6 +1935,7 @@ priv fn assemble(mut j: Jogo) -> bool needs { placa.Gl, placa.Pagina } {
     let detalhe = true
     for _ in 0..12u64 { if detalhe && placa.Pagina.cabe() != 0 { detalhe = j.det.traz(mut j.folhas, j.m, x, z, 2) } }
     let falta_piso = true
+    j.keeps_pavement()
     while falta_piso && placa.Pagina.agora() - t0 < 400.0 && placa.Pagina.cabe() != 0 { falta_piso = j.piso.traz(x, z, 12) }
     chao && plants && !falta && !detalhe && !falta_piso && j.piso.vindo == 0 && j.obra.len() == 0 && j.pedidos == 0 && j.chegadas.len() == 0
 }
@@ -2003,6 +2013,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     let t0 = placa.Pagina.agora()
     if j.pronto {
         let capa = j.estado == NA_CAPA
+        j.keeps_pavement()
         if capa || !j.vai_pintar() {
             j.trouxe += 1
             recebe(mut j, if capa { 11.0 } else if j.dobra.ligada { 4.0 } else { 3.0 })

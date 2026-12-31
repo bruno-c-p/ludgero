@@ -27,7 +27,7 @@ pub struct Gate { pub road: u64, pub d: f32, pub side: f32, pub hours: Hours }
 
 pub struct Town { pub gates: Vec<Gate>, pub works: Vec<bool>, near: Vec<u64>, inside: Vec<f32>, turn: u64, so: Sorte, visitors: Sorte, x: f32, z: f32, crowd: f32 }
 
-pub fn Town.new() -> Town { Town { gates: [], works: [], near: [], inside: [], turn: 0, so: Sorte { s: 31337 }, visitors: Sorte { s: 27182 }, x: 1.0e9, z: 0.0, crowd: 0.0 } }
+pub fn Town.new() -> Town { Town { gates: [], works: [], near: [], inside: [], turn: 0, so: Sorte { s: 31337 }, visitors: Sorte { s: 505 }, x: 1.0e9, z: 0.0, crowd: 0.0 } }
 
 pub fn Visit.number(v: Visit) -> f32 {
     match v {

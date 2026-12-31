@@ -16,7 +16,7 @@ function wreck(g, [x, z]) {
   assert.equal(V(g, w, VEHICLE.wear), 1, 'it is not wrecked: the case proves nothing'); return { id, at: [V(g, w, VEHICLE.x), V(g, w, VEHICLE.z)] };
 }
 
-const PLACES = [[[-5.7, -93], 1], [[-265.5, -570.5], 3]], watched = new Map();
+const PLACES = [[[-5.7, -93], 2], [[-265.5, -570.5], 3]], watched = new Map();
 function watch(place, day) {
   if (watched.has(place)) return watched.get(place);
   const g = abre({ data: 1.79e9 + day * 86413 }); g.vai(...place, 0, 15); for (let k = 0; k < 60; k++) g.passo(1 / 30);

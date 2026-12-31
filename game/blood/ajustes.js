@@ -1,5 +1,5 @@
 import { guarda } from './comando.js?v=';
-export const EFEITOS = { brilho: 1, cantos: 2, ar: 4, borrao: 8, reflexo: 16 };
+const EFEITOS = { brilho: 1, cantos: 2, ar: 4, borrao: 8, reflexo: 16 };
 const entre = (a, b) => v => typeof v === 'number' && v >= a && v <= b, um = (...l) => v => l.includes(v), LADOS = { true: [1024, 0, 2048], false: [1024, 0, 3072] };
 /** @type {Record<keyof Options, [any, (v: any) => boolean]>} */
 const OPCOES = {

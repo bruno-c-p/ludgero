@@ -31,7 +31,7 @@ uvec2 um(int c){float l=1.,h=0.;for(int i=0;i<16;i++){l=min(l,P[i][c]);h=max(h,P
 uint vira(uint v){return v>>24|(v>>8&0xFF00u)|(v<<8&0xFF0000u)|v<<24;}
 void main(){le();uvec2 r=um(0),g=um(1);o=uvec4(vira(r.x),vira(r.y),vira(g.x),vira(g.y));}`;
 
-export function blocosASTC(d, w, h) {
+function blocosASTC(d, w, h) {
   const bw = Math.ceil(w / 4), bh = Math.ceil(h / 4), o = new Uint32Array(bw * bh * 4), P = new Uint8Array(64), a = [0, 0, 0, 0], b = [0, 0, 0, 0];
   for (let y = 0, s = 0; y < bh; y++) for (let x = 0; x < bw; x++, s += 4) {
     let r0 = 255, g0 = 255, b0 = 255, a0 = 255, r1 = 0, g1 = 0, b1 = 0, a1 = 0;

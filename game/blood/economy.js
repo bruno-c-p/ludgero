@@ -1,6 +1,7 @@
 const KEY = 'gtasl_economia', OLD_CASH = 'gtasl_grana', OLD_CARS = 'gtasl_garagem', VERSION = 2, MOST = 9999999, UNKNOWN_PRICE = 100;
 const RESALE = .6, LOST_TO_DAMAGE = .5, FULL_REPAIR = .15, BURNT = 1 << 30, PANELS = 0xFFFFFF, PARTS = [24, 25, 26, 27, 28, 29, 31];
-export const STARTING_CASH = 200, WRECKED = 1000;
+const WRECKED = 1000;
+export const STARTING_CASH = 200;
 
 const money = v => Number.isFinite(v) ? Math.max(0, Math.min(MOST, Math.floor(v))) : null;
 const carsFrom = list => {

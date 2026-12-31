@@ -1,4 +1,5 @@
 import { selo, marca_ } from './mapa.js?v=';
+import { guarda as saved } from './comando.js?v=';
 
 const $ = i => document.getElementById(i), corta = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const guarda = new Map(), muda = (e, k, v, f) => { let m = guarda.get(e); if (!m) guarda.set(e, m = {}); if (m[k] !== v) { m[k] = v; f(v); } };
@@ -57,12 +58,12 @@ export function ligaPainel({ nomes, avisa, balcao, guardaForma }) {
       b.textContent = title; r.textContent = line; d.children[0].textContent = left; d.children[1].textContent = right; l.hidden = bar === ''; l.children[0].style.width = `${+bar}%`;
       e.classList.toggle('pouco', mood === 'soon'); e.classList.toggle('tarde', mood === 'late'); e.classList.toggle('amassou', mood === 'bad');
     },
-    8(t) { const m = +t.split('|')[0]; if (!(m > 25)) return; let o = {}; try { o = JSON.parse(localStorage.getItem('gtasl_opt')) || {}; } catch { } const b = m > (o.grau || 0); if (b) try { localStorage.setItem('gtasl_opt', JSON.stringify({ q: 1, sens: 1, vol: 1, inv: 0, ...o, grau: Math.round(m) })); } catch { } toast(`Grau de ${Math.round(m)} metros${b ? '. Teu recorde!' : ''}`); },
+    8(t) { const m = +t.split('|')[0]; if (!(m > 25)) return; const o = saved.get('opt', {}), b = m > (o.grau || 0); if (b) saved.set('opt', { q: 1, sens: 1, vol: 1, inv: 0, ...o, grau: Math.round(m) }); toast(`Grau de ${Math.round(m)} metros${b ? '. Teu recorde!' : ''}`); },
   };
   const mini = $('mini'), pincel = mini.getContext('2d'); let limpo = true;
   function marcas([x, z, yaw, k, ...l]) {
     if ($('hud').className !== 'on') return; const w = mini.width, h = mini.height, oy = h * .62, a = yaw + Math.PI, c = Math.cos(a), s = Math.sin(a); if (!limpo) { pincel.clearRect(0, 0, w, h); limpo = true; }
     for (let i = 0; i < l.length; i += 3) { const X = (l[i] - x) * k, Z = (l[i + 1] - z) * k, m = marca_(l[i + 2], nomes); if (voava && m.n === 'Drone') continue; let u = X * c - Z * s + w / 2, q = X * s + Z * c + oy; if (u < 12 || q < 12 || u > w - 12 || q > h - 12) { if (!m.fica) continue; const dx = u - w / 2, dy = q - oy, t = Math.min(dx ? (w / 2 - 14) / Math.abs(dx) : 9, dy ? (dy > 0 ? h - oy - 14 : oy - 14) / Math.abs(dy) : 9); u = w / 2 + dx * t; q = oy + dy * t; } selo(pincel, u, q, m, m.s * 1.15); limpo = false; }
   }
-  return { recebe, marcas, toast, balcao: { aberto: () => aberto, escolhe, anda(n) { foco = (foco + n + lista.length) % lista.length; destaca(); }, usa: () => escolhe(foco) }, big, diz: (i, t) => ditos[i]?.(t), esconde() { $('hud').className = ''; }, mostra() { $('hud').className = 'on'; } };
+  return { recebe, marcas, toast, balcao: { aberto: () => aberto, escolhe, anda(n) { foco = (foco + n + lista.length) % lista.length; destaca(); }, usa: () => escolhe(foco) }, diz: (i, t) => ditos[i]?.(t), mostra() { $('hud').className = 'on'; } };
 }

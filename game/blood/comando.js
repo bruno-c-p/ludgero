@@ -93,7 +93,7 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt,
     if (novo(12)) toca('KeyZ'); if (novo(3)) toca('KeyF'); if (novo(2)) toca('KeyE'); if (novo(4)) toca('KeyQ'); if (novo(8)) toca('KeyC'); if (novo(9)) pausa();
   }
   marca(opt.q);
-  return { tecla, solta, prendeBotoes, olha, dedo: arrastaDedo, prende, passo, readGamepad, pausa, joga, vai, opt, estado: () => estado, voltou: () => voltou, poe,
+  return { tecla, solta, prendeBotoes, olha, dedo: arrastaDedo, prende, passo, readGamepad, pausa, joga, vai, estado: () => estado, voltou: () => voltou, poe,
     abre() { $('loading').style.display = 'none'; $('menu').className = 'on carrega'; },
     chegou() { estado = 'menu'; $('ver').textContent = 'versão ' + VERSAO; raiz.classList.add('cidade'); $('loading').style.display = 'none'; if (quer) joga(); else $('menu').className = 'on'; } };
 }

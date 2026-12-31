@@ -7,7 +7,7 @@ const volume = num(0, 1), ACEITA = {
   nome: v => typeof v === 'string' && v.length <= 16 && !/[\p{C}<>]/u.test(v) && v.trim() ? v.trim() : undefined,
 };
 
-export function recebe(hash, guarda) {
+function recebe(hash, guarda) {
   const m = /^#mudanca=(.{1,2000})$/.exec(hash), feitas = []; if (!m) return feitas;
   let d; try { d = JSON.parse(decodeURIComponent(m[1])); } catch { return feitas; } if (!d || typeof d !== 'object') return feitas;
   for (const k in ACEITA) { const v = Object.hasOwn(d, k) ? ACEITA[k](d[k]) : undefined; try { if (v !== undefined && guarda.getItem('gtasl_' + k) === null) { guarda.setItem('gtasl_' + k, JSON.stringify(v)); feitas.push(k); } } catch { } }

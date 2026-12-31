@@ -6,6 +6,8 @@ from PIL import Image
 
 SIDE, OUT = sys.argv[1:3]
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../game/data/')
+NORTH = os.path.join(DATA, '../blood/north/')
+PHOTOS = {'ground.jpg': (NORTH + 'ground.webp',), 'mask.webp': (NORTH + 'mask.webp', DATA + 'mask.webp')}
 w = json.load(open(DATA + 'world.json'))
 N, NZ, C = w['N'], w.pop('NZ'), w['C']
 S = (N - 1) * C
@@ -29,7 +31,7 @@ e = np.where(e < 0, -2 * e - 1, 2 * e)
 pack('height.bin', np.stack([e & 255, e >> 8]).astype(np.uint8))
 pack('surf.bin', unpack('surf.bin').reshape(-1, S)[SHIFT:SHIFT + S])
 for f in ('ground.jpg', 'mask.webp'):
-    im = Image.open(DATA + f).convert('RGB')
+    im = Image.fromarray(np.vstack([np.asarray(Image.open(p).convert('RGB')) for p in PHOTOS[f]]))
     m = S // im.width
     # PNG under the old name keeps every pixel, and the browser goes by the content
     im.crop((0, SHIFT // m, im.width, (SHIFT + S) // m)).save(f'{OUT}/{f}', 'png')

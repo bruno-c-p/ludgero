@@ -26,58 +26,82 @@ pub fn avulsas(mut f: Malha, mut tons: Tons, mut p: Paredes, w: Json, ja: [(f32,
             }
         }
         if tem { continue }
-        let (s, c) = std.f32.sin_cos(w.f(w.item(b, 4)))
-        let hx = w.f(w.item(b, 5))
-        let hz = w.f(w.item(b, 6))
-        let planta: Vec<f32> = []
-        if w.num(w.item(b, 7)) == 0.0 { planta = w.nums(w.item(b, 8)) }
-        let reto = planta.len() < 8
-        if reto {
-            planta = []
-            for (i, j) in [(-1.0f32, -1.0f32), (1.0f32, -1.0f32), (1.0f32, 1.0f32), (-1.0f32, 1.0f32)] {
-                planta.push(x + c * hx * i - s * hz * j)
-                planta.push(z + s * hx * i + c * hz * j)
-            }
-        }
-        let y0: f32 = 9999.0
-        let alto: f32 = -9999.0
-        let cantos = w.nums(w.item(b, 9))
-        while cantos.len() < planta.len() / 2 { cantos.push(0.0) }
-        for h in cantos {
-            y0 = std.f32.min(y0, h)
-            alto = std.f32.max(alto, h)
-        }
-        let topo = alto + std.f32.max(1.0, w.f(w.item(b, 1))) * 2.95 + 0.5
-        let a = acaso(n.to_i32(), 5)
-        let cor = CORES[(a * 5.99).to_u64()]
-        let so = (n & 255).to_f32()
-        for k in 0..planta.len() / 2 {
-            let q = (k + 1) % (planta.len() / 2)
-            let xa = planta[k * 2]
-            let za = planta[k * 2 + 1]
-            let xb = planta[q * 2]
-            let zb = planta[q * 2 + 1]
-            let l = hip(xb - xa, zb - za)
-            if l < 0.2 { continue }
-            let tt = Tinta { tipo: 1, cor: hexa(cor), linha: tons.linha(1, so, l, topo - alto) }
-            let d = y0 - alto - 0.3
-            f.face([xa, y0 - 0.3, za, xb, y0 - 0.3, zb, xb, topo, zb, xa, topo, za], [0.0, d, l, d, l, topo - alto, 0.0, topo - alto], tt, x, y0, z)
-            let v = f.conta()
-            for (n, h) in [(4u32, cantos[k]), (3, cantos[q]), (2, cantos[q]), (1, cantos[k])] { measure_vertex(mut f, v - n, h) }
-            if !reto { p.poe(Solido { x: (xa + xb) / 2.0, z: (za + zb) / 2.0, c: (xb - xa) / l, s: (zb - za) / l, hx: l / 2.0, hz: 0.3, base: y0 - 1.0, topo, r: 0.0 }) }
-        }
-        if reto { p.poe(Solido { x, z, c, s, hx, hz, base: y0 - 1.0, topo, r: 0.0 }) }
-        if reto && hz < 9.0 && tipo != 1.0 {
-            let e: f32 = 0.6
-            let v = std.f32.min(hx, hz) + e
-            let sobe_ = v * 0.42
-            let te = Tinta { tipo: 10, cor: 0xC0C0C8, linha: tons.linha(10, so * 0.39, 1.0, 99.0) }
-            let ao_x = hx >= hz
-            let lx = if ao_x { hx - hz } else { 0.0f32 }
-            let lz = if ao_x { 0.0f32 } else { hz - hx }
-            telhado(mut f, x, z, c, s, topo, hx + e, hz + e, lx, lz, sobe_, te)
-        } else { tampa(mut f, planta, topo - 0.02, Tinta { tipo: 12, cor: 0xB4BCC0, linha: tons.linha(12, so * 0.39, 1.0, 99.0) }) }
+        let l = Loose.de(w, b, n)
+        l.walls(mut p)
+        l.mesh(mut f, mut tons)
     }
+}
+
+pub struct Loose { n: u32, tipo: f64, x: f32, z: f32, s: f32, c: f32, hx: f32, hz: f32, planta: Vec<f32>, reto: bool, cantos: Vec<f32>, y0: f32, alto: f32, topo: f32 }
+
+pub fn Loose.de(w: Json, b: u64, n: u32) -> Loose {
+    let tipo = w.num(w.item(b, 0))
+    let x = w.f(w.item(w.item(b, 3), 0))
+    let z = w.f(w.item(w.item(b, 3), 1))
+    let (s, c) = std.f32.sin_cos(w.f(w.item(b, 4)))
+    let hx = w.f(w.item(b, 5))
+    let hz = w.f(w.item(b, 6))
+    let planta: Vec<f32> = []
+    if w.num(w.item(b, 7)) == 0.0 { planta = w.nums(w.item(b, 8)) }
+    let reto = planta.len() < 8
+    if reto {
+        planta = []
+        for (i, j) in [(-1.0f32, -1.0f32), (1.0f32, -1.0f32), (1.0f32, 1.0f32), (-1.0f32, 1.0f32)] {
+            planta.push(x + c * hx * i - s * hz * j)
+            planta.push(z + s * hx * i + c * hz * j)
+        }
+    }
+    let y0: f32 = 9999.0
+    let alto: f32 = -9999.0
+    let cantos = w.nums(w.item(b, 9))
+    while cantos.len() < planta.len() / 2 { cantos.push(0.0) }
+    for h in cantos {
+        y0 = std.f32.min(y0, h)
+        alto = std.f32.max(alto, h)
+    }
+    let topo = alto + std.f32.max(1.0, w.f(w.item(b, 1))) * 2.95 + 0.5
+    Loose { n, tipo, x, z, s, c, hx, hz, planta, reto, cantos, y0, alto, topo }
+}
+
+pub fn Loose.walls(l: Loose, mut p: Paredes) {
+    if l.reto {
+        p.poe(Solido { x: l.x, z: l.z, c: l.c, s: l.s, hx: l.hx, hz: l.hz, base: l.y0 - 1.0, topo: l.topo, r: 0.0 })
+        return
+    }
+    for k in 0..l.planta.len() / 2 {
+        let q = (k + 1) % (l.planta.len() / 2)
+        let (xa, za, xb, zb) = (l.planta[k * 2], l.planta[k * 2 + 1], l.planta[q * 2], l.planta[q * 2 + 1])
+        let d = hip(xb - xa, zb - za)
+        if d < 0.2 { continue }
+        p.poe(Solido { x: (xa + xb) / 2.0, z: (za + zb) / 2.0, c: (xb - xa) / d, s: (zb - za) / d, hx: d / 2.0, hz: 0.3, base: l.y0 - 1.0, topo: l.topo, r: 0.0 })
+    }
+}
+
+pub fn Loose.mesh(b: Loose, mut f: Malha, mut tons: Tons) {
+    let (x, z, s, c, hx, hz, topo, alto, y0, reto) = (b.x, b.z, b.s, b.c, b.hx, b.hz, b.topo, b.alto, b.y0, b.reto)
+    let cor = CORES[(acaso(b.n.to_i32(), 5) * 5.99).to_u64()]
+    let so = (b.n & 255).to_f32()
+    for k in 0..b.planta.len() / 2 {
+        let q = (k + 1) % (b.planta.len() / 2)
+        let (xa, za, xb, zb) = (b.planta[k * 2], b.planta[k * 2 + 1], b.planta[q * 2], b.planta[q * 2 + 1])
+        let l = hip(xb - xa, zb - za)
+        if l < 0.2 { continue }
+        let tt = Tinta { tipo: 1, cor: hexa(cor), linha: tons.linha(1, so, l, topo - alto) }
+        let d = y0 - alto - 0.3
+        f.face([xa, y0 - 0.3, za, xb, y0 - 0.3, zb, xb, topo, zb, xa, topo, za], [0.0, d, l, d, l, topo - alto, 0.0, topo - alto], tt, x, y0, z)
+        let v = f.conta()
+        for (n, h) in [(4u32, b.cantos[k]), (3, b.cantos[q]), (2, b.cantos[q]), (1, b.cantos[k])] { measure_vertex(mut f, v - n, h) }
+    }
+    if reto && hz < 9.0 && b.tipo != 1.0 {
+        let e: f32 = 0.6
+        let v = std.f32.min(hx, hz) + e
+        let sobe_ = v * 0.42
+        let te = Tinta { tipo: 10, cor: 0xC0C0C8, linha: tons.linha(10, so * 0.39, 1.0, 99.0) }
+        let ao_x = hx >= hz
+        let lx = if ao_x { hx - hz } else { 0.0f32 }
+        let lz = if ao_x { 0.0f32 } else { hz - hx }
+        telhado(mut f, x, z, c, s, topo, hx + e, hz + e, lx, lz, sobe_, te)
+    } else { tampa(mut f, b.planta, topo - 0.02, Tinta { tipo: 12, cor: 0xB4BCC0, linha: tons.linha(12, so * 0.39, 1.0, 99.0) }) }
 }
 
 const CORES: [u32; 6] = [0xE9E3D4, 0xD8CDB6, 0xE6DCC0, 0xCFD6D4, 0xE3CFAE, 0xDAD8D0]

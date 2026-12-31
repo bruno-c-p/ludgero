@@ -119,6 +119,8 @@ priv fn Carrinho.motor(mut c: Carrinho, fi: Ficha, f: f32, th: f32, vm: f32) -> 
     fi.acc * MARCHA[m.to_u64()] * th * ar
 }
 
+const LEAST_GRIP: f32 = 0.0001
+
 priv fn Carrinho.rodar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, mut_: f32, fora: bool, dh: f32, dl: f32) {
     let a = fi.a
     let b = fi.wb - fi.a
@@ -178,8 +180,8 @@ priv fn Carrinho.rodar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, mut_: f32, 
         ft -= ff
     }
     if mao && eu && frente { ff *= 0.3 }
-    let mf = af * fi.frente * nf
-    let mt = at * fi.tras * (1.0f32 - fi.alta * limita((f - 22.0) / 16.0, 0.0, 1.0)) * nt
+    let mf = std.f32.max(af * fi.frente * nf, LEAST_GRIP)
+    let mt = std.f32.max(at * fi.tras * (1.0f32 - fi.alta * limita((f - 22.0) / 16.0, 0.0, 1.0)) * nt, LEAST_GRIP)
     ff = limita(ff, 0.0f32 - mf, mf)
     // Driven tires asked for more than they hold spin, and a spinning tire barely grips sideways.
     let spin = if eu && !mao && frente { limita((ft / mt - 1.0) * 2.0, 0.0, 1.0) * lock } else { 0.0f32 }

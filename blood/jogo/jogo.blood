@@ -1659,35 +1659,27 @@ priv fn poe_modelo(mut j: Jogo, k: u64, d: Vec<u8>, foto: u32) needs { placa.Gl,
 const NEAR_FILE: u32 = 30
 const NEAR_ORDER: [u64; 6] = [3, 0, 5, 1, 4, 2]
 
-pub struct NearLevels { pub wanted: [bool; 7] = [false; 7], asked: [bool; 7] = [false; 7], coming: bool = false, arriving: Vec<Sharpening> = [], pub stand_ins: u32 = 0 }
+pub struct NearLevels { pub wanted: [bool; 7] = [false; 7], asked: [bool; 7] = [false; 7], arriving: Vec<Sharpening> = [], pub stand_ins: u32 = 0 }
 
 priv fn ask_near(mut j: Jogo) needs { placa.Pagina } {
-    if j.near.coming || !j.ja_abriu { return }
-    let next = NAO
-    for k in NEAR_ORDER { if next == NAO && !j.modelos[k].sharp && !j.near.asked[k] && (j.near.wanted[k] || !j.weak_phone) && (j.near.wanted[k] || !wanted_waits(j)) { next = k } }
-    if next == NAO { return }
-    j.near.asked[next] = true
-    j.near.coming = true
-    placa.Pagina.pede(NEAR_FILE + next.to_u32(), "../arv/${MODEL_NAMES[next]}.perto.bin")
-}
-
-priv fn wanted_waits(j: Jogo) -> bool {
-    for k in NEAR_ORDER { if j.near.wanted[k] && !j.near.asked[k] && !j.modelos[k].sharp { return true } }
-    false
+    if !j.ja_abriu { return }
+    for k in NEAR_ORDER {
+        if j.modelos[k].sharp || j.near.asked[k] || (j.weak_phone && !j.near.wanted[k]) { continue }
+        j.near.asked[k] = true
+        placa.Pagina.pede(NEAR_FILE + k.to_u32(), "../arv/${MODEL_NAMES[k]}.perto.bin")
+    }
 }
 
 priv fn near_arrived(mut j: Jogo, k: u64, move d: Vec<u8>) {
     let s = Sharpening.begin(k, j.modelos[k], move d)
     if s.whole(j.modelos[k]) { j.near.arriving.push(s) }
-    j.near.coming = j.near.arriving.len() > 0
 }
 
 priv fn sharpen_near(mut j: Jogo) needs { placa.Gl } {
     if j.near.arriving.len() == 0 { return }
     let k = j.near.arriving[0].model
     if j.near.arriving[0].step(j.modelos[k]) { return }
-    j.near.arriving.clear()
-    j.near.coming = false
+    let _ = try { j.near.arriving.remove(0)? } catch { _ => return }
     j.modelos[k].sharp = true
     j.bosque.sharpen(k)
     if k == 5 { j.det.sharpen() }
@@ -2149,6 +2141,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
                 for f in FIXOS { j.pede_carro(qual_veiculo(f.3)) }
                 j.pede_carro(CG)
                 j.bosque.ask_far()
+                ask_near(mut j)
                 if !j.p.rapido { placa.Pagina.pede(21, "beira.bin") } // tufts and fallen leaves: nothing waits for them, so they must not take the network from what startup needs
                 placa.Pagina.pede(24, if j.p.rapido { "../arv/c/mesas.bin" } else { "../arv/m/mesas.bin" })
                 placa.Pagina.pede_pontos(WHOLE_MASK, "../data/mask.webp")

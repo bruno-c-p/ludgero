@@ -24,7 +24,7 @@ test('the game opens without the near level of the models, the medium one stands
   const asked = new Set(), w = watchDraws(), g = abreJogo({ traffic: false, gl: w.gl, hold: u => NEAR.test(u) && !!asked.add(NEAR.exec(u)[1]) }); g.e.jogo_estado(g.j, 1);
   assert.equal(w.late(), MODELS.length, 'the models did not leave room for their near level'); assert.equal(g.n(GAME.nearMissing), MODELS.length);
   const clock = g.n(GAME.clock); w.take(); for (let i = 0; i < 120; i++) g.passo();
-  assert.ok(asked.size > 0, 'no near level was asked for: this case proves nothing'); assert.ok(asked.size === 1, 'more than one near level was asked for at a time'); assert.ok(g.n(GAME.clock) !== clock, 'the world waited for a level that only draws'); assert.equal(g.textos[0] || '', '', 'the waiting notice came up for a near level');
+  assert.equal(asked.size, MODELS.length, 'a near level was not asked for when the game opened'); assert.ok(g.n(GAME.clock) !== clock, 'the world waited for a level that only draws'); assert.equal(g.textos[0] || '', '', 'the waiting notice came up for a near level');
   assert.ok(g.n(GAME.nearStandIns) > 0, 'nothing close to the player has a near level: this case proves nothing');
   const before = w.take(); assert.ok(before.length > 0, 'no model was drawn: this case proves nothing'); assert.ok(!before.some(w.inLate), 'a near level was drawn before it arrived: a hole where the model should be');
   g.holdFiles(null); for (let i = 0; i < 900 && g.n(GAME.nearMissing); i++) g.passo(); assert.equal(g.n(GAME.nearMissing), 0, 'the near levels were let through and did not all reach the GPU');

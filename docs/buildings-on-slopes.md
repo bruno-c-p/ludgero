@@ -17,21 +17,30 @@ How a building meets the ground, and what to run when the city or the terrain ch
 
 ## Running it
 
-Needs `numpy`, `scipy`, `Pillow` and `deflate`.
+Needs `numpy`, `scipy`, `Pillow` and `deflate` in the Python that `PYTHON` names (default `python3`).
 
 ```sh
+pipeline/slopes.sh                  # everything below, in order
 python3 pipeline/pads.py --dry      # counts only, writes nothing
-python3 pipeline/pads.py            # height.bin and the floor offsets
-node pipeline/foundations.mjs       # bases; safe to repeat
-node pipeline/blocks.mjs <blocks>   # list and far copies of the blocks that changed
-node pipeline/blood/world.mjs
-python3 pipeline/steep_lots.py      # after skin.mjs, which paints the lots again
-python3 pipeline/blood/small_copies.py
-python3 pipeline/blood/ground_tiles.py
-python3 pipeline/blood/recompress.py game/arv/q game/blood/chao game/data/height.bin
-pipeline/blood/compila.sh
 ```
 
-`pads.py` keeps every floor where it is unless a rule moves it. Running it again on terrain it already changed moves a few more points.
+| Step | Writes |
+|---|---|
+| `pipeline/pads.py` | `game/data/height.bin` and the floor offset (`alt`) in `game/arv/q/*.bin` |
+| `pipeline/foundations.mjs [blocks]` | bases, terraces and stairs in `game/arv/q/*.bin` |
+| `pipeline/blocks.mjs <blocks>` | `game/arv/q/longe/*.bin` and `game/arv/q/lista.json` |
+| `pipeline/blood/world.mjs` | `quadras.json`, `mundo.json` and `guias.bin` in `game/blood` |
+| `pipeline/steep_lots.py` | `game/blood/quintal.webp`. Run it again after `skin.mjs`, which paints the lots |
+| `small_copies.py`, only the yard photo | `quintal.*.webp` and `light/yard.webp` |
+| `pipeline/blood/ground_tiles.py` | `game/blood/chao/*.bin` |
+| `pipeline/blood/recompress.py` | the same files, smaller |
+| `pipeline/restore_same.py` | puts back the committed bytes of files whose content did not change |
+| `pipeline/blood/compila.sh` | packs, `.b.bin` copies and `jogo.wasm` |
 
-`pipeline/cidade/assemble.py` runs `foundations.mjs` for the block it builds.
+Every step can run again on its own output. `pads.py` marks the buildings it settled with `lift` in the block file and does not raise them twice. A block that `pipeline/cidade/assemble.py` builds again has no mark, so the next run settles it.
+
+After merging a branch that also changed the generated files, take one side of `game/` whole and run `pipeline/slopes.sh`.
+
+## The corridor to the north
+
+The houses north of `world.json`'s `north.z` are not in block files: `Loose` in `avulsas.blood` draws them with the floor at the highest corner and the walls down to the lowest, so the ground never covers them. These steps leave that ground and `game/blood/north` alone.

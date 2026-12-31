@@ -12,7 +12,7 @@ LONG, MAX_FILL = 30., 3.
 CLIMBS, HANGS = .45, 1.2
 BURIED, SILL, LIFT_ANYWAY, STAIR_SLACK = 1., .35, .3, .4
 TERRACE, PAVED = 2.8, (1, 2, 3, 4, 6)
-MOVED = .02
+MOVED, SETTLE = .03, 8
 FARMS = ('b_sitio', 'b_resto')
 
 
@@ -24,6 +24,7 @@ class Ground:
     def __init__(self):
         w = json.load(open(f'{GAME}/data/world.json'))
         self.edge = w['north']['z'] if w.get('north') else w['Z0']
+        self.strip = w['bld'][w['north']['bld']:] if w.get('north') else []
         self.x0, self.z0, self.nx, self.nz = w['X0'], w['Z0'], w['N'], w.get('NZ') or w['N']
         b = unpack(f'{GAME}/data/height.bin').astype(np.int64)
         e = b[:b.size // 2] | b[b.size // 2:] << 8
@@ -103,6 +104,13 @@ def untouchable(g):
     water[:-1, :-1] = (surface == WATER).reshape(g.nz - 1, 4, g.nx - 1, 4).any((1, 3))
     fixed |= binary_dilation(water, iterations=2)
     fixed[:int((g.edge - g.z0) / CELL) + 4] = True
+    for b in g.strip:
+        c, s, x, z = np.cos(b[4]), np.sin(b[4]), b[5], b[6]
+        p = np.array(b[8], float).reshape(-1, 2) if not b[7] and b[8] else np.array([[b[3][0] + c * x * i - s * z * j, b[3][1] + s * x * i + c * z * j] for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+        i, j = np.clip((p[:, 0] - g.x0) // CELL, 0, g.nx - 2).astype(int), np.clip((p[:, 1] - g.z0) // CELL, 0, g.nz - 2).astype(int)
+        for a in (0, 1):
+            for e in (0, 1):
+                fixed[j + a, i + e] = True
     fixed[-4:] = fixed[:, :4] = fixed[:, -4:] = True
     return fixed
 
@@ -134,14 +142,15 @@ def spread(level, step, lower):
     return level
 
 
-def make_pads(g, sites, fixed):
+def make_pads(g, sites, fixed, start=None, fill=True):
+    start = g.h if start is None else start
     ceiling, bottom = np.full(g.h.shape, 1e9), np.full(g.h.shape, -1e9)
     crest = np.full(g.h.shape, 1e9)
     nearest, keep = np.full(g.h.shape, 1e9), np.full(g.h.shape, -1e9)
     seen = []
     for o in sites:
         p = outline(o)
-        ground = g.at(p[:, 0], p[:, 1])
+        ground = g.at(p[:, 0], p[:, 1], start)
         s, d = window(g, o, REACH)
         if ground.max() > o['floor'] + CLIMBS:
             seen.append((o, s, d))
@@ -151,17 +160,18 @@ def make_pads(g, sites, fixed):
         keep[s] = np.where(m, o['floor'] - STEP, keep[s])
         x0, x1, z0, z1 = o['whole']
         drop = o['floor'] - ground.min()
-        if max(x1 - x0, z1 - z0) > LONG and drop > HANGS:
+        if fill and not o['settled'] and max(x1 - x0, z1 - z0) > LONG and drop > HANGS:
+            o['filled'] = 1
             level = o['floor'] - max(STEP, drop - MAX_FILL)
             bottom[s] = np.maximum(bottom[s], np.where(d < REACH, level - FILL_SLOPE * np.maximum(0, d - PAD), -1e9))
     for o, s, d in seen:
         ceiling[s] = np.minimum(ceiling[s], np.where(d < REACH, np.maximum(o['floor'] - STEP + CUT_SLOPE * np.maximum(0, d - PAD), np.where(nearest[s] < d, keep[s], -1e9)), 1e9))
-    h = np.minimum(np.maximum(g.h, np.minimum(bottom, np.maximum(g.h, crest))), ceiling)
+    h = np.minimum(np.maximum(start, np.minimum(bottom, np.maximum(start, crest))), ceiling)
     pinned = np.where(fixed, g.h, np.nan)
     low = spread(np.where(fixed, pinned, -1e9), MAX_BANK, False)
     high = spread(np.where(fixed, pinned, 1e9), MAX_BANK, True)
-    h = np.where(h < g.h, np.minimum(g.h, np.maximum(h, low)), np.maximum(g.h, np.minimum(h, high)))
-    return np.where(fixed | (abs(h - g.h) < MOVED), g.h, h)
+    h = np.where(h < start, np.minimum(start, np.maximum(h, low)), np.maximum(start, np.minimum(h, high)))
+    return np.where(fixed | (abs(h - start) < MOVED), start, h)
 
 
 def report(g, sites, h):
@@ -216,7 +226,7 @@ def lift_floors(g, sites, h, surface):
 
 
 def offsets(g, sites, h):
-    floors = {(o['block'], o['n']): [o['floor'], o.get('terrace', 0), int(o.get('lift', 0) > 0)] for o in sites}
+    floors = {(o['block'], o['n']): [o['floor'], o.get('terrace', 0), int(o.get('lift', 0) > 0 or o.get('filled', 0) or o['settled'])] for o in sites}
     out = {}
     for block in json.load(open(f'{GAME}/blood/quadras.json')):
         listed = {}
@@ -244,6 +254,10 @@ def main():
         if not lift_floors(g, sites, h, surface):
             break
         h = make_pads(g, sites, fixed)
+    for _ in range(SETTLE):
+        before, h = np.round(h * 50) / 50, make_pads(g, sites, fixed, np.round(h * 50) / 50, False)
+        if np.array_equal(before, h):
+            break
     h = np.round(h * 50) / 50
     d = h - g.h
     a, b, up = report(g, sites, h)

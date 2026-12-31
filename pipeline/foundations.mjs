@@ -49,13 +49,14 @@ function relight(b, o, J, q, append, uses) {
   return changed;
 }
 
-function treads(edge, [x0, x1, , z1], drop) {
-  const steps = [], z2 = z1 + STAIR; let at = edge > 0 ? x1 - .3 : x0 + .3, y = 0;
+function treads(edge, near, [x0, x1, , z1], drop) {
+  const steps = [], z2 = z1 + STAIR; let at = near, y = 0;
   for (let i = 0; i < 40; i++) {
-    const width = i ? TREAD : 1.1, a = edge > 0 ? at - width : at, c = a + width, low = -Math.max(drop(a, z2), drop(c, z2), drop(a, z1), drop(c, z1)) - SINK; if (i && y < -Math.min(drop(a, z2), drop(c, z1)) + .1 || a < x0 - 4 || c > x1 + 4) break;
+    const width = i ? TREAD : 1.1, a = edge > 0 ? at - width : at, c = a + width, low = -Math.max(drop(a, z2), drop(c, z2), drop(a, z1), drop(c, z1)) - SINK; if (i && y < -Math.min(drop(a, z2), drop(c, z1)) + .1) return { steps, lands: true };
+    if (a < x0 - 4 || c > x1 + 4) break;
     steps.push({ a, c, y, low }); at = edge > 0 ? a : c; y -= RISER;
   }
-  return steps;
+  return { steps, lands: false };
 }
 
 function yardSolids(J, world, floor) {
@@ -107,8 +108,11 @@ function buildBase(q, b, o, J) {
   }
   if (terrace) {
     const [x0, x1, z0, z1] = terrace, slab = stored(0xa79f90, .9), plain = [CONCRETE, 0, 9, 99], z2 = z1 + STAIR, first = drop(x0 + .6, z1 + .5) < drop(x1 - .6, z1 + .5) ? 1 : -1;
-    const flights = [first, -first].map(edge => { const steps = treads(edge, terrace, drop), end = steps.at(-1), foot = { ...end, a: end.a - edge * .8, c: end.c - edge * .8 }; return { edge, steps, blocked: [...steps, foot].filter(t => obstacles.some(k => k.reach((t.a + t.c) / 2, (z1 + z2) / 2) < .45 && k.top > t.y + .4 && k.bottom < t.y + 1.6)).length }; });
-    const { edge, steps, blocked } = flights[1].blocked < flights[0].blocked ? flights[1] : flights[0], near = edge > 0 ? x1 - .3 : x0 + .3; if (blocked) crossed.push(q.nome);
+    const flights = Array.from({ length: Math.max(1, Math.floor((x1 - x0 - 1.7) / .5) + 1) }, (_, k) => [first, -first].map(edge => {
+      const near = edge > 0 ? x1 - .3 - k / 2 : x0 + .3 + k / 2, { steps, lands } = treads(edge, near, terrace, drop), end = steps.at(-1), foot = { ...end, a: end.a - edge * .8, c: end.c - edge * .8 };
+      return { edge, near, steps, trouble: (lands ? 0 : 100) + [...steps, foot].filter(t => obstacles.some(o => o.reach((t.a + t.c) / 2, (z1 + z2) / 2) < .45 && o.top > t.y + .4 && o.bottom < t.y + 1.6)).length };
+    })).flat();
+    const { edge, near, steps, trouble } = flights.reduce((a, b) => b.trouble < a.trouble ? b : a); if (trouble) crossed.push(`${q.nome} (${trouble})`);
     const flat = (a, c, y, za, zb) => mesh.quad([[a, y, zb], [c, y, zb], [c, y, za], [a, y, za]], [0, 1, 0], [[a, -zb], [c, -zb], [c, -za], [a, -za]], slab, plain);
     flat(x0 - .05, x1 + .05, 0, z0, z1 + .05);
     steps.forEach(({ a, c, y, low }, i) => {
@@ -117,8 +121,8 @@ function buildBase(q, b, o, J) {
       if (!i) { const back = edge > 0 ? c : a, wall = [[back, low, z2], [back, low, z1], [back, y, z1], [back, y, z2]]; mesh.quad(edge > 0 ? wall : [wall[1], wall[0], wall[3], wall[2]], [edge, 0, 0], [[0, low], [STAIR, low], [STAIR, y], [0, y]], face, row); }
       q.solidos.push([a, c, z1, z2, Math.round(low * 100) / 100, Math.round(y * 1000) / 1000]);
     });
-    const [r0, r1] = edge > 0 ? [x0, near - 1.1] : [near + 1.1, x1], rail = stored(0x8b8f91, .9), bar = (a, c, ya, yb) => { for (const [z, m] of [[z1, 1], [z1 - .05, -1]]) { const p = [[a, ya, z], [c, ya, z], [c, yb, z], [a, yb, z]]; mesh.quad(m > 0 ? p : [p[1], p[0], p[3], p[2]], [0, 0, m], p, rail, [PLAIN, 0, 9, 99]); } };
-    if (r1 - r0 > 1) { bar(r0, r1, RAIL - .05, RAIL); bar(r0, r1, .45, .49); const m = Math.max(1, Math.round((r1 - r0) / 1.6)); for (let i = 0; i <= m; i++) { const x = Math.min(r1 - .05, r0 + (r1 - r0) * i / m); bar(x, x + .05, 0, RAIL); } }
+    const gap = edge > 0 ? near - 1.1 : near, rail = stored(0x8b8f91, .9), bar = (a, c, ya, yb) => { for (const [z, m] of [[z1, 1], [z1 - .05, -1]]) { const p = [[a, ya, z], [c, ya, z], [c, yb, z], [a, yb, z]]; mesh.quad(m > 0 ? p : [p[1], p[0], p[3], p[2]], [0, 0, m], p, rail, [PLAIN, 0, 9, 99]); } };
+    for (const [r0, r1] of [[x0, gap], [gap + 1.1, x1]]) if (r1 - r0 > .5) { bar(r0, r1, RAIL - .05, RAIL); bar(r0, r1, .45, .49); const m = Math.max(1, Math.round((r1 - r0) / 1.6)); for (let i = 0; i <= m; i++) { const x = Math.min(r1 - .05, r0 + (r1 - r0) * i / m); bar(x, x + .05, 0, RAIL); } }
   }
   return { mesh, tallest };
 }

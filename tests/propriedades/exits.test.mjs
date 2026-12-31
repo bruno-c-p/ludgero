@@ -1,5 +1,5 @@
 import { GAME, VEHICLE } from '../../game/js/readouts.js';
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import { abre, g, V } from './cidade.mjs'; import { meu, monta } from './pista.mjs';
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { abre, g, officers, V } from './cidade.mjs'; import { meu, monta } from './pista.mjs';
 
 const THIN_WALLS = [[70.174, -171.377, -.715], [-29.891, -363.487, .851], [-85.353, -388.136, 2.422], [-65.376, -453.328, -.712], [-143.639, -417.072, -2.304], [-141.529, -109.579, .846], [313.142, -234.276, 2.446], [314.234, -348.045, 1.006]];
 const FUSCA = 2, HALF = .78, DT = 1 / 30, step = seconds => { for (let t = 0; t < seconds; t += DT) { g.e.jogo_perdoa(g.j); g.e.jogo_simula(g.j, DT); } };
@@ -34,4 +34,16 @@ test('"Ir pra lá" onto a building puts the player outside it', () => {
     const d = Math.hypot(g.n(GAME.x) - p[0], g.n(GAME.z) - p[1]); if (d > .1) inside.push(`${x}, ${z}: a wall pushed the player ${d.toFixed(2)} m`);
   }
   assert.deepEqual(inside, []);
+});
+
+test('no officer is let out of a patrol car through a wall', t => {
+  let out = 0; const crossed = [], PATROL = 512 + FUSCA, AHEAD = 6;
+  for (const w of THIN_WALLS) for (const s of [1, -1]) for (const gap of [.1, .3, .5]) {
+    abre(); g.e.jogo_rua_vazia(g.j); const n = [Math.sin(w[2]) * s, Math.cos(w[2]) * s], d = HALF + gap, spot = [w[0] + n[0] * d, w[1] + n[1] * d];
+    g.vai(spot[0] + n[0] * AHEAD, spot[1] + n[1] * AHEAD, Math.atan2(-n[0], -n[1]), 15); if (!g.n(GAME.stars)) g.e.jogo_encrenca(g.j);
+    for (let k = 0; !g.e.jogo_surge(g.j, PATROL); k++) { assert.ok(k < 600, 'the model did not arrive'); g.passo(DT); }
+    const i = g.n(GAME.vehicleCount) - 1, x = V(i, VEHICLE.x), z = V(i, VEHICLE.z); if (Math.hypot(x - spot[0], z - spot[1]) > .2) continue; const seen = new Set(officers().map(p => p.id));
+    for (let q = 0; q < 90; q++) { g.passo(DT); for (const p of officers()) if (!seen.has(p.id)) { seen.add(p.id); if (Math.hypot(p.x - x, p.z - z) > 4) continue; out++; if (side(w, p.x, p.z) !== s) crossed.push(`${w} side ${s}, ${gap} m from the wall`); } }
+  }
+  t.diagnostic(`${out} officers`); assert.ok(out > 20, `only ${out} officers: the case proves nothing`); assert.deepEqual(crossed, []);
 });

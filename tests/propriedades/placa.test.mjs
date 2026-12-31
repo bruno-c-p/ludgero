@@ -46,9 +46,9 @@ function passo(gl, atributo, o, [k, x, y, z, w]) {
 const objetos = p => { const o = (n, i) => ({ n: n + i, feito: [] }), l = (n, q) => Array.from({ length: q }, (_, i) => o(n, i)); return { fotos: l('foto', 3), buffers: l('buffer', 3), programas: l('programa', 2), numeros: l('número', 3), malhas: l('malha', 2).map(m => ({ ...m, m: p.malha() })) }; };
 
 test('f4a33ff9: com o filtro, a placa desenha vendo o mesmo que sem ele, e pedido repetido não sai', async () => {
-  const { poupa } = await importa('game/blood/poupa.js'); let poupadas = 0;
+  const { cacheGlState } = await importa('game/blood/poupa.js'); let poupadas = 0;
   await paraTodo(600, s => s.lista(10, 80, s => [s.um([...FEITOS, 'desenha', 'liga foto']), s.inteiro(0, 5), s.inteiro(0, 5), s.inteiro(0, 5), s.inteiro(0, 9)]), passos => {
-    const [com, sem] = [true, false].map(ligada => { const p = placa(), atributo = poupa(p.gl, ligada), o = objetos(p); for (const q of [...passos, ['desenha']]) passo(p.gl, atributo, o, q); return p; });
+    const [com, sem] = [true, false].map(ligada => { const p = placa(), atributo = cacheGlState(p.gl, ligada), o = objetos(p); for (const q of [...passos, ['desenha']]) passo(p.gl, atributo, o, q); return p; });
     com.desenhos.forEach((d, i) => assert.deepEqual(d, sem.desenhos[i], `o desenho ${i} viu outra coisa`));
     assert.deepEqual(com.redundantes, [], 'saiu para a placa um pedido repetido'); poupadas += sem.chamadas.length - com.chamadas.length;
   });
@@ -56,9 +56,9 @@ test('f4a33ff9: com o filtro, a placa desenha vendo o mesmo que sem ele, e pedid
 });
 
 test('f4a33ff9: parar de contar a memória devolve os métodos que havia, e o filtro segue valendo', async () => {
-  const { poupa } = await importa('game/blood/poupa.js'), { conta } = await novoModulo('game/blood/diario.js');
+  const { cacheGlState } = await importa('game/blood/poupa.js'), { conta } = await novoModulo('game/blood/diario.js');
   const p = placa(); for (const k of ['bufferData', 'renderbufferStorage', 'renderbufferStorageMultisample', 'bindRenderbuffer', 'deleteRenderbuffer']) p.gl[k] = () => { };
-  poupa(p.gl, true); const antes = { ...p.gl }, c = conta(p.gl); assert.ok(Object.keys(antes).some(k => p.gl[k] !== antes[k]), 'o caso não prova nada');
+  cacheGlState(p.gl, true); const antes = { ...p.gl }, c = conta(p.gl); assert.ok(Object.keys(antes).some(k => p.gl[k] !== antes[k]), 'o caso não prova nada');
   c.para(); for (const k in antes) assert.equal(p.gl[k], antes[k], `${k} não voltou a ser o que era`);
 });
 

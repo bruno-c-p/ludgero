@@ -63,4 +63,16 @@ function ground() {
   const code = 'import sys, numpy as np\nfrom PIL import Image\nImage.MAX_IMAGE_PIXELS = None\nload = lambda f: np.asarray(Image.open(f).convert("RGB"))\nsave = lambda a, f: Image.fromarray(a).save(f, lossless=True, quality=80, method=4)\nnew, old, out, grass, north, cut, shift = sys.argv[1:]; cut, shift = int(cut), int(shift)\nsave(np.vstack([load(new)[:cut], load(old)[cut - shift:]]), out)\nsave(load(grass)[:cut], north)';
   execFileSync('python3', ['-I', '-c', code, path.join(raw(RECORDED), 'campo.webp'), path.join(raw(TOWN), 'campo.webp'), path.join(raw(OUTPUT), 'campo.webp'), path.join(blood(RECORDED), 'quintal.webp'), path.join(raw(OUTPUT), 'north_grass.webp'), String((SHIFT + SEAM) / 2), String(SHIFT / 2)]);
 }
-pavement(); ground();
+
+function heights(p) {
+  const w = JSON.parse(fs.readFileSync(path.join(p, 'world.json'))), b = gunzipSync(fs.readFileSync(path.join(p, 'height.bin'))), N = w.N, size = b.length / 2, H = new Uint16Array(size), rows = size / N;
+  for (let z = 0, k = 0; z < rows; z++) for (let x = 0, q = 0; x < N; x++, k++) { const e = b[k] | b[k + size] << 8; q += (e >> 1) ^ -(e & 1); H[k] = (z ? H[k - N] : 0) + q; }
+  return (x, z) => { const u = (x - w.X0) / w.C, v = (z - w.Z0) / w.C, i = u | 0, j = v | 0, a = u - i, c = v - j, k = j * N + i, [p, q, r, s] = [k, k + 1, k + N, k + N + 1].map(n => H[n] / 50); return a + c < 1 ? p + (q - p) * a + (r - p) * c : s + (r - s) * (1 - a) + (q - s) * (1 - c); };
+}
+
+function plants() {
+  const file = 'mato.bin', [m, packed] = read(path.join(blood(TOWN), file)), d = gunzipSync(packed), body = d.toString('latin1', 0, 4) === 'PLN1' ? unpack(d) : d, start = m.nv * 28 + m.ni * 4, before = heights(path.join(TOWN, 'game/data')), now = heights(path.join(OUTPUT, 'game/data')); let moved = 0;
+  for (let i = 0; i < m.plantas; i++) { const o = start + i * 14, x = body.readFloatLE(o), z = body.readFloatLE(o + 4), step = Math.round((now(x, z) - before(x, z)) * 64); if (Math.abs(step) < 3) continue; body.writeUInt16LE(body.readUInt16LE(o + 8) + step, o + 8); moved++; }
+  const [z] = deflate([pack(body, [[0, m.nv, 7, 4], [m.nv * 28, m.ni / 3, 3, 4], [start, m.plantas, 7, 2]])]); const c = Buffer.from(JSON.stringify(m)), h = Buffer.alloc(4); h.writeUInt32LE(c.length); fs.writeFileSync(path.join(blood(OUTPUT), file), Buffer.concat([h, c, z])); console.log('plants moved with their ground:', moved);
+}
+pavement(); ground(); plants();

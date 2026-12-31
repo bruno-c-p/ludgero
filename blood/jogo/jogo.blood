@@ -832,7 +832,7 @@ pub fn muda_peso(h: u64, k: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.pe
 pub fn weak_phone(h: u64, on: u32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
         j.weak_phone = on == 1
-        j.p.light_ground = on == 1
+        j.p.light_photos = on == 1
     }
 }
 

@@ -99,7 +99,7 @@ for p in lakes:
   if p.is_empty: continue
   m=rasterize([p],out_shape=(N,N),transform=tr).astype(bool)
   if m.sum()>1: H[m]=H[m].min()-1.2
-pi=((pk-[X0,Z0])/C).round().astype(int); rr=np.hypot(gx-pk[0],gz-pk[1]); f=np.clip((22-rr)/12,0,1); f=f*f*(3-2*f); H=H*(1-f)+H[pi[1],pi[0]]*f
+if W.contains(Point(pk)): pi=((pk-[X0,Z0])/C).round().astype(int); rr=np.hypot(gx-pk[0],gz-pk[1]); f=np.clip((22-rr)/12,0,1); f=f*f*(3-2*f); H=H*(1-f)+H[pi[1],pi[0]]*f
 T('height',H.min(),H.max())
 q=np.clip(np.round(H*50),0,65535).astype(np.uint16); e=np.diff(np.diff(q.astype(np.int32),axis=0,prepend=0),axis=1,prepend=0).astype(np.int16).astype(np.int32); dl=np.where(e<0,-2*e-1,2*e).astype(np.uint16)
 by=dl.astype('<u2').view(np.uint8).reshape(-1,2); open('../../game/data/height.bin','wb').write(gzip.compress(by[:,0].tobytes()+by[:,1].tobytes(),9))
@@ -260,7 +260,7 @@ Image.fromarray((np.clip(rgb,0,1)**(1/2.2)*255).astype(np.uint8)).save('../../ga
 bare=np.clip((.42-nd)/.2,0,1); field=np.clip((nd-.4)/.2,0,1)*(1-forest)
 Image.fromarray((np.stack([forest,bare,field],-1)*255).astype(np.uint8)).resize((1024,1024),2).save('../../game/data/mask.webp',lossless=True,quality=100,method=6)
 F=CURRENT.far; fx,fz=np.meshgrid(np.arange(F.x0,F.x1+1,125.),np.arange(F.z0,F.z1+1,125.)); FH=np.round(samp(fx,fz)).astype(int)
-json.dump(dict(X0=X0,Z0=Z0,N=N,C=C,longe=FH.ravel().tolist(),peak=[float(v) for v in pk],mesh=idxs,
+json.dump(dict(X0=X0,Z0=Z0,N=N,C=C,far=[F.x0,F.z0],longe=FH.ravel().tolist(),peak=[float(v) for v in pk],mesh=idxs,
  roads=[[r['c'],r['w'],r['s'],r['u'],r['b'],r['n'],[round(float(v),1) for v in np.array(r['l'].simplify(.25).coords)[:,:2].ravel()],*r.get('cal',[0,0]),r.get('tl',0),r.get('pin',0)] for r in R3],
  river=[[round(float(v),2) for v in p] for p in np.c_[cp,wl][::3] if W.buffer(300).contains(Point(p[:2]))],
  lakes=[[round(float(v),1) for v in np.array(l.simplify(1).exterior.coords)[:-1].ravel()] for l in lakes if l.geom_type=='Polygon' and l.area>30],

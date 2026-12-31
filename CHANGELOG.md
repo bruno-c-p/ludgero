@@ -10,6 +10,7 @@
 **Missa das 19h**
 - No fim da tarde, a partir das 18h20, quem passeia na praça começa a ir para a Igreja Matriz. Durante a missa a praça esvazia, e às 20h o povo sai pela porta e vai para casa.
 - Quem entra na igreja contigo por perto fica em pé no corredor, cada um no seu lugar, até a missa acabar.
+- Quem passeia na praça não fica mais andando parado contra a parede do palco.
 
 **Polícia**
 - Policial a pé contorna o prédio pelo lado mais curto para chegar em ti, em vez de ficar parado na parede ou sair correndo sem rumo.

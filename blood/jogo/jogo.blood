@@ -872,9 +872,12 @@ priv fn aperta(mut j: Jogo, k: u64, sim: bool) {
         }
     }
     if k != ENTRA || j.caido > 0.0 || j.pol.fim > 0.0 || j.drone.voando() { return }
-    if j.carona != .None {
-        j.desce_carona()
-        return
+    match j.carona {
+        .Some(i) => {
+            if !j.leave_beside(i) { j.desce_carona() }
+            return
+        }
+        .None => {}
     }
     match j.dirige {
         .Some(c) => if FROTA[j.carros[c].tipo].moto && j.carros[c].rapidez() < 2.5 { j.descendo = true } else if !j.desce_do_carro(c) { j.apeia_eu(c, false) }
@@ -989,11 +992,15 @@ priv fn Jogo.carona_perto(j: Jogo) -> (u64, u64) {
     if qual == NAO || j.carros[qual].dono != .Amigo { return (NAO, 0) }
     let c = j.carros[qual]
     for n in 1..FROTA[c.tipo].cabem {
-        let vago = true
-        for a in j.sala.am { if a.nid == c.nid && a.banco == n { vago = false } }
-        if vago { return (qual, n.to_u64()) }
+        if j.seat_is_free(qual, n.to_u64()) { return (qual, n.to_u64()) }
     }
     (qual, 0)
+}
+
+pub fn Jogo.seat_is_free(j: Jogo, i: u64, seat: u64) -> bool {
+    let nid = j.carros[i].nid
+    for a in j.sala.am { if a.nid == nid && a.banco.to_u64() == seat { return false } }
+    true
 }
 
 priv fn Jogo.embarca(mut j: Jogo, i: u64, lugar: u64) {
@@ -1001,6 +1008,10 @@ priv fn Jogo.embarca(mut j: Jogo, i: u64, lugar: u64) {
         j.avisa("Não cabe mais ninguém aí.")
         return
     }
+    if !j.board_beside(i, lugar) { j.sit_beside(i, lugar) }
+}
+
+pub fn Jogo.sit_beside(mut j: Jogo, i: u64, lugar: u64) {
     let v = j.carros[i]
     j.carona = .Some(i)
     j.lugar = lugar

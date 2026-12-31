@@ -147,7 +147,7 @@
         "game/blood/mato2.webp",
         "game/blood/mato3.webp"
       ],
-      "rebuild": "node pipeline/blood/weeds.mjs",
+      "rebuild": "node pipeline/blood/weeds.mjs and then node pipeline/blood/split_plants.mjs",
       "reads": [
         "game/data/world.json",
         "game/data/height.bin",
@@ -359,6 +359,13 @@
         "game/blood/detalhe/*.bin"
       ],
       "rebuild": "python3 pipeline/blood/split_chunks.py"
+    },
+    "split_plants.mjs": {
+      "outputs": [
+        "game/blood/far_plants.bin",
+        "game/blood/mato.bin"
+      ],
+      "rebuild": "node pipeline/blood/split_plants.mjs"
     },
     "street.mjs": {
       "outputs": [

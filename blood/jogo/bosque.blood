@@ -9,6 +9,9 @@ const ALCANCE: f32 = 1300.0
 const CHAO_DA_MATA: f32 = 58.0
 const SOMBRA_LONGE: f32 = 210.0
 const TIPOS_MATO: u64 = 33
+pub const FAR_PLANTS: u32 = 25
+pub const ALL_SQUARES: u64 = 1000000
+pub const SQUARES_A_FRAME: u64 = 8
 const RUA: u64 = 1
 const PINHEIRO: u64 = 4
 const BANANEIRA: u64 = 6
@@ -60,6 +63,7 @@ pub struct Bosque {
     pub moitas: Vec<Moita>
     plantadas: Vec<u8>, quadros: Vec<(i32, i32, u64, u64)>,
     limpos: Vec<(f32, f32)>
+    far_asked: bool = false, far_here: bool = false, rooted: u64 = 0
     extras: Vec<f32>
     baixios: Vec<Baixio>
     baldes: Vec<Vec<f32>>
@@ -86,7 +90,11 @@ pub fn Bosque.le(mut b: Bosque, d: [u8]) needs { placa.Gl } {
     let f = Malha.nova()
     f.v = Vec.with_capacity(nv * 7)
     f.i = Vec.with_capacity(ni)
-    for i in 0..nv * 7 { f.v.push(u32le(v, i * 4)) }
+    let units = j.num(j.em(0, "un"))
+    for i in 0..nv * 7 {
+        let w = u32le(v, i * 4)
+        f.v.push(if i % 7 < 3 { (w.to_i32().to_f64() / units).to_f32().to_bits() } else { w })
+    }
     for i in 0..ni { f.i.push(u32le(v, nv * 28 + i * 4)) }
     let (vao, _, _) = sobe(f, .Material)
     b.vao = vao
@@ -100,17 +108,54 @@ pub fn Bosque.le(mut b: Bosque, d: [u8]) needs { placa.Gl } {
         }
         b.especies.push(e)
     }
-    let at: u64 = 0
+    b.plant(j, v[nv * 28 + ni * 4..])
+    for q in j.itens(j.em(0, "limpos")) { b.limpos.push((j.f(j.item(q, 0)), j.f(j.item(q, 1)))) }
+    let (sopro, n_sopro) = copa_simples()
+    b.vao_sopro = sopro
+    b.n_sopro = n_sopro
+}
+
+priv fn Bosque.plant(mut b: Bosque, j: Json, d: [u8]) {
+    let at = b.plantadas.len()
     for q in j.itens(j.em(0, "quadros")) {
         let c = j.num(j.item(q, 2)).to_u64()
         b.quadros.push((j.num(j.item(q, 0)).to_i32(), j.num(j.item(q, 1)).to_i32(), at, c))
         at += c * 14
     }
-    for q in j.itens(j.em(0, "limpos")) { b.limpos.push((j.f(j.item(q, 0)), j.f(j.item(q, 1)))) }
-    b.plantadas = v[nv * 28 + ni * 4..].to_vec()
-    let (sopro, n_sopro) = copa_simples()
-    b.vao_sopro = sopro
-    b.n_sopro = n_sopro
+    b.plantadas.push_bytes(d)
+}
+
+pub fn Bosque.ask_far(mut b: Bosque) needs { placa.Pagina } {
+    if b.far_asked { return }
+    b.far_asked = true
+    placa.Pagina.pede(FAR_PLANTS, "far_plants.bin")
+}
+
+pub fn Bosque.read_far(mut b: Bosque, d: [u8]) {
+    if d.len() < 4 { return }
+    let n = u32le(d, 0).to_u64()
+    b.plant(Json.le(d[4..4 + n]), d[4 + n..])
+    b.far_here = true
+}
+
+pub fn Bosque.whole(b: Bosque) -> bool { b.far_here && b.rooted == b.quadros.len() }
+
+pub fn Bosque.ready_at(b: Bosque, x: f32, z: f32, r: f32) -> bool {
+    if b.whole() { return true }
+    for j in casa(z - r)..=casa(z + r) {
+        for i in casa(x - r)..=casa(x + r) {
+            let here = false
+            for k in 0..b.rooted { if b.quadros[k].0 == i && b.quadros[k].1 == j { here = true } }
+            if !here { return false }
+        }
+    }
+    true
+}
+
+priv fn Bosque.has_plants_of(b: Bosque, i: i32, j: i32) -> bool {
+    if b.far_here { return true }
+    for q in b.quadros { if q.0 == i && q.1 == j { return true } }
+    false
 }
 
 priv fn com_vento(a: [f32; 3], m: [f32; 3]) -> [f32; 3] {
@@ -217,8 +262,10 @@ priv fn Bosque.plantadas_em(b: Bosque, i: i32, j: i32) -> Vec<f32> {
     v
 }
 
-pub fn Bosque.troncos(b: Bosque, mut p: Paredes) {
-    for (i, j, ini, n) in b.quadros {
+pub fn Bosque.troncos(mut b: Bosque, mut p: Paredes, squares: u64) {
+    let end = std.num.min(b.rooted + squares, b.quadros.len())
+    for q in b.rooted..end {
+        let (i, j, ini, n) = b.quadros[q]
         let l = b.plantadas_em(i, j)
         for k in 0..n {
             if b.plantadas[ini + k * 14 + 13] == 0 { continue }
@@ -226,6 +273,7 @@ pub fn Bosque.troncos(b: Bosque, mut p: Paredes) {
             p.poe(b.tronco(l[k * 6], l[k * 6 + 1], l[k * 6 + 2], t, l[k * 6 + 4]))
         }
     }
+    b.rooted = end
 }
 
 priv fn Bosque.tronco(b: Bosque, x: f32, y: f32, z: f32, t: u64, s: f32) -> Solido {
@@ -324,7 +372,7 @@ pub fn Bosque.semeia(mut b: Bosque, m: Mundo, x: f32, z: f32) -> bool needs { pl
             if d >= melhor { continue }
             let feito = false
             for q in b.moitas { if q.i == i && q.j == j && q.pronta { feito = true } }
-            if feito || !m.tem_em(c.x0 - 6.0, c.x1 + 6.0, c.z0 - 6.0, c.z1 + 6.0) { continue }
+            if feito || !b.has_plants_of(i, j) || !m.tem_em(c.x0 - 6.0, c.x1 + 6.0, c.z0 - 6.0, c.z1 + 6.0) { continue }
             melhor = d
             bi = i
             bj = j

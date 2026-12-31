@@ -39,6 +39,7 @@
 - A viatura que soltou os policiais fica parada esperando por eles, em vez de sair dando voltas vazia. Quando a perseguição acaba, eles voltam para o carro e vão embora.
 - Policial só te prende se chegar em ti de verdade: nada de prisão através da parede ou do andar de baixo.
 - Se tu se esconder no meio da quadra, a viatura para na rua mais perto e os policiais vêm a pé.
+- Policial que te prende para a um braço de distância, em vez de entrar dentro de ti.
 
 **Acidentes**
 - Carro destruído ou gente atropelada agora chama socorro: vem uma Kombi ambulância e uma viatura, com luz e sirene, e depois um guincho leva o carro embora na prancha.
@@ -46,6 +47,11 @@
 - Quem passa na calçada para um pouco para olhar, e sai correndo se pegar fogo ou explodir.
 - Carro largado no meio da pista por muito tempo o guincho leva. O que é teu na garagem só vai se estiver destruído, e dá para trazer de volta.
 - Na sala todo mundo vê o mesmo socorro.
+
+**Sair e entrar no carro**
+- Quem desce do carro encostado no muro sai pela outra porta, por trás ou pela frente, e nunca do outro lado do muro. Sem lugar nenhum, sobe no teto. Vale também para policial e carona.
+- Chegar num carro que está do outro lado do muro não atravessa mais a parede.
+- Ir pra lá em cima de um prédio te põe do lado de fora.
 
 **Casas no morro**
 - Casa em terreno inclinado agora tem porão de verdade embaixo, com porta, janela ou garagem, em vez de uma caixa preta.
@@ -62,6 +68,10 @@
 **Vacas**
 - Vaca agora anda e galopa mexendo as pernas, com o casco firme no chão e a cabeça erguida quando foge. Antes ela deslizava no pasto.
 - Vaca não é mais fantasma: quem anda bate nela, e ela dá um passo para o lado se tu insistir. Ela também para na cerca, em vez de atravessar.
+
+**Celular com placa de vídeo fraca**
+- O jogo ocupa menos memória nesses celulares: ao tocar em Jogar, a página chega a 368 MB em vez de 415, e a placa de vídeo guarda uns 24 MB a menos enquanto tu jogas. A imagem é a mesma.
+- Se o jogo fechar sozinho, o quadro que aparece na volta mostra a memória da placa na hora em que fechou, e não a dos primeiros 20 segundos.
 
 ## 0.5.0 (30/12/2026)
 

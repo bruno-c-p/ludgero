@@ -1,0 +1,68 @@
+namespace jogo
+
+const STEP_OUT: f32 = 0.65
+
+priv fn Jogo.room_beside(mut j: Jogo, v: Carrinho, x: f32, z: f32, r: f32) -> bool {
+    j.cid.paredes.perto(x, z, 1.0, mut j.perto)
+    if j.cid.paredes.ocupa(j.perto, x, z, r, v.y + 0.4, v.y + 1.7) { return false }
+    for o in j.carros {
+        if o.num == v.num || FROTA[o.tipo].moto || modulo(o.x - x) + modulo(o.z - z) > 12.0 || modulo(o.y - v.y) > 1.5 { continue }
+        if o.solido().empurra(x, z, r).2 > 0.0 { return false }
+    }
+    true
+}
+
+priv fn Jogo.clear_along(mut j: Jogo, v: Carrinho, from: [f32; 2], to: [f32; 2], r: f32) -> bool {
+    let n = std.f32.max(1.0, std.f32.ceil(hip(to[0] - from[0], to[1] - from[1]) / 0.25)).to_u64()
+    for k in 1..=n {
+        let t = k.to_f32() / n.to_f32()
+        let p = ao_lado(v, mistura(from[0], to[0], t), mistura(from[1], to[1], t))
+        if !j.room_beside(v, p[0], p[1], if k == n { 0.3f32 } else { r }) { return false }
+    }
+    true
+}
+
+pub fn Jogo.way_out(mut j: Jogo, v: Carrinho, l: f32, f: f32) -> bool {
+    let fi = FROTA[v.tipo]
+    j.clear_along(v, [limita(l, 0.0f32 - fi.hx, fi.hx), limita(f, 0.0f32 - fi.hz, fi.hz)], [l, f], 0.2)
+}
+
+pub fn Jogo.way_from_inside(mut j: Jogo, v: Carrinho, l: f32, f: f32) -> bool {
+    let fi = FROTA[v.tipo]
+    let straight = std.f32.max(0.0, fi.hz - fi.hx)
+    j.way_out(v, l, f) && j.clear_along(v, [0.0f32, limita(f, 0.0f32 - straight, straight)], [l, f], 0.1)
+}
+
+pub fn Jogo.exit_door(mut j: Jogo, i: u64) -> f32 {
+    let v = j.carros[i]
+    let l = FROTA[v.tipo].hx + STEP_OUT
+    let f = if FROTA[v.tipo].caminhao { FROTA[v.tipo].banco[2] } else { 0.0f32 }
+    for side in [1.0f32, -1.0] { if j.way_from_inside(v, l * side, f) && j.way_out(v, l * side, j.junto_da_porta(v.tipo, side)[1]) { return side } }
+    0.0
+}
+
+pub fn Jogo.exit_spot(mut j: Jogo, v: Carrinho, side: f32) -> Option<[f32; 2]> {
+    let fi = FROTA[v.tipo]
+    let l = (fi.hx + STEP_OUT) * side
+    let door = if fi.caminhao { fi.banco[2] } else { 0.0f32 }
+    let e = fi.hz + STEP_OUT
+    for (a, f) in [(l, door), (0.0f32 - l, door), (l, fi.hz * -0.6), (0.0f32 - l, fi.hz * -0.6), (l, fi.hz * 0.6), (0.0f32 - l, fi.hz * 0.6), (0.0f32, 0.0f32 - e), (0.0f32, e)] {
+        if j.way_from_inside(v, a, f) { return .Some(ao_lado(v, a, f)) }
+    }
+    .None
+}
+
+pub fn Jogo.stand_beside(mut j: Jogo, v: Carrinho, side: f32) -> Pessoa {
+    match j.exit_spot(v, side) {
+        .Some(p) => Pessoa { x: p[0], y: v.y, z: p[1], yaw: v.yaw }
+        .None => Pessoa { x: v.x, y: if FROTA[v.tipo].moto { v.y } else { std.f32.max(v.y, v.topo_em(v.x, v.z, 9999.0)) }, z: v.z, yaw: v.yaw }
+    }
+}
+
+pub fn Jogo.walled_off(mut j: Jogo, v: Carrinho) -> bool {
+    let fi = FROTA[v.tipo]
+    let (s, co) = std.f32.sin_cos(v.yaw)
+    let (dx, dz) = (j.eu.x - v.x, j.eu.z - v.z)
+    let p = ao_lado(v, limita(dx * co - dz * s, 0.0f32 - fi.hx, fi.hx), limita(dx * s + dz * co, 0.0f32 - fi.hz, fi.hz))
+    j.livre_entre([j.eu.x, j.eu.y + 0.9, j.eu.z], [p[0], v.y + 0.9, p[1]], 0.05) < 1.0
+}

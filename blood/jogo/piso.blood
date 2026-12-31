@@ -23,6 +23,7 @@ pub struct Piso {
     placas: Vec<Placa_>
     quadrados: Vec<Vec<Quadrado>>
     prontas: Vec<Vec<u64>>, folhas: Vec<Folhas>, progs: Vec<Prog>, ate: Vec<f32>
+    keep: Vec<f32>
     pub postes: Vec<f32>
     larg: Vec<u64>
     dorme: u32
@@ -31,13 +32,14 @@ pub struct Piso {
     pub quintal: u32
 }
 
-pub fn Piso.novo() -> Piso { Piso { partes: [], town_parts: 0, vindo: 0, abrindo: true, placas: [], quadrados: [], prontas: [], folhas: [], progs: [], ate: [], postes: [], larg: [], dorme: 0, fazendo: NAO, cru: [], malha: Malha.nova(), dono: 0, owner_rows: 0, trinca: 0, praca: 0, letra: 0, lombada: 0, quintal: 0 } }
+pub fn Piso.novo() -> Piso { Piso { partes: [], town_parts: 0, vindo: 0, abrindo: true, placas: [], quadrados: [], prontas: [], folhas: [], progs: [], ate: [], keep: [], postes: [], larg: [], dorme: 0, fazendo: NAO, cru: [], malha: Malha.nova(), dono: 0, owner_rows: 0, trinca: 0, praca: 0, letra: 0, lombada: 0, quintal: 0 } }
 
 pub fn Piso.liga(mut p: Piso) needs { placa.Gl, placa.Pagina } {
     for k in 0..COUROS {
         let c = couro(k)
         p.progs.push(de_noite(T_PISO + k))
         p.ate.push(c.ate)
+        p.keep.push(1.0)
         p.prontas.push([])
         p.folhas.push(Folhas.nova(k))
     }
@@ -269,7 +271,7 @@ pub fn Piso.traz(mut p: Piso, x: f32, z: f32, n: u64) -> bool needs { placa.Gl, 
         let (perto, falta) = (1.0f32, NAO)
         for i in 0..p.placas.len() {
             if p.placas[i].vaga.ni != 0 { continue }
-            let d = p.placas[i].caixa.longe(x, z) / (if p.abrindo { std.f32.min(p.ate[p.placas[i].k], if p.startup { STARTUP_PAVEMENT } else { PISO_ABRINDO }) } else { p.ate[p.placas[i].k] } + 40.0)
+            let d = p.placas[i].caixa.longe(x, z) / (if p.abrindo { std.f32.min(p.reach(p.placas[i].k), if p.startup { STARTUP_PAVEMENT } else { PISO_ABRINDO }) } else { p.reach(p.placas[i].k) } + 40.0)
             let q = p.placas[i].parte
             if p.partes[q].d.len() == 0 {
                 if d < perto && !p.partes[q].pedida {
@@ -304,7 +306,7 @@ pub fn Piso.solta(mut p: Piso, x: f32, z: f32) needs { placa.Gl } {
         let ficam: Vec<u64> = []
         for i in p.prontas[k] {
             let q = p.placas[i]
-            if q.caixa.longe(x, z) < p.ate[k] * 1.4 + 60.0 {
+            if q.caixa.longe(x, z) < p.reach(k) * 1.4 + 60.0 {
                 ficam.push(i)
                 continue
             }
@@ -315,7 +317,7 @@ pub fn Piso.solta(mut p: Piso, x: f32, z: f32) needs { placa.Gl } {
         p.prontas[k] = ficam
     }
     let serve: Vec<bool> = Vec.filled(p.partes.len(), false)
-    for q in p.placas { if q.vaga.ni == 0 && q.caixa.longe(x, z) < p.ate[q.k] + 140.0 { serve[q.parte] = true } }
+    for q in p.placas { if q.vaga.ni == 0 && q.caixa.longe(x, z) < p.reach(q.k) + 140.0 { serve[q.parte] = true } }
     for k in 0..p.partes.len() { if !serve[k] && p.partes[k].d.len() > 0 { p.partes[k] = Parte_ { d: [], pedida: false } } }
 }
 
@@ -331,6 +333,13 @@ pub fn Piso.mapas(p: Piso, t: Pintor) needs { placa.Gl } {
     placa.Gl.liga_tex(2, placa.T2A, t.t_pende)
     placa.Gl.liga_tex(12, placa.T2, p.dono)
     placa.Gl.liga_tex(13, placa.T2, p.trinca)
+}
+
+priv fn Piso.reach(p: Piso, k: u64) -> f32 { p.ate[k] * p.keep[k] }
+
+pub fn Jogo.keeps_pavement(mut j: Jogo) {
+    if !j.weak_phone { return }
+    for k in 0..COUROS { j.piso.keep[k] = j.perto_do_piso(k) }
 }
 
 priv fn Jogo.perto_do_piso(j: Jogo, k: u64) -> f32 {

@@ -58,7 +58,22 @@ function straighten(l) {
   return out;
 }
 
+const OUT = [.6963, -.7178], ACROSS = [.7178, .6963], before = (out, across) => ({ x: 15.83 + OUT[0] * out + ACROSS[0] * across, z: -5.4 + OUT[1] * out + ACROSS[1] * across });
+const MEETINGS = [
+  { kind: 'Steps', name: 'Escadaria da Igreja Matriz', ...before(9, 4), groups: [[5, 4], [5, -4], [6, 8], [6, -8], [9, 3.5], [9, -3.5], [10, 7.5], [10, -7.5], [13, 5], [13, -5]].map(g => before(...g)) },
+  { kind: 'Forecourt', name: 'Pátio da Igreja Matriz', ...before(21, 4), groups: [[17, 5], [17, -6], [20, 10], [20, -10], [23, 5.5], [23, -4], [26, 11], [26, -8], [19, 1], [28, 7]].map(g => before(...g)) },
+  { kind: 'Playground', name: 'Parquinho da praça', from: [[-9, -61], [-12, -70], [-20, -70], [-28, -64], [-34, -58], [-4, -55], [-3, -66], [-30, -48], [-24, -44], [-16, -48], [-8, -46]] },
+];
 const doors = [], left = [];
+const ring = (from, c, n) => { const out = []; for (let k = 0; k < 3; k++) { const a = n * 1.7 + k * 2.094, to = walk(from, { x: c.x + Math.sin(a) * .72, z: c.z + Math.cos(a) * .72 }); if (to && walk(to, from)) out.push(to); } return out.length === 3 ? out : null; };
+function openGround(x, z) { const from = { x, z, y: floor(x, z) }, groups = []; for (let a = 0; a < 9; a++) for (let b = 0; b < 9; b++) { const c = { x: x + (a - 4) * 2, z: z + (b - 4) * 2 }; if (Math.hypot(c.x - x, c.z - z) > 7.5 || Math.hypot(c.x - x, c.z - z) < 1.5 || groups.some(o => Math.hypot(o.x - c.x, o.z - c.z) < 2.6) || ASPHALT(g.e.jogo_piso(g.j, c.x, c.z))) continue; if (ring(from, c, groups.length)) groups.push(c); } return { x, z, groups: groups.slice(0, 6) }; }
+for (const m of MEETINGS) {
+  if (m.from) Object.assign(m, m.from.map(([x, z]) => openGround(x, z)).sort((a, b) => b.groups.length - a.groups.length)[0]);
+  const from = { x: m.x, z: m.z, y: floor(m.x, m.z) }, near = sidewalks(m.x, m.z, 75); let goal = null; const { end } = spread(from, 75, c => { goal = near.find(s => Math.hypot(s.x - c.x, s.z - c.z) < .4 && walk(c, s) && walk({ ...s, y: c.y }, c)); return !!goal; });
+  if (!end) { left.push(`${m.name}: no way from the street`); continue; } const line = straighten([{ x: goal.x, z: goal.z, y: g.e.jogo_altura(g.j, goal.x, goal.z) }, ...chain(end)]), spots = [];
+  for (const [n, c] of m.groups.entries()) spots.push(...ring(from, c, n) ?? []);
+  doors.push({ ...m, line, spots, far: false });
+}
 for (const p of [...shops, ...gyms, ...named]) {
   const inside = !p.trade; let from = { x: p.x, z: p.z, y: floor(p.x, p.z) }, path;
   const reach = 75; let near = sidewalks(p.x, p.z, reach); const far = !near.length && inside; if (far) near = sidewalks(p.x, p.z, 90, rural); if (!near.length) { left.push(`${p.name}: no street within ${reach} m`); continue; }

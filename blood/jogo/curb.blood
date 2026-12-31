@@ -8,6 +8,7 @@ const LOOKS_AHEAD: f32 = 1.1
 const SECONDS_TO_CROSS: f32 = 3.4
 const MOVING: f32 = 1.5
 pub const CROSSES_FIRST: f32 = 1.8
+pub const WALKS_ON_AFTER: f32 = 6.0
 const SECONDS_TO_STEP: f32 = 1.5
 const LOSES_PATIENCE: f32 = 12.0
 const LOOKS_WITHIN: f32 = 140.0
@@ -46,28 +47,47 @@ pub fn Jogo.waits_at_curb(j: Jogo, mut p: Alguem, toward: f32, dt: f32) -> bool 
     false
 }
 
+priv fn Carrinho.slips_past(v: Carrinho) -> bool { FROTA[v.tipo].moto && v.rapidez() < 0.3 }
+
 pub fn Jogo.around_cars(j: Jogo, p: Alguem, toward: f32) -> f32 {
     if p.dist > LOOKS_WITHIN { return toward }
     let (s, c) = std.f32.sin_cos(toward)
     for v in j.carros {
         if modulo(v.x - p.x) > 9.0 || modulo(v.z - p.z) > 9.0 { continue }
         let reach = FROTA[v.tipo].hz + 1.6
-        if hip(v.x - p.x, v.z - p.z) > reach || v.rapidez() >= CRAWLS { continue }
+        if hip(v.x - p.x, v.z - p.z) > reach || v.rapidez() >= CRAWLS || v.slips_past() { continue }
         let o = v.solido()
         if o.empurra(p.x + s * 0.5, p.z + c * 0.5, ELBOW).2 <= 0.0 && o.empurra(p.x + s * 1.0, p.z + c * 1.0, ELBOW).2 <= 0.0 { continue }
         let (sv, cv) = std.f32.sin_cos(v.yaw)
-        let (dx, dz) = (p.x - v.x, p.z - v.z)
-        let along = dx * sv + dz * cv
-        let side: f32 = if dx * cv - dz * sv > 0.0 { 1.0 } else { -1.0 }
-        let end: f32 = if modulo(v.vf) < 0.2 && along > FROTA[v.tipo].hz * 0.4 { 1.0 } else if v.vf < -0.2 { 1.0 } else { -1.0 }
-        return std.f32.atan2(sv * end + cv * side * 0.25, cv * end - sv * side * 0.25)
+        let (gx, gz) = (p.x + s * 6.0, p.z + c * 6.0)
+        let (hx, hz) = (FROTA[v.tipo].hx + 0.5, FROTA[v.tipo].hz + 0.5)
+        let best: f32 = 1.0e9
+        let way = toward
+        for end in [1.0f32, -1.0] {
+            for side in [1.0f32, -1.0] {
+                let x = v.x + sv * end * hz + cv * side * hx
+                let z = v.z + cv * end * hz - sv * side * hx
+                let near = hip(x - p.x, z - p.z)
+                if near < 0.35 { continue }
+                let cost = near + hip(gx - x, gz - z)
+                if v.vf * end > 0.3 { cost += 4.0 }
+                let (ax, az) = ((x - p.x) / near, (z - p.z) / near)
+                if o.empurra(p.x + ax * std.f32.min(near, 0.9), p.z + az * std.f32.min(near, 0.9), 0.16).2 > 0.0 { cost += 12.0 }
+                for w in j.carros { if w.num != v.num && modulo(w.x - x) < 6.0 && modulo(w.z - z) < 6.0 && w.solido().empurra(x, z, 0.3).2 > 0.0 { cost += 8.0 } }
+                if cost < best {
+                    best = cost
+                    way = std.f32.atan2(ax, az)
+                }
+            }
+        }
+        return way
     }
     toward
 }
 
 pub fn Alguem.keep_off_cars(mut p: Alguem, cars: [Carrinho]) {
     for v in cars {
-        if modulo(v.x - p.x) > 7.0 || modulo(v.z - p.z) > 7.0 || v.rapidez() >= CRAWLS || p.y + 0.4 > v.y + FROTA[v.tipo].h || p.y + 1.7 < v.y { continue }
+        if modulo(v.x - p.x) > 7.0 || modulo(v.z - p.z) > 7.0 || v.rapidez() >= CRAWLS || v.slips_past() || p.y + 0.4 > v.y + FROTA[v.tipo].h || p.y + 1.7 < v.y { continue }
         let (nx, nz, q) = v.solido().empurra(p.x, p.z, 0.24)
         if q > 0.0 {
             p.x += nx * q

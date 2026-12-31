@@ -777,6 +777,7 @@ priv fn Jogo.chega_vivo(mut j: Jogo, m: Json, o: u64, dono: u32, ms: f64) {
         if i == NAO {
             if !tem_x { return }
             let lin = j.povo.ocupa_linha()
+            if lin == NAO && j.gives_way(a[0], a[2]) { lin = j.povo.ocupa_linha() }
             if lin == NAO { return }
             let semente = m.num(m.em(x, "r")).to_u32()
             let pm = m.num(m.em(x, "k")) == 1.0
@@ -974,6 +975,8 @@ pub fn Jogo.anima_vizinho(mut j: Jogo, mut p: Alguem, jx: f32, jz: f32, dt: f32)
     let no_papel = papel != NAO && p.sv < 0.25 && jeito != 3.0 && hip(PAPEIS[papel].x - p.x, PAPEIS[papel].z - p.z) < 0.4
     if papel != NAO && !no_papel { j.larga_papel(mut p.corpo, papel, dt) }
     if p.sv > 0.25 { p.corpo.passeia(j.gente, p.sv, dt) } else if no_papel { j.faz_papel(mut p.corpo, papel, p.s, PAPEIS[papel].vez, p.id.to_f32() * 1.7 % 9.0, dt) } else if jeito == 1.0 { p.corpo.conversa(j.gente, p.vez, j.tempo, dt, mut j.vida.so) } else { p.corpo.para(j.gente, dt, mut j.vida.so) }
+    if p.carries == .Cup && p.sv < 0.25 && !no_papel { p.holds_cup(j.tempo, dt) } else if p.holding { p.corpo.leva([0.0f32; 3], [0.0f32; 3], false, false, 0.0, 0.0, 9.0, dt) }
+    p.holding = p.carries == .Cup || (p.holding && p.corpo.fd > 0.01)
     if p.pm {
         p.mira = jeito == 2.0
         let longe = p.mira && p.dist >= 22.0

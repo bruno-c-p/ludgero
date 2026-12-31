@@ -639,6 +639,7 @@ pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
             17 => j.gente.jeitos[p.lin].forma // muscle
             18 => p.vida // health
             19 => if j.povo.passando(p.id) { 1.0f32 } else { 0.0f32 } // vaulting: 1 while getting over an obstacle
+            25 => if p.carries == .Bag { 1.0f32 } else if p.carries == .Cup { 2.0f32 } else { 0.0f32 } // carries: 0 nothing, 1 a shopping bag, 2 a drink
             23 => p.visit.number() // visit: 0 none, 1 on the way to a door, 2 going in, 3 standing there, 4 walking back
             24 => p.door.to_f32() // visitDoor: which door of doorsteps.blood, when visiting
             22 => if p.watches { 1.0f32 } else { 0.0f32 } // watching: 1 while stopped to look at an accident

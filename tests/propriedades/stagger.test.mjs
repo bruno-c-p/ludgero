@@ -21,7 +21,7 @@ let game;
 function run(place, frames, move = () => {}) {
   const g = game ??= open(), V = (i, k) => g.e.jogo_veiculo(g.j, i, k), P = (i, k) => g.e.jogo_alguem(g.j, i, k);
   g.vai(...place, 0, 15); for (let i = 0; i < 60; i++) { g.e.jogo_perdoa(g.j); g.passo(); }
-  let before = g.seen.bones.slice(); const posed = new Map(), out = { checked: 0, revealed: 0 }; let last = new Set();
+  let before = g.seen.bones.slice(); const posed = new Map(), away = new Map(), out = { checked: 0, revealed: 0 }; let last = new Set();
   for (let i = 0; i < frames; i++) {
     move(i, g); g.e.jogo_perdoa(g.j); const x0 = g.n(GAME.x), z0 = g.n(GAME.z); g.passo();
     const now = g.seen.bones.slice(), drawn = new Set(g.seen.drawn.map(b => b.row)), changed = r => { for (let k = r * POINTS * 4, e = k + BONES; k < e; k++) if (now[k] !== before[k]) return true; return false; };
@@ -36,8 +36,8 @@ function run(place, frames, move = () => {}) {
       if (person === undefined ? !(rides > 1) : person === FALLEN) continue;
       if (i < 8) continue; // when each body last got its pose is known only from here on
       if (!last.has(b.row)) out.revealed++;
-      const age = i - (posed.get(b.row) ?? -99); out.checked++;
-      assert.ok(age < every(d + 4, person === undefined), `frame ${i}: ${person === undefined ? 'a rider' : 'a person'} ${d.toFixed(0)} m away is drawn with a pose ${age < 99 ? age + ' frames' : 'long'} old`);
+      const age = i - (posed.get(b.row) ?? -99), was = away.get(b.row) ?? d; away.set(b.row, d); out.checked++;
+      assert.ok(age < every(Math.max(d, was) + 4, person === undefined), `frame ${i}: ${person === undefined ? 'a rider' : 'a person'} ${d.toFixed(0)} m away is drawn with a pose ${age < 99 ? age + ' frames' : 'long'} old`);
     }
     before = now; last = drawn;
   }

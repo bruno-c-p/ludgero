@@ -13,6 +13,6 @@ async function collect(mode) {
 }
 const isData = u => /\.(bin|json|webp|jpg)$/.test(u) && !/^\/img\//.test(u), toName = u => u.startsWith('/blood/') ? u.slice(7) : '..' + u;
 const phone = (await collect('&toque')).filter(isData).map(toName), pc = (await collect('')).filter(isData).map(toName); await b.close(); server.close();
-const stage = u => /arv\/q\/|^piso\//.test(u) ? 1 : /mask\.webp|fusca/.test(u) || !/\.(webp|jpg)$|frota\/|^portas\//.test(u) ? 0 : 2, byStage = l => [0, 1, 2].map(k => l.filter(u => stage(u) === k));
+const stage = u => /arv\/q\/|^piso\//.test(u) ? 1 : /mask\.m\.webp|fusca/.test(u) || !/\.(webp|jpg)$|frota\/|^portas\//.test(u) ? 0 : 2, byStage = l => [0, 1, 2].map(k => l.filter(u => stage(u) === k));
 const both = byStage(phone.filter(u => pc.includes(u))), only = (l, o) => byStage(l.filter(u => !o.includes(u)));
 fs.writeFileSync(new URL('startup_files.json', import.meta.url), JSON.stringify({ dos: both, celular: only(phone, pc), computador: only(pc, phone) }, null, 0).replaceAll('","', '",\n"') + '\n'); console.log(both.length, 'on both,', phone.length - both.length, 'phone only,', pc.length - both.length, 'desktop only'); process.exit(0);

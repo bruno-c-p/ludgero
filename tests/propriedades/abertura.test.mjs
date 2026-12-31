@@ -31,7 +31,7 @@ test('what happens after a jump does not depend on when its files arrive', () =>
 test('what startup leaves for later does not change traffic or people when it arrives', () => paraTodo(3, s => ({ date: s.inteiro(1.7e9, 1.9e9), hour: s.um([8, 15, 22]), chance: s.entre(.8, .99), seed: s.inteiro(1, 1e9), frames: s.inteiro(120, 400), place: s.um(PLACES) }), ({ date, hour, chance, seed, frames, place }) => {
   const held = [], [quick, slow] = [0, chance].map(c => {
     const g = abreJogo({ data: date }), luck = new Sorte(seed), seen = []; g.e.jogo_estado(g.j, 1); let n = 0;
-    g.holdFiles(u => /arv\/q\/|piso\/|chao\/|detalhe\/|data\/mask/.test(u) && luck.sim(c) && ++n > 0); for (let i = 0; i < frames; i++) g.passo(); g.holdFiles(null); held.push(n); seen.push(mundo(g)); g.vai(...place, 0, hour); seen.push(mundo(g)); return seen;
+    g.holdFiles(u => /arv\/q\/|piso\/|chao\/|detalhe\/|data\/mask\.webp/.test(u) && luck.sim(c) && ++n > 0); for (let i = 0; i < frames; i++) g.passo(); g.holdFiles(null); held.push(n); seen.push(mundo(g)); g.vai(...place, 0, hour); seen.push(mundo(g)); return seen;
   });
   assert.ok(held[1] > 0, 'no file was held: this case proves nothing');
   for (const [i, when] of [`${frames} frames after startup`, 'after the first jump'].entries()) assert.deepEqual(slow[i], quick[i], when);
@@ -93,8 +93,8 @@ test('the game opens without the far detail, the world goes on, it comes in whil
 });
 
 test('the game opens with the half-size woods mask, and the whole one comes after without waiting for it', () => {
-  const startup = Object.values(JSON.parse(le('pipeline/blood/startup_files.json'))).flat(2); assert.ok(startup.includes('light/mask.webp') && !startup.includes('../data/mask.webp'), 'startup downloads the whole mask');
-  let held = 0; const g = abreJogo({ traffic: false, hold: u => /data\/mask/.test(u) && ++held > 0 }); g.e.jogo_estado(g.j, 1); assert.equal(g.n(GAME.wholeMask), 0);
+  const startup = Object.values(JSON.parse(le('pipeline/blood/startup_files.json'))).flat(2); assert.ok(startup.includes('../data/mask.m.webp') && !startup.includes('../data/mask.webp'), 'startup downloads the whole mask');
+  let held = 0; const g = abreJogo({ traffic: false, hold: u => /data\/mask\.webp/.test(u) && ++held > 0 }); g.e.jogo_estado(g.j, 1); assert.equal(g.n(GAME.wholeMask), 0);
   const clock = g.n(GAME.clock); for (let i = 0; i < 60; i++) g.passo(); assert.ok(held > 0, 'the whole mask was not asked for: this case proves nothing'); assert.ok(g.n(GAME.clock) !== clock, 'the world waited for a photo'); assert.equal(g.n(GAME.wholeMask), 0);
   g.holdFiles(null); for (let i = 0; i < 10 && !g.n(GAME.wholeMask); i++) g.passo(); assert.equal(g.n(GAME.wholeMask), 1, 'the whole mask arrived and was not put on the GPU');
 });

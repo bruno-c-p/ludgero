@@ -38,7 +38,7 @@ const JOGANDO: u32 = 1
 const PARADO_: u32 = 2
 const ABERTURA: [(u32, str); 19] = [
     (1, "mundo.json"), (2, "chao/longe.bin"), (3, "guias.bin"),
-    (5, "quadras.json"), (MASCARA, "light/mask.webp"), (7, "modelo arvores"), (8, "modelo sibipiruna"),
+    (5, "quadras.json"), (MASCARA, "../data/mask.m.webp"), (7, "modelo arvores"), (8, "modelo sibipiruna"),
     (9, "modelo jeriva"), (10, "modelo igreja"), (11, "modelo canteiro"), (15, "modelo objetos"),
     (12, "../data/frota/fusca.bin+portas/fusca.bin"), (13, "../gente/gente.bin"), (16, "pecinhas.bin"), (17, "nave.bin"), (20, "serra.bin"),
     (14, "detalhe.bin"), (18, "mato.bin"), (19, "pele.bin"),

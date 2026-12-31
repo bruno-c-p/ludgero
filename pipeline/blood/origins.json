@@ -321,7 +321,8 @@
         "game/blood/mato0.m.webp",
         "game/blood/mato2.m.webp",
         "game/blood/mato3.m.webp",
-        "game/blood/light/*.webp"
+        "game/blood/light/*.webp",
+        "game/data/mask.m.webp"
       ],
       "rebuild": "python3 pipeline/blood/small_copies.py",
       "reads": [
@@ -333,7 +334,7 @@
         "game/blood/mato0.webp": "game/blood/mato0.m.webp",
         "game/blood/mato2.webp": "game/blood/mato2.m.webp",
         "game/blood/mato3.webp": "game/blood/mato3.m.webp",
-        "game/data/mask.webp": "game/blood/light/mask.webp"
+        "game/data/mask.webp": "game/data/mask.m.webp"
       }
     },
     "gauges.mjs": {

@@ -63,6 +63,11 @@ def ground(f):
     Image.fromarray(m).save(f.replace('.webp', '.m.webp'), lossless=True, quality=100, method=6)
 
 
+def mask(f):
+    a = np.asarray(Image.open(f).convert('RGB'))
+    Image.fromarray(np.round(half(a)).astype(np.uint8)).save(f.replace('.webp', '.m.webp'), lossless=True, quality=100, method=6)
+
+
 def weeds(f):
     # mato0 and mato2 are color on top and cutout below. mato3 is relief: each channel goes in a gray strip, because webp blurred it in color; the cutout is the fourth
     m = half(np.asarray(Image.open(f).convert('RGB')))
@@ -86,7 +91,7 @@ def light(t):
 LIGHT = [(f'mat/c/{k:02d}.webp', f'material{k:02d}', 70) for k in range(31)]
 LIGHT += [(f"gente/{'m/' if k % 15 != 6 else ''}{'n' if k > 14 else ''}{k % 15:02d}.webp", f'person{k:02d}', 75) for k in range(30)]
 LIGHT += [('blood/mato0.m.webp', 'mato0', 80), ('blood/mato1.webp', 'mato1', 75), ('blood/mato2.m.webp', 'mato2', 80), ('blood/mato3.m.webp', 'mato3', 80)]
-LIGHT += [('blood/placas0.webp', 'placas0', 80), ('blood/placas1.webp', 'placas1', 80), ('blood/chapas.webp', 'chapas', 80), ('data/ground.jpg', 'ground', 75), ('blood/quintal.m.webp', 'yard', 100), ('data/mask.webp', 'mask', 100)]
+LIGHT += [('blood/placas0.webp', 'placas0', 80), ('blood/placas1.webp', 'placas1', 80), ('blood/chapas.webp', 'chapas', 80), ('data/ground.jpg', 'ground', 75), ('blood/quintal.m.webp', 'yard', 100)]
 LIGHT += [(f'ceu/{n}.webp', f'sky{k}', 88) for k, n in enumerate(('dia', 'tarde', 'poente'))]
 
 
@@ -96,7 +101,7 @@ def run(t):
 
 if __name__ == '__main__':
     l = [(material, f) for f in glob.glob(f'{GAME}/mat/m/*.webp')] + [(clothes, f) for f in glob.glob(f'{GAME}/gente/*.webp')]
-    l += [(ground, f'{GAME}/blood/{n}.webp') for n in ('quintal',)] + [(weeds, f'{GAME}/blood/mato{n}.webp') for n in (0, 2, 3)]
+    l += [(ground, f'{GAME}/blood/{n}.webp') for n in ('quintal',)] + [(weeds, f'{GAME}/blood/mato{n}.webp') for n in (0, 2, 3)] + [(mask, f'{GAME}/data/mask.webp')]
     with ProcessPoolExecutor() as ex:
         list(ex.map(run, l))
         list(ex.map(light, LIGHT))

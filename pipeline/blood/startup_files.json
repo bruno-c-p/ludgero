@@ -5,7 +5,7 @@
 "chao/longe.bin",
 "guias.bin",
 "quadras.json",
-"light/mask.webp",
+"../data/mask.m.webp",
 "portas/fusca.bin",
 "../data/frota/fusca.bin",
 "../gente/gente.bin",

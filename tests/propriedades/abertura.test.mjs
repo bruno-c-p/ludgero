@@ -102,3 +102,10 @@ test('the game opens with the half-size woods mask, and the whole one comes afte
   const clock = g.n(GAME.clock); for (let i = 0; i < 60; i++) g.passo(); assert.ok(held > 0, 'the whole mask was not asked for: this case proves nothing'); assert.ok(g.n(GAME.clock) !== clock, 'the world waited for a photo'); assert.equal(g.n(GAME.wholeMask), 0);
   g.holdFiles(null); for (let i = 0; i < 10 && !g.n(GAME.wholeMask); i++) g.passo(); assert.equal(g.n(GAME.wholeMask), 1, 'the whole mask arrived and was not put on the GPU');
 });
+
+test('the tables model is asked for after the game opens, and its photos are sharpened however late it comes', () => {
+  const startup = Object.values(JSON.parse(le('pipeline/blood/startup_files.json'))).flat(2); assert.ok(!startup.some(u => /mesas/.test(u)), 'startup downloads the tables');
+  let held = 0; const g = abreJogo({ hold: u => /mesas\.bin/.test(u) && ++held > 0 }), tables = () => g.photos.filter(u => /photos\/.\/mesas/.test(u)).length; g.e.jogo_estado(g.j, 1);
+  for (let i = 0; i < 600; i++) g.passo(.03); assert.ok(held > 0, 'the tables were not asked for: this case proves nothing'); assert.equal(tables(), 0); assert.ok(!g.photos.some(u => /^quintal/.test(u)), 'sharpening went past the tables without them');
+  g.holdFiles(null); for (let i = 0; i < 600; i++) g.passo(.03); assert.ok(tables() > 0, 'the photos of the tables were never asked for'); assert.ok(g.photos.some(u => /^quintal/.test(u)), 'sharpening stopped at the tables');
+});

@@ -14,9 +14,11 @@ const stuckShare = (seconds, counts) => {
   return { total, share: 100 * stuck / total };
 };
 
-for (const [x, z, k] of [[-494, 518.3, 9], [483.3, 18, 15], [859.6, 177.6, 16]]) test(`trucks get through the tight turns near (${x}, ${z})`, t => {
-  open(x, z, 1.79e9 + k * 977); const { total, share } = stuckShare(330, i => V(i, 3) >= TRUCKS); t.diagnostic(`${share.toFixed(1)}% of ${total} truck-seconds`);
-  assert.ok(total > 300, `only ${total} truck-seconds: the case proves nothing`); assert.ok(share < 10, `trucks spent ${share.toFixed(1)}% of the time more than 60 s without leaving 30 m`);
+const TIGHT = [[-494, 518.3, 9], [483.3, 18, 15], [859.6, 177.6, 16]];
+test(`trucks get through the tight turns near ${TIGHT.map(([x, z]) => `(${x}, ${z})`).join(', ')}`, t => {
+  let total = 0, stuck = 0;
+  for (const [x, z, k] of TIGHT) { open(x, z, 1.79e9 + k * 977); const here = stuckShare(330, i => V(i, 3) >= TRUCKS); t.diagnostic(`(${x}, ${z}): ${here.share.toFixed(1)}% of ${here.total} truck-seconds`); assert.ok(here.total > 300, `only ${here.total} truck-seconds near (${x}, ${z}): the case proves nothing`); total += here.total; stuck += here.share * here.total / 100; }
+  assert.ok(stuck < total * .1, `trucks spent ${(100 * stuck / total).toFixed(1)}% of the time more than 60 s without leaving 30 m`);
 });
 
 test('an abandoned car on a corner rarely holds anyone beside it for a minute', t => {

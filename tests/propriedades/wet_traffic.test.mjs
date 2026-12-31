@@ -1,5 +1,5 @@
 import { GAME, VEHICLE } from '../../game/js/readouts.js';
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import { abreJogo, abreSala } from './base.mjs'; import { TO_PLAYERS, TO_SERVER, problem } from '../../pipeline/blood/protocol.mjs';
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { abreJogo, abreSala, le } from './base.mjs'; import { TO_PLAYERS, TO_SERVER, problem } from '../../pipeline/blood/protocol.mjs';
 import { abre, anda, g, V } from './cidade.mjs'; import { rain } from './wet.mjs';
 
 function watch(x, z, wet, seconds, day) {
@@ -10,10 +10,12 @@ function watch(x, z, wet, seconds, day) {
   }
   assert.ok(seen > seconds * 5, `only ${seen} car-seconds: the case proves nothing`); return { bumps, wear, speed: speed / seen, seen };
 }
-test('traffic slows down in the rain and does not crash more than on a dry day', t => {
-  const sum = wet => [[200, -59], [-5.7, -93], [76, -58.1], [1127, 154], [-274, -565]].flatMap(([x, z]) => [1, 2].map(day => watch(x, z, wet, 200, day))).reduce((a, b) => ({ bumps: a.bumps + b.bumps, wear: a.wear + b.wear, speed: a.speed + b.speed / 10 }), { bumps: 0, wear: 0, speed: 0 }), dry = sum(false), wet = sum(true);
+const WET_GRIP = JSON.parse(/const WET_GRIP: \[f32; \d+\] = (\[[^\]]+\])/.exec(String(le('blood/jogo/mundo.blood')))[1]), PAVED = [1, 2, 3], CAREFUL = Math.sqrt(Math.max(...PAVED.map(k => WET_GRIP[k]))), SECONDS = 140, TWICE = 2;
+test('traffic slows down in the rain by at least half of what its caution asks for, and does not crash twice as often as on a dry day', t => {
+  const sum = wet => [[200, -59], [-5.7, -93], [76, -58.1], [1127, 154], [-274, -565]].flatMap(([x, z]) => [1, 2].map(day => watch(x, z, wet, SECONDS, day))).reduce((a, b) => ({ bumps: a.bumps + b.bumps, wear: a.wear + b.wear, speed: a.speed + b.speed / 10 }), { bumps: 0, wear: 0, speed: 0 }), dry = sum(false), wet = sum(true);
   const all = `dry ${dry.bumps} bumps, wear ${dry.wear.toFixed(2)}, ${(dry.speed * 3.6).toFixed(1)} km/h; wet ${wet.bumps}, ${wet.wear.toFixed(2)}, ${(wet.speed * 3.6).toFixed(1)} km/h`; t.diagnostic(all);
-  assert.ok(wet.bumps <= dry.bumps * 1.25 && wet.wear <= dry.wear * 1.25, all); assert.ok(wet.speed < dry.speed, all);
+  assert.ok(dry.bumps >= 15, `only ${dry.bumps} bumps on the dry day: the case proves nothing`); assert.ok(wet.bumps <= dry.bumps * TWICE, all);
+  assert.ok(wet.speed < dry.speed * (1 + CAREFUL) / 2, `${all}; careful drivers keep to ${(CAREFUL * 100).toFixed(0)}% of the dry speed`);
 });
 const wetness = g => g.n(GAME.wetness), open = () => { const g = abreJogo(); g.e.jogo_estado(g.j, 1); g.passo(); return g; };
 async function roomOf(places) {

@@ -14,10 +14,25 @@ export const pega = () => { if (g.n(GAME.deliveryActive)) return; g.vai(...LOJA(
 
 const people = () => Array.from({ length: g.n(GAME.personCount) }, (_, i) => i);
 export const officers = () => people().filter(i => A(i, PERSON.activity) === 5 && !A(i, PERSON.simulatedBy)).map(i => ({ id: A(i, PERSON.id), x: A(i, PERSON.x), z: A(i, PERSON.z), speed: A(i, PERSON.speed) }));
-const wanted = () => { if (!g.n(GAME.stars)) g.e.jogo_encrenca(g.j); };
-export function hideFromOfficers(street, [x, z], up = 0) {
-  g.vai(...street, 0, 15);
-  for (let q = 0; q < 2700 && officers().length < 2; q++) { g.e.jogo_perdoa(g.j); wanted(); g.passo(1 / 30); }
-  assert.ok(officers().length, `no officer stepped out at ${street}: the case proves nothing`); wanted();
+const wanted = () => { if (!g.n(GAME.stars)) g.e.jogo_encrenca(g.j); }, PATROL_FUSCA = 512 + 2, BLOCKED = -9000, CELL = .5, CELLS = 4096;
+export function hideFromOfficers(street, [x, z], up = 0, yaw = 0, emptyStreet = true) {
+  g.vai(...street, yaw, 15); if (emptyStreet) g.e.jogo_rua_vazia(g.j); wanted();
+  for (let k = 0; !g.e.jogo_surge(g.j, PATROL_FUSCA); k++) { assert.ok(k < 600, 'the patrol car did not arrive: the case proves nothing'); g.passo(1 / 30); }
+  for (let q = 0; q < 90 && officers().length < 2; q++) { wanted(); g.passo(1 / 30); }
+  assert.equal(officers().length, 2, `the officers did not step out at ${street}: the case proves nothing`); wanted();
   g.e.jogo_enfia(g.j, x, g.e.jogo_altura(g.j, x, z) + .1 + up, z);
+}
+const step = (a, b) => g.e.jogo_walk ? g.e.jogo_walk(g.j, a.x, a.y, a.z, b.x, b.z) : [.3, .9, 1.5].some(up => g.e.jogo_parede(g.j, a.x, a.y + up, a.z, b.x, a.y + up, b.z) < 1) ? BLOCKED : g.e.jogo_altura(g.j, b.x, b.z);
+export const walksStraight = ([ax, az], [bx, bz]) => step({ x: ax, y: g.e.jogo_altura(g.j, ax, az), z: az }, { x: bx, z: bz }) > BLOCKED;
+export function shortestWalk([ax, az], [bx, bz], reach = 1) {
+  const left = n => Math.hypot(n.x - bx, n.z - bz), key = (i, k) => (i + CELLS / 2) * CELLS + k + CELLS / 2, best = new Map([[key(0, 0), 0]]), open = [{ x: ax, z: az, y: g.e.jogo_altura(g.j, ax, az), i: 0, k: 0, cost: 0 }];
+  while (open.length) {
+    let next = 0; for (let n = 1; n < open.length; n++) if (open[n].cost + left(open[n]) < open[next].cost + left(open[next])) next = n;
+    const at = open.splice(next, 1)[0]; if (at.cost > best.get(key(at.i, at.k))) continue; if (left(at) < reach + CELL) return at.cost + Math.max(0, left(at) - reach); if (at.cost > 400) break;
+    for (let di = -1; di <= 1; di++) for (let dk = -1; dk <= 1; dk++) {
+      const i = at.i + di, k = at.k + dk, cost = at.cost + CELL * Math.hypot(di, dk); if (!di && !dk || cost >= (best.get(key(i, k)) ?? Infinity)) continue;
+      const to = { x: ax + i * CELL, z: az + k * CELL, i, k, cost }; to.y = step(at, to); if (to.y > BLOCKED) { best.set(key(i, k), cost); open.push(to); }
+    }
+  }
+  return Infinity;
 }

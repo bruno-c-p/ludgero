@@ -57,15 +57,15 @@ test('9f369e93: caminhão com um carro largado já do lado da carroceria segue v
   assert.ok(provados, 'nenhum caminhão no trânsito: o caso não prova nada');
 });
 
-test('carro parado com uma moto estacionada já do lado dele sai do lugar', async () => {
+test('carro parado com uma moto estacionada já do lado dele sai do lugar', async t => {
   let provados = 0;
-  await paraTodo(8, sorte, noJogo(async (_, { s }) => {
-    const S = new Sorte(s), q = vindo(S, i => V(i, VEHICLE.model) < 52); if (q === null) return;
+  await paraTodo(6, sorte, ({ s }) => {
+    abre({ data: 1.79e9 + s % 1e6 }); const S = new Sorte(s), q = vindo(S, i => V(i, VEHICLE.model) < 52); if (q === null) return;
     let i = acha(q); const a = V(i, VEHICLE.heading), lado = S.um([-1, 1]); larga(...frente(i, 0, 1.7 * lado), a + S.entre(.6, .9), CG); i = acha(q); if (i < 0) return; g.e.jogo_empurra(g.j, i, 0);
     const de = [V(i, VEHICLE.x), V(i, VEHICLE.z)]; roda(15); i = acha(q); if (i < 0) return; const d = Math.hypot(V(i, VEHICLE.x) - de[0], V(i, VEHICLE.z) - de[1]);
     provados++; assert.ok(d > 4, `andou só ${d.toFixed(1)} m em 15 s, modelo ${V(i, VEHICLE.model)}`);
-  }));
-  assert.ok(provados, 'nenhum carro no trânsito: o caso não prova nada');
+  });
+  abre(); t.diagnostic(`${provados} carros com a moto do lado`); assert.ok(process.env.SEMENTE || provados >= 3, `só ${provados} carros com a moto do lado: o caso não prova nada`);
 });
 
 test('b343c140: o trânsito não freia por quem está muitos metros abaixo, como quem nada sob a ponte', async () => {

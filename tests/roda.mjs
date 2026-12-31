@@ -49,7 +49,7 @@ const GLOBAIS = execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim()
 const modulo = f => { const r = createRequire('/usr/lib/node_modules/'); return r(r.resolve(f, { paths: ['/usr/lib/node_modules', ...(process.env.NODE_PATH || '').split(path.delimiter).filter(Boolean), GLOBAIS] })); };
 const playwright = () => { try { return modulo('playwright/package.json').version; } catch { return ''; } };
 const MAQUINA = [process.platform, os.release(), process.arch, process.version, playwright()].join();
-const EXPERIMENT = ['LUDGERO_REV', 'LUDGERO_WASM', 'PONTE', 'SEMENTE', 'VEZES', 'RAIZ', 'PORTA', 'REDE', 'URL_', 'CHROME', 'PLAYWRIGHT'].filter(v => process.env[v]);
+const EXPERIMENT = ['LUDGERO_REV', 'LUDGERO_WASM', 'LUDGERO_START', 'PONTE', 'SEMENTE', 'VEZES', 'RAIZ', 'PORTA', 'REDE', 'URL_', 'CHROME', 'PLAYWRIGHT'].filter(v => process.env[v]);
 const BLOOD = arvore('blood'), chave = t => soma([CONTEUDO, BLOOD, MAQUINA, t.soma, ...t.argumentos].join('|'));
 const ficha = k => path.join(PASTA, k + '.json');
 const lido = k => { try { return JSON.parse(fs.readFileSync(ficha(k), 'utf8')); } catch { return null; } };

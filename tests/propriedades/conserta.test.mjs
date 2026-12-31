@@ -75,9 +75,9 @@ const defronte = () => {
 };
 
 test('quem vem de frente freia para quem está contornando um carro largado, em vez de bater nele embalado', async () => {
-  let provados = 0; const ruins = []; abre();
+  let provados = 0; const ruins = [];
   await paraTodo(30, s => ({ folga: s.entre(3, 8), s: s.inteiro(4000, 1e9) }), ({ s, folga }) => {
-    const S = new Sorte(s); let par = null;
+    abre({ data: 1.79e9 + s % 1e6 }); const S = new Sorte(s); let par = null;
     for (let k = 0; k < 6 && !par; k++) { vai(...S.um(PRACAS)); simula(8, t => !(t > 1 && (par = defronte()))); }
     if (!par) return; const [q, w] = par, i = acha(q), e = larga(...frente(i, 8 + V(i, VEHICLE.speed) ** 2 / 10 + folga), V(i, VEHICLE.heading)); if ([q, w, e].some(n => acha(n) < 0)) return;
     const b0 = acha(w), h = V(b0, VEHICLE.heading); if (carros().some(k => { const x = V(k, VEHICLE.x) - V(b0, VEHICLE.x), z = V(k, VEHICLE.z) - V(b0, VEHICLE.z), f = x * Math.sin(h) + z * Math.cos(h); return V(k, VEHICLE.driver) === 0 && V(k, VEHICLE.id) !== e && f > 0 && f < 70 && Math.abs(x * Math.cos(h) - z * Math.sin(h)) < 3; })) return;

@@ -508,9 +508,10 @@ pub fn Jogo.persegue(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: f32) {
         return
     }
     let e = j.pol.estrelas.to_f32()
+    let can_stop = if de_carro { 99.0f32 } else { 6.5f32 + (d - 14.0) * 0.4 }
     if d < 55.0 && j.livre_entre([c.x, c.y + 1.0, c.z], [x, y + 1.0, z], 1.0) > 0.95 {
         let l = limita(d / 25.0, 0.0, 1.2)
-        guia(mut c, mut q, x + vx * l, z + vz * l, (if de_carro { 20.0f32 + e * 4.0 + pv * 0.5 } else { 15.0f32 }) * careful(1.0f32 - c.slick), dt, true)
+        guia(mut c, mut q, x + vx * l, z + vz * l, (if de_carro { 20.0f32 + e * 4.0 + pv * 0.5 } else { std.f32.min(15.0, can_stop) }) * careful(1.0f32 - c.slick), dt, true)
         return
     }
     let k = NAO
@@ -538,7 +539,7 @@ pub fn Jogo.persegue(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: f32) {
     let px = j.pol.rotas[k].pts[i * 2]
     let pz = j.pol.rotas[k].pts[i * 2 + 1]
     let dobra = modulo(volta(std.f32.atan2(j.pol.rotas[k].pts[a * 2] - px, j.pol.rotas[k].pts[a * 2 + 1] - pz) - std.f32.atan2(px - j.pol.rotas[k].pts[o * 2], pz - j.pol.rotas[k].pts[o * 2 + 1])))
-    guia(mut c, mut q, px, pz, (19.0f32 + e * 3.5) * (1.0f32 - std.f32.min(0.65, dobra * 0.55)) * careful(1.0f32 - c.slick), dt, true)
+    guia(mut c, mut q, px, pz, std.f32.min((19.0f32 + e * 3.5) * (1.0f32 - std.f32.min(0.65, dobra * 0.55)), can_stop) * careful(1.0f32 - c.slick), dt, true)
 }
 
 pub fn Jogo.envelhece_rotas(mut j: Jogo, dt: f32) { for i in 0..j.pol.rotas.len() { j.pol.rotas[i].t -= dt } }

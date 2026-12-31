@@ -5,7 +5,7 @@ pub const PONTOS: u64 = 110
 pub const LINHAS: u64 = 112
 pub const CORPOS: u64 = 15
 
-const NOMES_PASSO: [str; 17] = ["devagar", "anda", "anda2", "rapido", "corre", "parado", "parado2", "olha", "espera", "fala", "fala2", "fala3", "ouve", "ri", "fone", "oi", "senta"]
+const NOMES_PASSO: [str; 18] = ["devagar", "anda", "anda2", "rapido", "corre", "parado", "parado2", "olha", "espera", "fala", "fala2", "fala3", "ouve", "ri", "fone", "oi", "senta", "dispara"]
 pub const DEVAGAR: u64 = 0
 pub const CORRE_: u64 = 4
 pub const PARADO: u64 = 5
@@ -14,6 +14,9 @@ pub const OUVE: u64 = 12
 pub const RI: u64 = 13
 pub const FONE: u64 = 14
 pub const SENTA: u64 = 16
+pub const DISPARA: u64 = 17
+pub const DRUNK: u64 = 18
+pub fn is_gait(k: u64) -> bool { k <= CORRE_ || k == DISPARA }
 
 pub struct Passo { pub n: u64, pub fps: f32, pub v: f32, pub hq: f32, pub q: Vec<f32>, pub r: Vec<f32> }
 
@@ -39,6 +42,7 @@ pub struct Gente {
     pub vao: u32
     pub rosto: u32 = 0
     pub jeitos: Vec<Jeito>
+    pub drunk: u64 = NAO
     pub tela: Vec<f32>, dirty: Vec<bool>
     pub l: Vec<f32>, pub q: Vec<f32>, pub p: Vec<f32>
 }
@@ -140,6 +144,37 @@ priv fn fios(j: Json, a: u64, b: [u8], nv: u64, ix: [f32], v0: u32, homem: bool,
 
 pub fn Gente.nova() -> Gente { Gente { pai: [], av: [], passos: [], ciclos: [], atos: [], pronta: Vec.filled(OSSOS * 4, 0.0), pronta_r: [0.0f32; 3], com_pronta: false, vao: 0, jeitos: Vec.filled(LINHAS, Jeito {}), tela: Vec.filled(PONTOS * LINHAS * 4, 0.0), dirty: Vec.filled(LINHAS, true), l: Vec.filled(OSSOS * 4, 0.0), q: Vec.filled(OSSOS * 4, 0.0), p: Vec.filled(OSSOS * 3, 0.0) } }
 
+priv fn le_passo(j: Json, b: [u8], c: u64) -> Passo {
+    let k = j.num(j.em(c, "n")).to_u64()
+    let q3 = solta(b, j.num(j.em(c, "q")).to_u64(), k, OSSOS * 3, 1.0 / 16000.0)
+    let q: Vec<f32> = Vec.with_capacity(k * OSSOS * 4)
+    for i in 0..k * OSSOS {
+        let x = q3[i * 3]
+        let y = q3[i * 3 + 1]
+        let z = q3[i * 3 + 2]
+        q.push(x)
+        q.push(y)
+        q.push(z)
+        q.push(std.f32.sqrt(std.f32.max(0.0, 1.0f32 - x * x - y * y - z * z)))
+    }
+    Passo { n: k, fps: j.f(j.em(c, "fps")), v: j.f(j.em(c, "v")), hq: j.f(j.em(c, "hq")), q, r: solta(b, j.num(j.em(c, "r")).to_u64(), k, 3, 1.0 / 8000.0) }
+}
+
+pub fn Gente.learn_drunk(mut g: Gente, d: [u8]) {
+    if d.len() < 8 || g.drunk != NAO { return }
+    let n = u32le(d, 0).to_u64()
+    let j = Json.le(d[4..4 + n])
+    let b = d[4 + n..]
+    g.drunk = g.passos.len()
+    for name in ["f_porre", "m_porre"] {
+        let k = g.passos.len()
+        g.passos.push(le_passo(j, b, j.em(j.em(0, "cl"), name)))
+        g.ciclos.push(g.mede_ciclo(k, if k == g.drunk { 0 } else { JOGADOR_ }))
+    }
+    let soles = j.nums(j.em(0, "sola"))
+    for i in 0..g.av.len() { g.av[i].sola.push(soles[i]) }
+}
+
 pub fn le_gente(d: [u8]) -> (Gente, Malha, Vec<u32>) {
     let n = u32le(d, 0).to_u64()
     let j = Json.le(d[4..4 + n])
@@ -202,28 +237,17 @@ pub fn le_gente(d: [u8]) -> (Gente, Malha, Vec<u32>) {
     for sexo in ["f_", "m_"] {
         for nome in NOMES_PASSO {
             let c = j.em(j.em(0, "cl"), "$sexo$nome")
-            let k = j.num(j.em(c, "n")).to_u64()
-            let q3 = solta(b, j.num(j.em(c, "q")).to_u64(), k, nb * 3, 1.0 / 16000.0)
-            let q: Vec<f32> = Vec.with_capacity(k * nb * 4)
-            for i in 0..k * nb {
-                let x = q3[i * 3]
-                let y = q3[i * 3 + 1]
-                let z = q3[i * 3 + 2]
-                q.push(x)
-                q.push(y)
-                q.push(z)
-                q.push(std.f32.sqrt(std.f32.max(0.0, 1.0f32 - x * x - y * y - z * z)))
-            }
-            g.passos.push(Passo { n: k, fps: j.f(j.em(c, "fps")), v: j.f(j.em(c, "v")), hq: j.f(j.em(c, "hq")), q, r: solta(b, j.num(j.em(c, "r")).to_u64(), k, 3, 1.0 / 8000.0) })
+            g.passos.push(le_passo(j, b, c))
         }
     }
     g.atos = le_atos(j, b)
+    g.finish_acts()
     g.prepara()
     (g, f, x)
 }
 
 @inline
-pub fn Gente.qual(g: Gente, av: u64, k: u64) -> u64 { if g.av[av].homem { k + 17 } else { k } }
+pub fn Gente.qual(g: Gente, av: u64, k: u64) -> u64 { if k == DRUNK { g.drunk + (if g.av[av].homem { 1u64 } else { 0u64 }) } else if g.av[av].homem { k + NOMES_PASSO.len() } else { k } }
 
 pub fn Gente.dura(g: Gente, av: u64, k: u64) -> f32 {
     let p = g.passos[g.qual(av, k)]

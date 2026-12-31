@@ -2,6 +2,12 @@
 
 ## Próxima versão
 
+**Jeito de se mexer**
+- Correr, frear e pular correndo foram refeitos com movimento de gente de verdade. Quem solta a corrida freia em um passo, em vez de se jogar para trás de braço erguido.
+- O joelho não vira mais para o lado no meio da passada, e o pé não escorrega quando tu para.
+- Quem foge longe de ti corre no ritmo certo, em vez de trotar acelerado.
+- Bêbado agora anda como bêbado: o corpo balança, a perna trança, e sem apertar a corrida tu só caminha.
+
 **Missa das 19h**
 - No fim da tarde, a partir das 18h20, quem passeia na praça começa a ir para a Igreja Matriz. Durante a missa a praça esvazia, e às 20h o povo sai pela porta e vai para casa.
 - Quem entra na igreja contigo por perto fica em pé no corredor, cada um no seu lugar, até a missa acabar.
@@ -9,6 +15,7 @@
 **Polícia**
 - Policial a pé contorna o prédio pelo lado mais curto para chegar em ti, em vez de ficar parado na parede ou sair correndo sem rumo.
 - Se não tem como te alcançar, ele desiste depois de um tempo, e volta para a viatura se ela estiver parada. Se tu sair do lugar, ele vem de novo.
+- Policial não acena mais "oi" enquanto te prende.
 - Com três estrelas ou mais, policial que não te enxerga vem atrás em vez de ficar mirando na parede.
 - A viatura que soltou os policiais fica parada esperando por eles, em vez de sair dando voltas vazia. Quando a perseguição acaba, eles voltam para o carro e vão embora.
 - Policial só te prende se chegar em ti de verdade: nada de prisão através da parede ou do andar de baixo.
@@ -21,8 +28,14 @@
 - Carro largado no meio da pista por muito tempo o guincho leva. O que é teu na garagem só vai se estiver destruído, e dá para trazer de volta.
 - Na sala todo mundo vê o mesmo socorro.
 
+**Carona**
+- Na sala, quem pega carona agora anda até a porta, abre, senta e fecha, e desce do mesmo jeito. Se o carro sair com a porta aberta, tu vai junto. Com o carro andando, F entra na hora, como antes.
+
 **Conexão lenta**
 - Quando tu corres mais rápido do que a cidade chega pela internet, o jogo espera e agora avisa: aparece "Carregando a cidade…" e some assim que dá pra seguir. Antes a tela só parava, parecendo travada.
+
+**Vacas**
+- Vaca agora anda e galopa mexendo as pernas, com o casco firme no chão e a cabeça erguida quando foge. Antes ela deslizava no pasto.
 
 ## 0.5.0 (30/12/2026)
 

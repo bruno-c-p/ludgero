@@ -100,16 +100,16 @@ priv fn Corpo.corre_tempo(mut c: Corpo, dt: f32) {
 }
 
 pub fn Corpo.passeia(mut c: Corpo, g: Gente, v: f32, dt: f32) {
-    let k: u64 = if v < 0.95 { 0 } else if v < 1.18 { 1 } else if v < 1.42 { 2 } else if v < 2.2 { 3 } else { 4 }
+    let k: u64 = if v < 0.95 { 0 } else if v < 1.18 { 1 } else if v < 1.42 { 2 } else if v < 2.2 { 3 } else if v < 4.2 { CORRE_ } else { DISPARA }
     c.fala = std.f32.max(0.0, c.fala - dt * 2.0)
     c.assento = 0.0
     c.olha = chega(c.olha, 0.0, 6.0, dt)
     if k != c.b && c.mix >= 0.7 {
-        let anda = c.b <= CORRE_
+        let anda = is_gait(c.b)
         c.muda(k, if anda { c.tb / g.dura(c.av, c.b) * g.dura(c.av, k) } else { 0.0 }, 0.28)
     }
     let q = g.qual(c.av, c.b)
-    if c.b <= CORRE_ { c.rb = v / (g.passos[q].v * g.av[c.av].hq / g.passos[q].hq) }
+    if is_gait(c.b) { c.rb = v / (g.passos[q].v * g.av[c.av].hq / g.passos[q].hq) }
     c.corre_tempo(dt)
 }
 

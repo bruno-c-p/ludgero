@@ -1,6 +1,6 @@
 namespace jogo
 
-const NOMES_ATO: [str; 9] = ["socos", "pulo", "salto", "freia", "costas", "brucos", "nada", "salto2", "freia2"]
+const NOMES_ATO: [str; 8] = ["socos", "pulo", "salto", "freia", "costas", "brucos", "nada", "para"]
 pub const SOCOS: u64 = 0
 pub const PULO_: u64 = 1
 pub const SALTO: u64 = 2
@@ -8,12 +8,15 @@ pub const FREIA: u64 = 3
 pub const DE_COSTAS: u64 = 4
 pub const DE_BRUCOS: u64 = 5
 pub const BRACADA: u64 = 6
-pub const SALTO_2: u64 = 7
-pub const FREIA_2: u64 = 8
+pub const PARA: u64 = 7
+const TWINS: [u64; 3] = [SALTO, FREIA, PARA]
+pub const SALTO_2: u64 = 8
+pub const FREIA_2: u64 = 9
+pub const PARA_2: u64 = 10
 pub const QPS: f32 = 30.0
 const OSSOS_ATO: u64 = 23
 
-pub struct Captura { pub n: u64, pub hq: f32, q: Vec<f32>, r: Vec<f32>, pub d: Vec<f32> }
+pub struct Captura { pub n: u64, pub hq: f32, q: Vec<f32>, r: Vec<f32>, pub d: Vec<f32>, pub ap: Vec<f32> }
 
 pub fn le_atos(j: Json, b: [u8]) -> Vec<Captura> {
     let l: Vec<Captura> = []
@@ -32,10 +35,61 @@ pub fn le_atos(j: Json, b: [u8]) -> Vec<Captura> {
                 }
                 q.push(std.f32.sqrt(std.f32.max(0.0, s)))
             }
-            l.push(Captura { n, hq: j.f(j.em(c, "hq")), q, r: solta(b, j.num(j.em(c, "r")).to_u64(), n, 3, 1.0 / 8000.0), d: j.nums(j.em(c, "d")) })
+            l.push(Captura { n, hq: j.f(j.em(c, "hq")), q, r: solta(b, j.num(j.em(c, "r")).to_u64(), n, 3, 1.0 / 8000.0), d: j.nums(j.em(c, "d")), ap: [] })
         }
     }
     l
+}
+
+priv fn other_side(i: u64) -> u64 { if i > 6 && i < 11 || i > 14 && i < 19 { i + 4 } else if i > 10 && i < 15 || i > 18 && i < 23 { i - 4 } else { i } }
+
+priv fn Gente.mirrored(g: Gente, k: u64) -> Captura {
+    let a = g.atos[k]
+    let made = Captura { n: a.n, hq: a.hq, q: Vec.filled(a.q.len(), 0.0), r: a.r.clone(), d: a.d.clone(), ap: [] }
+    let rest = g.av[JOGADOR_].rq
+    for f in 0..a.n {
+        made.r[f * 3] = 0.0f32 - a.r[f * 3]
+        let seen: [[f32; 4]; 23] = [[0.0f32; 4]; 23]
+        let new: [[f32; 4]; 23] = [[0.0f32; 4]; 23]
+        for i in 0..OSSOS_ATO {
+            let q = le_giro(a.q, f * OSSOS_ATO + i)
+            seen[i] = if g.pai[i] < 0 { q } else { junta_giro(seen[g.pai[i].to_u64()], q) }
+        }
+        for i in 0..OSSOS_ATO {
+            let from = other_side(i)
+            let t = junta_giro(seen[from], inverso(le_giro(rest, from)))
+            new[i] = junta_giro([t[0], 0.0f32 - t[1], 0.0f32 - t[2], t[3]], le_giro(rest, i))
+            poe_giro(mut made.q, f * OSSOS_ATO + i, if g.pai[i] < 0 { new[i] } else { junta_giro(inverso(new[g.pai[i].to_u64()]), new[i]) })
+        }
+    }
+    made
+}
+
+priv fn Gente.contacts(g: Gente, k: u64) -> Vec<f32> {
+    let n = g.atos[k].n
+    let q: Vec<f32> = Vec.filled(OSSOS * 4, 0.0)
+    let p: Vec<[f32; 3]> = []
+    for f in 0..n {
+        let r = g.ato(k, f.to_f32(), JOGADOR_, 0.0, mut q)
+        r[2] += g.atos[k].d[f]
+        for toe in [18u64, 22] { p.push(g.ate_osso(JOGADOR_, q, r, toe).1) }
+    }
+    let down: Vec<f32> = Vec.filled(n * 2, 0.0)
+    for l in 0..2u64 {
+        let floor: f32 = 9.0
+        for f in 0..n { floor = std.f32.min(floor, p[f * 2 + l][1]) }
+        for f in 0..n {
+            let a = if f > 0 { f - 1 } else { f }
+            let b = std.num.min(f + 1, n - 1)
+            if p[f * 2 + l][1] < floor + 0.03 && modulo(p[b * 2 + l][2] - p[a * 2 + l][2]) * QPS < 0.5f32 * (b - a).to_f32() { down[f * 2 + l] = 1.0 }
+        }
+    }
+    down
+}
+
+pub fn Gente.finish_acts(mut g: Gente) {
+    for k in TWINS { g.atos.push(g.mirrored(k)) }
+    for k in [FREIA, PARA, FREIA_2, PARA_2] { g.atos[k].ap = g.contacts(k) }
 }
 
 pub fn Gente.ato(g: Gente, k: u64, f: f32, av: u64, punho: f32, mut q: Vec<f32>) -> [f32; 3] {

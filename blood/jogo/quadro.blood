@@ -432,7 +432,7 @@ pub fn Jogo.vive_eu(mut j: Jogo, inteiro: bool, dt: f32) {
     let mira = j.apontando()
     let alto = p.no_ar && p.y - j.m.pisa(p.x, p.z, p.y + 0.3) > 0.25
     let faz: Estado_ = if !inteiro { .Parado } else if p.vence.jeito != .Nenhum { .Passa } else if p.nada { .Nada } else if alto { .Ar } else if mira { .Mira } else if v > (if j.quer_andar { 0.25f32 } else if p.calma { 0.4 } else { 1.1f32 }) { .Anda } else { .Parado }
-    let o = Ato { faz, v, pitch: j.e.pitch, soco: if j.pol.arma { 9.0 } else { j.pol.soco }, canhota: j.pol.canhota, ocupada: j.corpo.fe > 0.1 || j.corpo.fd > 0.1, solto: !inteiro, arma: p.arma, freia: p.freia, dor: if j.pol.dor > 0.0 { (1.0f32 - j.pol.dor) / 2.0 } else { 9.0 }, dor_x: 0.25, dor_z: -0.6, tiro: j.pol.tiro }
+    let o = Ato { faz, v, pitch: j.e.pitch, soco: if j.pol.arma { 9.0 } else { j.pol.soco }, canhota: j.pol.canhota, ocupada: j.corpo.fe > 0.1 || j.corpo.fd > 0.1, solto: !inteiro, arma: p.arma, freia: p.freia, dor: if j.pol.dor > 0.0 { (1.0f32 - j.pol.dor) / 2.0 } else { 9.0 }, dor_x: 0.25, dor_z: -0.6, tiro: j.pol.tiro, tipsy: j.tonto() }
     if faz == .Passa {
         let (jeito, borda) = p.apoio()
         o.jeito = jeito
@@ -466,7 +466,8 @@ priv fn Jogo.vive_perto(mut j: Jogo, p: Alguem, dt: f32) {
     j.cid.paredes.perto(p.x, p.z, 1.8, mut j.perto)
     let (jeito, borda) = if p.solta == 1 { apoio_de_longe(j.m, j.cid.paredes, j.perto, j.carros, p.x, p.y, p.z, p.yaw) } else { (Passagem.Nenhum, [0.0f32; 3]) }
     let faz: Estado_ = if p.solta == 2 { .Nada } else if jeito != .Nenhum { .Passa } else if p.solta == 1 { .Ar } else if aponta { .Mira } else if p.sv > 0.25 { .Anda } else if p.prosa { .Conversa } else { .Parado }
-    let o = Ato { faz, v: p.sv / p.s, pitch: p.aponta, soco: p.golpe, canhota: p.canhota, ocupada: p.corpo.fe > 0.1, solto: false, vez: p.vez, fone: j.gente.jeitos[p.lin].fone && p.faz != .Papel, acena: j.gente.jeitos[p.lin].acena && p.corpo.fe < 0.1 && p.corpo.fd < 0.1, dist: p.dist, dor: p.dor, dor_x: p.dor_x, dor_z: p.dor_z, tiro: p.atirou, jeito, borda }
+    let friendly = p.dor > 5.0 && !(p.pm && (j.pol.estrelas > 0 || j.pol.fim > 0.0))
+    let o = Ato { faz, v: p.sv / p.s, pitch: p.aponta, soco: p.golpe, canhota: p.canhota, ocupada: p.corpo.fe > 0.1, solto: false, vez: p.vez, fone: j.gente.jeitos[p.lin].fone && p.faz != .Papel, acena: friendly && j.gente.jeitos[p.lin].acena && p.corpo.fe < 0.1 && p.corpo.fd < 0.1, dist: p.dist, dor: p.dor, dor_x: p.dor_x, dor_z: p.dor_z, tiro: p.atirou, jeito, borda }
     j.povo.at[k].a.vive(j.gente, j.m, j.cid.paredes, j.perto, Pessoa { x: p.x, y: p.y, z: p.z, yaw: p.yaw, calma: p.sv < 2.2 }, o, dt, mut j.vida.so)
     for i in 0..OSSOS * 4 { j.gente.pronta[i] = j.povo.at[k].a.qf[i] }
     j.gente.pronta_r = j.povo.at[k].a.rf
@@ -513,6 +514,7 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
     } else {
         j.gente.com_pronta = false
         j.posou_eu = j.tempo
+        j.atl.away = true
         for v in [j.eu.x, j.eu.y, j.eu.z, j.carros[j.volante_de()].yaw, 0.0, 1.0, 0.0, 0.0] { j.copias_gente.push(v) }
     }
     let todos: Vec<(u64, f32, [f32; 6])> = []
@@ -534,7 +536,7 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
         }
         if p.dist < 26.0 && p.visto {
             let so = Sorte.de(j.quadro, p.lin + 1)
-            j.povo.l[i].corpo.expressa(j.gente.jeitos[p.lin], p.corpo.b == CORRE_, j.tempo + p.lin.to_f32(), luz, dt, mut so)
+            j.povo.l[i].corpo.expressa(j.gente.jeitos[p.lin], p.corpo.b == CORRE_ || p.corpo.b == DISPARA, j.tempo + p.lin.to_f32(), luz, dt, mut so)
         }
         let p = j.povo.l[i]
         let n: u64 = if p.dist < 22.0 { 1 } else if p.dist < 45.0 { 2 } else if p.dist < 80.0 { 4 } else { 8 }

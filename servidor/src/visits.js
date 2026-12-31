@@ -1,6 +1,6 @@
 // One row per opening of the page: how far loading got, the frame rate and the freezes. The page sends the whole report again each time, and the newest one replaces the others.
 // `navegador`, `sistema`, `gpu` and `versao` keep the names the other telemetry uses.
-import { ambiente } from '../../game/blood/ambiente.js';
+import { detectEnvironment } from '../../game/blood/ambiente.js';
 import { isValidEnvironment } from './environment.js';
 
 /** In the order the page reaches them. The report has one time per stage, in milliseconds since navigation, or null for a stage it skipped or did not reach. */
@@ -20,7 +20,7 @@ const isShaped = exactly({
 /** What to store for a report, or null when any field is off. Browser and system come from the request, because the first report leaves before the page can work them out; the text they come from is not stored. */
 export function readVisit(d, userAgent) {
   if (!isShaped(d) || d.gpu !== null && !isValidEnvironment({ gpu: d.gpu })) return null;
-  const { v, id, ms, touch, installed, ...rest } = d, { navegador, sistema } = ambiente('', { userAgent, maxTouchPoints: touch ? 5 : 0, standalone: !!installed });
+  const { v, id, ms, touch, installed, ...rest } = d, { navegador, sistema } = detectEnvironment('', { userAgent, maxTouchPoints: touch ? 5 : 0, standalone: !!installed });
   return { id, ms, data: { ...rest, sec: Math.round(ms / 1000), navegador, sistema } };
 }
 

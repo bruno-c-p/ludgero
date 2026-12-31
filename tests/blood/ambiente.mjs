@@ -1,8 +1,8 @@
 // Confere os nomes de navegador, sistema e placa da telemetria, e que o servidor aceita tudo o que a página diz. Não abre navegador: node --test tests/blood/ambiente.mjs
 import { test } from 'node:test'; import assert from 'node:assert/strict';
-import { ambiente } from '../../game/blood/ambiente.js'; import { ambienteValido } from '../../servidor/src/ambiente.js';
+import { detectEnvironment } from '../../game/blood/ambiente.js'; import { ambienteValido } from '../../servidor/src/ambiente.js';
 
-const diz = (userAgent, renderer, mais = {}) => { Object.defineProperty(globalThis, 'navigator', { value: { userAgent, maxTouchPoints: 0, ...mais }, configurable: true }); const a = ambiente(renderer); assert.equal(ambienteValido(a), true, JSON.stringify(a)); return a; };
+const diz = (userAgent, renderer, mais = {}) => { Object.defineProperty(globalThis, 'navigator', { value: { userAgent, maxTouchPoints: 0, ...mais }, configurable: true }); const a = detectEnvironment(renderer); assert.equal(ambienteValido(a), true, JSON.stringify(a)); return a; };
 const WEBKIT = 'AppleWebKit/537.36 (KHTML, like Gecko)', IOS = 'AppleWebKit/605.1.15 (KHTML, like Gecko)', WIN = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) ${WEBKIT} Chrome/140.0.0.0 Safari/537.36`, ANDROID = 'Mozilla/5.0 (Linux; Android 10; K)', IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X)', MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)';
 
 test('navegador e sistema', () => {

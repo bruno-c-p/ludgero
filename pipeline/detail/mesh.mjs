@@ -31,6 +31,7 @@ export class Mesh {
     for (let i = 1; i + 1 < points.length; i++) list.push(first, first + i, first + i + 1);
   }
   quad(a, b, c, d, color, r, uv) { const w = Math.hypot(...b.map((v, k) => v - a[k])), h = Math.hypot(...d.map((v, k) => v - a[k])); this.fan([a, b, c, d], color, r, uv || [[0, 0], [w, 0], [w, h], [0, h]]); }
+  both(a, b, c, d, color, r, gap = .012) { const p = b.map((v, k) => v - a[k]), q = d.map((v, k) => v - a[k]), n = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], l = Math.hypot(...n) || 1, back = v => v.map((w, k) => w - n[k] / l * gap); this.quad(a, b, c, d, color, r); this.quad(back(b), back(a), back(d), back(c), color, r); }
   wall(x0, x1, y0, y1, z, color, r) { this.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], color, r, r[0] === GLASS || r[0] === SHUTTER ? null : [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]); }
   box(x0, x1, y0, y1, z0, z1, color, r, skip = 'b') {
     const has = f => !skip.includes(f);

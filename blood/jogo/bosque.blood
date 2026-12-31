@@ -65,7 +65,7 @@ pub struct Bosque {
     limpos: Vec<(f32, f32)>
     far_asked: bool = false, far_here: bool = false, rooted: u64 = 0
     extras: Vec<f32>
-    baixios: Vec<Baixio>
+    pub baixios: Vec<Baixio>
     baldes: Vec<Vec<f32>>
     pub copias: Vec<f32>
     pub lotes: Vec<Lote>
@@ -350,7 +350,7 @@ priv fn baixio(m: Mundo, i: i32, j: i32) -> Baixio {
             let z = j.to_f32() * 64.0 + (e.to_f32() + h2) * passo
             if m.piso(x, z) != 0 || on_pitch(x, z) { continue }
             let f = m.verde(x, z)
-            if f < 0.3 || h3 > f * 0.75 { continue }
+            if f < 0.3 || h3 > f * 0.75 || m.trodden(x, z) { continue }
             let t = if h3 < 0.33 { SAMAMBAIA } else if h3 < 0.47 { ARBUSTO } else if h3 < 0.53 { TOUCEIRA } else { SAMAMBAIA }
             for w in [x, m.altura(x, z) - 0.04, z, t.to_f32(), if t == ARBUSTO { 0.35f32 + h1 * 0.6 } else { 0.8f32 + h1 * 0.9 }, h2 * 6.28] { p.push(w) }
         }
@@ -446,7 +446,7 @@ pub fn Bosque.semeia(mut b: Bosque, m: Mundo, x: f32, z: f32) -> bool needs { pl
     true
 }
 
-pub fn Bosque.enraiza(mut b: Bosque, mut p: Paredes, x: f32, z: f32) {
+pub fn Bosque.enraiza(mut b: Bosque, mut p: Paredes, m: Mundo, x: f32, z: f32) {
     for k in 0..b.moitas.len() {
         if !b.moitas[k].pronta || b.moitas[k].enraizada || b.moitas[k].caixa.longe(x, z) > 90.0 { continue }
         b.moitas[k].enraizada = true
@@ -458,6 +458,10 @@ pub fn Bosque.enraiza(mut b: Bosque, mut p: Paredes, x: f32, z: f32) {
             let minha = false
             for w in 0..postas.len() / 6 { if postas[w * 6] == l[q * 6] && postas[w * 6 + 2] == l[q * 6 + 2] { minha = true } }
             if minha { continue }
+            if m.trodden(l[q * 6], l[q * 6 + 2]) {
+                b.moitas[k].p[q * 6 + 4] = 0.0
+                continue
+            }
             let s = b.tronco(l[q * 6], l[q * 6 + 1], l[q * 6 + 2], t, l[q * 6 + 4])
             s.r = 0.2f32 * l[q * 6 + 4]
             p.poe(s)

@@ -178,13 +178,8 @@ pub fn Jogo.sem_motorista(mut j: Jogo, mut c: Carrinho, i: u64, dt: f32) {
     j.mots[i].buzina = std.f32.max(0.0, j.mots[i].buzina - dt)
     if c.pm && j.mots[i].dentro > 1 && c.rapidez() < 1.0 {
         j.mots[i].dentro = 1
-        let (x, z, livre) = j.ao_pe(i, 0.0f32 - FROTA[c.tipo].hx - 0.7, 0.0)
-        if !livre {
-            let (a, b, _) = j.ao_pe(i, FROTA[c.tipo].hx + 0.7, -1.0)
-            x = a
-            z = b
-        }
-        j.novo_policial(x, z, c.y)
+        let out = j.stand_beside(c, -1.0)
+        j.novo_policial(out.x, out.z, c.y)
     }
 }
 

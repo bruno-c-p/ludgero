@@ -41,6 +41,11 @@
 - Carro largado no meio da pista por muito tempo o guincho leva. O que é teu na garagem só vai se estiver destruído, e dá para trazer de volta.
 - Na sala todo mundo vê o mesmo socorro.
 
+**Sair e entrar no carro**
+- Quem desce do carro encostado no muro sai pela outra porta, por trás ou pela frente, e nunca do outro lado do muro. Sem lugar nenhum, sobe no teto. Vale também para policial e carona.
+- Chegar num carro que está do outro lado do muro não atravessa mais a parede.
+- Ir pra lá em cima de um prédio te põe do lado de fora.
+
 **Casas no morro**
 - Casa em terreno inclinado agora tem porão de verdade embaixo, com porta, janela ou garagem, em vez de uma caixa preta.
 - Galpão e aviário não ficam mais enterrados: o terreno foi cortado em volta deles.

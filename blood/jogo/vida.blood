@@ -141,7 +141,7 @@ priv fn reparte(l: [u64], u: f32, f: f32, tem: [bool]) -> u64 {
 
 pub fn Ficha.segunda_cor(f: Ficha, cor: u32) -> u32 {
     for k in 0..f.nc.to_u64() { if f.cores[k] == cor { return f.dentro[k] } }
-    0x1B1C1E
+    if cor == AMBULANCE_WHITE { AMBULANCE_WHITE } else { 0x1B1C1E }
 }
 
 pub fn cor_nova(tipo: u64, carros: [Carrinho], mut so: Sorte) -> u32 {

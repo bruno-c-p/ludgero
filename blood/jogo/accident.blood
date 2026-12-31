@@ -5,7 +5,7 @@ const SCENES: u64 = 3
 const SAME_PLACE: f32 = 25.0
 const FAR_OFF: f32 = 1.0e9
 pub const AMBULANCE: u64 = 22
-pub const TOW_TRUCK: u64 = 62
+pub const TOW_TRUCK: u64 = 59
 pub const AMBULANCE_WHITE: u32 = 0xF4F5F1
 pub const TOW_YELLOW: u32 = 0xE3A80F
 

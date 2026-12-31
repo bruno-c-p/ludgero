@@ -489,9 +489,12 @@ pub fn Jogo.persegue(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: f32) {
         c.mao = true
         return
     }
-    q.waits = if c.rapidez() < 0.8 { q.waits + dt } else { std.f32.max(0.0, q.waits - dt * 0.5) }
+    if q.work == 0.0 || d < q.work - 4.0 || d > q.work + 15.0 {
+        q.work = d
+        q.waits = 0.0
+    } else if c.rapidez() < 6.0 { q.waits += dt }
     let still = !de_carro || pv < 2.0
-    if still && ((d < 20.0 && modulo(c.vf) < 5.0) || (d < WALKS_IN && q.waits > 5.0)) {
+    if still && ((d < 20.0 && modulo(c.vf) < 5.0) || (d < WALKS_IN && q.waits > 6.0 && modulo(c.vf) < 5.0)) {
         j.let_out(mut c, mut q)
         return
     }

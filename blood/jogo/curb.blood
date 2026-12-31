@@ -1,0 +1,42 @@
+namespace jogo
+
+const LOOKS_AHEAD: f32 = 1.1
+const SECONDS_TO_CROSS: f32 = 3.4
+const MOVING: f32 = 1.5
+pub const CROSSES_FIRST: f32 = 1.8
+const SECONDS_TO_STEP: f32 = 1.5
+const LOSES_PATIENCE: f32 = 12.0
+const LOOKS_WITHIN: f32 = 140.0
+
+pub fn on_street(piso: u8) -> bool { piso >= 1 && piso <= 3 }
+
+pub fn Jogo.waits_at_curb(j: Jogo, mut p: Alguem, toward: f32, dt: f32) -> bool {
+    if p.dist > LOOKS_WITHIN { return false }
+    let (s, c) = std.f32.sin_cos(toward)
+    let (x, z) = (p.x + s * LOOKS_AHEAD, p.z + c * LOOKS_AHEAD)
+    let crossing = on_street(j.m.piso(p.x, p.z))
+    if !crossing && !on_street(j.m.piso(x, z)) {
+        p.curb = 0.0
+        return false
+    }
+    if p.curb > LOSES_PATIENCE { return false }
+    let ahead: f32 = if crossing { SECONDS_TO_STEP } else { SECONDS_TO_CROSS }
+    for v in j.carros {
+        if modulo(v.x - x) > 45.0 || modulo(v.z - z) > 45.0 { continue }
+        let speed = hip(v.vx, v.vz)
+        if speed < MOVING { continue }
+        let (ux, uz) = (v.vx / speed, v.vz / speed)
+        let half = FROTA[v.tipo].hx
+        let now = (p.x - v.x) * uz - (p.z - v.z) * ux
+        if crossing && modulo(now) < half + 0.35 { continue }
+        let (dx, dz) = (x + s * 0.8 - v.x, z + c * 0.8 - v.z)
+        let along = dx * ux + dz * uz
+        let aside = dx * uz - dz * ux
+        let nears = modulo(aside) < modulo(now) || modulo(aside) < half + 0.6
+        if nears && along > 0.0f32 - FROTA[v.tipo].hz - 0.6 && along < speed * ahead + FROTA[v.tipo].hz + 1.0 && modulo(aside) < half + (if crossing { 1.0f32 } else { 2.6f32 }) {
+            p.curb += dt
+            return true
+        }
+    }
+    false
+}

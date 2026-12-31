@@ -16,6 +16,7 @@
 **Ninguém fica parado do teu lado**
 - Ciclista não trava mais na praça: desvia de quem está na frente e segue.
 - Se tu ficar parado no meio da rua, carro, moto e caminhão esperam um pouco e desviam de ti.
+- Quem anda a pé olha antes de atravessar, e o motorista freia pra quem vai passar.
 
 **Ir direto pelo mapa**
 - Ir direto pra um comércio ou uma academia te deixa na porta ou no balcão, de frente pra ele, já podendo usar. Antes tu chegava a 5 m, longe demais pra comprar na maioria deles, e no Bar da esquina do outro lado da cerca.

@@ -6,6 +6,7 @@ const VAGA_CHEIA: [f32; 3] = [0.35, 0.58, 0.72]
 const PATIO_CHEIO: [f32; 3] = [0.4, 0.7, 1.0]
 const VAGA_VARIADA: u64 = 15
 const PATIENT: f32 = 4.0
+const STEPS_INTO: f32 = 1.3
 const DA_PRACA: u32 = 0x40000000
 
 pub struct Vida {
@@ -499,6 +500,10 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
             continue
         }
         for v in [p.x, p.z, p.y] { gente.push(v) }
+        if p.sv > 0.6 && p.faz == .Calcada && p.dist < 140.0 && on_street(j.m.piso(p.x, p.z)) {
+            let (s, c) = std.f32.sin_cos(p.yaw)
+            for v in [p.x + s * STEPS_INTO, p.z + c * STEPS_INTO, p.y] { gente.push(v) }
+        }
     }
     let forte: f32 = 0.0
     for i in 0..n {

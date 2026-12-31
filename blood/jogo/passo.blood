@@ -208,7 +208,7 @@ pub fn Gente.prepara(mut g: Gente) {
 
 pub const JOGADOR_: u64 = 6
 
-priv fn Gente.mede_ciclo(g: Gente, k: u64, av: u64) -> Ciclo {
+pub fn Gente.mede_ciclo(g: Gente, k: u64, av: u64) -> Ciclo {
     let n = g.passos[k].n
     let e = g.av[av].hq / g.passos[k].hq
     let q: Vec<f32> = Vec.filled(OSSOS * 4, 0.0)

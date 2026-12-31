@@ -21,3 +21,18 @@ pub fn Pessoa.leave_walls(mut p: Pessoa, w: Paredes, near: [u32]) {
         }
     }
 }
+
+pub fn Jogo.crossed_a_wall(j: Jogo, p: Alguem, x0: f32, z0: f32) -> bool {
+    let way = hip(p.x - x0, p.z - z0)
+    if way < 0.05 { return false }
+    let n = std.f32.ceil(way / 0.05).to_u64()
+    for id in j.perto {
+        let s = j.cid.paredes.l[id.to_u64()]
+        if s.topo < p.y + 0.4 || s.base > p.y + 1.7 || s.empurra(x0, z0, 0.0).2 > 0.0 { continue }
+        for k in 1..=n {
+            let t = k.to_f32() / n.to_f32()
+            if s.empurra(mistura(x0, p.x, t), mistura(z0, p.z, t), 0.0).2 > 0.0 { return true }
+        }
+    }
+    false
+}

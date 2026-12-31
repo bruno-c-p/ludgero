@@ -948,11 +948,23 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         let (ax, az) = (p.x, p.z)
         let chao = p.y
         if p.faz == .Papel && PAPEIS[p.papel].y > 0.0 { chao = PAPEIS[p.papel].y } else if p.sv > 0.05 || p.nova {
-            if p.faz == .Foge || p.faz == .Policial {
+            let runs = p.faz == .Foge || p.faz == .Policial
+            let (sx, sz) = (p.x, p.z)
+            if runs {
                 fora_dos_carros(mut p, j)
                 fora_da_gente(mut p, j, dt)
             }
             chao = pe_no_chao(mut p, mut j)
+            if runs && !p.nova && j.crossed_a_wall(p, x0, z0) {
+                p.x = sx
+                p.z = sz
+                chao = pe_no_chao(mut p, mut j)
+                if j.crossed_a_wall(p, x0, z0) {
+                    p.x = x0
+                    p.z = z0
+                    chao = pe_no_chao(mut p, mut j)
+                }
+            }
             if p.faz == .Calcada {
                 p.travou = if p.sv > 0.5 && hip(p.x - x0, p.z - z0) < p.sv * dt * 0.35 { p.travou + dt } else { 0.0f32 }
                 if p.travou > 1.5 {

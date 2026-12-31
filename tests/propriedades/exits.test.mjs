@@ -36,7 +36,7 @@ test('"Ir pra lá" onto a building puts the player outside it', () => {
   assert.deepEqual(inside, []);
 });
 
-test('no officer is let out of a patrol car through a wall', t => {
+test('570c4930: no officer is let out of a patrol car through a wall', t => {
   abre(); let out = 0; const crossed = [], PATROL = 512 + FUSCA, AHEAD = 6;
   for (const w of THIN_WALLS) for (const s of [1, -1]) for (const gap of [.1, .3, .5]) {
     g.e.jogo_perdoa(g.j); g.e.jogo_rua_vazia(g.j); const n = [Math.sin(w[2]) * s, Math.cos(w[2]) * s], d = HALF + gap;

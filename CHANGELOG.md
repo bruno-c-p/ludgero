@@ -2,6 +2,12 @@
 
 ## Próxima versão
 
+**Sala cheia dura a noite toda**
+- Uma sala com 32 pessoas gasta bem menos da cota diária do servidor, então dá pra jogar por mais horas antes de as salas pararem.
+- O trânsito que o teu amigo simula anda mais liso na tua tela.
+- Dois carros empurrando o mesmo carro parado não ficam mais disputando ele.
+- Quem estava com o jogo aberto precisa recarregar a página pra entrar em sala.
+
 **Ir direto pelo mapa**
 - Ir direto pra um comércio ou uma academia te deixa na porta ou no balcão, de frente pra ele, já podendo usar. Antes tu chegava a 5 m, longe demais pra comprar na maioria deles, e no Bar da esquina do outro lado da cerca.
 - O Quiosque da praça atende no balcão, do lado do deck, e não mais pela parede dos fundos.

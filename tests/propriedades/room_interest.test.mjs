@@ -38,6 +38,13 @@ test('a player who leaves or hides right after moving is not left behind for who
   }
 });
 
+test('what the room held back arrives even if whoever sent it goes quiet', async () => {
+  for (const other of [true, false]) {
+    const { clock, J: [me, friend, third] } = await room([0, NEAR + 200, 5]); friend.diz(state(person(NEAR + 201))); clock.t += 20; friend.diz(state(person(NEAR + 230))); assert.notEqual(states(me, friend).at(-1)?.p[0], NEAR + 230, 'it was not held back: the case proves nothing');
+    if (other) { clock.t += 250; third.diz(state(person(5))); } else await new Promise(ok => setTimeout(ok, 300)); assert.equal(states(me, friend).at(-1).p[0], NEAR + 230, other ? 'when someone else speaks' : 'in a silent room');
+  }
+});
+
 class Screen {
   constructor(me) { this.me = me; this.friends = new Map(); this.cars = new Map(); this.street = new Map(); this.taken = new Set(); }
   hear(m) {

@@ -68,6 +68,8 @@ export const TO_PLAYERS = {
 /** How much of each list of `e` the server reads. The engine stops before these. */
 export const LIMITS = { cars: 6, events: 40, live: 400, gone: 400, asks: 20 };
 
+export const HOLDS = { car: 1, farCar: 3, friend: 1.5, walker: 1.6 };
+
 /** What the numbers and texts inside the fields mean. Bits are [first, how many]. */
 export const VALUES = {
   poses: ['aim', 'air', 'down', 'fall', 'idle', 'run', 'sit', 'swim', 'walk'],

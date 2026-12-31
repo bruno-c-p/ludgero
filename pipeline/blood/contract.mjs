@@ -19,11 +19,11 @@ function table(text, name, columns) {
 
 /** Everything the version depends on. @param {(file: string) => string} read @param {typeof declared} protocol */
 export function agreement(read, protocol = declared) {
-  const { ROWS, OBJECTS, TO_SERVER, TO_PLAYERS, LIMITS, VALUES, IDS, ANSWERS } = protocol, places = read('blood/jogo/lugares.blood'), marks = read('blood/jogo/marcos.blood');
+  const { ROWS, OBJECTS, TO_SERVER, TO_PLAYERS, LIMITS, HOLDS, VALUES, IDS, ANSWERS } = protocol, places = read('blood/jogo/lugares.blood'), marks = read('blood/jogo/marcos.blood');
   const names = /^pub const NOMES: [^=]*= (\[[^\]]*\])/m.exec(read('blood/jogo/frota.blood'))?.[1], room = /SALA: [^=]*= (\[[^]*?\])(?:\n\n|$)/.exec(read('blood/prova/sala_tabela.blood'))?.[1], roads = ['mundo.json', 'north/world.json'].flatMap(f => JSON.parse(read('game/blood/' + f)).roads);
   if (!names || !room || !roads?.length) throw Error('contract.mjs: could not find NOMES in frota.blood, SALA in sala_tabela.blood or roads in mundo.json and north/world.json. If they moved, point to the new place');
   return {
-    ROWS, OBJECTS, TO_SERVER, TO_PLAYERS, LIMITS, VALUES, IDS, ANSWERS, room: JSON.parse(room.replace(/,\s*\]/g, ']')), relay: JSON.parse(read('pipeline/blood/room_relay.json')), names: JSON.parse(names),
+    ROWS, OBJECTS, TO_SERVER, TO_PLAYERS, LIMITS, HOLDS, VALUES, IDS, ANSWERS, room: JSON.parse(room.replace(/,\s*\]/g, ']')), relay: JSON.parse(read('pipeline/blood/room_relay.json')), names: JSON.parse(names),
     ids: { VAGAS: table(places, 'VAGAS', [0, 1]), PAPEIS: table(places, 'PAPEIS', ['x', 'z']), PATIOS: table(read('blood/jogo/patios.blood'), 'PATIOS', [0, 1]), FIXOS: table(marks, 'FIXOS', [0, 1, 3]), CARGAS: table(marks, 'CARGAS', [0, 1, 3]) },
     roads: roads.map(r => [r[0], r[1], r[6], r[10]?.[5] ?? 0]), // class, width, points, how it parks
   };

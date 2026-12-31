@@ -137,8 +137,27 @@ Sending every update to everyone makes traffic grow with the square of the room.
 - Parked cars and street entities are only sent when they change, so a skipped update cannot be forgotten. `paces` keeps the ids each player is owed, and the next message to them carries the latest version of each.
 - A new car, a new driver or a new owner, and anything removed from the street, goes out at once. So does every message that is not `e`: joins, leaves, hits, kicks, explosions, time and rain.
 - Whoever leaves or hides the page has their last state delivered first (`catchUp`).
+- What was held back goes out when its wait ends, even if the sender says nothing more (`deliverOwed`). Players now speak too rarely to count on their next message.
 
-None of this changes a message, so pages from before it can stay in the room. `node --test tests/propriedades/room_interest.test.mjs` checks it. `node tests/room_load.mjs --port 8787 --players 32` fills a local room with simulated players and prints the traffic. `--layout crowd` puts them all in one block, and `--ground` gives them the real height of the ground, for joining them in a browser. If the ping it prints is high with the server's processor idle, the computer is busy with something else. `X_LOCAL_OBSERVABILITY=false` turns off wrangler's tracing of each message, which slows a full room down.
+`node --test tests/propriedades/room_interest.test.mjs` checks it. `node tests/room_load.mjs --port 8787 --players 32` fills a local room with simulated players and prints the traffic. `--layout crowd` puts them all in one block, and `--ground` gives them the real height of the ground, for joining them in a browser. If the ping it prints is high with the server's processor idle, the computer is busy with something else. `X_LOCAL_OBSERVABILITY=false` turns off wrangler's tracing of each message, which slows a full room down.
+
+### When a player speaks
+
+Cloudflare's free plan counts incoming messages, 20 to a request and 100,000 requests a day for the whole account, and never the outgoing ones. So `anda_sala`, in `rede.blood`, only sends when the others would otherwise see something wrong. One message carries everything: the player, their cars, the street they simulate and the events.
+
+| What | When it is sent |
+|---|---|
+| hits, shots, explosions, taking a car, getting in or out | at once, at most every 59 ms |
+| the player and the car they drive | when the prediction of whoever is nearest is off by more than `slack`: 5 cm beside them, 17 cm at 40 m, 4 m on the other side of the map |
+| anything moving, even when the prediction is right | before the others stop predicting it: `car_lasts`, `person_lasts`, `walker_lasts` |
+| traffic and people of the city | together with any other message. By themselves, every 0.7 s within 120 m of someone (0.25 s for a large error), every 1.2 s up to 260 m and every 2 s up to 560 m. Beyond that they never cause a message |
+| nothing changed | every 3 s |
+
+- **A budget** (`BUDGET`, `REFILL`) keeps an endless pile-up from using the day's quota. As it empties the tolerance grows, up to three times, or 1.7 with someone within 40 m. Events and people on foot near someone do not wait for it.
+- **The two sides must agree on how long a state holds**, or a car stops on the others' screens before its next update. The times are `HOLDS`, in `pipeline/blood/protocol.mjs`, and part of the room version.
+- **A car that has just changed hands by a push** stays with its new owner for 1 s (`KEEPS`). Others who push it send the crash instead. Before, drivers stuck against the same parked car took it from each other ten times a second.
+
+`node tests/room_motion.mjs` runs real engines in the real room and prints how far off each player looks to the other: a car passing at 100 km/h, a chase, fists, shots, a theft, a ride. `--case crowd --players 32 --layout town` counts what 32 real engines send. `--ping`, `--loss` and `--seed` change the line and the route, and `LUDGERO_WASM=<file>` measures another build.
 
 A friend gets a body only with their first position (`chega_pessoa`, in `rede.blood`), so whoever joins while a tab is hidden is not drawn at 0,0 when it comes back. On return, `jogo_catch_up` advances the clock by the time since the page hid or last heard the room's clock.
 
@@ -154,7 +173,7 @@ The host also switches the room between public and private, and removes people. 
 
 `PROTO` (`game/js/proto.js`) says which pages can play together. When it changes, everyone in a room has to reload after the deploy, so it changes only when the two sides would stop understanding each other. `pipeline/blood/contract.mjs` makes it from:
 
-- `pipeline/blood/protocol.mjs`, the only place that declares the messages: kinds, fields, positions, limits, and what the bits and codes mean. The positions that `sala.js` reads (`CAR.driving`, `PLAYER.seat`) and the types of the messages come from it too.
+- `pipeline/blood/protocol.mjs`, the only place that declares the messages: kinds, fields, positions, limits, how long a state holds without another, and what the bits and codes mean. The positions that `sala.js` reads (`CAR.driving`, `PLAYER.seat`) and the types of the messages come from it too.
 - what the real room answers, recorded by `pipeline/blood/room_table.mjs` in `blood/prova/sala_tabela.blood` (who gets each car) and `pipeline/blood/room_relay.json` (who hears each message).
 - the tables that ids point into: the order of the models, the parking spots, the people with a role, and the roads.
 

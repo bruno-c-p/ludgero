@@ -21,7 +21,7 @@ test('a house-sized building with nobody around is not a tower', () => {
 
 test('every building that fills an empty footprint is solid', () => {
   const added = blocks.filter(q => q.nome.startsWith('z_gap')); assert.ok(added.length, 'no fill-in blocks');
-  for (const q of added) for (const w of q.obras) assert.ok(w.solidos?.length, `${q.nome}: a building without collision`);
+  for (const q of added) for (const w of q.obras.filter(w => !w.cola)) assert.ok(w.solidos?.length, `${q.nome}: a building without collision`);
 });
 
 test('no tree or bush grows inside a building or on a pitch', () => {

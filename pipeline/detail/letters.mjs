@@ -1,0 +1,19 @@
+const A = { A: 'M0 0L2 6L4 0M.8 2L3.2 2', B: 'M0 0L0 6L3 6L4 5L4 4L3 3L0 3M3 3L4 2L4 1L3 0L0 0', C: 'M4 1L3 0L1 0L0 1L0 5L1 6L3 6L4 5', D: 'M0 0L0 6L2.6 6L4 4.6L4 1.4L2.6 0L0 0', E: 'M4 0L0 0L0 6L4 6M0 3L3 3', F: 'M0 0L0 6L4 6M0 3L3 3', G: 'M4 5L3 6L1 6L0 5L0 1L1 0L3 0L4 1L4 3L2.4 3', H: 'M0 0L0 6M4 0L4 6M0 3L4 3', I: 'M.6 0L.6 6', J: 'M0 1L1 0L2 0L3 1L3 6', K: 'M0 0L0 6M4 6L0 2.4M1.4 3.6L4 0', L: 'M0 6L0 0L3.6 0', M: 'M0 0L0 6L2.4 2.4L4.8 6L4.8 0', N: 'M0 0L0 6L4 0L4 6', O: 'M1 0L0 1L0 5L1 6L3 6L4 5L4 1L3 0L1 0', P: 'M0 0L0 6L3 6L4 5L4 3.7L3 2.7L0 2.7', Q: 'M1 0L0 1L0 5L1 6L3 6L4 5L4 1L3 0L1 0M2.4 1.6L4.2 -.4', R: 'M0 0L0 6L3 6L4 5L4 3.9L3 2.9L0 2.9M2 2.9L4 0', S: 'M0 1L1 0L3 0L4 1L4 2.2L3 3L1 3L0 3.8L0 5L1 6L3 6L4 5', T: 'M2 0L2 6M0 6L4 6', U: 'M0 6L0 1L1 0L3 0L4 1L4 6', V: 'M0 6L2 0L4 6', W: 'M0 6L1.3 0L2.6 4L3.9 0L5.2 6', X: 'M0 0L4 6M0 6L4 0', Y: 'M0 6L2 3L4 6M2 3L2 0', Z: 'M0 6L4 6L0 0L4 0', 0: 'M1 0L0 1L0 5L1 6L3 6L4 5L4 1L3 0L1 0', 1: 'M0 4.8L1.4 6L1.4 0', 2: 'M0 5L1 6L3 6L4 5L4 3.8L0 0L4 0', 3: 'M0 6L4 6L2 3.6L3 3.6L4 2.6L4 1L3 0L1 0L0 1', 4: 'M3 0L3 6L0 2L4 2', 5: 'M4 6L.4 6L0 3.4L3 3.4L4 2.4L4 1L3 0L1 0L0 1', 6: 'M4 5L3 6L1 6L0 5L0 1L1 0L3 0L4 1L4 2.4L3 3.4L0 3.4', 7: 'M0 6L4 6L1.4 0', 8: 'M1 3L0 4L0 5L1 6L3 6L4 5L4 4L3 3L1 3L0 2L0 1L1 0L3 0L4 1L4 2L3 3', 9: 'M0 1L1 0L3 0L4 1L4 5L3 6L1 6L0 5L0 3.6L1 2.6L4 2.6', '-': 'M.5 3L3 3', '.': 'M.4 0L.4 .7', '&': 'M4 0L.8 4.6L1.4 6L2.4 6L3 5L0 2L0 1L1 0L2.4 0L4 2.4', "'": 'M.5 6L.5 4.6', '/': 'M0 0L3 6', '+': 'M0 3L4 3M2 1L2 5' };
+const MARKS = { '\u0301': [1.6, 6.9, 2.8, 7.9], '\u0300': [2.4, 6.9, 1.2, 7.9], '\u0302': [.8, 6.9, 2, 7.8, 3.2, 6.9], '\u0303': [.6, 7, 1.5, 7.6, 2.5, 7, 3.4, 7.6], '\u0327': [2, 0, 2.2, -.8, 1.4, -1.3], '\u0308': [1, 7, 1, 7.6] }, GAP = 1.5, SPACE = 2.4;
+const cache = new Map();
+function glyph(c) { if (!cache.has(c)) { const lines = (A[c] || '').split('M').filter(Boolean).map(t => t.split('L').map(p => p.trim().split(/\s+/).map(Number))); cache.set(c, { lines, w: Math.max(0, ...lines.flat().map(p => p[0])) }); } return cache.get(c); }
+
+export const plain = text => [...text.normalize('NFD').toUpperCase()].filter(c => A[c] || MARKS[c] || c === ' ').join('').replace(/ +/g, ' ').trim();
+export function wide(text) { let w = 0; for (const c of plain(text)) if (!MARKS[c]) w += c === ' ' ? SPACE : glyph(c).w + GAP; return (w - GAP) / 6; }
+
+export function write(mesh, text, x, y, z, h, color, r, bold = .8) {
+  const k = h / 6, t = bold * k / 2; let at = x - wide(text) * h / 2, last = 0;
+  const stroke = (ax, ay, bx, by) => { const l = Math.hypot(bx - ax, by - ay) || 1, dx = (bx - ax) / l * t, dy = (by - ay) / l * t; mesh.quad([ax - dx + dy, ay - dy - dx, z], [bx + dx + dy, by + dy - dx, z], [bx + dx - dy, by + dy + dx, z], [ax - dx - dy, ay - dy + dx, z], color, r); };
+  const trace = (points, from) => { for (let i = 0; i + 1 < points.length; i++) stroke(from + points[i][0] * k, y + points[i][1] * k, from + points[i + 1][0] * k, y + points[i + 1][1] * k); };
+  mesh.tiny(() => { for (const c of plain(text)) { if (c === ' ') { at += SPACE * k; continue; } if (MARKS[c]) { const m = MARKS[c], shift = last + (glyph('A').w - 4) * k; trace(Array.from({ length: m.length / 2 }, (_, i) => [m[i * 2], m[i * 2 + 1]]), shift); continue; } const g = glyph(c); last = at; for (const l of g.lines) trace(l, at); at += (g.w + GAP) * k; } });
+}
+export function fitted(text, w, tallest) {
+  const one = Math.min(tallest, w / wide(text)), words = plain(text).split(' '); if (one >= tallest * .62 || words.length < 2) return { lines: [text], h: one };
+  let best = null; for (let i = 1; i < words.length; i++) { const lines = [words.slice(0, i).join(' '), words.slice(i).join(' ')], h = Math.min(tallest * .55, w / Math.max(...lines.map(wide))); if (!best || h > best.h) best = { lines, h }; }
+  return best.h > one ? best : { lines: [text], h: one };
+}

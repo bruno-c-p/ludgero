@@ -32,7 +32,7 @@ function addBackdrop(q, b, o) {
   const bodies = q.solidos.map((s, i) => [s, i]).filter(([s]) => !q.cola && s[5] > 2.2 && (s[1] - s[0]) * (s[3] - s[2]) > 8); if (!bodies.length) return;
   const sums = bodies.map(() => [new Map(), new Map(), new Map()]), read = (T, i, n) => new T(b.buffer.slice(b.byteOffset + o + i, b.byteOffset + o + i + n * T.BYTES_PER_ELEMENT));
   for (const g of q.malhas) {
-    const n = g.n, p = read(Uint16Array, g.p, n * 3), c = read(Uint8Array, g.c, n * 3), k = read(Uint16Array, g.k, n), ix = read(n < 65536 ? Uint16Array : Uint32Array, g.i, g.t);
+    if (g.detail) continue; const n = g.n, p = read(Uint16Array, g.p, n * 3), c = read(Uint8Array, g.c, n * 3), k = read(Uint16Array, g.k, n), ix = read(n < 65536 ? Uint16Array : Uint32Array, g.i, g.t);
     for (const M of g.M || [[1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]]) { const P = i => { const v = [0, 1, 2].map(j => g.m[j] + p[i + n * j] / 65535 * g.e[j]); return [0, 4, 8].map(j => M[j] * v[0] + M[j + 1] * v[1] + M[j + 2] * v[2] + M[j + 3]); };
       for (let i = 0; i < ix.length; i += 3) { const [A, B, C] = [P(ix[i]), P(ix[i + 1]), P(ix[i + 2])], u = B.map((v, j) => v - A[j]), w = C.map((v, j) => v - A[j]), N = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], S = Math.hypot(...N); if (S < .3) continue;
         const x = (A[0] + B[0] + C[0]) / 3, y = (A[1] + B[1] + C[1]) / 3, z = (A[2] + B[2] + C[2]) / 3, T = g.T[k[ix[i]]][0], isRoof = Math.abs(N[1]) / S > .25; if (isRoof ? N[1] < 0 : T > 8 || T === 2) continue;

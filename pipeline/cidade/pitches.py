@@ -109,7 +109,7 @@ def draw_field(p, hx, hz):
     r, t = min(9, z * .3), np.linspace(0, 2 * math.pi, 25)
     for a, b in zip(t, t[1:]):
         q = [(cx + math.cos(k) * e, .07, cz + math.sin(k) * e) for k, e in ((a, r - w), (b, r - w), (b, r + w), (a, r + w))]
-        p.quad(q[3], q[2], q[1], q[0])
+        p.quad(*q)
     half, height = (3.66, 2.44) if hx > 35 else (1.6, 2)
     for s in (-1, 1):
         g, inner = cx + s * x, cx + s * (x - half * 2)

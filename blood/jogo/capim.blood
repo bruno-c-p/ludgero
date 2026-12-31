@@ -83,6 +83,7 @@ priv fn relva_em(m: Mundo, x: f32, z: f32) -> u8 {
     let j = std.f32.floor(z - Z0).to_i32()
     let a = m.piso_em(i, j)
     let b = m.piso_em(i + 1, j + 1)
+    if m.slab(x + 0.5, z + 0.5) > 0.0 || on_pitch(x, z) { return 0 }
     if a == 0 && b == 0 && m.piso_em(i + 1, j) == 0 && m.piso_em(i, j + 1) == 0 { 200 } else if a == 8 && b == 8 { 255 } else { 0 }
 }
 

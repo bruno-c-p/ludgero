@@ -397,6 +397,12 @@ priv fn Mundo.laje_em(m: Mundo, i: i32, j: i32) -> f32 {
     m.vagas[k].laje[(q - 1) * 1024 + ((j & 31) * 32 + (i & 31)).to_u64()].to_f32() * 0.005
 }
 
+pub fn Mundo.slab(m: Mundo, x: f32, z: f32) -> f32 { m.laje_em(std.f32.floor((x - X0) * 2.0).to_i32(), std.f32.floor((z - TOWN_Z0) * 2.0).to_i32() + NORTH * 1024) }
+
+const EARTH: f32 = 0.05
+
+pub fn Mundo.trodden(m: Mundo, x: f32, z: f32) -> bool { modulo(m.slab(x, z) - EARTH) < 0.008 }
+
 priv fn Mundo.no_patio(m: Mundo, x: f32, z: f32) -> f32 {
     let u = (x - X0) * 2.0 - 0.5
     let v = (z - TOWN_Z0) * 2.0 - 0.5

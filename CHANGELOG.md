@@ -19,6 +19,13 @@
 - Os telhados pretos do centro têm cor de telhado.
 - Campo de futebol tem linha, trave e nenhuma árvore no meio. O Reinaldão ganhou campo marcado e arquibancada.
 - A escada chega até a porta, e a grade abre onde ela passa.
+- O sítio tem cara de sítio: terreiro de chão batido, entrada até a estrada, cerca com porteira aberta, horta, varal, lenha, caixa d'água e, às vezes, um trator parado.
+- Aviário e chiqueiro têm silo de ração. Parede comprida virada para a rua tem porta, janela e barrado.
+- Telhado de casa voltou a ser de barro. No centro, a laje tem platibanda, caixa d'água, ar-condicionado e placa solar.
+- Comércio, igreja, escola e posto de saúde que estão no mapa têm placa com o nome.
+- Loteamento novo tem calçada, meio-fio, lote marcado, placa de vende-se e casa em obra.
+- Os estádios têm alambrado, refletor e o nome no portão, e a prefeitura tem os mastros com as bandeiras.
+- A escada dos terraços chega no chão: dá para subir por ela.
 
 **Muro não deixa passar**
 - Correr contra um muro fino num aparelho lento, ou num travamento, não joga mais ninguém para o outro lado. Carro que empurra alguém contra o muro também não.

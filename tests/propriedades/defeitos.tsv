@@ -1,4 +1,5 @@
 commit	situação	onde ou por quê	como se viu a propriedade falhar	assunto
+1a87cdc3	propriedade	drawn_walls.test.mjs, far_walls.test.mjs	com o commit anterior: 28 de 28 corridas atravessavam 15 muros desenhados, e os pés afundavam em 14 de 15 pisos	Muro, portão, piso e escada desenhados param e seguram as pessoas
 570c4930	propriedade	exits.test.mjs	com o commit anterior: um dos dois policiais saía atrás do muro em 48 de 48 viaturas	Ninguém sai de um veículo atravessando o muro
 ef96d2c8	propriedade	officer_reach.test.mjs	com o commit anterior: 0,01 a 0,10 m entre os corpos em 4 prisões	Policial para a um braço de distância em vez de entrar no jogador
 90361eb4	propriedade	strollers.test.mjs	com o commit anterior	Quem passeia na praça não fica andando no lugar contra o palco

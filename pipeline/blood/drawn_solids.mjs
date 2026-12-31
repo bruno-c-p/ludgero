@@ -48,7 +48,7 @@ function drawnCells(mesh, work, ground, level) {
     if (most <= CELL * 2 || deep > 14) return mark((a[0] + b[0] + c[0]) / 3, (a[2] + b[2] + c[2]) / 3, Math.min(a[1], b[1], c[1]), Math.max(a[1], b[1], c[1]));
     if (most === ab) { const m = middle(a, b); spread(a, m, c, deep + 1); spread(m, b, c, deep + 1); } else if (most === bc) { const m = middle(b, c); spread(a, b, m, deep + 1); spread(a, m, c, deep + 1); } else { const m = middle(c, a); spread(a, b, m, deep + 1); spread(m, b, c, deep + 1); }
   };
-  for (const use of J.obras[index].malhas) {
+  for (const use of J.obras[index].malhas.filter(g => !g.detail)) {
     const g = use.de === undefined ? use : J.comum[use.de], kinds = g.T.map(t => Math.round(t[0])), at = g.n < 65536 ? i => B.readUInt16LE(g.i + i * 2) : i => B.readUInt32LE(g.i + i * 4), part = (i, k) => g.m[k] + B.readUInt16LE(g.p + (i + g.n * k) * 2) / 65535 * g.e[k];
     for (const M of use.M?.length ? use.M : [null]) {
       const t = placement(M), points = Array.from({ length: g.n }, (_, i) => { const x = part(i, 0), y = part(i, 1), z = part(i, 2); return [t[0] * x + t[1] * y + t[2] * z + t[3], t[4] * x + t[5] * y + t[6] * z + t[7], t[8] * x + t[9] * y + t[10] * z + t[11]]; });

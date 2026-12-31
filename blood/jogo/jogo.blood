@@ -1168,6 +1168,7 @@ priv fn monta(mut j: Jogo) needs { placa.Gl } {
     let inteira = b.longe || j.cid.quadras[k].perto.fase != .Pronta
     match b.passo {
         1 => {
+            if !b.longe { j.cid.put_props(k, b.j, j.m) }
             b.dados = []
             b.j = Json { texto: [], nos: [] }
             if b.malha.i.len() == 0 {
@@ -1266,6 +1267,7 @@ const LOTE_CAIXA: u32 = 30000
 
 priv fn Jogo.assoalha_quadra(mut j: Jogo, b: Obrando) {
     j.m.assoalha(b.malha)
+    j.bosque.baixios.clear()
     for i in 0..j.carros.len() {
         let c = j.carros[i]
         if !c.dorme() || c.dono != .Ninguem || c.longe > 0 || b.caixa.longe(c.x, c.z) > 0.0 || FROTA[c.tipo].moto { continue }
@@ -2158,7 +2160,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         if j.pronto { j.detalha_veiculos() }
         j.models_for_accidents()
         j.solta_modelos()
-        j.bosque.enraiza(mut j.cid.paredes, x, z)
+        j.bosque.enraiza(mut j.cid.paredes, j.m, x, z)
         if j.sala.on { for c in j.carros { if c.longe > 0 { j.pede_carro(c.tipo) } } }
     }
     let t0 = placa.Pagina.agora()

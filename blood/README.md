@@ -336,6 +336,8 @@ Nothing that depends on ground height can be assembled before `Mundo.tem` says t
 
 ## Collision of the city blocks
 
+Yard fences, gates, signs and other things added by `pipeline/detail.mjs` ([city detail](../docs/city-detail.md)) are the exception to the lists below: their boxes are in `props`, inside the near file of the block, and `Cidade.put_props` installs them when the block is assembled.
+
 `solidos`, in `quadras.json`, are the boxes that stop people, vehicles and the camera. `pipeline/blood/world.mjs` takes them from `game/arv/q/lista.json` and `pipeline/blood/drawn_solids.mjs` completes them from the meshes in `game/arv/q`:
 
 - A garden wall on a slope follows the ground, and a flight of stairs is one box. After the six numbers of a box (`x0, x1, z0, z1, base, top`), the seventh says which side is cut (0 for x, 1 for z), and each number after it is one of that many equal pieces: how far it goes up or down, in centimeters.

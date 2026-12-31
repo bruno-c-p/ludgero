@@ -11,6 +11,7 @@ How a building meets the ground, and what to run when the city or the terrain ch
 | Below a building longer than 30 m, the yard is filled by up to 3 m | `make_pads` |
 | Ground under pavement, poles, street furniture, water and raised driveways never moves, because those meshes have fixed heights | `pipeline/baked_ground.mjs`, `pipeline/raised_yards.mjs` |
 | If the pad is not enough because a street holds the ground, the floor rises to the street. A house whose front would then hang gets a terrace with stairs. A town house with a garage never rises above its driveway | `lift_floors` in `pipeline/pads.py` |
+| The stairs of a terrace go down along the front or straight out of it, whichever way meets no wall, porch or neighbour, until the ground under the last step. A terrace with no such way gets no stairs | `treads` and `buildBase` in `pipeline/foundations.mjs` |
 | More than 1 m of wall below the floor gets a plinth. More than 2 m gets a lower storey: door, garage or windows on a house, pilasters on a shed | `buildBase` in `pipeline/foundations.mjs` |
 | The solid part of a wall goes down to the ground, so nobody walks through the base | `buildBase` |
 | Lots on steep ground are grass and earth instead of paving | `pipeline/steep_lots.py` |
@@ -28,6 +29,7 @@ python3 pipeline/pads.py --dry      # counts only, writes nothing
 |---|---|
 | `pipeline/pads.py` | `game/data/height.bin` and the floor offset (`alt`) in `game/arv/q/*.bin` |
 | `pipeline/foundations.mjs [blocks]` | bases, terraces and stairs in `game/arv/q/*.bin` |
+| `pipeline/detail.mjs` | yards, fences, signs and the rest of the [street detail](city-detail.md) in `game/arv/q/*.bin`. `foundations.mjs` removes it, so it always runs after |
 | `pipeline/blocks.mjs <blocks>` | `game/arv/q/longe/*.bin` and `game/arv/q/lista.json` |
 | `pipeline/blood/world.mjs` | `quadras.json`, `mundo.json` and `guias.bin` in `game/blood` |
 | `pipeline/steep_lots.py` | `game/blood/quintal.webp`. Run it again after `skin.mjs`, which paints the lots |

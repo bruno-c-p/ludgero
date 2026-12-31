@@ -136,6 +136,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     j.grava(5, c.bruma, j.tempo_.molhado, c.ambiente, c.elev)
     ao_contrario(mut vp, perto, longe)
     for k in 0..16u64 { j.tabela[24 + k] = vp[k] }
+    j.light_windows(x, z)
     j.grava(23, j.lamp_x, j.lamp_z, 1.0 / 256.0, (cor_do_sinal(0, j.sinal) + cor_do_sinal(1, j.sinal) * 3).to_f32())
     let aceso = j.farol || c.noite > 0.25
     j.grava(26, r[0] * ta, r[1] * ta, r[2] * ta, des.0)

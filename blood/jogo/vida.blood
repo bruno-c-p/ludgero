@@ -280,7 +280,8 @@ pub fn povoa_veiculos(mut j: Jogo, x: f32, z: f32, cheio: bool, noite: f32) {
             break
         }
     }
-    let no_transito = TRANSITO[qual] * (if urbano { 1.0f32 } else { 0.55f32 }) * mistura(1.0, 0.55, noite)
+    let no_transito = TRANSITO[qual] * (if urbano { 1.0f32 } else { 0.55f32 }) * mistura(1.0, 0.55, noite) * traffic_flow(j.hora)
+    if traffic_flow(j.hora) < 1.0 && na_rua > no_transito + 1.0 { j.send_a_car_home(x, z) }
     if na_rua < no_transito { solta_um(mut j, x, z, cheio, if urbano && j.ruas.juntas { 215.0 } else { 300.0 }, no_transito) }
     for k in 0..4u64 { if parados + k < PARADOS[qual] { estaciona_um(mut j, x, z, cheio) } }
     for k in 0..VAGAS.len() {
@@ -324,6 +325,15 @@ pub fn povoa_veiculos(mut j: Jogo, x: f32, z: f32, cheio: bool, noite: f32) {
         j.entra_carro(c, Motorista { vaga: nome })
     }
     enche_patios(mut j, x, z, cheio)
+}
+
+priv fn Jogo.send_a_car_home(mut j: Jogo, x: f32, z: f32) {
+    for k in 0..j.carros.len() {
+        let v = j.carros[k]
+        if v.dono != .Transito || k == j.meu || j.mots[k].duty != .Nothing || v.sala || v.owned || v.longe > 0 || v.morreu() || j.mots[k].towed > 0 || hip(v.x - x, v.z - z) < 70.0 || j.visto(v.x, v.z) || j.sala.amigo_perto(v.x, v.z, 235.0) { continue }
+        j.some(k)
+        return
+    }
 }
 
 pub fn Jogo.fresh_fusca(mut j: Jogo) {
@@ -390,7 +400,7 @@ priv fn solta_um(mut j: Jogo, x: f32, z: f32, cheio: bool, max: f32, no_transito
     if j.vida.ruas.len() == 0 { return }
     for _ in 0..(if j.ruas.juntas { 30u64 } else { 14u64 }) {
         let i = j.vida.ruas[j.vida.traffic.ate(j.vida.ruas.len())]
-        if j.ruas.juntas && j.vida.traffic.u() > (if j.vida.e_aqui(j.ruas, i) { 1.0f32 } else { j.ruas.ruas[i].movimento() * 0.3 }) { continue }
+        if j.ruas.juntas && j.vida.traffic.u() > (if j.vida.e_aqui(j.ruas, i) || j.commuters_take(i) { 1.0f32 } else { j.ruas.ruas[i].movimento() * 0.3 }) { continue }
         let len = j.ruas.ruas[i].len
         let d = j.vida.traffic.u() * len
         let (px, pz, _, _) = j.ruas.ruas[i].em(d)

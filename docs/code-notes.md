@@ -5,12 +5,12 @@ The code has no comments ([CONTRIBUTING.md](../CONTRIBUTING.md#no-comments)). Th
 ## Browsers and GPUs
 
 - **`tabelas.js`**: Mali GPUs refuse a constant table written inside a shader, because the browser removes the line with the default precision. Tables of `int` can stay; tables of `uint` cannot.
-- **`ponte.js`, first vertex**: a `flat` value comes from the first vertex of the triangle. With the WebGL default, the last one, Safari copies the indices for every piece drawn, and that closed the page. `?pv=0` keeps the default, to compare.
+- **`ponte.js`, first vertex**: a `flat` value comes from the first vertex of the triangle. With the WebGL default, the last one, Safari copies the indices for every piece drawn, and that closed the page.
 - **`ponte.js`, building programs**: Firefox has no `KHR_parallel_shader_compile`, and asking about a program stops the page until every queued one is built. A fence after each program answers without stopping anything. The first image's programs are built before the city loads: both at once made some Windows computers lose the GPU.
 - **`ponte.js`, first draw**: the GPU finishes a program only when it first draws. One program makes its debut per image while the menu covers the game.
 - **`ponte.js`, night programs on Android**: they wait for nightfall. Preparing day and night together closed the page on a Galaxy with a Mali GPU.
 - **`ponte.js`, helpers on phones**: only one, for data. Three that also decoded photos raised Safari's memory peak by 75 MB.
-- **`ponte.js`, writing to a large buffer**: a direct write to a buffer in use can make the browser copy all of it, so data goes through a transfer buffer. WebGL copies indices only between index buffers. `?sem=passagem` writes directly, to measure.
+- **`ponte.js`, writing to a large buffer**: a direct write to a buffer in use can make the browser copy all of it, so data goes through a transfer buffer. WebGL copies indices only between index buffers.
 - **`aparelho.js`**: an announced extension does not guarantee that the GPU can paint the format, so each one is tried and read back.
 - **`junta.blood`**: a `discard` that never runs still stops Apple GPUs from skipping what a wall hides. Leave it out of programs that do not need it. One NaN or infinite point would stay in the accumulated image for good.
 - **`folhas.blood`**: index 65535 is forbidden in 16-bit pages, because the GPU reads it as a cut.

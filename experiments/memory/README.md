@@ -274,6 +274,6 @@ The runtime has no count of what it has allocated, so this is where the memory g
 
 ### The rest
 
-- The buffers shared with the GPU process are 21 MB of the page with the default 8 MB of uploads in a startup step and with 1 MB (`?leva=1`): the same. In a page with nothing else, uploads of up to 1 MB a frame leave 1 MB, and one upload of 12 MB leaves 7 MB that do not come back.
+- The buffers shared with the GPU process are 21 MB of the page with the default 8 MB of uploads in a startup step and with 1 MB: the same. In a page with nothing else, uploads of up to 1 MB a frame leave 1 MB, and one upload of 12 MB leaves 7 MB that do not come back.
 - The dump gives fonts and caches under 2 MB (Skia 0.3, the script cache 1.7) and the DOM 7 MB. The other 32 MB of `malloc` have no name in it.
 

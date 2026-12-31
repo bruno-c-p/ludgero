@@ -10,7 +10,7 @@ const ROOT = path.resolve(import.meta.dirname, '..'), TIMES = path.join(import.m
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
 
 const EVERYTHING = [/^tests\/(affected|roda)\./, /^\.github\//, /^tests\/propriedades\/(?!.*\.test\.mjs$|defeitos\.tsv$)/];
-const NOTHING = [/\.md$/, /^LICENSE$/, /^(docs|experiments|provas|pipeline|tests\/startup)\//, /^tests\/(regras|gerados|generated\.test)\.mjs$/];
+const NOTHING = [/\.md$/, /^LICENSE$/, /^(docs|experiments|provas|pipeline|tests\/startup)\//, /^tests\/(regras|comments|gerados|generated\.test)\.mjs$/];
 const DATA = /^game\/.*\.(?!(js|css|html)$)[^./]+$/, CODE = /\.(js|mjs)$/;
 const STAMP = 'pipeline/blood/versao.mjs', KEPT = 'pipeline/blood/adopt.mjs', BUILT = { 'game/blood/jogo.wasm': ['blood/', 'pipeline/blood/compila.sh', 'pipeline/blood/built.mjs'], 'game/js/proto.js': ['blood/', 'pipeline/blood/contract.mjs', 'pipeline/blood/protocol.mjs', 'pipeline/blood/room_relay.json', STAMP], 'game/js/readouts.js': ['blood/jogo/jogo.blood', 'blood/jogo/entrega.blood', 'pipeline/blood/readouts.mjs', STAMP], 'game/blood/somas.js': ['game/', 'pipeline/blood/packs.mjs', STAMP, KEPT] };
 const RULE = /pagina_pede: .*?busca\(u\)\.then\(b => \/(.+?)\/\.test\(u\)/, RULE_CHANGED = 'game/blood/ponte.js: pagina_pede';

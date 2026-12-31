@@ -176,7 +176,19 @@ export function strip(file, text) {
   return text;
 }
 
-export const sources = () => execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 }).split('\0').filter(f => f && isOurs(f) && fs.existsSync(path.join(ROOT, f)));
+const git = (args, options) => execFileSync('git', args, { cwd: ROOT, maxBuffer: 1 << 29, ...options });
+export const sources = rev => [...new Set(git(rev ? ['ls-tree', '-r', '-z', '--name-only', rev] : ['ls-files', '-z', '--cached', '--others', '--exclude-standard']).toString().split('\0'))].filter(f => f && isOurs(f) && (rev || fs.existsSync(path.join(ROOT, f))));
+function texts(rev) {
+  const files = sources(rev); if (!rev) return files.map(f => [f, fs.readFileSync(path.join(ROOT, f), 'utf8')]);
+  const out = git(['cat-file', '--batch'], { input: files.map(f => `${rev}:${f}\n`).join('') }); let at = 0;
+  return files.map(f => { const end = out.indexOf(10, at), size = +out.toString('utf8', at, end).split(' ')[2]; at = end + size + 2; return [f, out.toString('utf8', end + 1, end + 1 + size)]; });
+}
+
+export function problems(file, text) {
+  let found; try { found = comments(file, text); } catch (x) { return [`${x.message}. tests/comments.mjs could not read the file`]; }
+  return found.filter(c => !c.exception || c.prose).map(c => `${file}:${c.line}: ${c.exception ? 'prose in a type comment. Keep only the tags' : 'a comment. Remove it (node tests/comments.mjs --write <file>), and say it with a name, a test or docs/'}: ${c.text.replace(/\s+/g, ' ').slice(0, 80)}`);
+}
+export const allProblems = rev => texts(rev).flatMap(([file, text]) => problems(file, text));
 
 if (process.argv[1] === import.meta.filename) {
   const args = process.argv.slice(2), write = args.includes('--write'), named = args.filter(a => !a.startsWith('--')).map(f => path.relative(ROOT, path.resolve(f)));

@@ -176,7 +176,7 @@ node --test tests/roda.teste.mjs  # roda.mjs itself: what it repeats, reuses and
 node --test tests/quadros/teste.mjs   # the calculations and refusals of the frame comparison (no browser)
 node tests/types/check.mjs        # types of the page and the server: rejects errors that main does not have (CONTRIBUTING.md, Types)
 node --test tests/types/check.test.mjs   # the type checker itself (no browser)
-node tests/regras.mjs             # rejects new reads of m.altura/m.chao in code that moves things and pow(1.-max( in shader programs; accepts a commit
+node tests/regras.mjs             # rejects new reads of m.altura/m.chao in code that moves things pow(1.-max( in shader programs, and comments in the code; accepts a commit
 cd servidor && npm test           # room rules; npm run telemetria:teste tests the telemetry server
 ```
 

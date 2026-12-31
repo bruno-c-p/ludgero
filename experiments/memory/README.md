@@ -217,3 +217,63 @@ Decoded pictures are zero in steady state: the game's photos live on the GPU. Co
 
 So sound is about 90 MB of the 250, and two thirds of that are the nodes and not the samples. Half of 250 is not within reach: without any sound at all the page is 159 MB. Making the voices when a sound needs one, and letting idle ones go, is where the next round should look, for up to 50 MB.
 
+## A weak phone, third round: the reverbs
+
+On the commit before this round and on the one after it, the same 15 minutes, with the Mac at a load of 6 to 15:
+
+| | Before | After |
+| --- | --- | --- |
+| page process | 236 to 262 MB (253) | 194 to 225 MB (207) |
+| held on the GPU | 323 to 364 MB (341) | 329 to 372 MB (344) |
+| WebAssembly memory | 64.3 to 68.1 MB | 62.7 to 72.1 MB |
+| page process when Jogar is pressed | 316 MB | 248 MB |
+| page process right after, once collected | 285 MB | 224 MB |
+
+### What a sound node costs
+
+Each kind made in a page with nothing else, on the Android path, reading the page process before and after:
+
+| Node | Cost |
+| --- | --- |
+| gain | nothing that can be read: 200 of them, connected, 0 MB |
+| lowpass filter | 41 KB |
+| panner, equal power, which is what Android uses | 10 KB |
+| stereo panner | 10 KB |
+| compressor, wave shaper | under 1 MB each |
+| the engine worklet's module | 6 MB once |
+| an engine worklet node | 0.85 MB |
+| panner, HRTF, which is what computers use | 0.5 MB each, 49 MB for a hundred |
+| convolution reverb | 10 MB for each second of its impulse response, with one channel or two: 4 MB for 0.3 s, 7 for 0.6, 13 for 1.3, 37 for 3.6 |
+
+So the 57 MB were the two reverbs: 37 MB for the church and 13 MB for the street, each kept from Jogar on. Taking the response off a reverb (`buffer = null`) gives 33 of the 37 MB back, and putting it on takes 5 ms on this Mac.
+
+- The church reverb is only heard indoors, so on every device its response is attached when the listener goes in and taken off 6 s after leaving. Rendered offline, the first 50 ms after attaching step by 0.03 at most, against 0.58 in the middle of the reverb, and there is silence before the response comes off.
+- On a weak phone both responses stop where 40 dB of their energy is spent, with a fade of 2048 samples: 1.30 s to 0.68 s for the street and 3.60 s to 1.98 s for the church. Against the whole response: the energy is 0.001 dB lower, the peak and the energy above 0.5, 2 and 8 kHz are the same, the decay measured over the first 20 dB is 0.95 to 0.94 s and 2.86 to 2.84 s, and over 30 dB 0.98 to 0.91 s and 2.93 to 2.78 s.
+- The page process is 193 MB standing in the square, 208 to 211 MB inside the church and 192 MB 12 s after leaving it.
+- The output of the game itself, taken at the destination for 3 minutes of driving with the horn held 17 times: the peak is 0.47 before and 0.51 after, and no sample of 9 million reaches 0.999 in either.
+
+Left as it is: the six engine nodes (5 MB, and one made late would cut the start of an engine), the filters and the panners (2 MB together).
+
+### What fills WebAssembly memory
+
+The runtime has no count of what it has allocated, so this is where the memory grew, by the engine function that was running, with a `jogo.wasm` built with `--symbols`. It says when the high mark was set, not what is alive:
+
+| Running | MB |
+| --- | --- |
+| a file arriving and being kept (`jogo_chegou`) | 9.4 |
+| the painter's tables and maps at `jogo_novo` | 8.6 |
+| the world's ground mesh (`assenta_mundo`) | 6.6 |
+| the woods mask (`put_mask`) | 6.0 |
+| meshes of people, as they go to the GPU | 5.6 |
+| trees, church and objects, mesh and photos | 7.9 |
+| vehicles | 5.0, and 1.4 more while playing |
+| pavement maps | 3.0 |
+| files received and turned into blocks | 4.8, and 7.9 more while playing |
+
+58 MB at Jogar and 68 MB after 5 minutes. The vehicle, tree and people meshes are dropped once they are on the GPU: the functions that read them keep only the measures. What would need a look with a count inside the runtime is what stays of the files that arrive whole (the world, the detail of the centre, the woods mask).
+
+### The rest
+
+- The buffers shared with the GPU process are 21 MB of the page with the default 8 MB of uploads in a startup step and with 1 MB (`?leva=1`): the same. In a page with nothing else, uploads of up to 1 MB a frame leave 1 MB, and one upload of 12 MB leaves 7 MB that do not come back.
+- The dump gives fonts and caches under 2 MB (Skia 0.3, the script cache 1.7) and the DOM 7 MB. The other 32 MB of `malloc` have no name in it.
+

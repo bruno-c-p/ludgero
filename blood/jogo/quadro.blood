@@ -514,6 +514,7 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
     } else {
         j.gente.com_pronta = false
         j.posou_eu = j.tempo
+        j.atl.away = true
         for v in [j.eu.x, j.eu.y, j.eu.z, j.carros[j.volante_de()].yaw, 0.0, 1.0, 0.0, 0.0] { j.copias_gente.push(v) }
     }
     let todos: Vec<(u64, f32, [f32; 6])> = []

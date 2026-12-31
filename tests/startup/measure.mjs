@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OPTIONS = process.argv.slice(2);
@@ -14,14 +15,15 @@ if (!opt.browser) { console.error('missing --browser=<executable>'); process.exi
 const TYPE = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css', jpg: 'image/jpeg', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
 const probe = fs.readFileSync(path.join(HERE, 'probe.js'), 'utf8');
 
-let requests = 0, bytes = 0, last = null, turn = Promise.resolve();
+let requests = 0, bytes = 0, last = null, turn = Promise.resolve(); const encoded = new Map();
 const server = http.createServer(async (q, r) => {
   const u = decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html');
   if (u === '/report') { let b = ''; for await (const c of q) b += c; last = JSON.parse(b); return r.end(); }
   const f = path.join(ROOT, u); requests++;
   if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
   let d = fs.readFileSync(f); if (u === '/blood/index.html') d = Buffer.from(d.toString().replace('<head>', `<head><script>${probe}</script>`));
-  r.writeHead(200, { 'content-type': TYPE[f.split('.').pop()] || 'application/octet-stream', 'content-length': d.length, 'cache-control': /\?v=/.test(q.url) && !/\.(js|css)$/.test(u) ? 'max-age=31536000, immutable' : 'no-cache' }); bytes += d.length;
+  const zstd = opt.encode && /\.(html|js|css|json|wasm|webmanifest)$/.test(f) && /\bzstd\b/.test(String(q.headers['accept-encoding'])); if (zstd) { const k = f + d.length; d = encoded.get(k) || encoded.set(k, zlib.zstdCompressSync(d, { params: { [zlib.constants.ZSTD_c_compressionLevel]: 3 } })).get(k); }
+  r.writeHead(200, { 'content-type': TYPE[f.split('.').pop()] || 'application/octet-stream', 'content-length': d.length, ...(zstd ? { 'content-encoding': 'zstd' } : {}), 'cache-control': /\?v=/.test(q.url) && !/\.(js|css)$/.test(u) ? 'max-age=31536000, immutable' : 'no-cache' }); bytes += d.length;
   if (!rate) return r.end(d);
   for (let i = 0; i < d.length; i += 16384) { const c = d.subarray(i, i + 16384); await (turn = turn.then(() => wait(c.length / 1024 / rate * 1000))); r.write(c); }
   r.end();

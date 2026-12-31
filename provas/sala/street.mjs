@@ -19,7 +19,7 @@ const actions = C => m => {
     if (has) A.push([`J${n} deletes r`, q => q.manda(n, { t: 'x', id: 'r' })]);
   } return A;
 };
-export const run = async (caseName, mutation, opts) => { const { Sala } = await carrega(mutation), C = CASES[caseName]; return percorre(new Mundo(Sala, C.n), actions(C), confere, opts); };
+export const run = async (caseName, mutation, opts) => { const { Sala } = await carrega(mutation), C = CASES[caseName]; return percorre(new Mundo(Sala, C.n, false, Math.min(...C.times ?? [0])), actions(C), confere, opts); };
 if (import.meta.main) {
   const caseName = process.argv[2] || 'gente', r = await run(caseName), police = caseName === 'policia'; for (const [f, c] of r.quebras) console.log(`# ${f}: ${c.join(' > ')}`);
   relata([[`S-RUA-${caseName.toUpperCase()}`, r.quebras.size ? 'REFUTED' : r.completo ? 'PROVED' : 'OPEN', police ? 'REFUTED' : 'PROVED', `each street thing has a single, present owner, and the room knows exactly who knows it (${r.estados} states and ${r.passos} steps of the real room${r.completo ? '' : ', INCOMPLETE'})`]]);

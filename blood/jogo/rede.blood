@@ -375,6 +375,21 @@ pub fn sala(h: u64, sim: u32, av: u32, sorte: u32) {
 @export("jogo_linha")
 pub fn linha(h: u64, ms: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.sala.lat = limita(ms, 0.0, 400.0).to_f64() } }
 
+@export("jogo_catch_up")
+pub fn catch_up(h: u64, seconds: f32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        if !j.sala.on { return }
+        j.m.soak(j.tempo_.alvo, seconds)
+        let left = seconds
+        while left > 0.0 {
+            let dt = std.f32.min(left, 2.0)
+            j.advance_clock(dt)
+            left -= dt
+        }
+        j.sala.h0 = j.hora
+    }
+}
+
 priv fn Jogo.veste(mut j: Jogo, av: u64) {
     j.av = av
     j.corpo = Corpo { av }
@@ -404,7 +419,6 @@ priv fn Jogo.novo_amigo(mut j: Jogo, i: u32, av: u64) {
     j.gente.arruma(Jeito.jogador(av), lin)
     j.povo.id += 1
     let id = j.povo.id
-    j.povo.l.push(Alguem { id, lin, y: -99.0, faz: .Amigo, corpo: Corpo { av }, camisa: DA_FOTO })
     j.sala.am.push(Amigo { i, av, id, lin, q: [], off: 0.0, em: 0.0, ouvi: false, x: 0.0, y: -99.0, z: 0.0, pose: 0, mao: 0, antes: 0, nid: 0, banco: 0, soco: 9.0, canhota: false, v: [0.0f32; 3], sobre: 0, em_cima: [0.0f32; 4], yaw: 0.0, vinha: 0, vinha_t: -9.0, vai: Piloto {} })
 }
 
@@ -415,6 +429,7 @@ priv fn Jogo.tchau(mut j: Jogo, i: u32) {
     let id = j.sala.am[k].id
     let c = j.carro_da_rede(nid)
     if c != NAO && j.sala.am[k].banco == 0 { j.apeia(c) }
+    if !j.sala.am[k].ouvi { j.povo.larga_linha(j.sala.am[k].lin) }
     for q in 0..j.povo.l.len() { if j.povo.l[q].id == id { j.povo.l[q].some = true } }
     let fica: Vec<Amigo> = []
     for a in std.mem.take(mut j.sala.am) { if a.i != i { fica.push(a.clone()) } }
@@ -430,6 +445,10 @@ priv fn Jogo.chega_pessoa(mut j: Jogo, k: u64, ms: f64, m: Json, p: u64, u: u64)
     if m.conta(p) < 10 { return }
     let a: [f32; 6] = [m.f(m.item(p, 0)), m.f(m.item(p, 1)), m.f(m.item(p, 2)), m.f(m.item(p, 3)), m.f(m.item(p, 5)), m.f(m.item(p, 6))]
     let v: [f32; 3] = [m.f(m.item(u, 0)), m.f(m.item(u, 1)), m.f(m.item(u, 2))]
+    if !j.sala.am[k].ouvi {
+        let q = j.sala.am[k]
+        j.povo.l.push(Alguem { id: q.id, lin: q.lin, x: a[0], y: a[1], z: a[2], yaw: a[3], faz: .Amigo, corpo: Corpo { av: q.av }, camisa: DA_FOTO })
+    }
     let velho = j.sala.am[k].nid
     let dirigia = j.sala.am[k].banco == 0
     let nid = le_nid(m, m.item(p, 8))
@@ -500,6 +519,7 @@ priv fn ouve(mut j: Jogo, d: [u8]) {
         for v in m.itens(m.em(0, "vs")) { j.chega_vivo(m, m.item(v, 1), m.num(m.item(v, 0)).to_u32(), 0.0) }
         j.hora = (m.f(m.em(0, "h")) + m.f(m.em(0, "ha")) / 200.0) % 24.0
         j.muda_ceu(m.f(m.em(0, "ch")))
+        j.wet_from_room(m, m.f(m.em(0, "ha")))
         j.sala.h0 = j.hora
         match j.dirige {
             .Some(c) => j.assume(c, 0)
@@ -627,7 +647,15 @@ priv fn ouve(mut j: Jogo, d: [u8]) {
         j.hora = limita(m.f(m.em(0, "h")), 0.0, 23.999)
         j.sala.h0 = j.hora
         j.muda_ceu(m.f(m.em(0, "c")))
+        j.wet_from_room(m, 0.0)
     }
+}
+
+priv fn Jogo.wet_from_room(mut j: Jogo, m: Json, age: f32) {
+    let w = m.em(0, "w")
+    if m.tipo(w) != .Numero { return }
+    j.m.wet = limita(m.f(w), 0.0, 1.0)
+    j.m.soak(j.tempo_.alvo, age)
 }
 
 priv fn Jogo.muda_ceu(mut j: Jogo, c: f32) {
@@ -1408,6 +1436,8 @@ pub fn Jogo.anda_sala(mut j: Jogo, dt: f32) {
         poe_n(mut v, j.hora, 3)
         escreve(mut v, ",\"c\":")
         poe_n(mut v, j.tempo_.alvo, 2)
+        escreve(mut v, ",\"w\":")
+        poe_n(mut v, j.m.wet, 3)
         v.push('}')
         j.conta_sala(v)
         j.sala.th = 0.0

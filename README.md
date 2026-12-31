@@ -24,7 +24,7 @@ Open http://localhost:8000 on a computer, with keyboard and mouse or a gamepad, 
 
 ## Playing with friends
 
-In the published version, the menu has a **Com amigos** (With friends) tab: pick a nickname and a character, create a room and send the link, or join one of the open rooms. A room holds 6 players. Everyone sees everyone else on foot and in any vehicle, you can ride along (F at a friend's car), and time and weather are shared. In a room, opening the pause menu does not stop the world. Traffic, parked cars, pedestrians, cows and police are the same for everyone, and the police only chase whoever caused trouble.
+In the published version, the menu has a **Com amigos** (With friends) tab: pick a nickname and a character, create a room and send the link, or join one of the open rooms. A room holds 32 players. Everyone sees everyone else on foot and in any vehicle, you can ride along (F at a friend's car), and time and weather are shared. In a room, opening the pause menu does not stop the world. Traffic, parked cars, pedestrians, cows and police are the same for everyone, and the police only chase whoever caused trouble.
 
 The server lives in `servidor/`: a Cloudflare Worker that serves the `game/` folder, plus one Durable Object per room. To run it locally with Node 22:
 
@@ -155,7 +155,7 @@ node tests/blood/slow_shaders.mjs # the page stays alive while a slow GPU builds
 node tests/blood/north.mjs        # drives from São Ludgero to Avenida Felipe Schmidt; --touch as on a phone, OUT=<folder> keeps a photo
 node tests/blood/on_demand.mjs   # six scenes look the same without the programs that arrive later; OUT=<folder> keeps the photos
 node tests/blood/loading_screen.mjs # on a slow computer, the loading screen keeps changing until the game is playable, and progress never goes back (`--touch`, `--firefox`)
-node tests/startup/measure.mjs --browser=<executable> --kind=firefox   # times the startup in a real browser: screens, WebGL calls and stalls
+node tests/startup/measure.mjs --browser=<executable> --kind=firefox   # times the startup in a real browser: screens, WebGL calls and stalls; --encode compresses text, JSON and WebAssembly as the published site does, --rate=<KB/s> slows the network
 node tests/blood/benchmark.mjs    # the Benchmark button in Opções, from start to finish, on a simulated phone
 node tests/blood/academia.mjs     # two players: one trains and the other sees the muscle (with `npm run dev` in servidor/)
 node tests/blood/destroi.mjs      # a car dents, the driver is thrown out and the room sees the same (with `npm run dev` in servidor/)

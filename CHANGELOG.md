@@ -15,9 +15,20 @@
 - Quem entra na igreja contigo por perto fica em pé no corredor, cada um no seu lugar, até a missa acabar.
 
 **Polícia**
-- Policial a pé que dá de cara com um prédio contorna e continua atrás de ti, em vez de ficar parado na parede.
+- Policial a pé contorna o prédio pelo lado mais curto para chegar em ti, em vez de ficar parado na parede ou sair correndo sem rumo.
+- Se não tem como te alcançar, ele desiste depois de um tempo, e volta para a viatura se ela estiver parada. Se tu sair do lugar, ele vem de novo.
+- Com três estrelas ou mais, policial que não te enxerga vem atrás em vez de ficar mirando na parede.
+
+**Conexão lenta**
+- Quando tu corres mais rápido do que a cidade chega pela internet, o jogo espera e agora avisa: aparece "Carregando a cidade…" e some assim que dá pra seguir. Antes a tela só parava, parecendo travada.
 
 ## 0.5.0 (30/12/2026)
+
+**Salas de 32**
+- Cada sala agora cabe 32 pessoas. Quem está perto aparece com o mesmo detalhe de antes, e quem está longe continua no mapa e na lista.
+- A lista da sala mostra todo mundo que entrou e quantas vagas sobraram.
+- Com muita gente na mesma direção, só aparecem os nomes que dá para ler, começando por quem está mais perto.
+- Quem entrou enquanto tu estava em outra aba não aparece mais dentro da igreja quando tu volta, e a hora da sala fica certa na hora.
 
 **Garagem de verdade**
 - Agora dá para comprar carro, moto e caminhão com o dinheiro do jogo: entra no veículo, abre a oficina e vai na aba Garagem. Ele fica guardado, com tudo que tu mexer, e volta quando tu abrir o jogo de novo.
@@ -27,6 +38,12 @@
 - Batida agora fica: o estrago do que é teu continua lá até tu pagar o conserto na oficina, e quanto mais amassado, mais caro. Se queimou ou afundou, só volta a andar depois do conserto.
 - Dá para vender o que é teu. Inteiro, volta 60% do que tu pagou. Estragado, menos.
 - Os preços mudaram, para valer a pena juntar: de R$ 350, na bicicleta motorizada e na motinha elétrica, até R$ 10.700, no Omega. O que já estava na garagem continua teu, mas vende por pouco.
+
+**Chuva que muda a direção**
+- Com chuva o asfalto vai ficando liso no primeiro minuto: o carro freia mais longe e segura menos na curva. Estrada de chão vira barro e fica bem pior. Quando para de chover, a pista seca aos poucos.
+- Cada veículo sente do seu jeito: tração traseira solta a traseira, caminhão carregado demora pra parar, e moto escorrega se tu frear ou acelerar deitado na curva.
+- O trânsito anda mais devagar e guarda mais distância na chuva.
+- Os pneus levantam água no asfalto e barro na estrada de chão, e dá pra ouvir a pista molhada.
 
 **Abertura com menos espera**
 - O jogo baixa uns 13 MB a menos antes de abrir no computador, e uns 11 MB a menos no celular. As fotos começam menores e ganham nitidez uma a uma, com o jogo já aberto.
@@ -47,6 +64,7 @@
 **Abertura**
 - O jogo baixa uns 5 MB a menos antes de abrir, no computador e no celular. As casas e as calçadas longe da praça chegam logo depois, com o jogo já aberto.
 - A abertura baixa mais 0,7 MB a menos: as árvores e plantas longe da praça chegam logo depois.
+- E mais 1,7 MB a menos: os muros, fios e detalhes a mais de 160 m da praça chegam logo depois de abrir, e o mapa das matas abre menor e fica inteiro em seguida.
 - Dá para jogar antes: só o Fusca da praça vem na abertura. Os outros carros e as motos aparecem segundos depois, todos de uma vez.
 - Quem dirige mais rápido do que a internet traz a cidade vê o aviso "Montando as ruas" enquanto o chão não chega. Antes a imagem só parava.
 - O jogo abre mais rápido no computador, principalmente no Firefox, e a página não fica mais parada na logo nem em 92% enquanto a placa de vídeo prepara os desenhos. A tela mostra quantos já ficaram prontos.

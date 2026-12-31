@@ -38,12 +38,13 @@ const JOGANDO: u32 = 1
 const PARADO_: u32 = 2
 const ABERTURA: [(u32, str); 19] = [
     (1, "mundo.json"), (2, "chao/longe.bin"), (3, "guias.bin"),
-    (5, "quadras.json"), (MASCARA, "../data/mask.webp"), (7, "modelo arvores"), (8, "modelo sibipiruna"),
+    (5, "quadras.json"), (MASCARA, "../data/mask.m.webp"), (7, "modelo arvores"), (8, "modelo sibipiruna"),
     (9, "modelo jeriva"), (10, "modelo igreja"), (11, "modelo canteiro"), (15, "modelo objetos"),
     (12, "../data/frota/fusca.bin+portas/fusca.bin"), (13, "../gente/gente.bin"), (16, "pecinhas.bin"), (17, "nave.bin"), (20, "serra.bin"),
     (14, "detalhe.bin"), (18, "mato.bin"), (19, "pele.bin"),
 ]
 const MASCARA: u32 = 6
+const WHOLE_MASK: u32 = 26
 // The model and the material of each photo with leaves, which Pintor.folha prepares
 const LEAVES: [(u64, u64); 4] = [(0, 1), (1, 1), (2, 1), (4, 0)]
 
@@ -143,7 +144,6 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
     j.pombos.liga()
     j.vacas.liga()
     j.turnos.pede_carros()
-    placa.Pagina.pede(24, "${modelos}mesas.bin")
     std.hot.box_new(move j)
 }
 
@@ -649,6 +649,9 @@ priv fn mede(j: Jogo, k: u32) -> f64 {
         1 => j.chamadas.to_f64() // drawCalls
         50 => if j.pronto { 1.0 } else { 0.0 } // loaded: 1 when the startup finished
         165 => if j.vida.filling == 0 { 1.0 } else { 0.0 } // trafficReady: 1 when the first cast of vehicles arrived and the streets are filled
+        166 => j.det.ready().to_f64() // detailReady: detail blocks whose mesh is on the GPU
+        167 => j.det.missing(x, z).to_f64() // detailMissing: detail blocks within their draw distance of the player whose mesh is not on the GPU yet
+        168 => if j.p.mask_is_whole() { 1.0 } else { 0.0 } // wholeMask: 1 when the woods mask on the GPU is the whole one, not the half-size copy startup opens with
         2 => j.tris.to_f64() // triangles
         3 => x.to_f64() // x: of the player, or of the vehicle they are in
         4 => z.to_f64() // z
@@ -694,6 +697,7 @@ priv fn mede(j: Jogo, k: u32) -> f64 {
         28 => j.drone.z.to_f64() // droneZ
         29 => j.hora.to_f64() // hour: 0 to 24
         30 => j.tempo_.alvo.to_f64() // rainTarget: the rain the weather is moving to
+        35 => j.m.wet.to_f64() // wetness: how wet the ground is, 0 dry to 1 soaked
         31 => j.sala.am.len().to_f64() // friendCount: other players in the room
         32 => (match j.em() { // heading: of the player, or of the vehicle they are in
             .Some(c) => j.carros[c].yaw
@@ -1384,6 +1388,10 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
             j.bosque.read_far(aberto(d))
             return
         }
+        WHOLE_MASK => {
+            j.p.put_mask(d)
+            return
+        }
         19 => j.p.t_ruido = j.piso.le(move d)
         16 => {
             let (c, f) = le_pecinhas(d)
@@ -1549,6 +1557,7 @@ priv fn refine(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     }
     if j.model_sharp != 0 || placa.Pagina.fotos() > 0 { return }
     while j.model_at < 7 && j.model_photo >= j.modelos[j.model_at].photos.len() {
+        if j.model_at == 6 && j.modelos[6].vao == 0 { return }
         j.model_at += 1
         j.model_photo = 0
     }
@@ -2042,10 +2051,13 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
             if !j.ja_abriu {
                 j.ja_abriu = true
                 j.piso.startup = false
+                j.det.startup = false
                 for f in FIXOS { j.pede_carro(qual_veiculo(f.3)) }
                 j.pede_carro(CG)
                 j.bosque.ask_far()
                 if !j.p.rapido { placa.Pagina.pede(21, "beira.bin") } // tufts and fallen leaves: nothing waits for them, so they must not take the network from what startup needs
+                placa.Pagina.pede(24, if j.p.rapido { "../arv/c/mesas.bin" } else { "../arv/m/mesas.bin" })
+                placa.Pagina.pede_pontos(WHOLE_MASK, "../data/mask.webp")
                 refine(mut j)
                 j.quadro = 0
                 // A primeira pose usa até 0,1 s para se assentar; com menos, o corpo aparece enterrado
@@ -2162,14 +2174,19 @@ priv fn conta_marcas(j: Jogo) needs { placa.Pagina } {
     placa.Pagina.relato(5, l)
 }
 
+pub fn Jogo.advance_clock(mut j: Jogo, dt: f32) {
+    let sol = sol_alto(j.hora)
+    let anda = mistura(1.0, 0.4, suave(-1.0, 4.0, sol) * (1.0f32 - suave(18.0, 26.0, sol)))
+    j.hora += dt / 200.0 * anda
+    if j.hora >= 24.0 { j.hora -= 24.0 }
+}
+
 priv fn mexe(mut j: Jogo, dt: f32) {
     j.tranco *= std.f32.max(0.0, 1.0f32 - 5.0 * dt)
     j.tempo += dt
-    let sol = sol_alto(j.hora)
-    let anda = mistura(1.0, 0.4, suave(-1.0, 4.0, sol) * (1.0f32 - suave(18.0, 26.0, sol)))
-    j.hora += dt / 200.0 * anda * (if j.estado == JOGANDO || j.sala.on { 1.0f32 } else { 0.2f32 })
-    if j.hora >= 24.0 { j.hora -= 24.0 }
+    j.advance_clock(dt * (if j.estado == JOGANDO || j.sala.on { 1.0f32 } else { 0.2f32 }))
     if j.tempo_.passa(dt, mut j.vida.so) { j.eco(TROVAO, 0.0, 0.0, 0.0, 0.0) }
+    j.m.soak(j.tempo_.alvo, dt)
     j.assopra(dt)
     if j.hora.to_u32() != j.sino {
         if j.sino != 99 && hip(j.eu.x, j.eu.z) < 700.0 { j.eco(SINO, 0.0, 0.0, 0.0, 0.0) }

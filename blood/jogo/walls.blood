@@ -1,0 +1,23 @@
+namespace jogo
+
+pub fn Pessoa.pushed(mut p: Pessoa, out: (f32, f32, f32)) {
+    let (nx, nz, q) = out
+    if q <= 0.0 { return }
+    p.x += nx * q
+    p.z += nz * q
+    let v = p.vx * nx + p.vz * nz
+    if v < 0.0 {
+        p.vx -= nx * v
+        p.vz -= nz * v
+    }
+}
+
+pub fn Pessoa.leave_walls(mut p: Pessoa, w: Paredes, near: [u32]) {
+    for _ in 0..2u64 {
+        for id in near {
+            let s = w.l[id.to_u64()]
+            if s.topo < p.y + 0.4 || s.base > p.y + 1.7 { continue }
+            p.pushed(s.empurra(p.x, p.z, 0.3))
+        }
+    }
+}

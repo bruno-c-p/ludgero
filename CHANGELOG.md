@@ -11,6 +11,11 @@
 - Se não tem como te alcançar, ele desiste depois de um tempo, e volta para a viatura se ela estiver parada. Se tu sair do lugar, ele vem de novo.
 - Com três estrelas ou mais, policial que não te enxerga vem atrás em vez de ficar mirando na parede.
 
+**Sair e entrar no carro**
+- Quem desce do carro encostado no muro sai pela outra porta, por trás ou pela frente, e nunca do outro lado do muro. Sem lugar nenhum, sobe no teto. Vale também para policial e carona.
+- Chegar num carro que está do outro lado do muro não atravessa mais a parede.
+- Ir pra lá em cima de um prédio te põe do lado de fora.
+
 **Conexão lenta**
 - Quando tu corres mais rápido do que a cidade chega pela internet, o jogo espera e agora avisa: aparece "Carregando a cidade…" e some assim que dá pra seguir. Antes a tela só parava, parecendo travada.
 

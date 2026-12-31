@@ -320,7 +320,17 @@ priv fn Jogo.cabe_em_pe(mut j: Jogo, x: f32, y: f32, z: f32) -> bool {
 
 priv fn Jogo.inside_a_wall(mut j: Jogo) -> bool {
     j.cid.paredes.perto(j.eu.x, j.eu.z, 1.0, mut j.perto)
-    j.cid.paredes.ocupa(j.perto, j.eu.x, j.eu.z, 0.2, j.m.pisa(j.eu.x, j.eu.z, ALTO) + 0.5, j.eu.y + 1.7)
+    j.cid.paredes.ocupa(j.perto, j.eu.x, j.eu.z, 0.2, j.eu.y + 0.5, j.eu.y + 1.7)
+}
+
+priv fn Jogo.arrive_outside_walls(mut j: Jogo) {
+    for _ in 0..4u64 {
+        if !j.inside_a_wall() { return }
+        j.eu.leave_walls(j.cid.paredes, j.perto)
+    }
+    if !j.inside_a_wall() { return }
+    let (x, z) = j.lugar_seguro()
+    j.eu = Pessoa { x, z, y: j.pisa_em(x, z, ALTO), yaw: j.eu.yaw }
 }
 
 /// O chão livre mais perto, a pelo menos 2 m, para sair também do que prende sem estar nas paredes. Calçada e praça valem mais que rua, e rua mais que o resto.
@@ -2015,12 +2025,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     } else {
         if assemble(mut j) {
             j.eu.y = j.pisa_em(j.eu.x, j.eu.z, ALTO)
-            if j.ja_abriu && j.em() == .None && j.inside_a_wall() {
-                let (sx, sz) = j.lugar_seguro()
-                j.eu.x = sx
-                j.eu.z = sz
-                j.eu.y = j.pisa_em(sx, sz, ALTO)
-            }
+            if j.ja_abriu && j.em() == .None { j.arrive_outside_walls() }
             let fusca = j.carros[0]
             fusca.assenta(j.m, j.cid.paredes)
             j.carros[0] = fusca

@@ -44,7 +44,7 @@ for (const [what, late_, fromOpening] of [['ground', /chao\/\d/, false], ['far p
     const step = () => { g.passo(); tell(g.textos[0]); t.mock.timers.tick(FRAME); if (!notice.hidden) shown++; };
     const yaw = V(VEHICLE.heading), x = V(VEHICLE.x) + 1.5 * Math.cos(yaw), z = V(VEHICLE.z) - 1.5 * Math.sin(yaw); g.e.jogo_enfia(g.j, x, g.e.jogo_altura(g.j, x, z) + .1, z); step(); g.e.jogo_carro(g.j);
     for (let i = 0; i < 600 && g.n(GAME.onFoot); i++) step(); assert.ok(!g.n(GAME.onFoot), 'did not get into the car: this case proves nothing');
-    let [px, pz] = [V(VEHICLE.x), V(VEHICLE.z)], still = 0; // east at 40 m/s: no building stands in the way
+    let [px, pz] = [V(VEHICLE.x), V(VEHICLE.z)], still = 0;
     for (let i = 0; i < 2000 && still < patience; i++) { px += 40 / 60; if (!still) g.e.jogo_poe(g.j, px, pz, Math.PI / 2); const clock = g.n(GAME.clock); step(); still = g.n(GAME.clock) === clock ? still + 1 : 0; if (!still) track.push(g.e.jogo_altura(g.j, V(VEHICLE.x), V(VEHICLE.z))); }
     const arrive = () => { g.holdFiles(null); const clock = g.n(GAME.clock); let frames = 0; while (frames < 150 && g.n(GAME.clock) === clock) { step(); frames++; } assert.ok(g.n(GAME.clock) !== clock, 'the rest came and the world did not go on'); assert.equal(g.textos[0], ''); return frames; };
     return { g, track, still, held, notice, arrive, shown: () => shown };

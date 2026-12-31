@@ -1,5 +1,3 @@
-/// Dois jogadores, uma sala e um carro com motorista. O modelo percorre toda ordem possível de apertar, sentar, levar batida, mandar, chegar e
-/// cair da conexão. Cada fila entrega em ordem, como o WebSocket, e o que estava no caminho se perde quando a conexão cai.
 namespace prova
 
 @derive(Copy, Eq, Hash, Show)

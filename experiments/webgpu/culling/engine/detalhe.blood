@@ -1,3 +1,2 @@
 
-/// The distances of `aparece`, for the culling experiment: drawn while near <= distance < far.
 pub fn Bloco3d.reach(b: Bloco3d) -> (f32, f32) { if b.tipo == RENTE { (0.0, TROCA) } else if b.tipo == VULTO { (TROCA, 1.0e9) } else { (0.0, ATE[b.tipo]) } }

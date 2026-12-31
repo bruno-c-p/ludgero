@@ -16,7 +16,6 @@ priv fn longe_do_lado(p: f32, meio: f32) -> bool {
 }
 
 @overflow(wrap)
-/// The wall triangles of the mesh from index `de` on: x, y and z of the three corners, nine numbers each.
 pub fn cantos_de(f: Malha, de: u64) -> Vec<f32> {
     let l: Vec<f32> = Vec.with_capacity((f.i.len() - de) * 3)
     for t in de / 3..f.i.len() / 3 {
@@ -230,7 +229,6 @@ priv fn Oculto.projeta(o: Oculto, x: f32, y: f32, z: f32) -> [f32; 3] {
 @inline
 priv fn Oculto.anda(o: Oculto, k: u64, d: f32) -> [f32; 3] { [(o.r[k] + o.f[k]) * d * 0.5 * GW.to_f32(), (o.u[k] + o.f[k]) * d * 0.5 * GH.to_f32(), o.f[k] * d] }
 
-// Every lane does the scalar tail's operations in the same order, without fused multiply-add, so both give the same bits.
 @overflow(wrap)
 priv fn fill_span(mut g: [f32], row: u64, from: u64, to: u64, a: [f32; 3], c: [f32; 3]) {
     let x = from

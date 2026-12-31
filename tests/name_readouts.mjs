@@ -1,16 +1,7 @@
 import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import { readouts } from '../pipeline/blood/readouts.mjs';
-// Replaces the numbers of the readouts with their names: g.n(48) becomes g.n(GAME.nearVehicle). Safe to run again:
-//   node tests/name_readouts.mjs            every file of the page and of the tests
-//   node tests/name_readouts.mjs --confere  writes nothing and counts the numbers that are left
-// A branch from before the names merges main as CONTRIBUTING.md says (adopt.mjs, or git merge). If these files conflict, what main did to the lines in question is
-// mostly this script, so take one side, bring back by hand what the other side really changed, and let the script name the numbers:
-//   git checkout --ours -- <file>; node tests/name_readouts.mjs; pipeline/blood/compila.sh
-// A branch with arms of its own in mede, veiculo or alguem resolves blood/jogo first: its arms need names too.
 const ROOT = path.resolve(import.meta.dirname, '..'), CHECK = process.argv.includes('--confere'), MODULE = 'game/js/readouts.js';
-// quadros/pagina.js also measures commits from before readouts.js existed
 const SKIP = ['game/blood/oficina.js', 'tests/quadros/pagina.js', 'tests/name_readouts.mjs', 'tests/readouts.test.mjs'];
 const FUNCTIONS = { n: 'GAME', jogo_numero: 'GAME', V: 'VEHICLE', jogo_veiculo: 'VEHICLE', A: 'PERSON', G: 'PERSON', jogo_alguem: 'PERSON' };
-// helpers that pass their argument on, and lists of numbers
 const HELPERS = { 'tests/propriedades/herdadas.test.mjs': { todos: 'GAME' }, 'tests/propriedades/parkour.test.mjs': { ve: 'PERSON' }, 'tests/propriedades/suspensao.test.mjs': { v: 'VEHICLE' }, 'tests/blood/academia.mjs': { amigo: 'PERSON' } };
 const LISTS = { 'tests/propriedades/abertura.test.mjs': { NUMEROS: 'GAME', DO_CARRO: 'VEHICLE', DA_PESSOA: 'PERSON' } };
 const HOOK = 'get lojas() { return lojas; }, ', HOOK_NAMES = 'GAME, VEHICLE, PERSON, ';
@@ -26,7 +17,6 @@ function rename(file, s) {
   const take = (from, to, table, page) => { for (const m of s.slice(from, to).matchAll(/\d+/g)) spots.push([from + m.index, m[0], table, page]); };
   const inPage = (prefix, f) => file.startsWith('tests/blood/') && (prefix.includes('T.') || /^[VAG]$/.test(f));
   for (const m of s.matchAll(RegExp(`(?<![\\w$.])((?:\\w+\\.)*)(${any})\\(`, 'g'))) { const [a, b] = lastArgument(s, m.index + m[0].length); if (/^\s*\d+\s*$/.test(s.slice(a, b))) take(a, b, functions[m[2]], inPage(m[1], m[2])); }
-  // [0, 1, 2].map(k => V(i, k)) and [20, 21].map(n)
   for (const m of s.matchAll(RegExp(`(\\[\\d+(?:, ?\\d+)*\\])\\.\\w+\\((?:(${any})\\)|k => [^;{}[\\]]*?\\b(${any})\\((?:[^()]*, ?)?k\\))`, 'g'))) take(m.index, m.index + m[1].length, functions[m[2] ?? m[3]], inPage('', m[2] ?? m[3]));
   for (const [list, table] of Object.entries(LISTS[file] ?? {})) { const m = RegExp(`\\b${list} = (\\[[\\d, ]+\\])`).exec(s); if (m) take(m.index + m[0].length - m[1].length, m.index + m[0].length, table, false); }
   let out = '', at = 0; for (const [i, digits, table, page] of spots.sort((a, b) => a[0] - b[0])) {

@@ -1,9 +1,5 @@
 namespace jogo
 
-// The caps of a block say what hides behind its walls, and only save drawing, so they may arrive after the block is on screen.
-// A helper of the page finds them, in its own copy of this program. A job lists, for each building, how many numbers its wall
-// triangles take, how many its solids take, and then both.
-
 const SOLID: u64 = 9
 
 pub struct CapJob { id: u32, block: u64, far: bool }
@@ -34,7 +30,6 @@ priv fn caps_of(job: [f32]) -> Vec<Solido> {
     l
 }
 
-/// Runs a job in this copy of the program, which needs no game open.
 @export("jogo_find_caps")
 pub fn find_caps(job: [f32]) needs { placa.Pagina } {
     let out: Vec<f32> = []
@@ -46,7 +41,6 @@ pub fn Jogo.send_caps(mut j: Jogo) needs { placa.Pagina } {
     let job = std.mem.take(mut j.obra[0].caps)
     if job.len() == 0 { return }
     let (block, far) = (j.obra[0].quadra, j.obra[0].longe)
-    // a block that left and came back only wants the caps of its latest mesh
     let waiting: Vec<CapJob> = []
     for w in j.cap_jobs.waiting { if w.block != block || w.far != far { waiting.push(CapJob { id: w.id, block: w.block, far: w.far }) } }
     j.cap_jobs.last += 1
@@ -76,7 +70,6 @@ priv fn Jogo.place_caps(mut j: Jogo, w: CapJob, move l: Vec<Solido>) {
             return
         }
     }
-    // an empty list of pieces is a block that already left
     if w.far {
         if j.cid.quadras[w.block].partes_longe.l.len() > 0 { j.cid.quadras[w.block].partes_longe.tampas = l }
     } else if j.cid.quadras[w.block].partes.l.len() > 0 { j.cid.quadras[w.block].partes.tampas = l }

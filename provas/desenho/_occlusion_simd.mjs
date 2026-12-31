@@ -1,7 +1,3 @@
-// Compares the occlusion buffer of a base commit with this tree, in real scenes: same bits, same draws, and the time of each.
-//   node provas/desenho/_occlusion_simd.mjs [base commit, default origin/main]
-// Batches are short and the versions take turns, so a busy machine disturbs all of them alike; the ratio is taken round by round.
-// It builds copies with three extra exports; the shipped jogo.wasm is not touched. `scalar` is this tree built without SIMD128.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync, spawn } from 'node:child_process';
 import { RAIZ } from './raiz.mjs';
 
@@ -52,7 +48,7 @@ async function build(name, rev, cpu) {
 const NAMES = ['base', 'simd', 'scalar'], files = await Promise.all([build('base', BASE), build('simd'), build('scalar', null, '-mno-simd128')]);
 
 const { abreJogo } = await import('../../tests/propriedades/base.mjs'), Module = WebAssembly.Module;
-const open = (file, options) => { // base.mjs keeps one compiled module; each game here needs its own
+const open = (file, options) => {
   const own = new Module(fs.readFileSync(file)), Instance = WebAssembly.Instance;
   WebAssembly.Instance = function (_, imports) { return new Instance(own, imports); };
   try { const g = abreJogo(options); g.e.jogo_estado(g.j, 1); return g; } finally { WebAssembly.Instance = Instance; }

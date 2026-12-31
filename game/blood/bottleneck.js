@@ -1,4 +1,3 @@
-// ?medir=trancos: says what holds the frame back on this device and how bad the worst moments are, in a panel the player can screenshot. Only downloaded when asked for.
 import { GAME } from '../js/readouts.js';
 const wait = ms => new Promise(r => setTimeout(r, ms)), at = (sorted, q) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] ?? 0, median = l => at([...l].sort((a, b) => a - b), .5), v1 = x => x.toFixed(1).replace('.', ',');
 
@@ -28,9 +27,7 @@ export async function mede({ e, jogo, tela, gl, versao, cena, ouve, faz, quadro,
 
   const record = async (seconds, move) => { const frames = []; let from = 0; sent = 0; await new Promise(/** @param {(v?: any) => void} done */ done => ouve((ms, js) => { from ||= performance.now(); const t = (performance.now() - from) / 1000; frames.push({ ms, js, mb: sent / 1048576, t, cars: n(GAME.vehicleCount), people: n(GAME.personCount) }); sent = 0; if (t > seconds) { ouve(null); done(); } else faz(() => move?.(t)); })); return frames.slice(1); };
   while (!window.READY) await wait(20);
-  // Whole blocks of the city keep arriving after the game opens, and the player is already in the square
   say('Medindo os piores momentos: logo ao abrir'); await inFrame(() => e.jogo_vai(jogo, 41, -28, 1.4, 15)); const opening = await record(20);
-  // Out of the options: the real key, and the settings applied again as when one of them changes
   say('Medindo os piores momentos: voltando das Opções'); const pauseKey = () => { for (const type of ['keydown', 'keyup']) dispatchEvent(new KeyboardEvent(type, { code: 'KeyP', bubbles: true })); }; pauseKey(); await wait(3000); faz(ajusta); pauseKey(); const resumed = await record(6);
 
   const finish = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }, MODES = ['all', 'noPixels', 'noTriangles', 'noDraws'], parts = {};
@@ -47,7 +44,6 @@ export async function mede({ e, jogo, tela, gl, versao, cena, ouve, faz, quadro,
   say('Medindo os piores momentos: de carro'); await inFrame(() => e.jogo_vai(jogo, n(GAME.ownCarX) + 1.5, n(GAME.ownCarZ), 0, 15)); await ready(); await key(6, 1); await key(6, 0); for (let i = 0; i < 100 && n(GAME.onFoot); i++) await wait(50);
   const [x, z, yaw, length] = ROAD, go = d => { e.jogo_poe(jogo, x + Math.sin(yaw) * d, z + Math.cos(yaw) * d, yaw); e.jogo_empurra(jogo, 0, SPEED); }, drove = !n(GAME.onFoot), drive = drove ? await record(length / SPEED, t => go(Math.min(length, t * SPEED))) : [];
   if (drove) { await key(6, 1); await key(6, 0); }
-  // The first sight of the truck, its close model arriving, and then the camera turning around it
   say('Medindo os piores momentos: chegando na betoneira'); await inFrame(() => e.jogo_vai(jogo, -440, 9, -1.571, 15)); await ready();
   const height = n(GAME.y), truck = await record(12, t => { if (t < 6) e.jogo_enfia(jogo, -440 - 59 * t / 6, height, 9); else e.jogo_olha(jogo, .06, 0); });
 

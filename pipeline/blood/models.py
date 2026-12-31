@@ -49,7 +49,6 @@ def light(photo, k):
 
 
 def split(target):
-    """Leaves small copies of the photos inside the model, for startup. The real ones go to arv/photos, and Jogo.refine asks for them while playing."""
     b = unpack_mesh(open(target, 'rb').read())
     n = struct.unpack('<I', b[12:16])[0]
     j = json.loads(b[20:20 + n])

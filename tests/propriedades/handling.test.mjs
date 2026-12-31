@@ -1,9 +1,7 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { FROTA } from '../../game/js/frota/catalogo.js'; import { le } from './base.mjs'; import { anda, g, V } from './cidade.mjs'; import { comeca, DIREITA, DT, FRENTE, meu, monta, passo, RUA, solta, tecla, TRAS } from './pista.mjs';
 
-// What each vehicle's spec promises on the road. All on flat asphalt, with the keys a player has.
 const NAMES = JSON.parse(/const NOMES: \[str; \d+\] = (\[[^\]]+\])/.exec(String(le('blood/jogo/frota.blood')))[1]), id = name => NAMES.indexOf(name), DEG = 180 / Math.PI;
 const FOUR_WHEELS = Object.entries(FROTA).filter(([, c]) => c && !c.moto), TRUCKS = FOUR_WHEELS.filter(([, c]) => c.caminhao).map(([k]) => k), drift = m => Math.atan2(m.l, m.f) * DEG;
-// Trades the car for another in the same game: opening it again for each of the 59 would take minutes.
 function swap(type) {
   solta(); comeca(); g.e.jogo_carro(g.j); for (let k = 0; g.n(7) !== 1; k++) { assert.ok(k < 600, 'did not get out'); anda(1); }
   g.e.jogo_rua_vazia(g.j); g.vai(...RUA); const all = () => Array.from({ length: g.n(14) }, (_, i) => i), before = new Set(all().map(i => V(i, 14))); for (let k = 0; !g.e.jogo_surge(g.j, type); k++) { assert.ok(k < 600, `model ${type} did not arrive`); anda(1); }
@@ -11,7 +9,6 @@ function swap(type) {
 }
 function brake(kmh) { comeca(kmh / 3.6); tecla(TRAS, 1); let d = 0, m; do { m = passo(); d += Math.hypot(m.dx, m.dz); } while (m.f > .3 && d < 300); return d; }
 function corner(kmh, seconds = 4) { comeca(kmh / 3.6); let m = { v: kmh / 3.6 }; tecla(DIREITA, 1); return Array.from({ length: seconds / DT }, () => { tecla(FRENTE, m.v < kmh / 3.6); return m = passo(); }); }
-// From rest, throttle and full lock held for 10 s: turns and size of the circle in the last 6.
 function donut() { comeca(); tecla(FRENTE, 1); tecla(DIREITA, 1); let x = 0, z = 0, turns = 0; const xs = [], zs = []; for (let i = 0; i < 600; i++) { const m = passo(); x += m.dx; z += m.dz; if (i >= 240) { turns += Math.abs(m.giro) * DT / 6.283; xs.push(x); zs.push(z); } } return { turns, size: Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) }; }
 
 test('no two vehicles share a spec', () => {

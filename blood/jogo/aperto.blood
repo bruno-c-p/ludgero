@@ -101,8 +101,6 @@ priv fn planos(d: [u8]) -> Vec<u8> {
     v
 }
 
-/// Abre um gzip grande aos pedaços de `passo` bytes, sem nunca ter o arquivo inteiro aberto na memória: no WebAssembly
-/// a memória cresce e não volta.
 pub fn abre_aos_pedacos(d: [u8], passo: u64, recebe: (u64, [u8]) -> ()) fails { std.compress.gzip.Error } {
     let g = std.compress.gzip.Decoder.new()
     let v: Vec<u8> = Vec.with_capacity(passo * 2)

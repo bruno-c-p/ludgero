@@ -1,5 +1,3 @@
-// Does a WebGPU device survive on this machine with nothing of the game on the page? It clears a canvas for 300 frames with each set of
-// browser options. Written because the device went away by itself in CI.   node experiments/webgpu/probe-device.mjs
 import { DOCUMENTED, SOFTWARE, chromium } from './browser.mjs';
 
 const http = await import('node:http'), site = http.createServer((_, r) => { r.writeHead(200, { 'content-type': 'text/html' }); r.end('<!doctype html><canvas width=320 height=180></canvas>'); }).listen(0, '127.0.0.1'); await new Promise(r => site.on('listening', r));

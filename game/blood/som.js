@@ -11,7 +11,6 @@ export function liga(a, e, jogo, estado) {
     surf: piso, H: (x, z) => e.jogo_altura(jogo, x, z), ray: (...p) => e.jogo_parede(jogo, ...p), torre: TORRE,
     arvores: (x, z, r) => { const l = []; for (let i = 0; i < arv.length; i += 3) if (Math.hypot(arv[i] - x, arv[i + 2] - z) < r) l.push([arv[i], arv[i + 1], arv[i + 2]]); return l; },
   });
-  // o Safari do iPhone só libera o som quando o dedo sai da tela, não quando encosta
   for (const n of ['touchend', 'pointerup']) addEventListener(n, () => a.initAudio(), { capture: true, passive: true });
   const diz = (q, i, x, y, z) => { const p = gente.get(i); if (p) a.sfx.fala(p.voz ||= vozDe(p.look, p.fg), acaso(q === 'POLICIA' ? POLICIA : fala(p.fg, q)), x, y, z, p); };
   const fala_ = (p, t) => a.sfx.fala(p.voz ||= vozDe(p.look, p.fg), t, p.x, p.y + 1.6, p.z, p);
@@ -35,7 +34,6 @@ export function liga(a, e, jogo, estado) {
     (x, y, z, v) => v ? a.sfx.shot() : a.sfx.shot(x, y, z), (x, y, z) => a.sfx.punch(x, y, z), () => a.sfx.blip(), (x, y, z, v) => a.sfx.hit(x, y, z, v), () => a.sfx.fail(), (x, y, z, i) => diz('POLICIA', i, x, y, z), (x, y, z) => a.sfx.moo(x, y, z), (x, y, z, i) => diz('FALA', i, x, y, z),
     (x, y, z) => a.sfx.gole(x, y, z), (x, y, z) => a.sfx.soluco(x, y, z), (x, y, z, v) => a.sfx.vidro(x, y, z, v), (x, y, z, v) => a.sfx.acerto(v),
   ];
-  // a memória do WebAssembly muda embaixo da lista: copia o que chega
   function recebe(k, d) { if (k === 1) arv = d.slice(); else q = d.slice(); }
   function le() {
     const d = q, m = cam.matrixWorld.elements, meu = d[14]; conta++;

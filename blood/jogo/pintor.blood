@@ -6,27 +6,22 @@ pub struct Prog { pub p: u32, pub uc: i32, pub uj: i32, pub ul: i32, pub um: i32
 const FOTOS: [str; 19] = ["uCor", "uNor", "uOrm", "uSombra", "uEnv", "uLamp", "uRuido", "uMatA", "uMatB", "uAlt", "uMata", "uFoto", "tA", "tB", "uPos", "uEc", "uIrr", "uPoste", "uFolha"]
 pub const FOTO_FOLHA: u32 = 18
 
-/// When a program is needed (game/blood/programs.js).
 pub const LOADING: u32 = 0
 pub const PASS: u32 = 1
 pub const SCENE: u32 = 2
 pub const LATER: u32 = 3
 pub const DAY: u32 = 4
 
-/// The first image passes through it.
 pub fn Prog.novo(vs: [str], fs: [str]) -> Prog needs { placa.Gl } { Prog.na_vez(PASS, "", vs, fs) }
 
-/// An effect that can wait some frames: until it is ready, it draws nothing.
 pub fn Prog.depois(vs: [str], fs: [str]) -> Prog needs { placa.Gl } { Prog.na_vez(LATER, "", vs, fs) }
 
 pub fn Prog.na_vez(turn: u32, marca: str, vs: [str], fs: [str]) -> Prog needs { placa.Gl } { Prog.de(placa.Gl.programa(cabeca(marca, vs), cabeca(marca, fs), turn)) }
 
-/// Whether something on screen can use it now. If not, it is built next.
 pub fn Prog.usable(p: Prog) -> bool needs { placa.Gl } { placa.Gl.programa_usable(p.p) == 1 }
 
 pub fn Prog.pronto(p: Prog) -> bool needs { placa.Gl } { placa.Gl.programa_pronto(p.p) == 1 }
 
-/// A program this device never uses.
 pub fn Prog.nenhum() -> Prog { Prog { p: 0, uc: 0, uj: 0, ul: 0, um: 0, ut: 0, ue: 0 } }
 
 pub fn cabeca(marca: str, l: [str]) -> str {
@@ -70,7 +65,6 @@ pub struct Pintor {
 }
 
 const PILHA: u64 = 31
-// Where each kind of photo starts in the order of Pintor.refine
 const BODIES: u64 = 30
 const PLANTS: u64 = BODIES + PILHA
 const SIGNS: u64 = PLANTS + 4
@@ -211,7 +205,6 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     let tela_fundo = VS_TELA.replace("ZTELA", "float(1-CONTRARIO)*.9999999")
     let sombra_mod = "#define SOMBRA\n"
     let rapido = placa.Pagina.celular() == 1
-    // The complete car program draws every car. The two cheaper ones take their places when they arrive (turnos.blood)
     let inteiro = de_noite(T_TUDO)
     let p = Pintor {
         cidade: de_noite(T_CIDADE),
@@ -307,11 +300,8 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
     p
 }
 
-/// Startup shows small copies of the photos (game/blood/light). Once the game is open this trades them for the real ones, one at a time so the
-/// city around the player keeps most of the network: people, materials, plants, signs, ground.
 pub fn Pintor.refine(mut p: Pintor) needs { placa.Gl, placa.Pagina } {
     let k = p.refined
-    // It starts when no other photo is on the way: a light copy that comes late has the same number as the real one
     if k >= PHOTOS || p.sharp != 0 || placa.Pagina.fotos() > 0 { return }
     while p.light_photos && (k == PLANTS + 1 || (k >= SIGNS && k <= SIGNS + 3)) {
         if k == SIGNS + 3 { for q in p.pilhas { q.fecha() } }
@@ -341,14 +331,12 @@ pub fn Pintor.north_photo(mut p: Pintor, t: u32) needs { placa.Gl } {
 
 pub fn Pintor.refining(p: Pintor) -> bool { p.refined < PHOTOS }
 
-/// Whether `id` is the real photo Pintor.refine asked for.
 pub fn Pintor.awaits(p: Pintor, id: u32) -> bool {
     let k = p.refined
     let asked = if k < BODIES { 160 + k.to_u32() } else if k < PLANTS { MATERIAL_INTEIRO + (k - BODIES).to_u32() } else if k < SIGNS { (144 + k - PLANTS).to_u32() } else if k < SIGNS + 2 { (141 + k - SIGNS).to_u32() } else if k == SIGNS + 2 { FOTO_CHAPAS } else if k < SKIES { 140u32 } else { (100 + (k - SKIES) * 2).to_u32() }
     p.sharp != 0 && id == asked
 }
 
-/// The real photo arrived: it takes the place of the small copy.
 pub fn Pintor.sharpen(mut p: Pintor, whole_bodies: bool) needs { placa.Gl, placa.Pagina } {
     let k = p.refined
     let t = p.sharp
@@ -392,7 +380,6 @@ pub fn Pintor.sharpen(mut p: Pintor, whole_bodies: bool) needs { placa.Gl, placa
 pub fn Pintor.guarda_material(mut p: Pintor, k: u64, inteira: bool) needs { placa.Gl } {
     if p.mat_a == 0 {
         p.pilhas[2] = Pilha_.nova(512, 512, PILHA.to_i32(), placa.SRGBA8, true, 6)
-        // no celular o relevo e a aspereza vão com metade do lado. São quatro medidas que não andam juntas: comprimidas, o relevo mudaria
         let lado: i32 = if p.rapido { 256 } else { 512 }
         p.pilhas[3] = Pilha_.nova(lado, lado, PILHA.to_i32(), placa.RGBA8, false, 3)
         p.mat_a = p.pilhas[2].t
@@ -786,7 +773,6 @@ pub fn Pintor.prepara(mut p: Pintor) needs { placa.Gl } {
     for q in p.pilhas { q.fecha() }
 }
 
-/// Joins the photo of a sky with its glow, which stays loaded until the real photo has been through here.
 priv fn Pintor.bake_sky(mut p: Pintor, k: u64) needs { placa.Gl } {
     placa.Gl.desliga(placa.PROFUNDIDADE)
     placa.Gl.desliga(placa.FACES)
@@ -823,8 +809,6 @@ pub fn Pintor.folha(p: Pintor, t: u32) -> u32 needs { placa.Gl, placa.Pagina } {
     p.separa(n, lado, placa.REPETE)
 }
 
-/// Da foto de folha com a cor já multiplicada faz uma pilha de duas: a cor, e o recorte em cinza. Comprimidos juntos num bloco só, um
-/// estragava a beira do outro. A foto `t` é solta.
 priv fn Pintor.separa(p: Pintor, t: u32, lado: i32, volta_: i32) -> u32 needs { placa.Gl } {
     let q = Pilha_.nova(lado, lado, 2, placa.SRGBA8, true, 8)
     placa.Gl.tex_param(placa.T2A, placa.WRAP_S, volta_)
@@ -952,7 +936,6 @@ pub fn Pintor.espalha_ceu(p: Pintor, k: u64, passo: i32) needs { placa.Gl } {
     placa.Gl.pontos(placa.TRI, 3)
 }
 
-/// O que quem joga desligou em Opções. Cada um vale um bit, na ordem de EFEITOS em game/blood/ajustes.js.
 @derive(Copy)
 pub struct Sem { pub brilho: bool = false, pub cantos: bool = false, pub ar: bool = false, pub borrao: bool = false, pub reflexo: bool = false }
 

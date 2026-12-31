@@ -1,12 +1,9 @@
 namespace placa
 
 pub extern service Gl {
-    /// Asks for a program and does not wait. `turn` says when it is needed: 0 to load, 1 and 2 for the first image, 3 and 4 later (game/blood/programs.js).
     fn programa(vs: [u8], fs: [u8], turn: u32) -> u32 = "gl_programa";
-    /// The same, ahead of the other later ones. `programa_pronto` gives 1 once a program can draw; until then it draws nothing.
     fn pede_programa(vs: [u8], fs: [u8]) -> u32 = "gl_pede_programa";
     fn programa_pronto(p: u32) -> u32 = "gl_programa_pronto";
-    /// The same, and a program that is missing goes to the front, because something on screen needs it.
     fn programa_usable(p: u32) -> u32 = "gl_programa_usable";
     fn usa(p: u32) = "gl_usa";
     fn uniforme(p: u32, nome: [u8]) -> i32 = "gl_uniforme";
@@ -20,10 +17,8 @@ pub extern service Gl {
     fn liga_buffer(alvo: u32, b: u32) = "gl_liga_buffer";
     fn dados(alvo: u32, d: [u32], uso: u32) = "gl_dados";
     fn dados_f(alvo: u32, d: [f32], uso: u32) = "gl_dados_f";
-    /// Buffer sem conteúdo, de `bytes`; `dados_em` escreve a partir de `off` bytes.
     fn reserva(alvo: u32, bytes: i32, uso: u32) = "gl_reserva";
     fn dados_em(alvo: u32, off: i32, d: [u32]) = "gl_dados_em";
-    /// Copia bytes de um buffer para outro, do mesmo tipo, sem sair da placa.
     fn copia_dados(de: u32, para: u32, off_de: i32, off_para: i32, bytes: i32) = "gl_copia_dados";
     fn apaga_buffer(b: u32) = "gl_apaga_buffer";
     fn vao() -> u32 = "gl_vao";
@@ -37,21 +32,15 @@ pub extern service Gl {
     fn guarda_3d(alvo: u32, niveis: i32, fmt: u32, w: i32, h: i32, d: i32) = "gl_guarda_3d";
     fn sobe_tex(alvo: u32, x: i32, y: i32, w: i32, h: i32, fmt: u32, d: [u8]) = "gl_sobe_tex";
     fn sobe_tex_f(alvo: u32, x: i32, y: i32, w: i32, h: i32, fmt: u32, d: [f32]) = "gl_sobe_tex_f";
-    /// `d` vai como está na memória: de cada número, o byte baixo e depois o alto.
     fn sobe_tex_pares(alvo: u32, x: i32, y: i32, w: i32, h: i32, fmt: u32, d: [u16]) = "gl_sobe_tex_pares";
     fn sobe_tex_u(alvo: u32, x: i32, y: i32, w: i32, h: i32, fmt: u32, d: [u16]) = "gl_sobe_tex_u";
-    /// Um pedaço da camada `c` de uma pilha.
     fn sobe_camada(x: i32, y: i32, c: i32, w: i32, h: i32, fmt: u32, d: [u8]) = "gl_sobe_camada";
-    /// Um pedaço de uma das versões menores; `c` é a camada, quando `alvo` é uma pilha.
     fn sobe_nivel(alvo: u32, nivel: i32, x: i32, y: i32, c: i32, w: i32, h: i32, fmt: u32, d: [u8]) = "gl_sobe_nivel";
     fn tex_param(alvo: u32, p: u32, v: i32) = "gl_tex_param";
     fn mips(alvo: u32) = "gl_mips";
-    /// Troca a foto `t`, já com os tamanhos menores, por uma comprimida. Onde a placa não comprime, fica a que estava.
     fn aperta_ceu(t: u32, w: i32, h: i32) = "gl_aperta_ceu";
     fn aperta_foto(t: u32, w: i32, h: i32, cor: i32, dois: i32) = "gl_aperta_foto";
-    /// Reserva comprimida a pilha de fotos ligada agora. Zero onde a placa não comprime: aí a reserva é de quem chamou.
     fn reserva_apertada(w: i32, h: i32, d: i32, cor: i32, dois: i32) -> u32 = "gl_reserva_apertada";
-    /// Comprime a foto `s`, com os tamanhos menores, na camada `c` da pilha `t`, e apaga `s`.
     fn aperta_camada(t: u32, c: i32, s: u32, w: i32, h: i32, cor: i32, dois: i32) = "gl_aperta_camada";
 
     fn alvo() -> u32 = "gl_alvo";
@@ -65,13 +54,11 @@ pub extern service Gl {
     fn esquece_alvo() = "gl_esquece_alvo";
     fn copia_alvo(w: i32, h: i32, fundo: u32) = "gl_copia_alvo";
     fn sem_cor() = "gl_sem_cor";
-    /// O alvo aberto recebe as duas primeiras cores que o programa escreve.
     fn duas_cores() = "gl_duas_cores";
 
     fn liga(x: u32) = "gl_liga";
     fn desliga(x: u32) = "gl_desliga";
     fn face(x: u32) = "gl_face";
-    /// Sentido da profundidade: 1 para a cena, 0 para o mapa de sombra. Devolve 1 se a cena ficou ao contrário (1 perto, 0 longe).
     fn sentido(x: u32) -> u32 = "gl_sentido";
     fn escreve_z(x: u32) = "gl_escreve_z";
     fn mistura(a: u32, b: u32) = "gl_mistura";
@@ -79,47 +66,29 @@ pub extern service Gl {
     fn janela(x: i32, y: i32, w: i32, h: i32) = "gl_janela";
     fn limpa(bits: u32) = "gl_limpa";
     fn elementos(n: i32, off: i32, copias: i32) = "gl_elementos";
-    /// O mesmo, com índices de 16 bits.
     fn elementos_curtos(n: i32, off: i32, copias: i32) = "gl_elementos_curtos";
-    /// Vários trechos do VAO aberto num desenho só: byte onde cada um começa e quantos índices tem.
     fn varios(l: [i32]) = "gl_varios";
-    /// O mesmo, com índices de 2 bytes.
     fn varios_curtos(l: [i32]) = "gl_varios_curtos";
     fn ponto_do_alvo() -> u32 = "gl_ponto_do_alvo";
     fn pontos(modo: u32, n: i32) = "gl_pontos";
 }
 
 pub extern service Pagina {
-    /// Pede um arquivo; ele volta por `jogo_chegou` com o mesmo número.
     fn pede(id: u32, url: [u8]) = "pagina_pede";
-    /// Abre bytes em gzip fora do quadro; eles voltam por `jogo_chegou`, ou como foram quando o navegador não sabe abrir.
     fn abre(id: u32, d: [u8]) = "pagina_abre";
-    /// Finds the caps of one block outside the frame (`caps.blood`). They come back through `jogo_capped` with the same number.
     fn find_caps(job: u32, d: [f32]) = "pagina_find_caps";
     fn caps_found(d: [f32]) = "pagina_caps_found";
-    /// Pede uma foto que o navegador abre direto na textura. `camada` só vale em textura de pilha; `modo` 1 guarda a
-    /// foto inteira numa textura provisória. Avisa por `jogo_foto`.
     fn pede_foto(id: u32, url: [u8], t: u32, fmt: u32) = "pagina_pede_foto";
-    /// O mesmo, com os bytes da foto já em mãos (as fotos que vêm dentro dos modelos). O lado é dividido por `menor`. `relevo`: 1 quando só
-    /// os dois primeiros canais valem.
     fn abre_foto(id: u32, d: [u8], t: u32, fmt: u32, menor: u32, relevo: u32) = "pagina_abre_foto";
-    /// Quantas fotos pedidas ainda não subiram para a placa.
     fn fotos() -> u32 = "pagina_fotos";
-    /// 1 quando a tela é de dedo: a memória é pouca.
     fn celular() -> u32 = "pagina_celular";
-    /// 1 when the browser draws many ranges of a mesh in one call. Firefox makes one call for each.
     fn joins_draws() -> u32 = "pagina_joins_draws";
-    /// Pede uma foto e devolve os pontos dela por `jogo_chegou`, quatro bytes cada.
     fn pede_pontos(id: u32, url: [u8]) = "pagina_pede_pontos";
     fn texto(id: u32, s: [u8]) = "pagina_texto";
-    /// Números para o som; `tipo` 0 é o quadro e 1 as árvores em volta (ver relato.blood).
     fn relato(tipo: u32, d: [f32]) = "pagina_relato";
     fn envia(s: [u8]) = "pagina_envia";
-    /// Relógio, em milésimos.
     fn agora() -> f64 = "pagina_agora";
-    /// Na abertura, se ainda cabe mandar mais malha para a placa neste passo; com o jogo aberto, sempre.
     fn cabe() -> i32 = "pagina_cabe";
-    /// Data e hora do mundo, em segundos.
     fn data() -> f64 = "pagina_data";
 }
 

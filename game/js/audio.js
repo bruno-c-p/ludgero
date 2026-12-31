@@ -31,7 +31,7 @@ const set = (p, v, tc = .06) => p.setTargetAtTime(v, A.currentTime, tc);
 export function ligaSom(m) { Object.assign(M, m); }
 const TAIL = 1e-4, FADE = 2048;
 function heard(b) { let all = 0, left = 0, n = b.length; const l = []; for (let ch = 0; ch < b.numberOfChannels; ch++) l.push(b.getChannelData(ch)); for (const d of l) for (let i = 0; i < n; i++) all += d[i] * d[i]; for (; n > 0 && left < all * TAIL; n--) for (const d of l) left += d[n - 1] * d[n - 1]; return n; }
-function sala(n) {   // o reverberador exige a taxa do contexto: reamostra a resposta da sala
+function sala(n) {
   const k = n.slice(3), c = CONV[k]; if (!c || c.ir) return; const b = buf(n), q = b.sampleRate / A.sampleRate, N = Math.floor((audio.lean ? heard(b) : b.length) / q), o = A.createBuffer(2, N, A.sampleRate);
   for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch), e = o.getChannelData(ch); for (let i = 0; i < N; i++) { const x = i * q, j = x | 0; e[i] = d[j] + (d[Math.min(j + 1, d.length - 1)] - d[j]) * (x - j); } if (audio.lean) for (let i = 0; i < FADE && i < N; i++) e[N - 1 - i] *= i / FADE; } c.ir = o; if (k === 'rua') c.buffer = o;
 }
@@ -83,14 +83,12 @@ class Laco {
   constructor(nome, dst, v = 0) { this.nome = nome; this.g = gn(v); this.g.connect(dst); this.v = v; }
   vol(v, tc = .12, tom) { if (!this.src) { const b = v <= 0 && this.v <= 0 ? null : buf(this.nome); if (!b) { this.v = v; return; } const s = this.src = A.createBufferSource(); s.buffer = b; s.loop = true; s.connect(this.g); s.start(0, Math.random() * b.duration); } if (v !== this.v) { this.v = v; set(this.g.gain, v, tc); this.since = A.currentTime; } else if (audio.lean && v <= 0 && A.currentTime - this.since > Math.max(4, tc * 8)) { this.src.stop(); this.src.disconnect(); this.src = null; return; } if (tom) set(this.src.playbackRate, tom, .08); }
 }
-// O som tem o ataque e, no último segundo, a volta que se repete até soltar. Ao soltar, a corneta perde força e cai um pouco de tom.
 class Corneta {
   constructor(dst) { this.dst = dst; }
   aperta(nome, v) { const b = buf(nome), s = this.src = A.createBufferSource(), g = this.g = gn(v); s.buffer = b; s.loop = true; s.loopStart = b.duration - 1; s.loopEnd = b.duration; s.connect(g); g.connect(this.dst); s.onended = () => g.disconnect(); s.start(); }
   solta() { const t = A.currentTime; this.g.gain.setTargetAtTime(0, t, .035); this.src.playbackRate.setTargetAtTime(.95, t, .06); this.src.stop(t + .35); }
 }
 let driven = null;
-/** Lets go of the horns that are sounding, or only the driver's, without waiting for a frame: a hidden page draws none. The next frame starts again any that should still sound. */
 export function releaseHorns(mine = false) { for (const h of BZ) if (h.car && (!mine || h.car === driven)) { h.l.solta(); h.car = null; } }
 const BUZINA = { passeio: .5, fusca: .34, moto: .36, caminhao: .6 }, buzinaDe = c => c.moto ? 'moto' : c.kind === 'fusca' ? 'fusca' : FROTA[c.kind]?.caminhao ? 'caminhao' : 'passeio';
 class Leito {

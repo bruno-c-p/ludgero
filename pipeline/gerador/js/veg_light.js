@@ -33,7 +33,6 @@ export const leafMat = (p, o) => { const m = std(p, { ...o, fc: (o.fc || '') + '
     else if(gFol>.5){ reflectedLight.indirectDiffuse*=mix(gCA,mix(3.5,1.2,uNight),.55); reflectedLight.indirectSpecular*=gCA*.35*gEsp; } ${o.fl || ''}` }), a = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { a(s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + PARS); }; return m; };
 export const H21 = 'float h21v(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }';
 const QS = new URLSearchParams(location.search), TWO = (QS.get('previa') ?? (isTouch && !QS.has('teste') ? '0' : '1')) !== '0', INV = s => { s.vertexShader = 'invariant gl_Position;\n' + s.vertexShader; }, together = (m, f, turn) => { const a = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { a(s, r); f(s); }; m.vez = turn; return m; };
-// The first pass program ends at the cutout: the rest is cut from the text. Leaving with a return in the middle left dead code, which WebGPU does not accept
 const END = '/*end of prepass*/';
 export function leafMatTwoPass(p, o) {
   if (!TWO) return leafMat(p, o); const { alphaToCoverage, ...q } = p, m = together(leafMat({ ...q, depthFunc: THREE.EqualDepth, depthWrite: false }, { ...o, key: o.key + '_2' }), s => { INV(s); s.fragmentShader = '#define FOLHA2\n' + s.fragmentShader.replaceAll('discard;', ';'); }, 7);

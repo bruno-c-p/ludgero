@@ -19,7 +19,6 @@ for (const liga of ['', '&dobra', '&dobra&fraco']) {
     const T = window.T, gl = T.gl, j = T.jogo; let pinta = false; window.PARADO = 1;
     for (const k of ['drawElementsInstanced', 'drawElements', 'drawArrays', 'drawArraysInstanced']) { const v = gl[k].bind(gl); gl[k] = (...a) => { if (pinta || k === 'drawArrays' && a[2] <= 6) v(...a); }; }
     const m = gl.getExtension('WEBGL_multi_draw'); if (m) { const v = m.multiDrawElementsWEBGL.bind(m); m.multiDrawElementsWEBGL = (...a) => { if (pinta) v(...a); }; }
-    // carro ou gente que passa colado faz o jogo pintar inteiro, de propósito, e quem passa muda com a hora e com a demora da abertura
     await T.pronto(); T.e.jogo_rua_vazia(j);
     const passo = () => { T.e.jogo_anda(j, 0, 1); T.e.jogo_olha(j, .004, 0); T.quadro(1 / 60); };
     const foto = () => { const a = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
@@ -28,7 +27,6 @@ for (const liga of ['', '&dobra', '&dobra&fraco']) {
     for (let k = 0; k < 3; k++) {
       T.e.jogo_vai(j, 29.5, -70.3, -2.29, 15); do { T.quadro(.03); await dorme(2); } while (T.n(T.GAME.placeReady) !== 1); for (let i = 0; i < 60; i++) { passo(); if (i % 10 === 0) await dorme(1); }
       movidos = 0; for (let i = 0; i < 40; i++) { passo(); if (T.n(T.GAME.warpedFrames) > 0) movidos++; }
-      // um quadro inteiro, o que só move e, no mesmo instante, a pintura certa; sem pausa, que o navegador limpa a tela
       pinta = true; do passo(); while (T.n(T.GAME.warpedFrames) > 0); const antes = foto(); passo(); moveu = T.n(T.GAME.warpedFrames) > 0; const m = foto(); T.quadro(-1); const certo = foto(); pinta = false;
       movido = fora(m, certo); parado = fora(antes, certo);
       if (movidos >= 15 && moveu && movido < 10 && movido < parado * .8) break;
@@ -81,7 +79,6 @@ for (const liga of ['', '&dobra', '&dobra&fraco']) {
 {
   const p = await (await b.newContext({ viewport: { width: 640, height: 300 }, hasTouch: true, isMobile: true })).newPage();
   await p.addInitScript(() => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) WebGL2RenderingContext.prototype[k] = () => {}; const g = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { return n === 'WEBGL_multi_draw' ? null : g.call(this, n); }; const r = requestAnimationFrame.bind(window), real = performance.now.bind(performance); let t = 0, quando = 0, ultimo = 0;
-    // depois de FIXO, o relógio da página anda 33,3 ms por quadro: a máquina cheia faria o quadro dobrado ajudar de verdade, e o jogo não largaria
     window.requestAnimationFrame = f => r(() => r(q => { if (window.FIXO && q !== ultimo) { t = t ? t + 100 / 3 : real(); quando = real(); ultimo = q; } f(q); })); performance.now = () => t ? t + Math.min(real() - quando, 30) : real(); });
   await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?mudo&escala=.2`); await p.waitForFunction('window.READY', null, { timeout: 90000, polling: 300 });
   const casos = await p.evaluate(async () => {

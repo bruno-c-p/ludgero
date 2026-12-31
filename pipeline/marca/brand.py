@@ -1,7 +1,3 @@
-"""Ludgero branding: menu font, icons and the wordmark in SVG.
-usage: python3 pipeline/marca/brand.py "Archivo[wdth,wght].ttf" game
-The font is variable Archivo (OFL), from https://github.com/google/fonts/tree/main/ofl/archivo. Needs fonttools, brotli, numpy and pillow.
-Writes game/fonts/archivo.woff2 (Latin only, weight 400 to 900, width 75 to 125) and the four icons, and prints the wordmark to paste into game/index.html."""
 import sys, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter

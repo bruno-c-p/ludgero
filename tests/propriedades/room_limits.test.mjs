@@ -1,5 +1,3 @@
-// The room's limits (docs/room-limits.md): what a modified client claims is refused, and what the game does on the worst network never is.
-// VEZES=20 plays longer sessions. VER=1 prints how close they got to each limit.
 import { GAME, VEHICLE, PERSON } from '../../game/js/readouts.js';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { abreJogo, abreSala, le, Sorte } from './base.mjs';
 
@@ -57,13 +55,10 @@ test('1000 messages per second: dropped, then disconnected; the others notice no
   const { J: [, w] } = await room('A', 'B'); w.ws.serializeAttachment({ i: 0 }); let shut = 0; w.ws.close = () => { shut = 1; w.ws.readyState = 3; }; for (let k = 0; k < 700; k++) w.diz('{'); assert.ok(shut, 'whoever never joins can flood');
 });
 
-// One direction of a TCP connection: in order, and a lost message holds everything behind it until the resend gets through.
 const line = (s, { ping, loss, jitter }) => { let last = 0; return t => { let sent = t, wait = ping + 200; while (s.sim(loss)) { sent += wait; wait *= 2; } return last = max(last, sent + ping / 2 - log(1 - s.u()) * jitter); }; };
 const WORST = { ping: 300, loss: .05, jitter: 30 };
 const lowest = (seen, sala, ws) => { const b = sala.budgets.get(ws); if (!b) return; for (const k of ['messages', 'travel', 'jump']) if (b[k]) seen[k] = min(seen[k] ?? Infinity, b[k].n); for (const [k, q] of b.hits) { const n = typeof k === 'number' ? 'hit' : 'carDamage'; seen[n] = min(seen[n] ?? Infinity, q.n); } };
 
-// The driver crosses at the fastest speed and the gunner, on foot, fires at whoever shows within 140 m on their screen, which is where the room last had the car plus the prediction, as fast as the gun goes. Both send as often as the game can.
-// A hit may only be refused when it would land on someone already dead: 100 of life, and 4.2 s on the ground, when the game ignores hits. For a car, once it is wrecked.
 test('hours of the fastest car and a gun that never stops, on the worst network: nothing that counts is refused', async () => {
   const seen = {}, V = 62, GAP = 59, SPAN = 1200, HOURS = .25 * TIMES, s = new Sorte(SEED); let sent = 0, shots = 0, spare = 0, worst = 0, widest = 0, lost = 0;
   const place = t => { const k = (t / 1000 * V) % (4 * SPAN); return k < 2 * SPAN ? k - SPAN : 3 * SPAN - k; }, run = t => { const k = (t / 1000 * 7.5) % 80; return k < 40 ? k : 80 - k; };
@@ -86,8 +81,6 @@ test('hours of the fastest car and a gun that never stops, on the worst network:
   assert.ok(shots > 100 * HOURS, 'too few shots: the case proves nothing'); assert.equal(lost, 0);
 });
 
-// Only a hit on someone who left while it was on its way, by jumping across the map or by waking up elsewhere, may be refused.
-// Two real engines in the real room, each message late on its own line. They run, drive, shoot, punch, take each other's cars, die and use the map's "Ir pra lá".
 const KEY = { FORWARD: 0, BACK: 1, LEFT: 2, RIGHT: 3, RUN: 4, FIRE: 11, AIM: 12, FREE_HANDS: 19, GUN: 20 }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const ROAD = JSON.parse(le('game/blood/mundo.json')).roads.find(r => r[5] === 'Estrada Geral Três Divisas')[6], POINTS = Array.from({ length: floor(ROAD.length / 2) }, (_, i) => ROAD.slice(2 * i, 2 * i + 2));
 test('a scripted session of two real engines on the worst network: the room refuses nothing', async () => {

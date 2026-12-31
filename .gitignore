@@ -7,7 +7,6 @@ __pycache__/
 .DS_Store
 /blood/.blood/
 /blood/*/.blood/
-# pipeline/blood/compila.sh writes these. tests/gerados.mjs keeps them out of git
 /game/blood/jogo.wasm
 /game/blood/somas.js
 /game/js/proto.js

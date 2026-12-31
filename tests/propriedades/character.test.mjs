@@ -1,7 +1,6 @@
 import { GAME, VEHICLE, PERSON } from '../../game/js/readouts.js';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { abreJogo, abreSala, paraTodo } from './base.mjs';
 
-// The character screen draws another camera and another body, and must not touch anything in the game.
 const g = abreJogo(), { e, j, n } = g; e.jogo_estado(j, 1);
 const PLACE = [3, 4, 6, 7, 32, 70, 71, 72], LASTING = [15, 20, 21, 24, 25, 34, 49, 51, 52], state = () => [...PLACE, ...LASTING].map(n), run = (s, dt = 1 / 30) => { for (let t = 0; t < s; t += dt) g.passo(dt); };
 const intoFusca = () => { g.vai(n(GAME.ownCarX) + 1.9 * Math.cos(n(GAME.ownCarHeading)), n(GAME.ownCarZ) - 1.9 * Math.sin(n(GAME.ownCarHeading)), n(GAME.ownCarHeading)); e.jogo_carro(j); for (let i = 0; i < 600 && (n(GAME.onFoot) !== 0 || i < 120); i++) { e.jogo_perdoa(j); g.passo(1 / 30); } assert.equal(n(GAME.onFoot), 0, 'did not get into the car: the case proves nothing'); };
@@ -33,10 +32,10 @@ test('from any point downtown the screen opens and closes without touching the p
 test('with a bin or another loose thing in front, the camera picks a side where nothing covers the body', () => {
   const covered = []; let tried = 0, inTheWay = 0; const toLine = (p, a, b) => { const [x, z] = [b[0] - a[0], b[1] - a[1]], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * z) / (x * x + z * z))); return Math.hypot(a[0] + x * t - p[0], a[1] + z * t - p[1]); };
   g.vai(-250, 60); e.jogo_estado(j, 1); e.jogo_rua_vazia(j);
-  const things = []; for (let i = 0; i < 997; i++) { e.jogo_idade(j, i, 500); const p = [n(GAME.lightPartX), n(GAME.lightPartZ)]; if (Math.hypot(p[0] - 13.6, p[1] + 3.1) > 170 && !things.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 3)) things.push(p); } // near the church the camera starts from another side
+  const things = []; for (let i = 0; i < 997; i++) { e.jogo_idade(j, i, 500); const p = [n(GAME.lightPartX), n(GAME.lightPartZ)]; if (Math.hypot(p[0] - 13.6, p[1] + 3.1) > 170 && !things.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 3)) things.push(p); }
   for (const thing of things) {
     if (tried === 20) break;
-    g.vai(thing[0], thing[1] + 1.6, 0); e.jogo_estado(j, 2); g.passo(); const me = [n(GAME.x), n(GAME.z)]; if (Math.hypot(me[0] - thing[0], me[1] - thing[1] - 1.6) > .2) { e.jogo_estado(j, 1); continue; } tried++; // yaw 0 looks along z: by default the camera would sit behind the thing
+    g.vai(thing[0], thing[1] + 1.6, 0); e.jogo_estado(j, 2); g.passo(); const me = [n(GAME.x), n(GAME.z)]; if (Math.hypot(me[0] - thing[0], me[1] - thing[1] - 1.6) > .2) { e.jogo_estado(j, 1); continue; } tried++;
     if (toLine(thing, me, [me[0], me[1] - 5]) < .3) inTheWay++; e.jogo_character(j, 1); g.passo(); g.passo(); const cam = [n(GAME.characterCameraX), n(GAME.characterCameraZ)]; assert.ok(Math.hypot(cam[0] - me[0], cam[1] - me[1]) > .7); if (toLine(thing, me, cam) < .3) covered.push([...thing, ...cam].map(v => +v.toFixed(1))); e.jogo_character(j, 0); e.jogo_estado(j, 1);
   }
   assert.ok(tried >= 12 && inTheWay >= 12, `only ${tried} things tried, ${inTheWay} in the way: the case proves nothing`); assert.deepEqual(covered, []);

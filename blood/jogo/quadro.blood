@@ -368,8 +368,6 @@ priv fn prepara_cena(j: Jogo) needs { placa.Gl } {
     placa.Gl.desliga(placa.FACES)
 }
 
-/// `so`: desenha um grupo só, contado como em PISO_DE_TRAS, ou tudo com NAO. Na primeira vez que um programa pinta uma imagem deste formato a placa
-/// ainda tem de prepará-lo, e com todos no mesmo quadro o jogo parava perto de um segundo ao entrar na câmera de dentro do carro.
 pub fn cena_de_tras(mut j: Jogo, c: Ceu, pl: [f32; 24], x: f32, z: f32, aceso: bool, so: u64) needs { placa.Gl, placa.Pagina } {
     prepara_cena(j)
     placa.Gl.liga_tex(14, placa.T2, j.noite.tex)
@@ -641,7 +639,6 @@ pub struct Guardada { c: [f32; 3] = [0.0f32; 3], luz: [f32; 3] = [0.0f32; 3], id
 @derive(Copy)
 pub struct Sombreando { k: u64 = 3, m: [f32; 16] = [0.0f32; 16], g: Guardada = Guardada {}, onde: u64 = 0 }
 
-/// Lado do mapa de sombra em pontos (0 é o do aparelho) e até onde ela vai: 0 curta, 1 média, 2 inteira. As três faixas são refeitas no quadro seguinte, que sai inteiro.
 @export("jogo_sombra")
 pub fn muda_sombra(h: u64, lado: u32, longe: u32) needs { placa.Gl } {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
@@ -685,7 +682,6 @@ priv fn Jogo.confere_longe(j: Jogo, x: f32, z: f32) -> u32 {
     t
 }
 
-/// One bit for each gym machine in use.
 priv fn Jogo.machines_in_use(j: Jogo) -> u32 {
     let t: u32 = 0
     for i in 0..5u32 { if j.povo.gin[i.to_u64() * 4 + 3] > 0.5 { t |= 1u32 << i } }
@@ -982,11 +978,9 @@ priv fn Jogo.sombreia(mut j: Jogo, p: Peca, k: u64) {
 
 priv fn faixa_de(d: f32) -> u64 { if d < 95.0 { 4 } else if d < 210.0 { 3 } else if d < 420.0 { 2 } else if d < 900.0 { 1 } else { 0 } }
 
-// Distances times `peso`. From BOX_FROM on a house is drawn as its plain box, because its windows take less than two pixels there; a tall building, seen over the others, only 2.5 times farther. From NO_WALL on its garden wall is not drawn, and the box has none
 const BOX_FROM: f32 = 1400.0
 const TALL: f32 = 9.0
 const NO_WALL: f32 = 2800.0
-/// in place of the size bands of a building: it is in view, and its plain box is what gets drawn
 const AS_BOX: u64 = 99
 
 priv fn box_from(c: Caixa) -> f32 { BOX_FROM * (if c.y1 - c.y0 > TALL { 2.5 } else { 1.0 }) }
@@ -1004,7 +998,6 @@ pub fn Distancia.tem(t: Distancia, d: f32) -> bool {
     }
 }
 
-/// No celular a parede de longe usa o material curto da placa fraca, num programa à parte: a janela inteira pesa no programa mesmo onde não aparece.
 priv fn paredes(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     let curta = j.tem_longe()
     j.manda(j.p.parede)
@@ -1089,7 +1082,6 @@ priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64, t: Distancia
     }
 }
 
-/// The plain boxes of the blocks with no mesh yet. A range may run over blocks out of sight, never over one that already shows its mesh.
 priv fn block_boxes(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, t: Distancia) {
     let (a, b) = (0u32, 0u32)
     for k in 0..j.cid.boxes.len() {
@@ -1110,7 +1102,6 @@ priv fn block_boxes(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, t: Distancia) {
     j.folhas.quer(j.fundo.vaga, a, b - a)
 }
 
-/// Distance times `peso` from which a pole is a few flat pieces.
 const FULL_POLE: f32 = 320.0
 
 priv fn pole_reach(peso: f32) -> f32 { (ALCANCE_RUA + 200.0) / std.f32.max(1.0, peso * 0.6) }
@@ -1144,7 +1135,6 @@ priv fn ruas_de_pe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl 
     }
 }
 
-/// The lowest and the highest ground of each 64 m square, one after the other.
 pub struct Relevo { l: Vec<f32> }
 
 pub fn Relevo.vazio() -> Relevo { Relevo { l: [] } }
@@ -1368,7 +1358,6 @@ priv fn detalhe(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64, t: Distancia
 
 const SEM_PLANOS: [f32; 24] = [0.0f32; 24]
 
-/// The square's objects to draw. In the near shadow only the gym machines in use are live; the others stay in the stored one.
 @derive(std.Eq)
 priv enum SquareObjects { All, Still, Moving }
 

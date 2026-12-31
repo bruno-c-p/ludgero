@@ -1,4 +1,3 @@
-// Confere a casca do menu no jogo de verdade: teclado, controle e toque andam por ela, e pausar, voltar e a captura do mouse seguem inteiros.
 import http from 'http'; import fs from 'fs'; import path from 'path'; import assert from 'assert/strict'; import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), RAIZ = path.resolve(process.env.RAIZ || new URL('../../game', import.meta.url).pathname);
 const TIPO = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css' };
@@ -6,19 +5,17 @@ const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] }), TOQUE = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true };
 
-// Nada é pintado, que aqui não faz falta. O controle é de mentira, e conta quantas vezes o jogo pediu o mouse
 const espia = () => {
   const G = WebGL2RenderingContext.prototype; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) G[k] = () => { }; const x = G.getExtension; G.getExtension = function (n) { return n === 'WEBGL_multi_draw' ? null : x.call(this, n); };
-  window.DRAWN = 0; const fence = G.fenceSync; G.fenceSync = function (...a) { DRAWN++; return fence.apply(this, a); }; // one per frame the game draws
+  window.DRAWN = 0; const fence = G.fenceSync; G.fenceSync = function (...a) { DRAWN++; return fence.apply(this, a); };
   window.PEDIU = 0; Element.prototype.requestPointerLock = async () => { PEDIU++; if (window.NEGA) throw new Error('recusado'); };
   window.CONTROLE = null; window.READS = 0; navigator.getGamepads = () => { READS++; return [window.CONTROLE]; };
   window.hold = l => { CONTROLE = { axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: l.includes(i), value: +l.includes(i) })) }; };
-  // Counts frames in which someone read the gamepad, because a busy machine can skip many. A direction is released after one: on a slow frame a second read would come after 380 ms, and count as holding it to repeat.
   const read = async n => { for (const end = performance.now() + 10e3; n;) { READS = 0; await new Promise(r => requestAnimationFrame(() => setTimeout(r))); if (READS) n--; else if (performance.now() > end) throw new Error('nobody read the gamepad for 10 s'); } };
   window.aperta = async (...l) => { const n = l.some(b => b >= 12 && b <= 15) ? 1 : 6; hold(l); await read(n); hold([]); await read(n); };
 };
 async function jogador(mais = {}, teste = '', aviso = false) {
-  const cx = await b.newContext({ viewport: { width: 1280, height: 720 }, ...mais }), quebras = []; cx.setDefaultTimeout(60e3); await cx.addInitScript(espia); if (aviso) await cx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false, configurable: true })); // em navegador de teste o aviso da coleta não aparece
+  const cx = await b.newContext({ viewport: { width: 1280, height: 720 }, ...mais }), quebras = []; cx.setDefaultTimeout(60e3); await cx.addInitScript(espia); if (aviso) await cx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false, configurable: true }));
   await cx.routeWebSocket(/\/sala\//, w => w.onMessage(m => { if (m === '.') w.send('.'); else if (JSON.parse(m).t === 'oi') w.send(JSON.stringify({ t: 'ola', i: 1, n: JSON.parse(m).n, host: 1, pub: 0, g: [], h: 15, c: 0 })); }));
   const p = await cx.newPage(); p.on('pageerror', x => quebras.push(String(x))); await p.goto(`http://127.0.0.1:${srv.address().port}/blood/?mudo&escala=.3${teste}`); if (teste) { await p.waitForFunction('window.T?.jogo', null, { polling: 50 }); await p.evaluate(() => T.pronto()); } else { await p.waitForFunction('window.READY', null, { polling: 200 }); await p.locator('#menu.on:not(.carrega)').waitFor(); } return { cx, p, quebras };
 }
@@ -26,7 +23,7 @@ const jogando = p => p.evaluate(() => document.body.classList.contains('jogando'
 const aperta = async (p, ...l) => { for (const k of l) await p.keyboard.press(k); }, entraNoJogo = async p => { await p.locator('#play').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); }, assenta = p => p.waitForTimeout(320), pausa = async p => { await p.keyboard.press('KeyP'); await p.locator('#jog').waitFor(); await assenta(p); };
 
 async function noFusca(p) {
-    const entrou = await p.evaluate(async () => { // um Fusca que surge longe da cidade, por um lado ou pelo outro
+    const entrou = await p.evaluate(async () => {
       const V = (i, k) => T.e.jogo_veiculo(T.jogo, i, k), passa = async (s, para = () => false) => { for (let i = 0; i < s * 30 && !para(); i++) { T.quadro(1 / 30); await new Promise(r => setTimeout(r, 2)); } }; T.e.jogo_estado(T.jogo, 1); window.PARADO = 1;
       for (let vez = 0; vez < 6 && T.n(T.GAME.onFoot) !== 0; vez++) {
         T.e.jogo_vai(T.jogo, 900 + vez * 9, 900, 0, 15); await T.pronto(); await passa(.5); for (let i = 0; i < 80 && !T.e.jogo_surge(T.jogo, 2); i++) await passa(.1); let i = T.n(T.GAME.vehicleCount) - 1; while (i > 0 && V(i, T.VEHICLE.model) !== 2) i--;
@@ -35,7 +32,6 @@ async function noFusca(p) {
     }); assert.ok(entrou, 'não entrou no carro: o caso não prova nada'); await p.waitForTimeout(1500);
 }
 const abreOficina = async (p, f) => { await f(); await p.locator('#ofi [data-fecha]').waitFor({ timeout: 10e3 }); await p.waitForTimeout(150); }, naOficina = p => p.locator('#ofi').isVisible(), peca = (p, de, casas, n = 1) => drawn(p).then(() => p.evaluate(([de, casas, n]) => (T.quadro(.0005), T.e.jogo_kit_de(T.jogo, n)) >>> de & (1 << casas) - 1, [de, casas, n]));
-/** What the page asks of the game waits in a queue until the next drawn frame, which a busy GPU can delay. */
 const drawn = p => p.evaluate(() => DRAWN).then(n => p.waitForFunction(n => DRAWN > n, n, { timeout: 10e3 }));
 const focoOfi = p => p.evaluate(() => { const a = document.activeElement; return !document.getElementById('ofi').contains(a) || !a.offsetParent ? '' : a.dataset.parte || a.getAttribute('aria-label') || a.textContent; });
 
@@ -52,7 +48,7 @@ const CASOS = {
   },
   async 'toda opção à vista é alcançada só com as setas'() {
     const j = await jogador(), { p } = j; await entraNoJogo(p); await pausa(p); await aperta(p, 'KeyE', 'KeyE');
-    const alcanca = async painel => { // parte de cada alvo já visto e aperta as quatro setas
+    const alcanca = async painel => {
       const marca = () => p.evaluate(() => { const a = document.activeElement; if (a.dataset.n) return null; a.dataset.n = document.querySelectorAll('[data-n]').length + 1; return a.dataset.n; }), fila = [await marca()];
       for (let n; n = fila.shift();) for (const k of ['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft']) { const pula = await p.evaluate(([n, k]) => { const e = document.querySelector(`[data-n="${n}"]`); e.focus(); return !e.offsetParent || e.matches('[type=range],.stepper') && /Left|Right/.test(k); }, [n, k]); if (pula) continue; await aperta(p, k); const novo = await marca(); if (novo) fila.push(novo); }
       return p.evaluate(s => [...document.querySelectorAll(`${s} .corpo :is(button,input,.stepper)`)].filter(e => e.offsetParent && !e.matches('.stepper button') && !e.dataset.n).map(e => e.id || e.dataset.efeito || e.textContent), painel);
@@ -92,7 +88,7 @@ const CASOS = {
   },
   async 'oficina só com teclado: escolhe a parte, passa pelas faixas, ajusta, vê a garagem e sai'() {
     const j = await jogador({}, '&teste'), { p } = j; await noFusca(p); await p.evaluate(() => { localStorage.gtasl_garagem = JSON.stringify([{ tipo: 2, ka: 0, kb: 0, cor: 0xffffff, fabrica: 0xffffff }]); T.e.jogo_adopt(T.jogo); }); await abreOficina(p, () => aperta(p, 'Tab')); assert.equal(await focoOfi(p), 'altura');
-    const esc = () => p.locator('#ofi .dicas').innerText().then(t => /Esc\s*(Voltar pro jogo|Voltar)/.exec(t)?.[1]); assert.equal(await esc(), 'Voltar pro jogo', 'na lista, o Esc sai'); // the part buttons follow the camera, so click the spot on the car farthest from all of them
+    const esc = () => p.locator('#ofi .dicas').innerText().then(t => /Esc\s*(Voltar pro jogo|Voltar)/.exec(t)?.[1]); assert.equal(await esc(), 'Voltar pro jogo', 'na lista, o Esc sai');
     const clickCar = async () => { const [x, y] = await p.evaluate(() => { const center = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, dots = [...document.querySelectorAll('#ofi .ofo')].filter(e => e.offsetParent).map(center), m = document.querySelector('#ofi .meio').getBoundingClientRect(), spots = []; for (let x = m.left + 20; x < m.right - 20; x += 20) for (let y = m.top + 20; y < m.bottom - 20; y += 20) if (!document.elementFromPoint(x, y)?.closest('button,input,label,.cartas')) spots.push([x, y, Math.min(1e4, ...dots.map(d => Math.hypot(d[0] - x, d[1] - y)))]); return spots.sort((a, b) => b[2] - a[2])[0]; }); await p.mouse.click(x, y); };
     await clickCar(); assert.deepEqual([await focoOfi(p), await esc()], ['altura', 'Voltar pro jogo'], 'clicar no carro não perde o foco'); await p.locator('#ofi [type=range]').first().click(); assert.equal(await esc(), 'Voltar', 'numa barra clicada'); await clickCar(); assert.equal(await esc(), 'Voltar'); await aperta(p, 'Escape'); assert.deepEqual([await focoOfi(p), await esc(), await naOficina(p)], ['altura', 'Voltar pro jogo', true]); await p.locator('#ofi [data-altura="0"]').click(); await aperta(p, 'Escape');
     await aperta(p, 'ArrowDown'); assert.equal(await focoOfi(p), 'rodas'); await aperta(p, 'ArrowRight'); assert.equal(await focoOfi(p), 'Original'); await aperta(p, 'KeyD', 'ArrowRight', 'ArrowRight'); assert.equal(await focoOfi(p), 'Dupla'); assert.equal(await peca(p, 26, 3, 2), 0, 'passar pela faixa não escolhe'); await aperta(p, 'Enter'); assert.equal(await peca(p, 26, 3, 2), 3); assert.equal(await focoOfi(p), 'Dupla', 'escolher não tira o foco');
@@ -188,7 +184,7 @@ const CASOS = {
       const box = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }, l = [], lado = document.querySelector('#ops .lado'), c = document.querySelector('#ops .corpo').getBoundingClientRect(), x = lado.getBoundingClientRect(); if (x.bottom > innerHeight + 1 || x.right > innerWidth + 1 || lado.scrollHeight > lado.clientHeight + 1) l.push('explanation is cut off'); if (c.height < 130) l.push(`list is ${Math.round(c.height)} px tall`);
       for (const r of document.querySelectorAll('#ops .row')) if (r.offsetParent) { const n = box(r.querySelector('.titulo')), v = r.querySelector('.prev,input'), b = v.getBoundingClientRect(), word = v.type === 'checkbox' ? parseFloat(getComputedStyle(v, '::before').width) + parseFloat(getComputedStyle(v, '::before').right) - b.width + 2 : 0; if (n.right > b.left - word) l.push(`${r.querySelector('.titulo').textContent} overlaps its value`); }
       return l.map(x => `${t}: ${x}`); }, `${width}×${height} ${g}`)); } } };
-    await fits(q, [[844, 390], [667, 375], [568, 320]]); await fits(p, [[390, 760], [600, 1000], [700, 900], [960, 1080], [1001, 700], [1280, 720]]); /* upright on touch the game rotates the screen, so it would measure the same as landscape */ assert.deepEqual(bad, []); await j.cx.close(); return d;
+    await fits(q, [[844, 390], [667, 375], [568, 320]]); await fits(p, [[390, 760], [600, 1000], [700, 900], [960, 1080], [1001, 700], [1280, 720]]); assert.deepEqual(bad, []); await j.cx.close(); return d;
   },
   async 'Tab: preso no diálogo, e nunca deixa a tela sem foco'() {
     const j = await jogador(), { p } = j; await entraNoJogo(p); await pausa(p); const fora = () => p.evaluate(() => { const a = document.activeElement; return a === document.body || !a.offsetParent || !document.getElementById('menu').contains(a); });
@@ -199,19 +195,17 @@ const CASOS = {
   async 'mouse: clicar num texto não rola, e clicar num botão põe o foco nele mesmo no Safari'() {
     const j = await jogador(), { p } = j; await entraNoJogo(p); await pausa(p); await p.locator('.abas [data-tab=ops]').click(); await p.locator('[data-op=limite] .on').click(); const topo = () => p.evaluate("document.querySelector('#ops .corpo').scrollTop");
     await p.evaluate("document.querySelector('#ops .corpo').scrollTop=1e4"); const era = await topo(); assert.ok(era > 100, 'não rolou: o caso não prova nada'); await p.locator('#g-graficos .nota:visible').last().click(); await p.waitForTimeout(100); assert.equal(await topo(), era);
-    await p.evaluate(() => addEventListener('mousedown', e => { if (e.target.closest('button,label')) e.preventDefault(); }, true)); // o Safari não dá foco a botão clicado
+    await p.evaluate(() => addEventListener('mousedown', e => { if (e.target.closest('button,label')) e.preventDefault(); }, true));
     await p.locator('[data-grupo=g-som]').click(); assert.equal(await foco(p), 'g-som'); await p.locator('#g-som label.row').last().click(); assert.equal(await foco(p), 'mudo'); await p.locator('[data-grupo=g-graficos]').click(); await p.locator('#bmk').click(); await p.locator('#dinao').click(); assert.equal(await foco(p), 'bmk'); return j;
   },
   async 'dois toques rápidos em Voltar não pausam de novo'() {
     const j = await jogador(TOQUE), { p } = j; await p.locator('#play').tap(); await p.waitForFunction("document.body.classList.contains('jogando')"); await p.waitForTimeout(600); await p.locator('.b .pausa').tap(); await p.locator('#jog').waitFor(); await assenta(p);
-    // Os toques vão com a hora marcada, para o intervalo não depender da carga da máquina. O atraso é quanto o segundo demora a ser atendido, como num celular lento em que voltar pro jogo trava a página
     const cdp = await j.cx.newCDPSession(p), [x, y] = await p.evaluate(() => { const r = document.querySelector('#sai').getBoundingClientRect(); return [r.right - 25, r.top + r.height / 2]; });
     await p.evaluate(() => { window.TOQUES = []; addEventListener('pointerdown', e => TOQUES.push([e.target.closest('button')?.id || e.target.closest('button')?.dataset.k, e.timeStamp]), true); });
     const doisToques = async (intervalo, atraso) => { await p.evaluate('TOQUES.length=0'); const t = Date.now() / 1000, toca = async s => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }], timestamp: t + s }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: t + s }); };
       await toca(0); await p.waitForFunction("document.body.classList.contains('jogando')"); await p.waitForTimeout(atraso); await toca(intervalo / 1000); await p.waitForFunction('TOQUES.length===2'); const l = await p.evaluate('TOQUES'); assert.deepEqual(l.map(q => q[0]), ['sai', 'KeyP'], 'o segundo toque tem de cair na Pausa'); assert.ok(Math.abs(l[1][1] - l[0][1] - intervalo) < 5, `intervalo de ${l[1][1] - l[0][1]} ms`); await p.waitForTimeout(100); };
     for (const [intervalo, atraso] of [[80, 0], [80, 700], [390, 700]]) { await doisToques(intervalo, atraso); assert.equal(await jogando(p), true, `toques com ${intervalo} ms, o segundo atendido ${atraso} ms depois`); await p.keyboard.press('KeyP'); await p.locator('#jog').waitFor(); await assenta(p); }
     await doisToques(450, 500); assert.equal(await jogando(p), false, 'passada a proteção, o botão Pausa pausa');
-    // o relógio do navegador anda aos saltos: com ele parado, o dedo desce e o menu abre no mesmo instante, e o clique desse dedo não pode cair em Voltar
     await p.locator('#sai').tap(); await p.waitForTimeout(600); await p.evaluate(() => { const agora = performance.now(); performance.now = () => agora; }); await p.locator('.b .pausa').tap(); await p.waitForTimeout(300); assert.equal(await jogando(p), false, 'a pausa abriu e fechou sozinha'); return j;
   },
   async 'sala: o Esc larga o campo antes de voltar, e no link o P e as setas funcionam'() {
@@ -259,7 +253,7 @@ const CASOS = {
     for (const touch of [false, true]) { if (last) await last.cx.close(); const j = last = await jogador(touch ? TOQUE : {}, '', true), { p } = j;
       for (const [width, height] of touch ? [[844, 390], [667, 375], [640, 360], [568, 320], [480, 320], [568, 280]] : [[1280, 720], [960, 1080], [1024, 768], [1280, 1024], [2560, 1080], [844, 390], [667, 375], [568, 320], [568, 280], [700, 900], [600, 1000], [900, 600]]) for (const loading of [true, false]) for (const notice of [true, false]) {
         await p.setViewportSize({ width, height }); await p.evaluate(([on, loading]) => { document.getElementById('aviso').hidden = !on; document.getElementById('menu').classList.toggle('carrega', loading); document.getElementById('cid').textContent = 'Preparando as luzes da cidade · programa 35 de 35'; document.getElementById('cidp').textContent = '100%'; }, [notice, loading]); await p.waitForTimeout(80);
-        const r = await p.evaluate(loading => { const q = e => e.getBoundingClientRect(), l = [], name = e => e.id || e.textContent.trim().slice(0, 20) || e.getAttribute('class'), nav = document.querySelector('.mn nav'), scrolls = innerHeight < 300, below = e => scrolls && nav.contains(e) && q(e).bottom > q(nav).bottom + 1; // four 44 px items do not fit there, so the list may scroll
+        const r = await p.evaluate(loading => { const q = e => e.getBoundingClientRect(), l = [], name = e => e.id || e.textContent.trim().slice(0, 20) || e.getAttribute('class'), nav = document.querySelector('.mn nav'), scrolls = innerHeight < 300, below = e => scrolls && nav.contains(e) && q(e).bottom > q(nav).bottom + 1;
           const parts = [...document.querySelectorAll('.mn .logo,.mn .estado,#cidp,.mn .trilho,.mn .ainda,.mn nav button,#aviso,.pe>span:not(:empty)')].filter(e => q(e).width && getComputedStyle(e).visibility === 'visible' && !below(e)), hit = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
           for (const e of [...parts, ...document.querySelectorAll('#aviso :is(p,button)')]) { const x = q(e); if (!x.width) continue; if (x.left < 0 || x.top < 0 || x.right > innerWidth + .5 || x.bottom > innerHeight + .5) l.push(`${name(e)} cut off`); for (const o of parts) if (!e.contains(o) && !o.contains(e) && hit(x, q(o))) l.push(`${name(e)} over ${name(o)}`); if (e.matches('button') && (x.height < 43.9 || x.width < 43.9)) l.push(`${name(e)}: ${x.width.toFixed(1)}×${x.height.toFixed(1)}`); if (e.matches('button,#aviso p') && parseFloat(getComputedStyle(e).fontSize) < 14) l.push(`${name(e)}: small text`); }
           if (loading) { const line = document.querySelector('.mn .estado'), done = document.getElementById('cidp'); if (q(done).right > q(line).right + 1) l.push('the percentage leaves its line'); } if (scrolls) { const last = nav.lastElementChild; last.scrollIntoView(); if (q(last).bottom > q(nav).bottom + 1) l.push('the last item is out of reach'); nav.scrollTop = 0; } if (!scrolls && nav.scrollHeight > nav.clientHeight + 1 || nav.scrollWidth > nav.clientWidth) l.push('the list scrolls'); return [...new Set(l)]; }, loading);

@@ -50,8 +50,6 @@ pub fn Jogo.marcas_da_entrega(j: Jogo, mut l: Vec<f32>) {
     if j.ent.on { for v in [j.ent.x, j.ent.z, 91.0] { l.push(v) } } else { for p in j.pontos { if p.ramo == .Restaurante { for v in [p.x, p.z, 90.0] { l.push(v) } } } }
 }
 
-/// Para conferir de fora: 60 tem pedido, 61 e 62 onde o cliente espera, 63 segundos que restam, 64 estado da comida, 65 entregas feitas, 66 dinheiro,
-/// 67 em seguida no prazo, 68 o cliente está na rua, 69 metros até ele.
 pub fn Jogo.mede_entrega(j: Jogo, k: u32) -> f64 {
     let e = j.ent
     let (x, _, z) = j.onde_esta()

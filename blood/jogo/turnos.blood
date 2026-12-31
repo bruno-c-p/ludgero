@@ -21,7 +21,6 @@ pub const T_VACA: u64 = 17
 pub const T_LATA: u64 = 18
 pub const T_TUDO: u64 = 19
 pub const T_PISO: u64 = 20
-/// O último: só o celular que não é placa fraca tem. A luz é a inteira, para a parede não mudar de brilho quando troca de programa.
 pub const T_LONGE: u64 = 34
 const PAUSA: u64 = 2
 
@@ -31,7 +30,6 @@ struct Turno { outro: Prog, noite: bool }
 @derive(Copy)
 struct Atrasado { k: u64, p: Prog }
 
-/// The night version of each program is the day one plus the lamps, so it can draw any hour. The game opens with it, and the day versions, which only save the sum of the lamps, are asked for when it is day.
 pub struct Turnos { pedidos: Vec<u32>, l: Vec<Turno>, atrasados: Vec<Atrasado>, pub aberto: bool }
 
 pub fn Turnos.novo() -> Turnos { Turnos { pedidos: [], l: [], atrasados: [], aberto: false } }
@@ -111,7 +109,6 @@ priv fn Jogo.poe_traje(mut j: Jogo, q: u64, p: Prog) -> Prog {
     a
 }
 
-/// Asks for the two cheaper car programs. Until they arrive, the complete one draws every car.
 pub fn Turnos.pede_carros(mut t: Turnos) needs { placa.Gl } { for k in [T_CARRO, T_LATA] { t.atrasados.push(Atrasado { k, p: de_noite_na_vez(k, LATER) }) } }
 
 priv fn Jogo.recebe_atrasados(mut j: Jogo) needs { placa.Gl } {
@@ -151,7 +148,6 @@ pub fn Jogo.vira_turno(mut j: Jogo, noite: bool) needs { placa.Gl } {
     }
 }
 
-/// Se a parede de longe já chegou e está na mesma hora (dia ou noite) que a de perto.
 pub fn Jogo.tem_longe(j: Jogo) -> bool needs { placa.Gl } { j.p.longe.len() > 0 && j.p.longe[0].pronto() && j.e_noite(T_LONGE) == j.e_noite(T_PAREDE) }
 
 test "a parede de longe vem depois do último piso" { assert T_LONGE == T_PISO + COUROS }

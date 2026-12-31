@@ -1,4 +1,3 @@
-// Confere os nomes de navegador, sistema e placa da telemetria, e que o servidor aceita tudo o que a página diz. Não abre navegador: node --test tests/blood/ambiente.mjs
 import { test } from 'node:test'; import assert from 'node:assert/strict';
 import { detectEnvironment } from '../../game/blood/ambiente.js'; import { ambienteValido } from '../../servidor/src/ambiente.js';
 

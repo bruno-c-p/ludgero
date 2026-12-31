@@ -243,7 +243,6 @@ test "quadricular não perde triângulo e separa por lugar" {
 
 pub const GROSSAS: u64 = 3
 
-/// The mesh with its points merged by cells of `side` meters: a coarse version for far away.
 @overflow(wrap)
 pub fn Malha.clustered(m: Malha, side: f32) -> Malha {
     let c = Caixa.vazia()
@@ -302,7 +301,6 @@ test "clustered merges near points and drops the triangle that closed" {
     assert(modulo(g.x(0) - 0.01) < 0.001 && (g.v[3] >> 16) & 0xFF == 127)
 }
 
-/// Only the points that `i` uses, in the order it uses them. A point shared across one of the `cuts` is stored on both sides, so a range between cuts reads one short run of points.
 pub fn Malha.so_com(m: Malha, move i: Vec<u32>, cuts: [u32]) -> Malha {
     let novo: Vec<u32> = Vec.filled(m.conta().to_u64(), 0xFFFFFFFF)
     let used: Vec<u32> = []

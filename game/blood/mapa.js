@@ -28,24 +28,22 @@ export function selo(g, x, z, { l, c, q }, s) { g.fillStyle = c; g.strokeStyle =
 
 
 const COR_ = { cal: '#f4eee1', giz: '#b3afa6', asfalto: '#0d0f11', siga: '#35c46f', atencao: '#f6b93b' };
-// letra do pino, o que é, filtro e cor. Quem vem antes fica com a letra quando dois pinos se encostam
 const TIPO = {
   cliente: ['!', 'Cliente da entrega', 'pontos', 'atencao'], amigo: ['N', 'Amigo, com a inicial', 'amigos', 'siga'], livre: ['+', 'Ponto no mapa', 'pontos', 'asfalto'], ponto: ['P', 'Ponto da cidade', 'pontos', 'asfalto'], drone: ['D', 'Drone', 'pontos', 'giz'],
   bar: ['B', 'Bar', 'comercio', 'cal'], loja: ['L', 'Loja', 'comercio', 'cal'], restaurante: ['R', 'Restaurante', 'comercio', 'cal'], academia: ['A', 'Academia', 'comercio', 'cal'], outro: ['C', 'Comércio', 'comercio', 'cal'], veiculo: ['V', 'Veículo parado', 'veiculos', 'giz'],
 };
 const VEZ = Object.keys(TIPO), RAMO = ['bar', 'loja', 'restaurante', 'academia', 'outro'], CLIENTE = 91, CHEGOU = 25;
-const FIXO = ['Fusquinha', 'Gol bolinha', 'Opala 78', 'Sandero Stepway', 'Peugeot 307', 'Focus', 'Onix LT Turbo', 'Motinha elétrica', 'CG 160 Fan', 'XRE 300', 'Bicicleta motorizada', 'Biz 125', 'Hilux', 'Bicicleta', 'Bicicleta']; // na ordem de FIXOS, em marcos.blood
+const FIXO = ['Fusquinha', 'Gol bolinha', 'Opala 78', 'Sandero Stepway', 'Peugeot 307', 'Focus', 'Onix LT Turbo', 'Motinha elétrica', 'CG 160 Fan', 'XRE 300', 'Bicicleta motorizada', 'Biz 125', 'Hilux', 'Bicicleta', 'Bicicleta'];
 const metros = m => m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`;
 const lajota = (g, x, z, s) => { g.beginPath(); for (const [a, b] of [[0, -1], [.87, -.5], [.87, .5], [0, 1], [-.87, .5], [-.87, -.5]]) g.lineTo(x + a * s, z + b * s); g.closePath(); };
 const seta = (g, s) => { g.beginPath(); g.moveTo(0, -s); g.lineTo(s * .7, s * .77); g.lineTo(0, s * .38); g.lineTo(-s * .7, s * .77); g.closePath(); };
 const cria = (tag, classe, texto) => { const e = document.createElement(tag); e.className = classe; e.textContent = texto; return e; };
 const pino = (letra, cor) => { const e = cria('i', 'pino', letra); e.dataset.cor = cor; return e; };
 
-/** O mapa da pausa. `vai` leva direto, `marca` põe a rota no jogo e, sem lugar, tira. */
 export function ligaMapa({ onde, marca, vai, nomes }) {
   const c = $('map'), g = c.getContext('2d'), dedos = new Map(), placas = new Map(), filtros = [...document.querySelectorAll('#mpa [data-filtro]')], botoes = new Map();
   let M = null, C = null, geral = null, aberto = false, cx = 0, cz = 0, k = .9, rota = [], andou = 0, abertura = 0, sujo = false, lido = 0, antes = 0;
-  let P = /** @type {any} */ ({ x: 0, z: 0, yaw: 0, marcas: [] }), todos = [], filtro = 'tudo', atual = null, livre = null, alvo = null, target = null; // atual e alvo guardam o id: o lugar escolhido e o que tem a rota
+  let P = /** @type {any} */ ({ x: 0, z: 0, yaw: 0, marcas: [] }), todos = [], filtro = 'tudo', atual = null, livre = null, alvo = null, target = null;
   const longe = l => Math.hypot(l.x - P.x, l.z - P.z), acha = id => todos.find(l => l.id === id), passa = l => filtro === 'tudo' || TIPO[l.tipo][2] === filtro;
 
   function le() {
@@ -53,7 +51,6 @@ export function ligaMapa({ onde, marca, vai, nomes }) {
     (P.lojas || []).forEach((l, i) => { if (l.ramo === 3 && l.nome === ja) return; ja = l.nome; poe('l' + i, RAMO[l.ramo], l.nome, l.x, l.z); });
     for (const [n, x, z] of M?.lugares || []) poe('c' + n, 'ponto', n, x, z);
     for (const [x, z, i] of P.marcas) if (i === CLIENTE) poe('m' + i, 'cliente', 'Cliente', x, z); else if (i === DRONE) poe('m' + i, 'drone', 'Teu drone', x, z); else if (i > AMIGO) { const n = nomes(i - AMIGO); poe('m' + i, 'amigo', n, x, z, [...n][0].toUpperCase()); } else if (FIXO[i]) poe('m' + i, 'veiculo', FIXO[i], x, z);
-    // A friend who left or a recalled drone leaves the route behind: keep it as a plain map point, so it can still be cleared
     if (alvo?.startsWith('m') && !acha(alvo)) { if (atual === alvo) atual = 'livre'; alvo = 'livre'; livre = target; }
     if (livre) poe('livre', 'livre', 'Ponto no mapa', ...livre);
   }
@@ -64,7 +61,6 @@ export function ligaMapa({ onde, marca, vai, nomes }) {
     if (!l.some(x => x.id === atual)) atual = l[0]?.id ?? null; $('mperto').textContent = l.length ? 'Por perto' : filtro === 'amigos' ? 'Nenhum amigo na sala agora.' : 'Nada por aqui.'; conta();
     if (foco) (foco.isConnected ? foco : botoes.get(atual) || filtros[0]).focus({ preventScroll: true });
   }
-  // o que muda sem mexer na ordem da lista: distâncias, o escolhido e a rota
   function conta() {
     for (const [id, b] of botoes) { const l = acha(id); b.lastChild.textContent = metros(longe(l)); b.setAttribute('aria-current', id === atual); }
     for (const b of filtros) b.setAttribute('aria-pressed', b.dataset.filtro === filtro);
@@ -76,7 +72,7 @@ export function ligaMapa({ onde, marca, vai, nomes }) {
   }
   const centra = l => { cx = l.x; cz = l.z; k = Math.max(k, .45); };
   const escolhe = (id, vaiLa) => { if (id !== 'livre' && livre && alvo !== 'livre') { livre = null; le(); atual = id; lista(); } atual = id; const l = acha(id); if (vaiLa && l) centra(l); conta(); };
-  function toca(x, z, perto) { // o pino mais perto do dedo, ou o ponto livre
+  function toca(x, z, perto) {
     const l = todos.filter(l => passa(l) && Math.hypot(l.x - x, l.z - z) * k < perto).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
     if (l) escolhe(l.id); else { if (alvo === 'livre') { alvo = null; rota = []; marca(); } livre = [x, z]; if (filtro !== 'pontos') filtro = 'tudo'; le(); atual = 'livre'; lista(); }
     botoes.get(atual)?.scrollIntoView({ block: 'nearest' });
@@ -114,7 +110,6 @@ export function ligaMapa({ onde, marca, vai, nomes }) {
     if (t - lido > 500) { lido = t; const era = todos.map(l => l.id).join(); le(); if (todos.map(l => l.id).join() === era) conta(); else lista(); }
     if (sujo) { sujo = false; desenha(); }
   }
-  // o Safari só devolve a memória de um desenho quando ele fica sem tamanho
   const larga = () => { for (const p of [geral, c, ...placas.values()]) if (p) p.width = p.height = 0; geral = null; placas.clear(); }; let falhou = false;
   async function abre(v = !aberto) {
     if (v === aberto) return; aberto = v; if (!v) { larga(); M = C = null; dedos.clear(); return; }
@@ -124,11 +119,9 @@ export function ligaMapa({ onde, marca, vai, nomes }) {
 
   const lugar = v => { const r = TELA.caixa(c); return [TELA.x(v) - r.left, TELA.y(v) - r.top]; };
   c.addEventListener('wheel', v => { v.preventDefault(); zoom(Math.exp(-v.deltaY * .0012), ...lugar(v)); }, { passive: false });
-  // o segundo toque de quem abriu o mapa pelo mapinha não marca nada
   c.addEventListener('pointerdown', v => { if (v.timeStamp - abertura < 250) return; c.setPointerCapture(v.pointerId); andou = dedos.size ? 99 : 0; dedos.set(v.pointerId, lugar(v)); });
   c.addEventListener('pointermove', v => { const d = dedos.get(v.pointerId); if (!d) return; const n = lugar(v), x = n[0] - d[0], y = n[1] - d[1], o = [...dedos].find(([i]) => i !== v.pointerId)?.[1]; andou += Math.hypot(x, y); if (o) { const a = Math.hypot(d[0] - o[0], d[1] - o[1]), b = Math.hypot(n[0] - o[0], n[1] - o[1]); if (a > 10) zoom(b / a, (n[0] + o[0]) / 2, (n[1] + o[1]) / 2); } else if (andou > 6) move(-x, -y); d[0] = n[0]; d[1] = n[1]; });
   c.addEventListener('pointerup', v => { const d = dedos.get(v.pointerId); if (!dedos.delete(v.pointerId) || dedos.size || andou > 6) return; toca((d[0] - c.clientWidth / 2) / k + cx, (d[1] - c.clientHeight / 2) / k + cz, 22); }); c.addEventListener('pointercancel', v => dedos.delete(v.pointerId));
-  // com o mapa em foco, menu.js manda as setas e o Enter para cá
   c.addEventListener('anda', v => move(v.detail[0] * 60, v.detail[1] * 60)); c.addEventListener('click', v => { if (!v.detail) toca(cx, cz, 22); });
   for (const n of ['focus', 'blur']) c.addEventListener(n, () => sujo = true); addEventListener('resize', () => sujo = true);
   addEventListener('keydown', v => { if (!aberto || v.metaKey || v.ctrlKey || v.altKey) return; const f = '+='.includes(v.key) ? 1.25 : '-_'.includes(v.key) ? .8 : 0; if (f) zoom(f); });

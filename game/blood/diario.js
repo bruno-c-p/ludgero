@@ -1,4 +1,3 @@
-// O Safari do iPhone fecha a página sem dizer nada quando ela passa do que o aparelho aguenta, e abre de novo sozinho até desistir.
 const STORAGE_KEY = 'ludgero_blood_diario', MB = 1048576, readEntry = () => { try { return JSON.parse(localStorage[STORAGE_KEY] || 'null'); } catch { return null; } };
 const BYTES_PER_TEXEL = { 0x8058: 4, 0x8C43: 4, 0x881A: 8, 0x8814: 16, 0x8C3A: 4, 0x8C3D: 4, 0x8CAC: 4, 0x81A6: 4, 0x81A5: 2, 0x8229: 1, 0x822B: 2, 0x822D: 2, 0x822F: 4, 0x822E: 4, 0x8230: 8, 0x8D7C: 4, 0x8D70: 16, 0x8D76: 8, 0x822A: 2, 0x822C: 4, 0x8232: 1, 0x8238: 2, 0x8236: 4 };
 
@@ -18,7 +17,6 @@ export function trackGpuMemory(gl) {
 const reportLines = (d, version) => ['A página fechou sozinha da última vez. Manda um print deste quadro.', `Parou em: ${d.etapa}, ${d.seg} s depois de começar`, `Placa: malhas ${d.malhas} MB, texturas ${d.fotos} MB, imagens de tela ${d.alvos} MB, pico ${d.pico} MB`, `Programa: ${d.wasm} MB · fase ${d.fase} · ${d.faltam} imagens por subir · ${d.quadros} quadros`, `Tela ${d.tela} · compressão ${d.comprime} · placa ${d.placa || '?'} · versão ${d.versao}${d.versao === version ? '' : ', agora ' + version}`, `Fechou ${d.vezes} ${d.vezes > 1 ? 'vezes seguidas' : 'vez'}`];
 export let recoveredCrash = null;
 let onGpuLost = null;
-/** O aparelho desligou a placa de vídeo. Com a página atrás de outra coisa é normal e não conta; na frente, conta como queda. Depois disto nada mais é anotado. */
 export const gpuLost = inBackground => onGpuLost?.(inBackground);
 export async function checkPreviousRun(version) {
   const d = readEntry(); if (!d || d.saiu || new URLSearchParams(location.search).has('medir')) return;
@@ -38,7 +36,6 @@ export function startJournal(version, readState) {
   onGpuLost = inBackground => { finalWrite = 0; write(inBackground ? 1 : 0); locked = true; };
   let lastWrite = 0; const tick = () => { const t = performance.now(); if (document.hidden || t - lastWrite < 120) return; lastWrite = t; write(0); };
   write(0); setInterval(tick, 2000);
-  // sair de propósito não conta. Página escondida também não: o iPhone fecha as que ficam atrás, e isso é normal
   addEventListener('pagehide', () => write(1)); addEventListener('visibilitychange', () => { finalWrite = 0; write(document.hidden ? 1 : 0); if (document.hidden) finalWrite = 1; }); addEventListener('pageshow', v => { if (v.persisted) { finalWrite = 0; write(0); } });
   return tick;
 }

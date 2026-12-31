@@ -51,7 +51,7 @@ test('9f369e93: caminhão com um carro largado já do lado da carroceria segue v
     let i = acha(q); const a = V(i, VEHICLE.heading);
     const molde = larga(...frente(i, 0, 12), a); i = acha(q); g.e.jogo_encosta(g.j, i, acha(molde), 1); const larguras = Math.hypot(V(acha(molde), VEHICLE.x) - V(i, VEHICLE.x), V(acha(molde), VEHICLE.z) - V(i, VEHICLE.z)) - .1, lado = S.um([-1, 1]);
     g.e.jogo_empurra(g.j, i, 1); const outro = larga(...frente(i, -S.entre(.3, 1.5), lado * (larguras + .02)), a); i = acha(q); if (i < 0 || acha(outro) < 0) return;
-    const de = [V(i, VEHICLE.x), V(i, VEHICLE.z)]; let d = 0; for (let t = 0; t < 14 && d <= 12; t += 2) { roda(2); i = acha(q); if (i < 0) return; d = Math.hypot(V(i, VEHICLE.x) - de[0], V(i, VEHICLE.z) - de[1]); } // it may wait a few seconds for oncoming traffic; stuck on the abandoned car, it never leaves
+    const de = [V(i, VEHICLE.x), V(i, VEHICLE.z)]; let d = 0; for (let t = 0; t < 14 && d <= 12; t += 2) { roda(2); i = acha(q); if (i < 0) return; d = Math.hypot(V(i, VEHICLE.x) - de[0], V(i, VEHICLE.z) - de[1]); }
     provados++; assert.ok(d > 12, `o caminhão andou só ${d.toFixed(1)} m em 14 s e está a ${V(i, VEHICLE.speed).toFixed(1)} m/s`);
   }));
   assert.ok(provados, 'nenhum caminhão no trânsito: o caso não prova nada');

@@ -1,5 +1,4 @@
 import { GAME } from '../js/readouts.js';
-// O navegador do celular fecha a página calado quando a memória acaba: cada etapa fica anotada no aparelho, e se a página voltar sem ter terminado o quadro diz onde parou.
 const K = 'gtasl_blood_medir', agora = () => performance.now(), espera = s => new Promise(r => setTimeout(r, s * 1000)), v1 = x => x.toFixed(1).replace('.', ',');
 const guarda = d => { try { localStorage.setItem(K, JSON.stringify(d)); } catch { } }, le = () => { try { return JSON.parse(localStorage.getItem(K)); } catch { return null; } };
 let caixa = null; const fecha = () => { caixa?.remove(); caixa = null; };

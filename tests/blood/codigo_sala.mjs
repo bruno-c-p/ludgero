@@ -5,14 +5,12 @@ let ruins = 0; const confere = (ok, nome, mais = '') => { console.log(ok ? 'ok' 
 const PC = { viewport: { width: 1280, height: 720 } }, CELULAR = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
 async function abre(nome, tela, busca = '') {
   const c = await b.newContext({ ...tela, permissions: ['clipboard-read', 'clipboard-write'], ...(FOTOS ? { recordVideo: { dir: path.join(FOTOS, 'video-' + nome), size: tela.viewport } } : {}) }), t0 = Date.now(), p = await c.newPage(); p.on('pageerror', x => confere(false, 'erro na página de ' + nome, String(x).slice(0, 300)));
-  await p.addInitScript(() => { localStorage.gtasl_telemetria = '0'; delete Element.prototype.requestFullscreen; }); // a tela cheia sem janela encolhe a gravação
-  // READY says when the game opened. The load event also waits for what the game does not need, such as the cover photo, and has only 30 s
+  await p.addInitScript(() => { localStorage.gtasl_telemetria = '0'; delete Element.prototype.requestFullscreen; });
   await p.goto(`${BASE}/blood/?mudo&escala=.5${busca}`, { waitUntil: 'commit' }); await p.waitForFunction('window.READY', null, { timeout: 120000, polling: 300 }); await p.evaluate('window.MESMA=1');
   return Object.assign(p, { t0, nome });
 }
 const dito = (p, r) => p.locator('#slm').filter({ hasText: r }).waitFor({ timeout: 20000 }).then(() => true, () => false), foto = (p, n) => FOTOS && p.screenshot({ path: path.join(FOTOS, `depois-${n}.png`), timeout: 60000 });
 const estado = p => p.evaluate(() => ({ sala: new URL(location).searchParams.get('sala'), codigo: document.getElementById('slt').textContent, link: document.getElementById('sll').value, painel: document.getElementById('slf').hidden, jogando: document.body.classList.contains('jogando'), amigos: document.querySelectorAll('.amigo').length }));
-// o jogo só mexe no display da etiqueta depois de saber onde o amigo está
 const chegou = (p, n) => p.waitForFunction(n => { const l = [...document.querySelectorAll('.amigo')]; return document.getElementById('social').classList.contains('on') && document.body.classList.contains('jogando') && l.length === n && l.every(a => a.style.display); }, n, { timeout: 30000 }).then(() => true, () => false);
 const names = p => p.locator('#slg li b').allTextContents(), faces = p => p.evaluate(() => [...document.querySelectorAll('#slg li:not(.empty)')].map(l => [l.querySelector('b').textContent, l.querySelector('span').style.backgroundPosition, l.querySelector('i').style.getPropertyValue('--c')]));
 const digita = async (p, s) => { await p.locator('#slc').fill(''); await p.locator('#slc').pressSequentially(s, { delay: FOTOS ? 70 : 0 }); };

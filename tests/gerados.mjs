@@ -1,5 +1,4 @@
 import { execFileSync } from 'child_process'; import fs from 'fs'; import path from 'path'; import { GENERATED, blank, isStamped } from '../pipeline/blood/adopt.mjs';
-// Generated files in git make every open pull request conflict with every merge, so this refuses them. The publish step builds them.
 const ROOT = path.resolve(import.meta.dirname, '..'), files = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 }).split('\0'), errors = [];
 const kept = files.filter(f => GENERATED.includes(f) || f === 'pipeline/blood/built.json');
 if (kept.length) errors.push(`Generated files committed: ${kept.join(', ')}.\n  Fix: git rm --cached ${kept.join(' ')}`);

@@ -265,7 +265,6 @@ pub fn estragado(v: Carrinho) -> bool { (v.lata != 0 || v.furos != 0) && !FROTA[
 pub fn Jogo.traja(mut j: Jogo, qual: u64) needs { placa.Gl } {
     let q = if j.botao[7] > 0.0 { COMPLETO } else { qual }
     if j.p.vestido == q { return }
-    // While a cheaper program has not arrived, two places hold the same one, and what it was told stays in it
     if j.p.trajes[q].p == j.p.carro.p && j.pedacos.ligado[j.p.vestido] {
         j.pedacos.ligado[j.p.vestido] = false
         j.pedacos.ligado[q] = true
@@ -275,9 +274,6 @@ pub fn Jogo.traja(mut j: Jogo, qual: u64) needs { placa.Gl } {
     j.manda(j.p.carro)
 }
 
-/// A placa só acaba de montar um programa na primeira vez em que ele desenha, e o batido e o completo quase nunca desenham logo de
-/// saída: a primeira batida pararia o jogo. Então cada um pinta um triângulo sem tamanho assim que chega, na abertura, com a capa
-/// ainda na frente, e na troca do dia pela noite.
 pub fn Jogo.prova_trajes(mut j: Jogo) needs { placa.Gl } {
     for q in 1..3u64 {
         if j.p.provado[q] == j.p.trajes[q].p { continue }

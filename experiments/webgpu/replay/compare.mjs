@@ -1,8 +1,6 @@
-// Reads the same render target from both backends, and turns a pair of pictures into numbers.
 const FLOATS = /float/, half = h => { const s = h & 0x8000 ? -1 : 1, e = h >> 10 & 31, m = h & 1023; return e === 0 ? s * m * 2 ** -24 : e === 31 ? (m ? NaN : s * Infinity) : s * (1 + m / 1024) * 2 ** (e - 15); };
 const small = (v, bits) => { const e = v >> bits, m = v & (1 << bits) - 1; return e === 0 ? m * 2 ** (-14 - bits) : e === 31 ? (m ? NaN : Infinity) : (1 + m / (1 << bits)) * 2 ** (e - 15); };
 
-/** Copies a level of a WebGPU texture out. Resolves to 4 numbers per texel, bottom row first, as WebGL gives them. */
 export function readGpu(b, { texture: t, level = 0, layer = 0 }) {
   b.applyClear(); b.endPass(); const w = Math.max(1, t.w >> level), h = Math.max(1, t.h >> level), depth = t.format.startsWith('depth'), size = { rgba8unorm: 4, 'rgba8unorm-srgb': 4, r8unorm: 1, rg8unorm: 2, rgba16float: 8, rg11b10ufloat: 4, rg32float: 8, rgba32float: 16, rg32uint: 8, rgba16uint: 8, depth16unorm: 2, depth32float: 4 }[t.format], row = Math.ceil(w * size / 256) * 256;
   const out = b.device.createBuffer({ size: row * h, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
@@ -26,7 +24,6 @@ export function readGpu(b, { texture: t, level = 0, layer = 0 }) {
 }
 
 let depthReader = null;
-/** Reads the same level from WebGL. Depth cannot be read directly, so a small program copies it to a float target first. */
 export function readGl(gl, object, { texture: t, level = 0, layer = 0 }) {
   const w = Math.max(1, t.w >> level), h = Math.max(1, t.h >> level), was = { read: gl.getParameter(gl.READ_FRAMEBUFFER_BINDING), draw: gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING) }, f = gl.createFramebuffer(), v = new Float32Array(w * h * 4), array = t.layers > 1, target = array ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D;
   if (t.format.startsWith('depth')) {
@@ -47,7 +44,6 @@ export function readGl(gl, object, { texture: t, level = 0, layer = 0 }) {
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, was.read); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, was.draw); gl.deleteFramebuffer(f); return { w, h, v };
 }
 
-/** Keeps a grid of at most 512 texels a side, so a frame full of targets fits in memory. */
 export function thin({ w, h, v }) {
   const step = Math.ceil(Math.max(w, h) / 512); if (step === 1) return { w, h, v };
   const W = Math.floor(w / step), H = Math.floor(h / step), out = new Float32Array(W * H * 4);
@@ -55,7 +51,6 @@ export function thin({ w, h, v }) {
   return { w: W, h: H, v: out };
 }
 
-/** `scale` is what counts as a full step: the brightest 1% of the WebGL image, and never less than one step of an 8-bit picture. */
 export function difference(a, b) {
   if (a.w !== b.w || a.h !== b.h) return { size: `${a.w}x${a.h} / ${b.w}x${b.h}` };
   let sum = 0, off = 0, worst = 0, scale = 0, bad = 0; const n = a.v.length, seen = []; for (let i = 0; i < n; i += 4 * 97) seen.push(Math.abs(a.v[i]), Math.abs(a.v[i + 1]), Math.abs(a.v[i + 2]));

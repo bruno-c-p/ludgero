@@ -10,7 +10,6 @@ pub const AGUA: u32 = 48
 pub const POSTE: u32 = 49
 pub const LUZ: u32 = 50
 
-/// A pole and its two meshes: the full one and `far`, a few flat pieces.
 @derive(Copy)
 pub struct Pole { pub bounds: Caixa, pub start: u32, pub end: u32, pub far_start: u32, pub far_end: u32 }
 
@@ -108,7 +107,6 @@ pub fn Ruas.emenda(mut r: Ruas) {
     }
 }
 
-/// Marks the roundabouts: short nameless roads that close a loop, each starting where the one before ends. The map draws them in the direction of travel.
 pub fn Ruas.find_rings(mut r: Ruas) {
     for i in 0..r.ruas.len() {
         if r.ruas[i].ring || !r.ruas[i].ring_piece() { continue }
@@ -229,7 +227,6 @@ pub fn bloco(mut f: Malha, m: Mundo, r: Ruas, bi: u64, bj: u64) -> Bloco {
         }
         poles.push(Pole { bounds, start, end: f.i.len().to_u32(), far_start: 0, far_end: 0 })
     }
-    // together at the end, so the far poles of a street join into few draws
     for n in 0..here.len() {
         let k = here[n]
         let v0 = f.conta()

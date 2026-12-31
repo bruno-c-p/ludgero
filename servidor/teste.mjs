@@ -64,7 +64,7 @@ test('only whoever created the room changes the time and rain; when they leave, 
   const a = await entra(s, 'A'), oa = await a.espera('ola'), b = await entra(s, 'B'), ob = await b.espera('ola'), c = await entra(s, 'C'); await c.espera('ola'); assert.deepEqual([oa.host, ob.host], [1, 1]);
   await refused(b, a); a.diz({ t: 'm', h: 21, c: 1 }); assert.equal((await b.espera('m')).h, 21); await refused(c, a);
   a.sai(); assert.equal((await b.espera('tchau')).host, 2); await c.espera('tchau');
-  const d = await entra(s, 'D'), o = await d.espera('ola'); assert.deepEqual([o.i, o.host, o.h, o.ch], [1, 2, 21, 1]); // D takes the free number 1, and that does not make D the host
+  const d = await entra(s, 'D'), o = await d.espera('ola'); assert.deepEqual([o.i, o.host, o.h, o.ch], [1, 2, 21, 1]);
   await refused(d, b); b.diz({ t: 'm', h: 8, c: 0 }); assert.equal((await d.espera('m')).h, 8); for (const j of [b, c, d]) j.sai();
 });
 test('a creator who reconnects before the room notices the drop is still the host', async () => {

@@ -1,4 +1,3 @@
-// Confere a taxa de sessões com falha no caminho inteiro: game/blood/telemetria.js numa página vazia, o servidor local e abas que caem de verdade.
 import { spawn } from 'child_process'; import assert from 'assert/strict'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), SERVIDOR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../servidor'), PORTA = 8794, BASE = `http://localhost:${PORTA}`, PASTA = fs.mkdtempSync(path.join(os.tmpdir(), 'ludgero-ses-')), dorme = ms => new Promise(r => setTimeout(r, ms));
 const srv = spawn(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'dev', '--port', String(PORTA), '--persist-to', PASTA, '--var', 'TELEMETRIA_CHAVE:local'], { cwd: SERVIDOR, stdio: 'ignore', detached: true, env: { ...process.env, WRANGLER_SEND_METRICS: 'false' } });

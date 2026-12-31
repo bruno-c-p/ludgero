@@ -9,33 +9,25 @@ import { execFileSync, spawnSync } from 'node:child_process'; import fs from 'no
 const ROOT = path.resolve(import.meta.dirname, '..'), TIMES = path.join(import.meta.dirname, 'affected.json');
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
 
-// A change here can alter any result.
 const EVERYTHING = [/^tests\/(affected|roda)\./, /^\.github\//, /^tests\/propriedades\/(?!.*\.test\.mjs$|defeitos\.tsv$)/];
-// No test reads these, unless its own source names one. What pipeline/ makes lands in game/, as a change of its own.
 const NOTHING = [/\.md$/, /^LICENSE$/, /^(docs|experiments|provas|pipeline|tests\/startup)\//, /^tests\/(regras|gerados|generated\.test)\.mjs$/];
 const DATA = /^game\/.*\.(?!(js|css|html)$)[^./]+$/, CODE = /\.(js|mjs)$/;
-// Built files, and what they are built from. A change there counts even when git does not keep the built file.
 const STAMP = 'pipeline/blood/versao.mjs', KEPT = 'pipeline/blood/adopt.mjs', BUILT = { 'game/blood/jogo.wasm': ['blood/', 'pipeline/blood/compila.sh', 'pipeline/blood/built.mjs'], 'game/js/proto.js': ['blood/', 'pipeline/blood/contract.mjs', 'pipeline/blood/protocol.mjs', 'pipeline/blood/room_relay.json', STAMP], 'game/js/readouts.js': ['blood/jogo/jogo.blood', 'blood/jogo/entrega.blood', 'pipeline/blood/readouts.mjs', STAMP], 'game/blood/somas.js': ['game/', 'pipeline/blood/packs.mjs', STAMP, KEPT] };
-// The only part of ponte.js that tests/propriedades/base.mjs uses.
 const RULE = /pagina_pede: .*?busca\(u\)\.then\(b => \/(.+?)\/\.test\(u\)/, RULE_CHANGED = 'game/blood/ponte.js: pagina_pede';
-// Folders that a test lists without naming them in full.
 const LISTS = { 'propriedades: defeitos': ['tests/propriedades/'], 'propriedades: placa': ['game/'] };
 
-/** The files that `files` import, themselves included. */
 function imports(files, read) {
   const seen = new Set(files);
   for (const f of seen) if (CODE.test(f)) for (const [, u] of (read(f) ?? '').matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|new URL\(\s*)['"`](\.{1,2}\/[^'"`?$]+)/g)) seen.add(path.posix.join(path.posix.dirname(f), u));
   return [...seen];
 }
 
-/** What one test depends on: files, folders that end in "/", and patterns. */
 export function dependencies(test, read) {
-  if (test.nome.startsWith('executor')) return [test.arquivo, ...test.usa]; // the paths in these two are made-up cases
+  if (test.nome.startsWith('executor')) return [test.arquivo, ...test.usa];
   const own = read(test.arquivo) ?? '', property = test.arquivo.startsWith('tests/propriedades/'), deps = new Set([test.arquivo, ...(property ? [] : test.usa ?? []), ...(LISTS[test.nome] ?? [])]);
   if (own.includes('playwright')) deps.add('game/').add('blood/');
   if (test.sala || /servidor/.test(own) && !property || test.arquivo.startsWith('servidor/')) for (const f of ['servidor/', ...imports(['servidor/src/index.js'], read)]) deps.add(f);
   const helper = f => property && EVERYTHING.some(r => r.test(f)), files = imports([test.arquivo], f => helper(f) ? '' : read(f)), shared = imports(files.filter(helper), read);
-  // A test names what it reads in its own text: 'game/blood/sala.js', `game/blood/portas/${name}`
   const named = files.filter(f => !helper(f)).flatMap(f => [...(read(f) ?? '').matchAll(/['"`](?:\.{1,2}\/)*((?:game|blood|servidor|pipeline)(?:\/[\w./-]*|(?=['"`])))/g)].map(m => m[1].includes('/') ? m[1] : m[1] + '/'));
   if (property && (/abreJogo|\.blood\b/.test(own) || shared.filter(helper).length > 1)) for (const d of ['blood/', DATA, RULE_CHANGED]) deps.add(d);
   if (property && /abreSala/.test(own)) named.push('servidor/src/sala.js');
@@ -45,7 +37,6 @@ export function dependencies(test, read) {
 }
 const reaches = (d, f) => d instanceof RegExp ? d.test(f) : d === f || f.startsWith(d) && !CODE.test(d);
 
-/** Which tests a list of changed files can affect: a Map from the test to its reasons. */
 export function select(changed, tests, read) {
   const picked = new Map(), pick = (t, why) => picked.has(t) ? picked.get(t).push(why) : picked.set(t, [why]);
   const deps = new Map(tests.map(t => [t, dependencies(t, read)]));
@@ -58,7 +49,6 @@ export function select(changed, tests, read) {
 }
 
 const blank = s => s?.replace(/\?v=[0-9a-f]*/g, '').replace(/ [0-9a-f]{8}(?=[|"])|(?<=WASM = ')[0-9a-f]*/g, '');
-/** The changed files that count. A page file where only the hashes of other files changed does not, as long as one of those is in the list too. */
 export function meaningful(changed, before, after) {
   const only = new Set(changed.filter(f => /^game\/blood\/[\w.]+\.(js|css|html)$/.test(f) && before(f) != null && blank(before(f)) === blank(after(f))));
   const real = changed.filter(f => !only.has(f)); if (!real.some(f => /^(game|blood)\//.test(f))) return changed;
@@ -66,7 +56,6 @@ export function meaningful(changed, before, after) {
   return real.includes(ponte) && (!rule(after) || rule(before) !== rule(after)) ? [...real, RULE_CHANGED] : real;
 }
 
-/** Whether the long startup test has to run. roda.mjs decides it again where the tests run, by what already passed there. */
 export function changesLoading(changed, before, after) {
   const requests = s => (s ?? '').split('\n').filter(l => !/^\s*\/\//.test(l) && /Pagina\.(pede|abre|fotos|cabe)|chegada|jogo_chegou|jogo_foto/.test(l)).map(l => l.trim()).join('\n');
   return changed.some(f => /^(game\/(blood\/(index\.html|(ponte|rede|ajudantes|aperta)\.js)|js\/aperto\.js)|blood\/jogo\/aperto\.blood|pipeline\/blood\/(startup_files|packs)\.json|tests\/blood\/abertura\.mjs)$/.test(f)
@@ -74,12 +63,10 @@ export function changesLoading(changed, before, after) {
 }
 
 const STARTUP = t => t.nome.startsWith('abertura'), PURE = /^tests\/(propriedades\/[\w-]+\.test|quadros\/teste|blood\/ambiente)\.mjs$/;
-// ludgero-mini sends a run to the queue of port 8799 by the names in it, and "roubo" is part of "roubo em sala".
 const PORT = t => t.sala || t.nome === 'roubo';
-/** The runs, in order: seconds without a browser, then the browser, then the room port, then the long startup. */
 export function groups(picked, longStartup) {
   const tests = [...picked.keys()], long = t => STARTUP(t) && longStartup, pure = tests.filter(t => PURE.test(t.arquivo)), rest = tests.filter(t => !pure.includes(t) && !long(t));
-  const named = l => ['node', 'tests/roda.mjs', ...new Set(l.map(t => STARTUP(t) ? 'abertura' : t.nome)), '--exato']; // names first: ludgero-mini takes roda.mjs with no name after it for the full suite
+  const named = l => ['node', 'tests/roda.mjs', ...new Set(l.map(t => STARTUP(t) ? 'abertura' : t.nome)), '--exato'];
   return [
     { title: 'Without a browser', tests: pure, command: ['node', '--test', ...pure.map(t => t.arquivo)] },
     { title: 'Browser', tests: rest.filter(t => !PORT(t)), command: named(rest.filter(t => !PORT(t))) },
@@ -88,7 +75,6 @@ export function groups(picked, longStartup) {
   ].filter(g => g.tests.length);
 }
 
-/** Expected seconds of running, without the time in line. A test with no record counts as one minute. */
 export function expected(tests, seconds) {
   const lanes = 3, cost = t => seconds[t.nome] ?? 60;
   return Math.max(...tests.map(cost), Math.round(tests.reduce((s, t) => s + cost(t) * Math.min(t.vagas, lanes), 0) / lanes));

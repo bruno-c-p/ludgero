@@ -1,12 +1,8 @@
-// The visibility tests of blood/jogo (ve_caixa, faixa_de, Oculto.ve) for every leaf, and one index list per group with what passed.
-// Order: test_leaves, count_ranges, place_groups, place_ranges, copy_indices. The list keeps the order of the ranges, so two
-// frames with the same camera draw the same thing in the same order.
-
 struct View {
   planes: array<vec4f, 6>,
-  camera: vec4f, // w: how much farther things count as being, on weaker devices (Jogo.peso)
-  right: vec4f, up: vec4f, forward: vec4f, // the rows of Oculto.projeta
-  first_block: vec4u, // where each group starts in blocks of 256 ranges
+  camera: vec4f,
+  right: vec4f, up: vec4f, forward: vec4f,
+  first_block: vec4u,
   leaves: u32, range_blocks: u32, occlusion: u32, pad: u32,
 }
 struct Block { low: array<f32, 3>, high: array<f32, 3>, near: f32, far: f32, top: u32, flags: u32 }
@@ -17,19 +13,18 @@ struct Draw { count: u32, instances: u32, first: u32, base: i32, first_instance:
 @group(0) @binding(0) var<uniform> view: View;
 @group(0) @binding(1) var<storage, read> blocks: array<Block>;
 @group(0) @binding(2) var<storage, read> leaves: array<Leaf>;
-@group(0) @binding(3) var<storage, read> grid: array<f32>; // 128x96 cells, then the minimum of each 8x8
-@group(0) @binding(4) var<storage, read_write> seen: array<u32>; // 0, or the finest band to draw plus 1
+@group(0) @binding(3) var<storage, read> grid: array<f32>;
+@group(0) @binding(4) var<storage, read_write> seen: array<u32>;
 @group(0) @binding(5) var<storage, read> ranges: array<Range>;
-@group(0) @binding(6) var<storage, read_write> starts: array<vec2u>; // per block of ranges: indices and visible ranges before it. The totals come last
-@group(0) @binding(7) var<storage, read_write> kept: array<vec2u>; // the visible ranges: place in the list and first index in `source`. The end of the list comes last
+@group(0) @binding(6) var<storage, read_write> starts: array<vec2u>;
+@group(0) @binding(7) var<storage, read_write> kept: array<vec2u>;
 @group(0) @binding(8) var<storage, read_write> draws: array<Draw, 4>;
-@group(0) @binding(9) var<storage, read_write> dispatch: array<u32, 3>; // workgroups of copy_indices
+@group(0) @binding(9) var<storage, read_write> dispatch: array<u32, 3>;
 @group(0) @binding(10) var<storage, read> source: array<u32>;
 @group(0) @binding(11) var<storage, read_write> list: array<u32>;
 
 const TEST_OCCLUSION = 1u; const ALWAYS = 2u; const ALL_BANDS = 1u;
 const GRID = vec2u(128u, 96u); const TILE = 8u; const TILES = 12288u;
-// GPUs round differently from the processor. These lean towards drawing, so a box on the edge is never lost.
 const METERS = .01; const CELLS = .31; const NEAREST = .1201; const CLOSER = 1.0001;
 
 fn corner(v: array<f32, 3>) -> vec3f { return vec3f(v[0], v[1], v[2]); }
@@ -90,7 +85,6 @@ fn count_of(i: u32) -> u32 { let r = ranges[i]; return select(0u, r.count, r.ban
 @compute @workgroup_size(1) fn place_ranges(@builtin(workgroup_id) id: vec3u) {
   var at = starts[id.x]; for (var i = id.x * 256u; i < id.x * 256u + 256u; i++) { let n = count_of(i); if (n > 0u) { kept[at.y] = vec2u(at.x, ranges[i].first); at += vec2u(n, 1u); } }
 }
-/// Each invocation fills 256 places of the list, one run of neighbors at a time. The range of the first one comes from a binary search.
 @compute @workgroup_size(64) fn copy_indices(@builtin(global_invocation_id) id: vec3u) {
   let all = starts[view.range_blocks]; let begin = id.x * 256u; if (begin >= all.x) { return; } let stop = min(begin + 256u, all.x);
   var low = 0u; var high = all.y; while (high - low > 1u) { let middle = (low + high) / 2u; if (kept[middle].x <= begin) { low = middle; } else { high = middle; } }

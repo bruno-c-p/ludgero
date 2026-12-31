@@ -69,7 +69,6 @@ export class Mundo {
     this.quem = n; agora = this.t; this.sala.vista = agora; this.sala.webSocketMessage(this.S[n], typeof m === 'string' ? m : JSON.stringify(m));
   }
   fecha(n) { this.quem = n; agora = this.t; this.soq[n].rs = 3; this.sala.webSocketClose(this.S[n], 1006); this.soq[n] = { rs: 1, a: '{"i":0}' }; this.cli[n] = null; }
-  /** Todos calados por mais de 10 s: a Cloudflare joga fora o objeto e deixa as conexões, o anexo delas e o banco. */
   dorme() { this.quem = -1; this.t += 20e3; agora = this.t; this.saida = []; this.sala = new this.Sala(this.ctx, {}); }
   i(n) { return n < 0 ? 0 : JSON.parse(this.soq[n].a).i; }
 }

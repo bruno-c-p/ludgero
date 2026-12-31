@@ -1,5 +1,3 @@
-// The calls that the page records and the worker plays, in the same order on both sides.
-// i integer or boolean, f float, o object or null, n object born here, s text, x number, bytes or photo, l list of integers
 export const CALLS = {
   resize: 'ii', activeTexture: 'i', attachShader: 'oo', bindBuffer: 'io', bindFramebuffer: 'io', bindRenderbuffer: 'io', bindTexture: 'io', bindVertexArray: 'o', blendFuncSeparate: 'iiii', blitFramebuffer: 'iiiiiiiiii',
   bufferData: 'ixi', bufferSubData: 'iix', clear: 'i', clearColor: 'ffff', clearDepth: 'f', colorMask: 'iiii', compileShader: 'o', compressedTexSubImage2D: 'iiiiiiixi', compressedTexSubImage3D: 'iiiiiiiiixi', copyBufferSubData: 'iiiii',
@@ -9,7 +7,6 @@ export const CALLS = {
   generateMipmap: 'i', getUniformLocation: 'nos', invalidateFramebuffer: 'il', linkProgram: 'o', pixelStorei: 'ii', polygonOffset: 'ff', readBuffer: 'i', readPixels: 'iiiiiii', renderbufferStorageMultisample: 'iiiii', shaderSource: 'os',
   texParameteri: 'iii', texStorage2D: 'iiiii', texStorage3D: 'iiiiii', texSubImage2D: 'iiiiiiiix', texSubImage3D: 'iiiiiiiiiix',
   uniform1f: 'of', uniform1i: 'oi', uniform2fv: 'ox', uniform3fv: 'ox', uniform4f: 'offff', uniform4fv: 'ox', uniform4i: 'oiiii', uniform4uiv: 'ox', uniformMatrix4fv: 'oix', useProgram: 'o', vertexAttribDivisor: 'ii', vertexAttribPointer: 'iiiiii', viewport: 'iiii',
-  // the game does not call these, but poupa.js and diario.js wrap them
   compressedTexImage2D: 'iiiiiix', compressedTexImage3D: 'iiiiiiix', copyTexImage2D: 'iiiiiiii', copyTexSubImage2D: 'iiiiiiii', copyTexSubImage3D: 'iiiiiiiii', renderbufferStorage: 'iiii', texImage2D: 'iiiiiiiix', texImage3D: 'iiiiiiiiix', texParameterf: 'iif',
   clipControlEXT: 'ii', multiDrawElementsWEBGL: 'ixiixii', provokingVertexWEBGL: 'i', checkPixel: '',
 };
@@ -17,7 +14,6 @@ export const EXTENSIONS = ['EXT_clip_control', 'EXT_color_buffer_float', 'EXT_co
 const VIEWS = [Uint8Array, Uint16Array, Uint32Array, Int32Array, Float32Array], NUMBER = 0, BYTES = 1, PHOTO = 2;
 const LIST = Object.entries(CALLS), OP = Object.fromEntries(LIST.map(([name], i) => [name, i]));
 
-/** Packs calls into one buffer. Text and photos travel beside it, in `extras`. */
 export class Tape {
   constructor(buffer = new ArrayBuffer(1 << 18)) { this.buffer = buffer; this.ints = new Int32Array(buffer); this.floats = new Float32Array(buffer); this.n = 0; this.extras = []; }
   use(buffer) { this.buffer = buffer; this.ints = new Int32Array(buffer); this.floats = new Float32Array(buffer); }
@@ -46,7 +42,6 @@ export class Tape {
   }
 }
 
-/** Calls `run(name, kinds, args)` for each call on the tape. Objects arrive as their numbers, and bytes as views of the tape. */
 export function play(buffer, end, extras, run) {
   const ints = new Int32Array(buffer), floats = new Float32Array(buffer);
   for (let at = 0; at < end;) {

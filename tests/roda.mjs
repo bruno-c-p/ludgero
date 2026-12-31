@@ -48,7 +48,6 @@ const GLOBAIS = execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim()
 const modulo = f => { const r = createRequire('/usr/lib/node_modules/'); return r(r.resolve(f, { paths: ['/usr/lib/node_modules', ...(process.env.NODE_PATH || '').split(path.delimiter).filter(Boolean), GLOBAIS] })); };
 const playwright = () => { try { return modulo('playwright/package.json').version; } catch { return ''; } };
 const MAQUINA = [process.platform, os.release(), process.arch, process.version, playwright()].join();
-// Any of these changes what a test checks, so its result says nothing about an ordinary run.
 const EXPERIMENT = ['LUDGERO_REV', 'LUDGERO_WASM', 'PONTE', 'SEMENTE', 'VEZES', 'RAIZ', 'PORTA', 'REDE', 'URL_', 'CHROME', 'PLAYWRIGHT'].filter(v => process.env[v]);
 const BLOOD = arvore('blood'), chave = t => soma([CONTEUDO, BLOOD, MAQUINA, t.soma, ...t.argumentos].join('|'));
 const ficha = k => path.join(PASTA, k + '.json');
@@ -70,7 +69,7 @@ if (tem('--lista')) { for (const t of fila) console.log('rodaria    ' + t.nome);
 
 const espera = ms => new Promise(r => setTimeout(r, ms)), vivos = new Set();
 const mata = p => { try { process.kill(-p.pid, 'SIGKILL'); } catch { } };
-function mataTudo(p) { // o servidor que um teste abre fica em outro grupo, fora do alcance de mata()
+function mataTudo(p) {
   const todos = execFileSync('ps', ['-axo', 'pid=,ppid=,pgid='], { encoding: 'utf8' }).trim().split('\n').map(l => l.trim().split(/ +/).map(Number)), meus = new Set([p.pid]);
   for (const m of meus) for (const [pid, pai] of todos) if (pai === m) meus.add(pid);
   for (const g of new Set(todos.filter(([pid]) => meus.has(pid)).map(l => l[2]))) mata({ pid: g });
@@ -92,8 +91,6 @@ async function roda(t, vez) {
   const r = { ok: codigo === 0 && !vazio && !pulou, segundos: Math.round((Date.now() - t0) / 1000), registro, texto, motivo: estourou ? `passou de ${t.minutos} min` : codigo === 0 && vazio ? 'não segurou nenhum arquivo' : codigo === 0 && pulou ? 'pulou uma parte sem testar' : 'saiu com ' + codigo };
   console.log(`${r.ok ? 'ok        ' : 'RUIM      '} ${t.nome}, ${r.segundos} s${r.ok ? '' : ` (${r.motivo})`}${/^\d+ batidas em \d+/m.exec(texto)?.[0].replace(/^/, ', ') ?? ''}`); return r;
 }
-// The second pass of a complete startup holds only the files that failed: the others passed on this same commit. It stops at the first group that fails again.
-// The whole test runs again when the first pass did not get to the end, or when a file was not held this time.
 async function again(t) {
   const { texto } = resultado.get(t), files = [...texto.matchAll(/^RUIM (\/\S+) /gm)].map(m => m[1]);
   if (!COMPLETA.includes(t) || !files.length || +/^(\d+) travaram$/m.exec(texto)?.[1] !== files.length) return roda(t, 2);

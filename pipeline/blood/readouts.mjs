@@ -5,7 +5,7 @@ import fs from 'fs'; import path from 'path';
 // An arm with several numbers, 40 | 41 =>, has as many names: // groundFront, groundRear: what they are
 // versao.mjs calls this and writes game/js/readouts.js.
 const TABLES = {
-  GAME: ['jogo_numero', [['blood/jogo/jogo.blood', 'priv fn mede('], ['blood/jogo/entrega.blood', 'pub fn Jogo.mede_entrega(']]],
+  GAME: ['jogo_numero', [['blood/jogo/jogo.blood', 'priv fn mede('], ['blood/jogo/entrega.blood', 'pub fn Jogo.mede_entrega('], ['blood/jogo/work.blood', 'pub fn Jogo.measure_work(']]],
   VEHICLE: ['jogo_veiculo', [['blood/jogo/jogo.blood', 'pub fn veiculo(']]],
   PERSON: ['jogo_alguem', [['blood/jogo/jogo.blood', 'pub fn alguem(']]],
 };

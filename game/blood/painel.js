@@ -49,8 +49,13 @@ export function ligaPainel({ nomes, avisa, balcao, guardaForma }) {
     11(t) { avisa(t.split('|')[0].replace(/@(\d+)/, (_, i) => nomes(+i))); },
     14(t) {
       const e = $('ped'); e.classList.toggle('on', !!t); if (!t) return; const [prato, rua, seg, boa, metros, paga] = t.split('|'), s = Math.abs(+seg), [b, r, d, l] = e.children;
-      b.textContent = prato; r.textContent = `${rua} · ${metros} m`; d.children[0].textContent = `${+seg < 0 ? '-' : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; d.children[1].textContent = `R$ ${paga}${+seg > 0 ? ' + gorjeta' : ''}`; l.children[0].style.width = boa + '%';
+      l.hidden = false; b.textContent = prato; r.textContent = `${rua} · ${metros} m`; d.children[0].textContent = `${+seg < 0 ? '-' : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; d.children[1].textContent = `R$ ${paga}${+seg > 0 ? ' + gorjeta' : ''}`; l.children[0].style.width = boa + '%';
       e.classList.toggle('pouco', +seg > 0 && +seg <= 20); e.classList.toggle('tarde', +seg <= 0); e.classList.toggle('amassou', +boa < 30);
+    },
+    15(t) {
+      const e = $('ped'); e.classList.toggle('on', !!t); if (!t) return; const [title, line, left, right, bar, mood] = t.split('|'), [b, r, d, l] = e.children;
+      b.textContent = title; r.textContent = line; d.children[0].textContent = left; d.children[1].textContent = right; l.hidden = bar === ''; l.children[0].style.width = `${+bar}%`;
+      e.classList.toggle('pouco', mood === 'soon'); e.classList.toggle('tarde', mood === 'late'); e.classList.toggle('amassou', mood === 'bad');
     },
     8(t) { const m = +t.split('|')[0]; if (!(m > 25)) return; let o = {}; try { o = JSON.parse(localStorage.getItem('gtasl_opt')) || {}; } catch { } const b = m > (o.grau || 0); if (b) try { localStorage.setItem('gtasl_opt', JSON.stringify({ q: 1, sens: 1, vol: 1, inv: 0, ...o, grau: Math.round(m) })); } catch { } toast(`Grau de ${Math.round(m)} metros${b ? '. Teu recorde!' : ''}`); },
   };

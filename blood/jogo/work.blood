@@ -1,0 +1,279 @@
+namespace jogo
+
+pub const WORK: u32 = 400
+const QUIT: u32 = 499
+const CARRY_ON: u32 = 498
+const JUMP: f32 = 25.0
+const AWAY: f32 = 80.0
+const LEFT_ALONE: f32 = 90.0
+const OWN_VEHICLE: f32 = 1.15
+const START_MARK: f32 = 92.0
+const TARGET_MARK: f32 = 95.0
+
+@derive(Copy, Eq)
+pub enum Trade { Off, Trucker }
+
+pub struct Feel { pub crash: f32 = 0.0, pub brake: f32 = 0.0, pub lean: f32 = 0.0 }
+
+pub struct Work {
+    pub trade: Trade = .Off, pub car: u32 = 0, pub own: bool = false, pub done: u32 = 0
+    pub x: f32 = 0.0, pub z: f32 = 0.0, pub guided: bool = false
+    pub care: f32 = 1.0, pub pay: u32 = 0, pub hold: f32 = 0.0
+    pub card: str = ""
+    at: [f32; 2] = [0.0f32; 2], away: f32 = 0.0
+    speed: f32 = 0.0, brake: f32 = 0.0, lean: f32 = 0.0, jolt: f32 = 0.0, told: f32 = 0.0, lost: f32 = 0.0
+    look: f32 = 0.0
+    pub desk: Desk = Desk {}, pub haul: Haul = Haul {}
+}
+
+pub fn put_workplaces(mut l: Vec<Ponto>) { put_gates(mut l) }
+
+pub fn Jogo.put_work(j: Jogo, mut l: Vec<Opcao>, p: Ponto) {
+    if j.sala.on || j.ent.on { return }
+    if j.work.trade != .Off {
+        l.push(Opcao { codigo: CARRY_ON, nome: "Continuar o serviço" })
+        l.push(Opcao { codigo: QUIT, nome: j.work.trade.quit() })
+        return
+    }
+    j.put_freights(mut l, p)
+}
+
+priv fn Trade.quit(t: Trade) -> str {
+    match t {
+        .Trucker => "Desistir do frete"
+        .Off => ""
+    }
+}
+
+pub fn Jogo.answer_work(mut j: Jogo, i: u64, code: u32) {
+    if code == QUIT { j.end_work("Serviço largado.") } else if code != CARRY_ON && j.work.trade == .Off && !j.ent.on && !j.sala.on { j.take_freight(i, (code - WORK).to_u64()) }
+    j.fecha_balcao()
+}
+
+pub fn Jogo.begin_work(mut j: Jogo, trade: Trade, i: u64) {
+    if j.carros[i].num == 0 {
+        j.numero_carro += 1
+        j.carros[i].num = j.numero_carro
+    }
+    let c = j.carros[i]
+    j.work.trade = trade
+    j.work.car = c.num
+    j.work.own = c.owned
+    j.work.at = [c.x, c.z]
+    j.work.away = 0.0
+    j.work.told = 0.0
+    j.work.jolt = j.tranco
+    j.fresh_care()
+}
+
+pub fn Jogo.fresh_care(mut j: Jogo) {
+    j.work.care = 1.0
+    j.work.lost = 0.0
+    j.work.hold = 0.0
+}
+
+pub fn Jogo.end_work(mut j: Jogo, message: str) {
+    j.clear_target()
+    j.work.trade = .Off
+    j.work.card = ""
+    j.balcao.muda = true
+    if message.len() > 0 { j.avisa(message) }
+}
+
+pub fn Jogo.guide_to(mut j: Jogo, x: f32, z: f32) {
+    j.work.x = x
+    j.work.z = z
+    j.work.guided = true
+    j.destino = [x, z]
+    j.tem_destino = true
+    j.refaz = 0.0
+}
+
+pub fn Jogo.clear_target(mut j: Jogo) {
+    if j.work.guided && j.tem_destino && hip(j.destino[0] - j.work.x, j.destino[1] - j.work.z) < 1.0 {
+        j.tem_destino = false
+        j.caminho.clear()
+        j.mandar = true
+    }
+    j.work.guided = false
+}
+
+pub fn Jogo.wage(j: Jogo, pay: u32) -> u32 { if j.work.own { (pay.to_f32() * OWN_VEHICLE + 0.5).to_u32() } else { pay } }
+
+pub fn Jogo.road_meters(j: Jogo, ax: f32, az: f32, bx: f32, bz: f32) -> f32 {
+    let l = j.ruas.rota(ax, az, bx, bz)
+    let n = l.len() / 2
+    if n == 0 { return hip(bx - ax, bz - az) }
+    let far = hip(l[0] - ax, l[1] - az) + hip(bx - l[n * 2 - 2], bz - l[n * 2 - 1])
+    for k in 1..n { far += hip(l[k * 2] - l[k * 2 - 2], l[k * 2 + 1] - l[k * 2 - 1]) }
+    far
+}
+
+pub fn distance(m: f32) -> str {
+    if m < 100.0 { return "${m.to_u32()} m" }
+    if m < 1000.0 { return "${(m / 10.0).to_u32() * 10} m" }
+    let k = (m / 100.0 + 0.5).to_u32()
+    "${k / 10},${k % 10} km"
+}
+
+pub fn Jogo.curb(j: Jogo, x: f32, z: f32, along: f32, half: f32) -> (f32, f32, f32) {
+    let (k, d, _) = j.ruas.perto_de_carro(x, z)
+    if k == NAO { return (x, z, 0.0) }
+    let r = j.ruas.ruas[k]
+    let (mx, mz, ux, uz) = r.em(d)
+    let side: f32 = if (x - mx) * (0.0f32 - uz) + (z - mz) * ux > 0.0 { 1.0 } else { -1.0 }
+    let (px, pz, tx, tz) = r.em(limita(d + along, 1.0, r.len - 1.0))
+    let o = (r.larg / 2.0 - half - 0.15) * side
+    let way: f32 = if r.canteiro || r.ring { 1.0 } else { side }
+    (px - tz * o, pz + tx * o, std.f32.atan2(tx * way, tz * way))
+}
+
+priv fn Jogo.fits(mut j: Jogo, v: Carrinho) -> bool {
+    let fi = FROTA[v.tipo]
+    j.cid.paredes.perto(v.x, v.z, hip(fi.hx, fi.hz) + 0.4, mut j.perto)
+    for id in j.perto {
+        let o = j.cid.paredes.l[id.to_u64()]
+        if o.topo > v.y + 0.3 && o.base < v.y + fi.h && v.toque(fi, o).fundo > 0.0 { return false }
+    }
+    for o in j.carros { if modulo(o.y - v.y) < 2.0 && v.toque(fi, o.solido()).fundo > 0.0 { return false } }
+    true
+}
+
+pub fn Jogo.lend(mut j: Jogo, model: u64, color: u32, x: f32, z: f32) -> u64 {
+    for along in [0.0f32, 6.0, -6.0, 12.0, -12.0, 18.0, -18.0, 26.0, -26.0, 34.0, -34.0] {
+        let (px, pz, yaw) = j.curb(x, z, along, FROTA[model].hx)
+        j.numero_carro += 1
+        let v = Carrinho { x: px, z: pz, yaw, mao: true, tipo: model, cor: color, dono: .Ninguem, num: j.numero_carro }
+        v.assenta(j.m, j.cid.paredes)
+        if !j.fits(v) { continue }
+        j.entra_carro(v, Motorista { gente: j.vida.so.ate(9000).to_u32() + 1 })
+        return j.carros.len() - 1
+    }
+    NAO
+}
+
+pub fn Jogo.came_in(j: Jogo, i: u64, x: f32, z: f32) -> bool {
+    let c = j.carros[i]
+    (c.dono == .Ninguem || c.dono == .Jogador) && c.longe == 0 && !c.morreu() && !c.fundo && j.mots[i].towed == 0 && hip(c.x - x, c.z - z) < 45.0 && (c.owned || i == j.meu || (c.num != 0 && c.num == j.work.car))
+}
+
+priv fn Jogo.feel(mut j: Jogo, c: Carrinho, dt: f32) -> Feel {
+    let k = 1.0f32 - std.f32.exp(-5.0f32 * dt)
+    let forward = if c.vf < 0.0 { -1.0f32 } else { 1.0f32 }
+    let slowing = limita((j.work.speed - c.vf) * forward / std.f32.max(dt, 0.001), 0.0, 12.0)
+    j.work.brake += (slowing - j.work.brake) * k
+    j.work.lean += (modulo(c.vf * c.yr) - j.work.lean) * k
+    j.work.speed = c.vf
+    let crash = if j.tranco > j.work.jolt + 0.05 { j.tranco } else { 0.0f32 }
+    j.work.jolt = j.tranco
+    Feel { crash, brake: j.work.brake, lean: j.work.lean }
+}
+
+pub fn Jogo.hurt_care(mut j: Jogo, loss: f32, dt: f32, gentle: str, hard: str) {
+    j.work.told -= dt
+    j.work.lost = std.f32.max(0.0, j.work.lost - dt * 0.03) + loss
+    j.work.care = std.f32.max(0.0, j.work.care - loss)
+    if j.work.told > 0.0 || j.work.lost < 0.05 { return }
+    j.work.told = 6.0
+    j.avisa(if j.work.lost > 0.14 { hard } else { gentle })
+    j.work.lost = 0.0
+}
+
+pub fn Jogo.keeps(j: Jogo, c: Carrinho) -> bool { j.work.trade != .Off && c.num != 0 && c.num == j.work.car }
+
+pub fn Jogo.at_the_wheel(j: Jogo, i: u64) -> bool { j.dirige == .Some(i) }
+
+pub fn Jogo.step_work(mut j: Jogo, dt: f32) {
+    if j.estado != JOGANDO { return }
+    if !j.sala.on { j.mind_desk(dt) }
+    if j.work.trade == .Off { return }
+    if j.sala.on {
+        j.end_work("Serviço de motorista é só no jogo sozinho, por enquanto.")
+        return
+    }
+    if j.pol.fim > 0.0 {
+        j.end_work(if j.pol.motivo == PRESO { "Preso no serviço. Ficou sem o pagamento." } else { "Perdeste o serviço." })
+        return
+    }
+    let i = j.unit(j.work.car)
+    if i == NAO {
+        j.end_work("O veículo do serviço sumiu.")
+        return
+    }
+    let c = j.carros[i]
+    if c.morreu() || c.fundo {
+        j.end_work(j.work.trade.wrecked())
+        return
+    }
+    if c.dono != .Ninguem && c.dono != .Jogador {
+        j.end_work("Levaram o veículo do serviço.")
+        return
+    }
+    if hip(c.x - j.work.at[0], c.z - j.work.at[1]) > JUMP {
+        j.end_work("Em serviço tem que ir pela rua.")
+        return
+    }
+    j.work.at = [c.x, c.z]
+    let (x, _, z) = j.onde_esta()
+    j.work.away = if j.at_the_wheel(i) { 0.0 } else if hip(x - c.x, z - c.z) > AWAY { j.work.away + dt * 4.0 } else { j.work.away + dt }
+    if j.work.away > LEFT_ALONE {
+        j.end_work("Largaste o veículo. Serviço encerrado.")
+        return
+    }
+    let feel = j.feel(c, dt)
+    match j.work.trade {
+        .Trucker => j.step_freight(i, feel, dt)
+        .Off => {}
+    }
+    if j.work.trade == .Off || !j.work.guided { return }
+    j.work.look -= dt
+    if j.work.look > 0.0 { return }
+    j.work.look = 0.5
+    if !j.tem_destino && hip(x - j.work.x, z - j.work.z) > 40.0 { j.guide_to(j.work.x, j.work.z) }
+}
+
+priv fn Trade.wrecked(t: Trade) -> str {
+    match t {
+        .Trucker => "O caminhão já era, e a carga foi junto."
+        .Off => ""
+    }
+}
+
+pub fn Jogo.work_marks(j: Jogo, mut l: Vec<f32>) {
+    if j.sala.on || j.ent.on { return }
+    if j.work.trade != .Off {
+        if j.work.guided { for v in [j.work.x, j.work.z, TARGET_MARK] { l.push(v) } }
+        return
+    }
+    for p in j.pontos { if p.ramo == .Trabalho { for v in [p.x, p.z, START_MARK + (p.id / 20 - 35).to_f32()] { l.push(v) } } }
+}
+
+pub fn Jogo.models_for_work(mut j: Jogo) needs { placa.Pagina } {
+    if j.sala.on || j.work.trade != .Off { return }
+    for m in j.work.desk.models { if m != NAO { j.pede_carro(m) } }
+}
+
+pub fn Jogo.draw_work(mut j: Jogo) needs { placa.Gl } { if j.work.trade != .Off && j.work.guided { j.draw_arrow(j.work.x, j.work.z) } }
+
+pub fn Jogo.measure_work(j: Jogo, k: u32) -> f64 {
+    let w = j.work
+    let (x, _, z) = j.onde_esta()
+    match k {
+        180 => (match w.trade { // workTrade: 0 none, 1 trucker
+            .Off => 0.0f32
+            .Trucker => 1.0f32
+        }).to_f64()
+        181 => (if w.guided { w.x } else { 0.0f32 }).to_f64() // workX: where the job sends the player
+        182 => (if w.guided { w.z } else { 0.0f32 }).to_f64() // workZ
+        183 => w.care.to_f64() // workCare: 1 is an intact load or a happy passenger
+        184 => w.pay.to_f64() // workPay: what the current job pays before the care counts
+        185 => w.done.to_f64() // workDone: jobs finished since the game opened
+        186 => { // workVehicle: which vehicle the job runs on, -1 for none
+            let i = if w.trade == .Off { NAO } else { j.unit(w.car) }
+            if i == NAO { -1.0 } else { i.to_f64() }
+        }
+        187 => w.brake.to_f64() // workBrake: how hard the load feels the brakes, m/s2
+        188 => w.lean.to_f64() // workLean: how hard the load feels the corner, m/s2
+        _ => hip(x - w.x, z - w.z).to_f64() // 189 workDistance: meters to where the job sends the player
+    }
+}

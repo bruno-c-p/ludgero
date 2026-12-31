@@ -1,7 +1,7 @@
 namespace jogo
 
 @derive(Copy, Eq)
-pub enum Ramo { Bar, Loja, Restaurante, Academia, Outro }
+pub enum Ramo { Bar, Loja, Restaurante, Academia, Outro, Trabalho }
 
 pub struct Ponto { pub id: u32 = 0, pub x: f32, pub z: f32, pub r: f32, pub ramo: Ramo, pub nome: str }
 
@@ -21,6 +21,7 @@ priv fn Ramo.numero(r: Ramo) -> u32 {
         .Restaurante => 2
         .Academia => 3
         .Outro => 4
+        .Trabalho => 5
     }
 }
 
@@ -57,6 +58,7 @@ pub fn pontos_da_cidade() -> Vec<Ponto> {
     let l: Vec<Ponto> = []
     for p in PORTAS_ABERTAS { l.push(Ponto { id: l.len().to_u32() + 1, x: p.2, z: p.3, r: p.4, ramo: p.0, nome: p.1.clone() }) }
     poe_academias(mut l)
+    put_workplaces(mut l)
     l
 }
 
@@ -108,9 +110,9 @@ pub fn Jogo.pode_usar(j: Jogo) -> bool {
 pub fn Jogo.opcoes_do_ponto(j: Jogo, i: u64) -> Vec<Opcao> {
     let l: Vec<Opcao> = []
     let p = j.pontos[i]
-    if p.ramo == .Academia { j.poe_treino(mut l, p) } else {
+    if p.ramo == .Academia { j.poe_treino(mut l, p) } else if p.ramo == .Trabalho { j.put_work(mut l, p) } else {
         poe_bebidas(mut l, p.ramo)
-        poe_entregas(mut l, p.ramo, j.ent.on)
+        if j.work.trade == .Off { poe_entregas(mut l, p.ramo, j.ent.on) }
     }
     l
 }
@@ -118,6 +120,7 @@ pub fn Jogo.opcoes_do_ponto(j: Jogo, i: u64) -> Vec<Opcao> {
 priv fn Jogo.escolhe(mut j: Jogo, i: u64, codigo: u32) {
     if codigo >= 100 && codigo < 200 { j.compra_bebida(j.pontos[i].ramo, codigo) }
     if codigo >= 200 && codigo < 300 { j.atende_entrega(i, codigo) }
+    if codigo >= WORK && codigo < WORK + 100 { j.answer_work(i, codigo) }
     if codigo >= 300 && codigo < 400 { j.comeca_treino((codigo - 300).to_u64()) }
 }
 
@@ -136,6 +139,11 @@ pub fn escolhe_de_fora(h: u64, codigo: u32) {
 
 @export("jogo_fecha_balcao")
 pub fn fecha_de_fora(h: u64) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.fecha_balcao() } }
+
+pub fn Balcao.olha_de_novo(mut b: Balcao) {
+    b.olha = 0.0
+    b.muda = true
+}
 
 pub fn Jogo.fecha_balcao(mut j: Jogo) {
     if j.balcao.aberto { j.balcao.muda = true }

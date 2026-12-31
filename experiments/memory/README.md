@@ -34,6 +34,9 @@ Every 30 seconds, after asking the page to collect garbage:
 | `Fr`, `Re`, `Te`, `Pr`, `Sh`, `Ve`, `Bu`, `Qu`, `Sy` | live WebGL objects: framebuffers, renderbuffers, textures, programs, shaders, vertex arrays, buffers, queries, syncs |
 | `audio`, `dec` | audio nodes not yet collected, by kind, and decoded sound in memory out of all that was ever decoded |
 | `veh`, `ppl`, `parts` | vehicles, people and loose car parts in the game |
+| `waiting for` | files and photos the engine asked for and has not received yet. Nothing is printed when there are none |
+
+Before the first sample it prints `start`: the highest footprint of the page's process from the moment the address is opened until Jogar (Play) is pressed, looked at twice a second, and what the page held when it was pressed, before any collection. Chrome counts ArrayBuffers inside its JavaScript heap figure, so `heap` and `array buffers` on that line are mostly the same bytes.
 
 The end of the run prints the first and last value, the highest, and the slope per minute by least squares, leaving out the first two minutes. Everything is also written to `out/<name>.json`, with the memory of both processes by category.
 
@@ -48,6 +51,11 @@ The end of the run prints the first and last value, the highest, and the slope p
 | `--no-collect` | does not ask for garbage collection before each sample, to see what the browser frees by itself |
 | `--renderer` | the GPU name the game reads. An empty one leaves the Mac's |
 | `--save`, `--name` | folder and name of the JSON |
+| `--hour=22` | sets the time of day when the session starts |
+| `--stops="2570,-2789;1335,-5202"` | the places to drive to, as `x,z` pairs, in place of the ten around the city |
+| `--shots` | saves a picture of the screen with each sample, as `<name>-<seconds>.png` |
+| `--stacks` | records which code made each texture and buffer. The JSON ends with `inventory`: every live texture with its format, size, layers and levels, and every buffer with its size. The names are those of the engine's functions only with a `jogo.wasm` built with `--symbols` |
+| `--sampled` | marks each texture that a draw call sampled, as `used` in `inventory`. It slows the page, so do not read memory or frame rate from such a run |
 | `--browser` | another `chrome-headless-shell` to run |
 
 ## Do not measure this with Playwright's page
@@ -79,3 +87,78 @@ Nothing grows without bound. By least squares the page process changes by -0.3 a
 - GPU buffers follow the neighborhood.
 - With `--no-collect`, for 10 minutes, the page process moves between 255 and 306 MB.
 - The heaviest moment is pressing Jogar. With `--no-collect` the page process is at 431 MB then, with 88 MB of ArrayBuffers and 93 MB of JavaScript heap left over from loading. The browser frees them within a minute.
+
+## A weak phone, before and after it held less
+
+On cf4a29c25 and on the branch that made a weak phone hold less, 15 minutes each as fast as the Mac draws, with the Mac at a load of 8 to 10. The ranges are from minute 2 to minute 15, with the mean in parentheses:
+
+| | Before | After |
+| --- | --- | --- |
+| page process | 239 to 284 MB (256) | 243 to 305 MB (263) |
+| held on the GPU | 372 to 412 MB (384) | 345 to 390 MB (360) |
+| of that, textures | 208 MB | 193 MB |
+| buffers | 155 to 196 MB (168) | 144 to 188 MB (158) |
+| WebAssembly memory | 62.4 to 65.9 MB | 60.7 to 70.2 MB |
+| decoded sound | 31.6 to 35.2 MB | 30.3 to 32.0 MB |
+| page process when Jogar is pressed, the highest of the session | 415 MB | 368 MB |
+| ArrayBuffers at that moment | 61 MB | 27 MB |
+| frames per second | 58 to 62 | 58 to 62 |
+
+The page process and WebAssembly memory did not change: the differences are the route and the moment of each sample. What changed is on the GPU and at the start.
+
+The same ten places, reached by the test hooks and not by the clock, hold 353 to 404 MB on the GPU before and 329 to 380 MB after, 23 to 28 MB less at each one.
+
+### Where the memory is
+
+With `--stacks` and a `jogo.wasm` built with `--symbols`, three minutes into the session before the change:
+
+| Textures, 208 MB | MB |
+| --- | --- |
+| photos that replace the startup copies (signs, ground, undergrowth, two body photos, license plates) | 31 |
+| the two shadow maps, 1536 by 1536 with three layers | 27 |
+| photos of trees, church, objects and the yard map | 25 |
+| materials, 31 layers of 512 by 512 compressed and of 256 by 256 uncompressed | 21 |
+| people, two stacks of 15 layers of 512 by 768 | 15 |
+| relief and woods maps | 21 |
+| three skies | 12 |
+| leaves, five stacks of 1024 by 1024 | 13 |
+| minimap, night lights, lamps, render targets and the rest | 43 |
+
+| Buffers, 162 MB at that moment | MB |
+| --- | --- |
+| vehicles, 38 models | 39 |
+| city blocks, street details and wires | 52 |
+| pavement | 29 |
+| trees, church and objects | 14 |
+| ground | 9 |
+| people, woods and the rest | 19 |
+
+With `--sampled`, by day and at 22:00, every texture was sampled by some draw, apart from the dashboard of a car nobody drove and the sky of another hour. Nothing is loaded for nothing.
+
+### Which photos could be smaller
+
+The test hooks repaint a frame without time moving (`T.quadro(-1)`), so two pictures of it are equal to the last bit. Setting `TEXTURE_BASE_LEVEL` to 1 on one group of textures shows what that group looks like with half the side. At 1061 by 490, which is what a phone of 780 by 360 draws, over twelve views (the square, the church from 30 m and from its steps, beside a tree, among people, three streets, a hillside, two neighborhoods and the square at night):
+
+| Group | Largest share of pixels that change by more than 8 of 255 | Kept or made smaller |
+| --- | --- | --- |
+| ground photo | 0.02% | smaller: the startup copy stays |
+| trees, plants and objects, leaves apart | 0.00% away from the church | smaller: half the side |
+| church | 0.72% on its steps, a softer grain in the stone floor | kept |
+| people and the player's body | 0.03% | kept: the character screen zooms in |
+| signs, license plates, undergrowth | 0.00% | kept: nobody stood right in front of one |
+| materials | 2.3% | kept |
+| leaves | 1.8% | kept |
+| relief and woods maps | 2.6% | kept |
+| yard map | 7.7% | kept |
+
+Pictures of the same ten views on both commits differ as much between two runs of the first one as between the two commits (wind, pigeons, exposure), from 0.7 to 20 of 255 on average.
+
+### What is left
+
+- The page process is WebAssembly memory (61 to 70 MB), decoded sound (30 MB, a hundred sounds made at startup and kept as 32-bit samples) and what the browser keeps for both.
+- After Jogar the page process is still 70 to 80 MB above where it settles a minute later, also with the helper turned off. It was not found where that is.
+- The two shadow maps would take 15 MB less at 1024, which softens the shadow edges.
+- People at half the side would take 11 MB less, and signs, plates and undergrowth 14 MB less. They need a look from up close first.
+- The far mesh of a `bairro` block stays until 620 m on a weak phone, and beyond 350 m its houses are drawn as plain boxes.
+- Meshes that go up through `sobe` (trees, church, people) keep 32-bit indices. Vehicles already use 16.
+

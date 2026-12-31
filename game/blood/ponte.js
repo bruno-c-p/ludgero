@@ -64,11 +64,12 @@ if (!CENA && !gl.isContextLost()) { falha_('A placa de vídeo deste aparelho nã
 const opt = leOpcoes(), /** @type {(number | undefined)[]} */ ACEITA = CENA ? bordasAceitas(gl, CENA.cor) : []; if (!ACEITA.includes(opt.bordas) || CENA && opt.bordas && !(gl.paints ? gl.paints[opt.bordas] : pinta(gl, CENA.cor, opt.bordas))) opt.bordas = undefined;
 const PRESA = parseInt(qs.get('bordas')) >= 0, BORDAS = PRESA ? parseInt(qs.get('bordas')) : opt.bordas ?? CENA?.amostras;
 const FRACO = qs.has('fraco') ? qs.get('fraco') !== '0' : LIGHT || ULTRA || ANDROID && placaFraca(PLACA);
+const WEAK_PHONE = DEDO && FRACO, release = a => { if (WEAK_PHONE) (a.buffer || a).transfer?.(0); };
 window.PLACA = () => `${PLACA}${ULTRA ? ' · ultra leve' : FRACO ? ' · luz curta' : ''} · cor ${CENA?.cor === gl.R11F_G11F_B10F ? 'R11F' : 'RGBA16F'} ${BORDAS}x · compressão ${comprime()} · ${recusados.length ? recusados.length + ' desenhos recusados: ' + recusados[0] : 'nenhum desenho recusado'}${remote ? remote.gl ? ' · desenho em um worker' : ' · worker recusado: ' + remote.reason : ''}`;
 // Valor "flat" sai do primeiro vértice do triângulo. O padrão do WebGL é o último, e aí o Safari copia os índices a cada pedaço desenhado: foi o que fechava a página no jogo normal. ?pv=0 deixa no padrão, para comparar
 { const pv = qs.get('pv') !== '0' && gl.getExtension('WEBGL_provoking_vertex'); if (pv) pv.provokingVertexWEBGL(pv.FIRST_VERTEX_CONVENTION_WEBGL); }
 const atributo = poupa(gl, !(qs.get('sem') || '').split(',').includes('poupa'));
-const placar = DEDO ? contaPlaca(gl) : null; let quadros = 0, fase = -1;
+const counter = DEDO ? contaPlaca(gl) : null, placar = counter && { s: counter.s, para: () => { if (custo_) counter.para(); } }; let quadros = 0, fase = -1;
 const marca = placar ? anota(SAIU, () => ({ etapa: window.READY ? comando?.estado() === 'play' ? 'jogando' : 'no menu, cidade pronta' : ditos[0] || (e ? 'cidade montada, preparando os desenhos' : 'baixando o programa'), fase, faltam, quadros, malhas: Math.round(placar.s.malhas), fotos: Math.round(placar.s.fotos), alvos: Math.round(placar.s.alvos), pico: Math.round(placar.s.pico), wasm: e ? Math.round(e.memory.buffer.byteLength / 1048576) : 0, tela: `${TELA.w}×${TELA.h}, desenha ${tela.width}×${tela.height}`, comprime: comprime(), placa: PLACA })) : () => {};
 // The GPU went away during the color test: perdeuPlaca() reopens the page, so startup waits here for the page to go away
 if (!CENA) throw await new Promise(() => { });
@@ -100,7 +101,7 @@ const LEVA = (+qs.get('leva') || 8) * 1e6; let subindo = 0; const conta_ = d => 
 const cerca = () => { const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (s) s.pesa = subindo; subindo = 0; cercas.push(s); gl.flush(); };
 const poeNaFila = f => { fila.push(f); acorda(); };
 const entrega = (id, b) => { if (naAbertura(id) && ++baixados === 19) nota('mundo'); esperam.push([id, b]); acorda(); };
-const acolhe = () => { e.jogo_baixou(jogo, baixados); for (let i = 0; i < esperam.length && vindo < 4;) { const [id, b] = esperam[i]; if (!e.jogo_aceita(jogo, id)) { i++; continue; } esperam.splice(i, 1); vindo++; Promise.resolve(typeof b === 'function' ? b() : b).then(b => b instanceof Blob ? b.arrayBuffer() : b).then(a => poeNaFila(() => { vindo--; const d = new Uint8Array(a), n = d.length, p = e.blood_alloc(PEDACO, 16) >>> 0; for (let k = 0; !k || k < n; k += PEDACO) { const m = Math.min(PEDACO, n - k); u8(p, m).set(d.subarray(k, k + m)); e.jogo_chegou(jogo, id, n, p, m); } e.blood_free(p, PEDACO); })).catch(x => { vindo--; falha(id)(x); }); } };
+const acolhe = () => { e.jogo_baixou(jogo, baixados); for (let i = 0; i < esperam.length && vindo < 4;) { const [id, b] = esperam[i]; if (!e.jogo_aceita(jogo, id)) { i++; continue; } esperam.splice(i, 1); vindo++; Promise.resolve(typeof b === 'function' ? b() : b).then(b => b instanceof Blob ? b.arrayBuffer() : b).then(a => poeNaFila(() => { vindo--; const d = new Uint8Array(a), n = d.length, p = e.blood_alloc(PEDACO, 16) >>> 0; for (let k = 0; !k || k < n; k += PEDACO) { const m = Math.min(PEDACO, n - k); u8(p, m).set(d.subarray(k, k + m)); e.jogo_chegou(jogo, id, n, p, m); } e.blood_free(p, PEDACO); release(a); })).catch(x => { vindo--; falha(id)(x); }); } };
 const desaperta = async b => { const u = URL.createObjectURL(b); try { return await abreApertado(u); } finally { URL.revokeObjectURL(u); } };
 // Vários gzip seguidos também vão como estão: o tamanho no fim do arquivo não bate com o que abriu
 const infla = async b => { try { const c = new Uint8Array(await b.slice(0, 2).arrayBuffer()); if (c[0] !== 31 || c[1] !== 139) return b; const r = await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).blob(); return new DataView(await b.slice(-4).arrayBuffer()).getUint32(0, true) === r.size ? r : b; } catch { return b; } };
@@ -118,7 +119,7 @@ const SILENCE = 20000; // a helper that stops answering is let go, and what it h
 const fora = (o, b) => { if (soDados && o === 'foto') return null; const w = ajudantes.reduce((a, x) => !a || x.n < a.n ? x : a, null); return w ? new Promise(ok => { const k = ++pedida; w.n++; pedidas.set(k, { w, ok, silence: o !== 'foto' ? setTimeout(dispensa, SILENCE, 0) : 0 }); w.postMessage([k, o, b], o === 'caps' ? [b.buffer] : []); }) : null; };
 // Each helper gets the compiled program, to open its own copy. The page finds the caps itself when no helper can, or when 8 MB of jobs already wait.
 /** @type {WebAssembly.Module | null} */
-let program = null; let capBytes = 0, capsFound = null; const lend = w => { if (program) try { w.postMessage([0, 'program', program]); w.capable = true; } catch { } };
+let program = null; let capBytes = 0, capsFound = null; const lend = w => { if (WEAK_PHONE) w.postMessage([0, 'lean']); if (program) try { w.postMessage([0, 'program', program]); w.capable = true; } catch { } };
 const findCapsHere = d => { const p = e.blood_alloc(d.byteLength, 16) >>> 0; f32(p, d.length).set(d); e.jogo_find_caps(p, d.length); e.blood_free(p, d.byteLength); return capsFound; };
 const giveCaps = (id, d) => { const n = d.length, p = e.blood_alloc(Math.max(4, n * 4), 16) >>> 0; f32(p, n).set(d); e.jogo_capped(jogo, id, p, n); e.blood_free(p, Math.max(4, n * 4)); };
 async function findCaps(id, d) { let r = null; if (capBytes < 8e6 && ajudantes.some(w => w.capable)) { capBytes += d.byteLength; r = await fora('caps', d.slice()); capBytes -= d.byteLength; } poeNaFila(() => giveCaps(id, r ? new Float32Array(r) : findCapsHere(d))); }
@@ -127,7 +128,7 @@ const CABEM = 2048 * 4096 * (+qs.get('cabe') || 1), espera = []; let abertos_ = 
 const vez = () => { while (espera.length && abertas < 8 && (!abertas || abertos_ + espera[0].n <= CABEM)) { const c = espera.shift(); abertas++; abertos_ += c.n; c.f(); } };
 const pontos = async b => { const d = new DataView(await b.slice(0, 32).arrayBuffer()), q = d.byteLength < 30 || d.getUint32(8) !== 0x57454250 ? 0 : d.getUint32(12), u = k => d.getUint16(k, true); if (q === 0x56503820) return (u(26) & 16383) * (u(28) & 16383); if (q === 0x5650384C) { const v = d.getUint32(21, true); return ((v & 16383) + 1) * ((v >> 14 & 16383) + 1); } if (q === 0x56503858) return (u(24) + d.getUint8(26) * 65536 + 1) * (u(27) + d.getUint8(29) * 65536 + 1); return 2048 * 2048; };
 const naVez = async (b, f) => { const n = await pontos(b); await new Promise(ok => { espera.push({ n, f: ok }); vez(); }); let foi = false; const solta = () => { if (foi) return; foi = true; abertas--; abertos_ -= n; vez(); }; try { const i = await f(b); i.solta = solta; return i; } catch (x) { solta(); throw x; } };
-async function foto(u) { for (let k = 0; ; k++) { const b = await busca(u, k); try { return await naVez(b, abre); } catch (x) { if (k > 3) throw x; console.warn('de novo', u, String(x)); await new Promise(ok => setTimeout(ok, 700 * 1.6 ** k)); } } }
+async function foto(u, smaller = 1) { for (let k = 0; ; k++) { const b = await busca(u, k); try { return await naVez(b, smaller > 1 ? x => abre(x).then(encolhe(smaller)) : abre); } catch (x) { if (k > 3) throw x; console.warn('de novo', u, String(x)); await new Promise(ok => setTimeout(ok, 700 * 1.6 ** k)); } } }
 let faltam = 0; const subiu = id => { if (!--faltam && T && !window.READY) T.quando.placa = performance.now(); e.jogo_foto(jogo, id, 1); };
 // Troca o céu recém-pintado, que está no alvo aberto, por um com metade do tamanho: três cores de 9 bits e um expoente. A placa não sabe pintar nesse formato:
 // um programa monta os números, quatro pontos em cada, e eles vão de textura a textura por um buffer, sem passar pelo processador
@@ -251,7 +252,7 @@ const lugares = new WeakMap(), /** @type {EngineImports} */ env = {
   gl_elementos: (n, off, c) => pulando || gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_INT, off, c), gl_elementos_curtos: (n, off, c) => pulando || gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, off, c), gl_ponto_do_alvo: () => { const u = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, u); return u[3]; }, gl_pontos: (m, n) => pulando || gl.drawArrays(m, 0, n),
   pagina_pede: (id, p, n) => { const [u, porta] = str(p, n).split('+'), r = porta && recorte(porta); busca(u).then(b => /^(piso|detalhe|north\/pavement)\//.test(u) ? b : () => solta(b, u.endsWith('.perto.bin') ? desaperta : infla)).then(async b => { const c = await r; entrega(id, c ? async () => { const d = await b(), porta = await solta(c, desaperta).catch(() => null); return porta ? comRecorte(d, porta) : d; } : b); }).catch(falha(id)); },
   pagina_fotos: () => faltam,
-  pagina_pede_foto: (id, p, n, t, f) => { faltam++; const u = str(p, n), q = [0, 1, 2, 3].map(k => u.replace('.webp', `.${k}.webp`)); if (q[0] !== u && q.every(existe)) return void quartos(q, id, t, f).catch(falha(id)); foto(qualFoto(u)).then(sobe(id, t, f)).catch(falha(id)); },
+  pagina_pede_foto: (id, p, n, t, f) => { faltam++; const [u, smaller] = str(p, n).split('#'), q = [0, 1, 2, 3].map(k => u.replace('.webp', `.${k}.webp`)); if (q[0] !== u && q.every(existe)) return void quartos(q, id, t, f).catch(falha(id)); foto(qualFoto(u), +smaller || 1).then(sobe(id, t, f)).catch(falha(id)); },
   pagina_abre_foto: (id, p, n, t, f, k, r) => { faltam++; if (r) relevo.add(id); const b = new Blob([u8(p, n).slice()]); naVez(b, b => abre(b).then(encolhe(k))).then(sobe(id, t, f)).catch(falha(id)); },
   pagina_find_caps: (id, p, n) => { findCaps(id, f32(p, n).slice()); }, pagina_caps_found: (p, n) => { capsFound = f32(p, n).slice(); },
   pagina_abre: (id, p, n) => { const b = new Blob([u8(p, n)]); entrega(id, () => solta(b, infla)); },
@@ -264,7 +265,7 @@ const askUniform = env.gl_uniforme; env.gl_uniforme = (p, a, n) => { const x = p
 const downloading = setInterval(() => stage('game', null, megabytes()), 250); program = await programa(s => diga(0, s)).finally(() => clearInterval(downloading)); ajudantes.forEach(lend); 
 e = /** @type {any} */ (await WebAssembly.instantiate(program, { env: /** @type {any} */ (env) })).exports; e.__wasm_call_ctors?.(); nota('compilado'); jogo = e.jogo_novo(); await programs.until(0);
 if (gl.isContextLost()) await new Promise(() => { }); // from here to the cover nothing waits, so a later failure already finds the cover open
-programs.until(SCENE).then(() => acorda()); nota('nascido'); e.jogo_forma(jogo, +guarda.get('forma', 0) || 0); const WEIGHT = +qs.get('peso') || (FRACO ? 4 : DEDO || qs.has('leve') ? 2 : 1); e.jogo_peso(jogo, WEIGHT); if (ULTRA) e.jogo_simple_shadows(jogo, 1);
+programs.until(SCENE).then(() => acorda()); nota('nascido'); e.jogo_forma(jogo, +guarda.get('forma', 0) || 0); const WEIGHT = +qs.get('peso') || (FRACO ? 4 : DEDO || qs.has('leve') ? 2 : 1); e.jogo_peso(jogo, WEIGHT); if (WEAK_PHONE) e.jogo_weak_phone(jogo, 1); if (ULTRA) e.jogo_simple_shadows(jogo, 1);
   if ((qs.get('sem') || '').split(',').includes('longe')) e.jogo_sem_longe(jogo); if ((qs.get('sem') || '').split(',').includes('perto')) e.jogo_sem_perto(jogo); if ((qs.get('sem') || '').split(',').includes('guarda')) e.jogo_sem_guarda(jogo); if ((qs.get('sem') || '').split(',').includes('oculto')) e.jogo_sem_oculto(jogo, 1);
 // The test hooks (window.T) reach the whole engine, so ?teste only works on the machine that serves the page, never on the published site.
 const TESTE = qs.has('teste') && ['localhost', '127.0.0.1'].includes(location.hostname), MEDE = qs.has('medir'), dedo = DEDO;
@@ -424,5 +425,5 @@ if (TESTE) window.PARADO = 1, window.T = { e, gl, quadro, get jogo() { return jo
       antes(); if (!open() || !programs.size) { quadro(.05); complete = !programs.size; } await new Promise(r => setTimeout(r, 10));
     }
   } };
-if (comSom) import('../js/audio.js').then(a => { audio = a; return ligaSom(a, e, jogo, comando.estado); }).then(s => som = s, x => console.warn('sem som', x));
+if (comSom) import('../js/audio.js').then(a => { audio = a; a.audio.lean = WEAK_PHONE; return ligaSom(a, e, jogo, comando.estado); }).then(s => som = s, x => console.warn('sem som', x));
 abreSala(); requestAnimationFrame(gira);

@@ -57,6 +57,10 @@
 - Vaca agora anda e galopa mexendo as pernas, com o casco firme no chão e a cabeça erguida quando foge. Antes ela deslizava no pasto.
 - Vaca não é mais fantasma: quem anda bate nela, e ela dá um passo para o lado se tu insistir. Ela também para na cerca, em vez de atravessar.
 
+**Celular com placa de vídeo fraca**
+- O jogo ocupa menos memória nesses celulares: ao tocar em Jogar, a página chega a 368 MB em vez de 415, e a placa de vídeo guarda uns 24 MB a menos enquanto tu jogas. A imagem é a mesma.
+- Se o jogo fechar sozinho, o quadro que aparece na volta mostra a memória da placa na hora em que fechou, e não a dos primeiros 20 segundos.
+
 ## 0.5.0 (30/12/2026)
 
 **Salas de 32**

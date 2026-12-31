@@ -2,7 +2,6 @@ import { test } from 'node:test'; import assert from 'node:assert/strict'; impor
 
 const REAR = { fusca: 2, opala: 3, chevette: 33 }, FRONT = { gol: 1, onix: 11 }, DEG = 180 / Math.PI, HZ = 60;
 const sample = () => { const m = passo(); return { drift: Math.atan2(m.l, Math.abs(m.f)) * DEG, yaw: m.giro, lateral: m.l, kmh: m.v * 3.6 }; };
-// Slides to the right with the handbrake at 58 km/h, releases it, and keeps only the keys in `keep`. Turning right: drift is positive and yaw negative.
 function release(keep, seconds = 2.5) {
   comeca(16); for (const k of [FRENTE, DIREITA, MAO]) tecla(k, 1); let last; for (let i = 0; i < .75 * HZ; i++) last = sample();
   tecla(MAO, 0); for (const k of [FRENTE, DIREITA, ESQUERDA]) tecla(k, keep.includes(k)); return { at: last, after: Array.from({ length: seconds * HZ }, sample) };

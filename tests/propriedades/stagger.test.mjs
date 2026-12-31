@@ -1,7 +1,6 @@
 import { GAME, PERSON, VEHICLE } from '../../game/js/readouts.js';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { abreJogo } from './base.mjs';
 
-// Far bodies get a new pose only on some frames. These tests read what reaches the GPU: the bones of every body and the list of bodies drawn.
 const POINTS = 110, ROWS = 112, BONES = 48 * 8, SQUARE = [15, -30], AVENUE = [120, -120], FALLEN = 4;
 function open() {
   const Before = WebAssembly.Instance, seen = { bones: new Float32Array(POINTS * ROWS * 4), drawn: [], sent: 0 }; let mem, bound, bodies, posing = false;
@@ -17,7 +16,6 @@ function open() {
 }
 const every = (d, rider) => rider ? d < 25 ? 1 : d < 60 ? 2 : 4 : d < 22 ? 1 : d < 45 ? 2 : d < 80 ? 4 : 8;
 let game;
-/** Runs `frames`, calling `move(i)` before each. Counts poses, and checks that every body drawn has a pose from its last turn or later. */
 function run(place, frames, move = () => {}) {
   const g = game ??= open(), V = (i, k) => g.e.jogo_veiculo(g.j, i, k), P = (i, k) => g.e.jogo_alguem(g.j, i, k);
   g.vai(...place, 0, 15); for (let i = 0; i < 60; i++) { g.e.jogo_perdoa(g.j); g.passo(); }
@@ -29,12 +27,10 @@ function run(place, frames, move = () => {}) {
     const x = g.n(GAME.x), z = g.n(GAME.z), people = new Map(), riders = new Map();
     for (let k = 0; k < g.n(GAME.personCount); k++) people.set(`${Math.fround(P(k, PERSON.x))},${Math.fround(P(k, PERSON.z))}`, P(k, PERSON.activity));
     for (let k = 0; k < g.n(GAME.vehicleCount); k++) riders.set(`${Math.fround(V(k, VEHICLE.x))},${Math.fround(V(k, VEHICLE.z))}`, V(k, VEHICLE.speed));
-    // A car can knock the player metres away within a step. People take their distance before that and riders after it, so the farther of the two counts.
-    // 4 m of margin: whoever just crossed into a nearer range still waits for the turn of the farther one
     for (const b of g.seen.drawn) {
       const at = `${b.x},${b.z}`, d = Math.max(Math.hypot(b.x - x, b.z - z), Math.hypot(b.x - x0, b.z - z0)), person = people.get(at), rides = riders.get(at);
       if (person === undefined ? !(rides > 1) : person === FALLEN) continue;
-      if (i < 8) continue; // when each body last got its pose is known only from here on
+      if (i < 8) continue;
       if (!last.has(b.row)) out.revealed++;
       const age = i - (posed.get(b.row) ?? -99); out.checked++;
       assert.ok(age < every(d + 4, person === undefined), `frame ${i}: ${person === undefined ? 'a rider' : 'a person'} ${d.toFixed(0)} m away is drawn with a pose ${age < 99 ? age + ' frames' : 'long'} old`);

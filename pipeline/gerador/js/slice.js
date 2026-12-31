@@ -9,7 +9,7 @@ export function slice(P, ix, owner, raroV, sizeClass) {
     if (sizeClass) { const ux = P[B] - P[A], uy = P[B + 1] - P[A + 1], uz = P[B + 2] - P[A + 2], vx = P[D] - P[A], vy = P[D + 1] - P[A + 1], vz = P[D + 2] - P[A + 2], X = uy * vz - uz * vy, Y = uz * vx - ux * vz, Z = ux * vy - uy * vx, s2 = (X * X + Y * Y + Z * Z) / 4; while (s2 < AREA[f] * AREA[f]) f++; }
     c.n[f]++; kt[t] = c.j * NF + f; for (const v of [A, B, D]) { const X = P[v], Y = P[v + 1], Z = P[v + 2]; if (X < c.x0) c.x0 = X; if (X > c.x1) c.x1 = X; if (Y < c.y0) c.y0 = Y; if (Y > c.y1) c.y1 = Y; if (Z < c.z0) c.z0 = Z; if (Z > c.z1) c.z1 = Z; }
   }
-  const at = new Uint32Array(q.length * NF); let o = 0; for (const c of q) { c.i = o * 3; c.fim = Array(NF); for (let f = 0; f < NF; f++) { at[c.j * NF + f] = o; o += c.n[f]; c.fim[f] = o * 3 - c.i; } delete c.n; /* plain arrays: there are tens of thousands of blocks, and each typed array costs hundreds of bytes in the browser */ c.x = (c.x0 + c.x1) / 2; c.y = (c.y0 + c.y1) / 2; c.z = (c.z0 + c.z1) / 2; c.r = Math.hypot(c.x1 - c.x0, c.y1 - c.y0, c.z1 - c.z0) / 2; }
+  const at = new Uint32Array(q.length * NF); let o = 0; for (const c of q) { c.i = o * 3; c.fim = Array(NF); for (let f = 0; f < NF; f++) { at[c.j * NF + f] = o; o += c.n[f]; c.fim[f] = o * 3 - c.i; } delete c.n; c.x = (c.x0 + c.x1) / 2; c.y = (c.y0 + c.y1) / 2; c.z = (c.z0 + c.z1) / 2; c.r = Math.hypot(c.x1 - c.x0, c.y1 - c.y0, c.z1 - c.z0) / 2; }
   for (let t = 0, i = 0; t < nt; t++, i += 3) { const d = at[kt[t]]++ * 3; I[d] = ix[i]; I[d + 1] = ix[i + 1]; I[d + 2] = ix[i + 2]; }
   return { I, q };
 }

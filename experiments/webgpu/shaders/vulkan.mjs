@@ -1,15 +1,3 @@
-// Rewrites one WebGL 2 program (GLSL ES 3.00) as the Vulkan-style GLSL 4.50 that naga reads, and describes its interface.
-//
-// Conventions the WebGPU backend has to follow:
-// - group 0: binding 0 is the frame table (uC), binding 1 the other uniforms, both std140 and visible to both stages.
-// - group 1: texture i at binding 2i, its sampler at 2i+1.
-// - Y is flipped in the vertex stage, so row 0 of every render target is the bottom one, as in WebGL. gl_FragCoord, dFdy and
-//   texture reads then match. Winding flips too: GL's CCW is WebGPU's "cw". The canvas needs one flipped copy at the end.
-// - constant 0 (HALF_Z) is 1 when the draw uses GL's -1..1 depth.
-// - constant 1 + location is the integer range (255, 32767...) of an attribute that WebGL read as a plain integer. WebGPU cannot
-//   turn integers into floats when it fetches them, so they come in normalized and are scaled back here. 0 leaves it alone.
-//   -1 is for 32-bit integers, which have no normalized format: each comes in as two unorm16 halves, low half first. That is why
-//   attributes of one or two numbers are declared as vec4.
 import { closing, parse, preprocess, print, reachable, splitCommas } from './glsl.mjs';
 
 const SAMPLER = /^(u?)sampler(2D|2DArray)(Shadow)?$/;
@@ -19,7 +7,6 @@ const FRAME_TABLE = 'uC';
 const up = (v, a) => Math.ceil(v / a) * a, isSampler = type => SAMPLER.test(type);
 const constant = size => { const v = Number(Function(`return (${size.join(' ')});`)()); if (!Number.isInteger(v)) throw new Error(`array size ${size.join('')}`); return v; };
 
-/** naga has no combined samplers as parameters: each function that takes one gets a copy per texture it is called with. */
 function specialize(declarations) {
   const textures = new Map(declarations.filter(d => d.kind === 'uniform' && isSampler(d.type)).map(d => [d.name, d.type]));
   const generic = new Map(), made = new Map(), out = [];
@@ -52,7 +39,6 @@ function specialize(declarations) {
   return out;
 }
 
-/** "float a[4], b[4];" inside a function: naga gives b the type of a as an array of arrays. One declaration per name avoids it. */
 function splitLocalArrays(body) {
   const r = [];
   for (let i = 0; i < body.length; i++) {
@@ -65,7 +51,6 @@ function splitLocalArrays(body) {
   return r;
 }
 
-/** naga wants each function defined before its first call. GLSL has no recursion, so there is always such an order. */
 function calleesFirst(functions) {
   const done = new Set();
   const visit = f => { if (done.has(f)) return; done.add(f); for (const g of functions) if (g !== f && f.body.includes(g.name)) visit(g); order.push(f); }, order = [];
@@ -73,12 +58,11 @@ function calleesFirst(functions) {
   return order;
 }
 
-// a 32-bit integer from its two halves, rounded once, as the GL conversion to float is
 const INTEGER = 'float from_halves(vec2 h){h=floor(h*65535.0+0.5);return (h.y>=32768.0?h.y-65536.0:h.y)*65536.0+h.x;}';
 const HALVES = { float: ['.x', v => `from_halves(${v}.xy)`], vec2: ['.xy', v => `vec2(from_halves(${v}.xy),from_halves(${v}.zw))`] };
 
 const BUILTIN = { gl_VertexID: ['int', '(', 'gl_VertexIndex', ')'], gl_InstanceID: ['int', '(', 'gl_InstanceIndex', ')'] };
-const BIAS = 'sample_bias_'; // naga's GLSL reader has no bias on array textures; wgsl() turns these stubs into textureSampleBias
+const BIAS = 'sample_bias_';
 
 function rewriteBody(body, textures, vertex, stubs) {
   const r = [];
@@ -93,7 +77,7 @@ function rewriteBody(body, textures, vertex, stubs) {
       if (read) t.sampled = true;
       if (name === 'texture' && args.length === 2 && !vertex) { const stub = BIAS + t.name; stubs.set(stub, t); r.push(stub, '(', ...args[0], ',', ...args[1], ')'); }
       else {
-        if (name === 'texture' && vertex) args.splice(1, 1, ['0.0']); // no derivatives in the vertex stage: WebGL reads the first level
+        if (name === 'texture' && vertex) args.splice(1, 1, ['0.0']);
         r.push(name === 'texture' && vertex ? 'textureLod' : name, '(', ...split, ...args.flatMap(a => [',', ...a]), ')');
       }
       i = end; continue;
@@ -116,7 +100,6 @@ function describeBlock(name, uniforms) {
   return { name, size: up(offset, 16), members };
 }
 
-/** Returns { vertex, fragment, interface } for one linked program. */
 export function toVulkan(vertexSource, fragmentSource) {
   const fragment = specialize(reachable(parse(preprocess(fragmentSource)))), wanted = new Set(fragment.filter(d => d.kind === 'in').map(d => d.name));
   const allVertex = parse(preprocess(vertexSource)), vertex = specialize(reachable(allVertex, allVertex.filter(d => d.kind === 'out' && wanted.has(d.name)).map(d => d.name)));
@@ -169,7 +152,6 @@ export function toVulkan(vertexSource, fragmentSource) {
   return { ...result, interface: { attributes, blocks, outputs, varyings: varyings.size, textures: order.map((t, i) => { const [, sign, shape, shadow] = SAMPLER.exec(t.type); return { name: t.name, binding: i * 2, dimension: shape === '2D' ? '2d' : '2d-array', sample: shadow ? 'depth' : sign ? 'uint' : 'float', sampled: !!t.sampled, vertex: !!t.vertex, fragment: !!t.fragment }; }) } };
 }
 
-/** Finishes naga's WGSL: bias stubs become real calls, and constant tables are read in place instead of being copied per pixel. */
 export function finishWgsl(code) {
   const layered = new Set([...code.matchAll(/var (\w+)_t: texture_2d_array/g)].map(m => m[1]));
   let text = code.replace(new RegExp(`fn ${BIAS}(\\w+)\\((\\w+): (vec[23]<f32>|vec[23]f), (\\w+): f32\\) -> (\\S+) \\{[^]*?\\n\\}`, 'g'), (_, tex, u, type, b, out) =>

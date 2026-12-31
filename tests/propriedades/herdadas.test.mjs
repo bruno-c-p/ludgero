@@ -32,7 +32,7 @@ test('2c0bd6b6: quem passeia na praça e leva soco cai', () => paraTodo(4, naPra
   assert.ok(caiu(id), `levou ${socos} socos e continua de pé`);
 })));
 let atirados = 0, noPrimeiro = 0;
-const vistaLivre = p => { // jogo_parede só olha a cada 2 m, e aqui a escada da igreja conta: cada ponto do caminho da bala, que começa a 3 m da câmera, vai no meio de um trecho de 3 m, que é o que ela olha
+const vistaLivre = p => {
   const c = [g.n(GAME.cameraX), g.n(GAME.cameraY), g.n(GAME.cameraZ)], d = p.map((v, k) => v - c[k]), l = Math.hypot(d[0], d[2]), em = q => c.map((v, k) => v + d[k] * q / l);
   for (let q = 3; q < l; q += .1) if (g.e.jogo_parede(g.j, ...em(q - 1.5), ...em(q + 1.5)) < 1) return false; return true;
 };
@@ -41,12 +41,12 @@ test('2c0bd6b6: quem passeia na praça e leva tiro cai', () => paraTodo(8, naPra
   try {
     while (tiros < 8 && !caiu(id) && acha(id) >= 0) {
       diante(onde(id), rumo + vira * .8, 3); anda(8); let alvo;
-      for (let v = 0; v < 6 && acha(id) >= 0; v++) { // mira onde a pessoa vai estar quando a bala sair, dois quadros depois
+      for (let v = 0; v < 6 && acha(id) >= 0; v++) {
         const i = acha(id), a = A(i, PERSON.speed) / 30, [, , , fx, fy, fz] = g.relatos[0]; alvo = [A(i, PERSON.x) + Math.sin(A(i, PERSON.heading)) * a, A(i, PERSON.y) + 1.15, A(i, PERSON.z) + Math.cos(A(i, PERSON.heading)) * a];
         const dx = alvo[0] - g.n(GAME.cameraX), dz = alvo[2] - g.n(GAME.cameraZ), gira = Math.atan2(fx, fz) - Math.atan2(dx, dz); sobe = Math.atan2(alvo[1] - g.n(GAME.cameraY), Math.hypot(dx, dz));
         g.e.jogo_olha(g.j, Math.atan2(Math.sin(gira), Math.cos(gira)), Math.asin(fy) - sobe); anda(1, 1 / 60);
       }
-      if (acha(id) >= 0 && !vistaLivre(alvo)) { assert.ok(++vira < 48, 'há sempre uma parede no caminho: o caso não prova nada'); if (vira % 8 === 0) anda(90); continue; } // barrada por todos os lados, está debaixo do adro da igreja: espera sair
+      if (acha(id) >= 0 && !vistaLivre(alvo)) { assert.ok(++vira < 48, 'há sempre uma parede no caminho: o caso não prova nada'); if (vira % 8 === 0) anda(90); continue; }
       tecla(FOGO, 1); anda(1, 1 / 60); tecla(FOGO, 0); anda(8); inteiro(id); if (!tiros++) { atirados++; noPrimeiro += caiu(id) || acha(id) < 0; }
     }
     assert.ok(caiu(id), `levou ${tiros} tiros mirados e continua de pé (mira a ${sobe.toFixed(2)} rad)`);

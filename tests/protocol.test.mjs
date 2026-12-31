@@ -3,11 +3,9 @@ import * as protocol from '../pipeline/blood/protocol.mjs'; import { contract } 
 const ROOT = path.resolve(import.meta.dirname, '..'), { ROWS, OBJECTS, TO_SERVER, TO_PLAYERS, LIMITS, VALUES, IDS, problem } = protocol, files = new Map(), read = f => { if (!files.has(f)) files.set(f, fs.readFileSync(path.join(ROOT, f), 'utf8')); return files.get(f); };
 const NOW = contract(read), ENGINE = 'blood/jogo/rede.blood', SERVER = 'servidor/src/sala.js', FLEET = 'blood/jogo/frota.blood', PLACES = 'blood/jogo/lugares.blood', MARKS = 'blood/jogo/marcos.blood';
 const edited = (file, from, to) => { const s = read(file); assert.ok(s.includes(from), `"${from}" is not in ${file}`); return contract(f => f === file ? s.replace(from, () => to) : read(f)); };
-// The edits to the declaration are hundreds, and each one hashes everything again: a map of two roads and two rows of the table are enough for them.
 const small = new Map([['game/blood/mundo.json', JSON.stringify({ roads: JSON.parse(read('game/blood/mundo.json')).roads.slice(0, 2) })], ['blood/prova/sala_tabela.blood', 'SALA: x = [[1], [2]]'], ['pipeline/blood/room_relay.json', '[]']]), few = f => small.get(f) ?? read(f), FEW = contract(few);
 const withDeclaration = change => { const p = JSON.parse(JSON.stringify({ ...protocol })); change(p); return contract(few, p); };
 
-// The room of this code with one edit, in a folder of its own: records its answers again, as room_table.mjs does, and takes the version from them.
 function serverWith(...edits) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'protocol-')); try {
     const put = (f, s) => { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), s); }; for (const f of ['game/js/proto.js', 'pipeline/blood/protocol.mjs', 'pipeline/blood/room_table.mjs', 'servidor/src/apelido.js', 'servidor/src/indice.js']) put(f, read(f)); fs.mkdirSync(path.join(dir, 'blood/prova'), { recursive: true }); fs.symlinkSync(path.join(ROOT, 'game/js/frota'), path.join(dir, 'game/js/frota'));
@@ -57,7 +55,6 @@ test('the tables behind the ids change the version, and the rest of the map does
 });
 test('the version in proto.js is the one of this code', () => assert.equal(+/PROTO = (\d+)/.exec(read('game/js/proto.js'))[1], NOW));
 
-// From here on: the engine against the declaration. Without this, a change in rede.blood would go out under the same version.
 const code = read(ENGINE).slice(0, read(ENGINE).indexOf('\ntest "')), body = head => { const from = code.indexOf(head), to = code.indexOf('\n}\n', from); assert.ok(from >= 0 && to > from, `"${head}" moved in ${ENGINE}`); return code.slice(from, to); };
 const keys = s => [...new Set([...s.matchAll(/\\"(\w+)\\":/g)].map(m => m[1]))].sort(), names = o => Object.keys(o).sort(), CHANGED = `${ENGINE} and pipeline/blood/protocol.mjs disagree. If the message changed, change the declaration too: the version follows`;
 test('the engine writes the declared kinds and keys', () => {
@@ -73,7 +70,6 @@ test('the engine and the page read only declared kinds and keys', () => {
   for (const [t, s] of branches) { for (const k of read_(s)) assert.ok(k in TO_PLAYERS[t], `${t}.${k}: ${CHANGED}`); if (/\bi\b/.test(s.replace(/for i in|let i\b/g, '')) && /\bi\)|\(i,/.test(s)) assert.ok('i' in TO_PLAYERS[t], `${t}.i: ${CHANGED}`); }
   for (const [, k] of body('priv fn ouve(').matchAll(/m\.em\(g, "(\w+)"\)/g)) assert.ok(k in OBJECTS.FRIEND, CHANGED); for (const [, k] of body('priv fn Jogo.chega_vivo(').matchAll(/m\.em\(x, "(\w+)"\)/g)) assert.ok(k in OBJECTS.CAR_DETAILS || k in OBJECTS.PERSON_DETAILS, CHANGED);
 });
-// Lists of plain numbers that tests/propriedades/protocol.test.mjs does not see go by. The text is compared as it is: a refactor of these lines only has to update them here.
 test('the engine fills the short lists, the ids and the limits as declared', () => {
   const has = (f, ...l) => { for (const x of l) assert.ok(read(f).includes(x), `${f} no longer has "${x}". If only the text changed, update this test. If the meaning changed, change pipeline/blood/protocol.mjs too`); };
   has(ENGINE, '[a[0], a[1], a[2], b[0], b[1], b[2]]', '[nova.vx - antes.vx, nova.vz - antes.vz, antes.x, antes.z, f]', `n >= ${LIMITS.cars} { continue }`, ...Object.entries(IDS.prefixes).map(([p, n]) => `q == ${n} { "\\"${p}-$n\\"" }`)); assert.deepEqual([names(protocol.ROWS.SHOT.fields.map(f => f[0])).length, ROWS.JOLT.fields.map(f => f[0]).join()], [6, 'vx,vz,x,z,force']);

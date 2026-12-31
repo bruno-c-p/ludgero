@@ -1,13 +1,10 @@
-// Runs in the game page, after the mirror is in place. The driver, ../replay.mjs, calls it.
 import { Arrival } from './arrival.mjs';
 import { difference, heat, picture, readGl, readGpu, thin } from './compare.mjs';
 
 const rest = ms => new Promise(r => setTimeout(r, ms)), M = () => window.MIRROR, T = () => window.T;
 const screenGl = () => { const { gl } = M(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, u = new Uint8Array(w * h * 4), was = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, u); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, was); return { w, h, v: Float32Array.from(u, x => x / 255) }; };
 
-/** Draws until the place around the player is ready. */
 async function there(what, step) { const a = new Arrival(what, performance.now()); for (let f = 0; ; f++) { await step(); if (a.see({ frame: f, now: performance.now(), ready: T().n(0) === 1, pending: T().n(8), phase: T().n(9) })) return f + 1; } }
-/** `opening` is how long the page may take to open, in ms. */
 export async function arrive({ x, z, yaw, hora, rain, nome }, settle = 120, opening = 110000) {
   await T().pronto(opening); const { e, jogo } = T(); e.jogo_tempo(jogo, rain ? 1 : 0, -1); e.jogo_vai(jogo, x, z, yaw, hora);
   const frames = await there(nome, async () => { T().quadro(1 / 60); await rest(2); });
@@ -24,12 +21,10 @@ export async function record() {
   return { live: difference(gl, sent), calls: M().recorded.length, count, bytes: M().recorded.reduce((n, c) => n + (c.data || []).reduce((m, d) => m + d.length, 0), 0) };
 }
 
-/** Plays the frame once on each backend and compares every render target when the frame leaves it. */
 export async function passes() {
   const m = M(), b = m.backend, found = { webgl: [], webgpu: [] }, targets = [];
   const visit = keep => () => { const d = b.draw, l = d.screen ? [] : [...d.noColor ? [] : d.colors.slice(0, d.two ? 2 : 1), d.depth].filter(Boolean); keep(l); };
   m.play('webgpu', visit(l => { for (const a of l) { targets.push({ slot: a.texture.slot, format: a.texture.format, level: a.level, layer: a.layer, full: `${a.texture.w}x${a.texture.h}` }); found.webgpu.push(readGpu(b, a)); } })); const gpu = []; for (const f of found.webgpu) gpu.push(thin(await f()));
-  // the WebGL tape does not move the mirror, so its targets are followed by hand
   const objects = b.objects; let bound = 0, k = 0; const tape = m.tapes.webgl; m.inside = true;
   const look = () => { const d = bound && objects[bound]; if (!d) return; for (const a of [...d.noColor ? [] : d.colors.slice(0, d.two ? 2 : 1), d.depth].filter(Boolean)) { const at = followed.get(`${bound}.${a === d.depth ? 'z' : d.colors.indexOf(a)}`) || a; found.webgl.push(thin(readGl(m.gl, m.O[at.texture.slot], at))); k++; } };
   const followed = new Map(); for (const [f, a, name] of tape) { if (name === 'gl_liga_alvo') { look(); if (a[0] !== 0x8CA8) bound = a[1]; } if (name === 'gl_alvo_tex' || name === 'gl_alvo_camada') followed.set(`${bound}.${a[0] === 0x8D00 ? 'z' : a[0] - 0x8CE0}`, { texture: objects[a[1]], level: name === 'gl_alvo_tex' ? a[2] : 0, layer: name === 'gl_alvo_tex' ? 0 : a[2] }); f(...a); } look(); m.inside = false;
@@ -44,7 +39,6 @@ export async function screens(times = 24) {
 }
 
 const pixel = new Uint8Array(4), finish = { webgl: () => { const { gl } = M(), was = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, was); }, webgpu: () => M().backend.queue.onSubmittedWorkDone() };
-/** Milliseconds per frame: `one` waits for the GPU after each frame, `batch` lets frames overlap and waits once per 8. `cpu` and `cpuBatch` are the time inside the calls in each case. */
 export async function time(which, frames) {
   const one = [], cpu = []; const b = M().backend; b.count = b.newCount();
   await finish[which](); for (let i = 0; i < frames; i++) { const t = performance.now(); M().play(which); cpu.push(performance.now() - t); await finish[which](); one.push(performance.now() - t); }
@@ -53,7 +47,6 @@ export async function time(which, frames) {
   return { one, cpu, cpuBatch, batch, empty, count, frames: frames * 2 };
 }
 
-/** GPU time of each WebGPU pass, averaged. WebGL has no timer that can be trusted on macOS, so this only says where WebGPU spends its own time. */
 export async function profile(frames) {
   const b = M().backend, total = new Map(), wall = []; if (!b.device.features.has('timestamp-query')) return null;
   for (let i = 0; i < frames; i++) { b.startTiming(); M().play('webgpu'); const passes = await b.readTiming(); passes.forEach(({ label, ms }, k) => { const key = `${String(k).padStart(2)} ${label}`; total.set(key, (total.get(key) || 0) + ms / frames); }); wall.push(passes.reduce((n, p) => n + p.ms, 0)); }
@@ -61,7 +54,6 @@ export async function profile(frames) {
 }
 
 const ROUTE = [['on foot', 60], ['running and turning', 60], ['driving', 90], ['night falls', 40], ['driving at night', 90], ['rain', 60]];
-/** Plays a stretch of the game on both backends at once and compares the picture at several points. Unlike one frame played again, this includes everything a match uploads, creates and deletes on the way. */
 export async function route(every = 15) {
   const { e, jogo, quadro, GAME, n } = T(), key = (k, on) => e.jogo_tecla(jogo, k, on), step = async () => { quadro(1 / 60); const picture = screenGl(); await rest(0); return picture; }, found = [], b = M().backend; b.count = b.newCount();
   for (const [name, frames] of ROUTE) {

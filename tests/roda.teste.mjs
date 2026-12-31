@@ -79,7 +79,6 @@ describe('roda.mjs', { concurrency: 4 }, () => {
   });
 
   describe('second pass of a complete startup', () => {
-    // Holds nine made-up files, or the ones named in the arguments, and writes down how it was called. FIRST and SECOND say which files fail in each pass.
     const STARTUP = `import fs from 'fs'; const args = process.argv.slice(2), calls = process.env.CALLS, only = args.filter(a => !a.startsWith('--') && a !== 'pac/');
 const again = fs.existsSync(calls), list = v => (process.env[v] || '').split(',').filter(Boolean); fs.appendFileSync(calls, args.join(' ') + '\\n');
 const held = Array.from({ length: 9 }, (_, i) => '/f' + i).filter(f => (!only.length || only.includes(f)) && !(again && only.length && list('MISSING').includes(f))), bad = list(again ? 'SECOND' : 'FIRST');

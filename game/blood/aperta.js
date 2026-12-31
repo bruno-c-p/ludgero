@@ -1,5 +1,3 @@
-// Cada formato passa por uma prova antes. No Samsung com placa Mali a prova falhava e as fotos subiam inteiras, 471 MB, até a página fechar. Por isso o celular tem troca:
-// sem EAC o relevo vai em ASTC, e se o shader do ASTC falhar quem monta os blocos é o processador, que é mais lento mas não depende dele.
 const COMUM = `#version 300 es
 precision highp float;precision highp int;uniform highp sampler2D uF;uniform ivec4 uT;out uvec4 o;vec4 P[16];
 uvec4 B;int K;void poe(uint v,int n){int w=K>>5,s=K&31;B[w]|=v<<s;if(s+n>32)B[w+1]|=v>>(32-s);K+=n;}
@@ -44,7 +42,6 @@ export function blocosASTC(d, w, h) {
     const op = a0 > 253; if (op) a0 = a1 = 255; a[0] = r0; a[1] = g0; a[2] = b0; a[3] = a0; b[0] = r1; b[1] = g1; b[2] = b1; b[3] = a1;
     let m = 0; for (let c = 1; c < 4; c++) if (b[c] - a[c] > b[m] - a[m]) m = c; const meio = (a[m] + b[m]) / 2;
     for (let c = 0; c < 4; c++) if (c !== m && b[c] > a[c]) { const z = (a[c] + b[c]) / 2; let v = 0; for (let k = 0; k < 64; k += 4) v += (P[k + m] - meio) * (P[k + c] - z); if (v < 0) { const t = a[c]; a[c] = b[c]; b[c] = t; } }
-    // com a primeira ponta mais clara que a segunda, o ASTC lê o bloco de outro jeito
     if (a[0] + a[1] + a[2] > b[0] + b[1] + b[2]) for (let c = 0; c < 4; c++) { const t = a[c]; a[c] = b[c]; b[c] = t; }
     const e0 = b[0] - a[0], e1 = b[1] - a[1], e2 = b[2] - a[2], e3 = b[3] - a[3], n = op ? 7 : 3, f = n / Math.max(1e-9, e0 * e0 + e1 * e1 + e2 * e2 + e3 * e3); let alto = 0, baixo = 0;
     for (let i = 0, k = 0; i < 16; i++, k += 4) {
@@ -64,13 +61,11 @@ function linkOnce(gl, source) {
   for (const [t, s] of [[gl.VERTEX_SHADER, SCREEN], [gl.FRAGMENT_SHADER, source]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); return p;
 }
 const formats = gl => { const X = n => gl.getExtension(n); return { astc: X('WEBGL_compressed_texture_astc'), etc: X('WEBGL_compressed_texture_etc'), mesa: X('EXT_texture_compression_bptc') && X('EXT_texture_compression_rgtc') }; };
-/** Builds the programs that compressorDe tries out, one at a time, so that it does not stop the page to ask about them. `ready(p)` waits for a program. */
 export async function warmCompressor(gl, ready) {
   const { astc, etc, mesa } = formats(gl); if (!mesa && !astc) return;
   for (const s of [COMUM + (mesa ? BC7 : ASTC), PROOF, ...mesa || etc ? [COMUM + (mesa ? BC5 : EAC)] : []]) await ready(linkOnce(gl, s));
 }
 export let semCompressao = '';
-/** `tried` is what the same trial found in the worker that draws (glworker.js). */
 export function compressorDe(gl, tried) {
   const { astc, etc, mesa } = formats(gl); if (!mesa && !astc) { semCompressao = 'a placa não tem ASTC'; return null; }
   const F = mesa ? { cor: 0x8E8D, reta: 0x8E8C, dois: 0x8DBD } : { cor: 0x93D0, reta: 0x93B0, dois: 0x9272 }, prog = {}; let relevoEmASTC = !mesa && !etc, naMao = false;

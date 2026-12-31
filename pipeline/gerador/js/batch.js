@@ -10,7 +10,7 @@ export function byGroups(o, names) {
   o.onBeforeRender = (r, s, cam) => { const G = o.groupList; if (!G.length) return; const p = FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth).planes; F.length = 0; let u = null;
     G.forEach((c, k) => { if (k && (!inside(p, c) || isOccluded(cam, c.x0, c.y0, c.z0, c.x1, c.y1, c.z1))) return; if (u && u[0] + u[1] === c.i) u[1] += c.n; else F.push(u = [c.i, c.n]); }); g.instanceCount = F[0][1]; };
   o.onAfterRender = (r, s, cam, _, m) => { if (F.length < 2) return; const gl = r.getContext(), A = r.properties.get(m).currentProgram.getAttributes(), L = names.filter(n => A[n]).map(n => { const a = g.attributes[n], l = A[n].location; return [l, a.itemSize, a.placa ||= gl.getVertexAttrib(l, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING)]; }), n = g.index.count, T = g.index.array.BYTES_PER_ELEMENT === 4 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
-    const aim = i => { for (const [l, k, b] of L) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.vertexAttribPointer(l, k, gl.FLOAT, false, 0, i * k * 4); } }; for (let q = 1; q < F.length; q++) { aim(F[q][0]); gl.drawElementsInstanced(gl.TRIANGLES, n, T, 0, F[q][1]); r.info.update(n, gl.TRIANGLES, F[q][1]); } aim(0); }; // three.js expects the start to be zero
+    const aim = i => { for (const [l, k, b] of L) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.vertexAttribPointer(l, k, gl.FLOAT, false, 0, i * k * 4); } }; for (let q = 1; q < F.length; q++) { aim(F[q][0]); gl.drawElementsInstanced(gl.TRIANGLES, n, T, 0, F[q][1]); r.info.update(n, gl.TRIANGLES, F[q][1]); } aim(0); };
 }
 let MD; const GUARDA = new URLSearchParams(location.search).has('test'); function release() { if (!GUARDA) this.array = null; }
 const FAR = 420, WHOLE = 150;
@@ -69,7 +69,7 @@ export class Batch extends THREE.Mesh {
     for (let x = 0; x < m; x++) { const e = ORDER[x] % STEP, u = QU[e], k = KA[e], b = ~u, i = u < 0 ? bi[b] : pi[u], q = u < 0 ? bf[b] : pf[u * NF + k]; if (q) { if (i === f) num[n - 1] += q; else { ini[n] = i; num[n++] = q; } f = i + q; } if (u < 0 && k && bn[b]) { const j = bj[b], t = bn[b]; if (j === f) num[n - 1] += t; else { ini[n] = j; num[n++] = t; } f = j + t; } }
     this.nf = n; const g = this.geometry; g.drawRange.start = n ? ini[0] : 0; g.drawRange.count = n ? num[0] : 0; for (let i = 0; i < n; i++) ini[i] *= 4;
   }
-  resto(r) { // three.js has just drawn the first block; the program and the buffers are still bound
+  resto(r) {
     const n = this.nf - 1; if (n < 1) return; const gl = r.getContext(); if (MD === undefined) MD = r.extensions.has('WEBGL_multi_draw') ? r.extensions.get('WEBGL_multi_draw') : null; const x = this.oneByOne ? null : MD; let t = 0; for (let i = 1; i <= n; i++) t += this.num[i];
     if (x) { x.multiDrawElementsWEBGL(gl.TRIANGLES, this.num, 1, gl.UNSIGNED_INT, this.ini, 1, n); r.info.update(t, gl.TRIANGLES, 1); } else for (let i = 1; i <= n; i++) { gl.drawElements(gl.TRIANGLES, this.num[i], gl.UNSIGNED_INT, this.ini[i]); r.info.update(this.num[i], gl.TRIANGLES, 1); }
   }
@@ -85,12 +85,11 @@ class Brother extends THREE.Mesh {
 for (const k of ['celulas', 'onBeforeRender', 'onBeforeShadow', 'monta', 'resto', 'onAfterRender', 'onAfterShadow']) Brother.prototype[k] = Batch.prototype[k];
 const PRIORITY = [[/^kbldL/, 1], [/^k(p_|aterro|fachada|pqpeca|pqesc|lombada)/, 2], [/^kbld/, 3], [/^k(arv|imp|capim|folha|caidas|tapete|pcfol|pqtufo)/, 6]], turn = m => m.vez ??= (PRIORITY.find(([r]) => r.test(m.customProgramCacheKey())) || [0, /^kfusca/.test(m.customProgramCacheKey()) ? 0 : 5])[1];
 export const drawOrder = (a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || turn(a.material) - turn(b.material) || a.material.id - b.material.id || (a.object.isLote && b.object.isLote ? a.object.perto - b.object.perto : a.z - b.z) || a.id - b.id;
-// through the COPY_WRITE target nothing three.js left bound changes
-export const allocate = (gl, n, type, k, bytes, norm, isIndex) => { const b = gl.createBuffer(); if (isIndex) { const before = gl.getParameter(gl.VERTEX_ARRAY_BINDING), v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b); gl.bindVertexArray(before); gl.deleteVertexArray(v); } /* the first target marks it as an index buffer */ gl.bindBuffer(gl.COPY_WRITE_BUFFER, b); gl.bufferData(gl.COPY_WRITE_BUFFER, n * k * bytes, gl.STATIC_DRAW); return new THREE.GLBufferAttribute(b, type, k, bytes, n, norm); };
+export const allocate = (gl, n, type, k, bytes, norm, isIndex) => { const b = gl.createBuffer(); if (isIndex) { const before = gl.getParameter(gl.VERTEX_ARRAY_BINDING), v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b); gl.bindVertexArray(before); gl.deleteVertexArray(v); } gl.bindBuffer(gl.COPY_WRITE_BUFFER, b); gl.bufferData(gl.COPY_WRITE_BUFFER, n * k * bytes, gl.STATIC_DRAW); return new THREE.GLBufferAttribute(b, type, k, bytes, n, norm); };
 const GLT = { Float32Array: 5126, Uint32Array: 5125, Uint16Array: 5123, Int16Array: 5122, Uint8Array: 5121, Int8Array: 5120 };
 function send(G, gl) {
   if (GUARDA) return; for (const [k, a] of [...Object.entries(G.attributes), [null, G.index]]) {
-    const n = a.array.BYTES_PER_ELEMENT, t = GLT[a.array.constructor.name]; if (!t || n < 4 && (!a.normalized || a.itemSize * n % 4)) continue; // WebGPU converts this one from the CPU copy, so it follows the three.js path
+    const n = a.array.BYTES_PER_ELEMENT, t = GLT[a.array.constructor.name]; if (!t || n < 4 && (!a.normalized || a.itemSize * n % 4)) continue;
     const b = allocate(gl, a.count, t, a.itemSize, n, a.normalized, !k); gl.bindBuffer(gl.COPY_WRITE_BUFFER, b.buffer); gl.bufferSubData(gl.COPY_WRITE_BUFFER, 0, a.array); k ? G.setAttribute(k, b) : G.setIndex(b);
   }
 }

@@ -25,7 +25,6 @@ function describe(x, file = '') {
   return { tipo: [W.RuntimeError, W.CompileError, W.LinkError].some(c => x instanceof c) ? 'wasm' : 'js', erro: ERROR_NAMES.has(x?.name) ? x.name : 'outro', motivo: REASONS.find(([, r]) => r.test(text))?.[0] || 'outro', onde: source };
 }
 
-/** `pode` diz, a cada vez, se a pessoa deixa coletar: sem isso nada é guardado nem enviado. While `maySend` is false, events are stored and wait. */
 export function startTelemetry({ version, readState, environment = {}, pode = () => true, maySend = () => true }) {
   const store = (k, d) => { if (pode()) write(k, d); };
   const session = { id: newId(), em: Date.now() }; let counted = false;

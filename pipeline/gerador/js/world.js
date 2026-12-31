@@ -94,7 +94,7 @@ export function buildTerrain(scene, q) {
   const u = { uHt: { value: ht }, uNt: { value: nt }, uGt: { value: gt }, uMt: { value: mt }, uO: { value: new THREE.Vector3(W.X0, W.Z0, 8192) }, uSm: { value: W.grassT }, uLot: { value: lotes(sa, sm) }, uCampo }; W.tu = u; W.grassT.needsUpdate = true;
   const FAR = ['545.,620.', '1144.,1300.', '1584.,1800.'][q];
   const TS = {
-    key: 'terr', noReflection: 1, /* already uses the 16 allowed textures */ u, vp: 'uniform highp usampler2D uHt; uniform sampler2D uMt; uniform vec3 uO; varying float vRio,vBe;',
+    key: 'terr', noReflection: 1, u, vp: 'uniform highp usampler2D uHt; uniform sampler2D uMt; uniform vec3 uO; varying float vRio,vBe;',
     vw: `vBe=9.; vec2 gi=(vWP.xz-uO.xy)/4.; vec2 hr=vec2(texelFetch(uHt,ivec2(clamp(gi+.5,vec2(0.),vec2(${N - 1}.))),0).rg)*vec2(.01,.001)-vec2(0.,4.); float hh=hr.x; vRio=hr.y; float cd=distance(vWP.xz,cameraPosition.xz);
       float fo=smoothstep(.15,.75,textureLod(uMt,(vWP.xz-uO.xy)/uO.z,2.5).r); vWP.y=hh+position.y*8.+fo*fo*(6.5+5.*fract(sin(dot(floor(gi+.5),vec2(12.9898,78.233)))*437.58))*smoothstep(${FAR},cd)-smoothstep(500.,3000.,cd)*.5;`,
     fp: `varying float vRio,vBe; uniform sampler2D uMt; uniform sampler2D uNt,uGt,uSm,uLot,uCampo; vec3 nG,nD; float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);} float lot=0.,duro=0.; uniform vec3 uO;

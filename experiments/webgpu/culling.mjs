@@ -1,5 +1,3 @@
-// Culls the city's meshes on the GPU and checks the answer against the engine's own, on the same input. See culling/README.md.
-//   node experiments/webgpu/culling.mjs [--place=0,1,2,3] [--engine=jogo.wasm] [--out=folder] [--rounds=6] [--frames=96] [--pictures] [--serve] [--software]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,7 +9,6 @@ import { buildEngine } from './culling/build.mjs';
 const HERE = import.meta.dirname, { values: o } = parseArgs({ options: { place: { type: 'string', default: '0,1,2,3' }, engine: { type: 'string' }, out: { type: 'string', default: path.join(HERE, 'out/culling') }, rounds: { type: 'string', default: '6' }, frames: { type: 'string', default: '96' }, pictures: { type: 'boolean' }, serve: { type: 'boolean' }, software: { type: 'boolean' } } });
 const places = o.place.split(','), out = path.resolve(o.out), ms = x => x.toFixed(3), sum = (l, f) => l.reduce((n, x) => n + f(x), 0), spread = l => { const s = [...l].sort((a, b) => a - b); return `${ms((s[s.length - 1 >> 1] + s[s.length >> 1]) / 2)} (${ms(s[0])}-${ms(s.at(-1))})`; };
 fs.mkdirSync(out, { recursive: true }); const engine = o.engine ? path.resolve(o.engine) : buildEngine(out);
-// one after the other: each capture also times the engine
 for (const p of places) execFileSync(process.execPath, [path.join(HERE, 'culling/scene.mjs'), engine, out, p], { stdio: ['ignore', 'inherit', 'inherit'] });
 
 const files = await serve({ '/': HERE, '/culling-out/': out });

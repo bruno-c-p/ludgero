@@ -1,12 +1,10 @@
 
-/// What `Oculto.ve` reads, for the culling experiment: camera, the three view rows, the grid and its 8x8 minimum.
 pub fn Oculto.export_into(o: Oculto, mut out: Vec<f32>) {
     for row in [o.cam, o.r, o.u, o.f] { for v in row { out.push(v) } }
     for v in o.g { out.push(v) }
     for v in o.blocos { out.push(v) }
 }
 
-/// The frame ends with the grid turned off but intact. This turns it on again as if a new frame had just built it.
 pub fn Oculto.reopen(mut o: Oculto) {
     o.vale = !o.desligado
     o.quadro += 1

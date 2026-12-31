@@ -1,8 +1,6 @@
-/** One browser launch is one observation. Rounds inside a launch share its luck, so they are reduced to their middle first. */
 export const middle = l => { const s = [...l].sort((a, b) => a - b); return (s[s.length - 1 >> 1] + s[s.length >> 1]) / 2; };
 export const spread = (l, digits = 2) => `${middle(l).toFixed(digits)} (${Math.min(...l).toFixed(digits)}-${Math.max(...l).toFixed(digits)})`;
 
-/** Two-sided sign test: how likely it is to see launches this lopsided when neither backend is faster. */
 export function signTest(ratios) {
   const n = ratios.filter(r => r !== 1).length, low = Math.min(ratios.filter(r => r < 1).length, ratios.filter(r => r > 1).length); let sum = 0, ways = 1;
   for (let k = 0; k <= low; k++) { sum += ways; ways = ways * (n - k) / (k + 1); }

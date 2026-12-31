@@ -1,5 +1,3 @@
-"""Cuts one 8192 m square out of the published map, the size the old game can load.
-Usage: python3 window.py north|south OUT_FOLDER. The south window starts 2048 m further south, like the one south.py writes."""
 import gzip, json, os, sys
 import numpy as np
 from PIL import Image
@@ -33,7 +31,6 @@ pack('surf.bin', unpack('surf.bin').reshape(-1, S)[SHIFT:SHIFT + S])
 for f in ('ground.jpg', 'mask.webp'):
     im = Image.fromarray(np.vstack([np.asarray(Image.open(p).convert('RGB')) for p in PHOTOS[f]]))
     m = S // im.width
-    # PNG under the old name keeps every pixel, and the browser goes by the content
     im.crop((0, SHIFT // m, im.width, (SHIFT + S) // m)).save(f'{OUT}/{f}', 'png')
 
 

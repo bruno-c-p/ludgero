@@ -1,6 +1,5 @@
 namespace jogo
 
-/// A maneuver is a list of short arcs, packed three bits each: bit 0 is reverse, bits 1 and 2 the steering (straight, left, right).
 const MOVES: u64 = 6
 const MAX_STEPS: u32 = 21
 const LOCK: f32 = 0.52
@@ -20,7 +19,6 @@ priv fn move_steer(k: u32) -> f32 { let t = k / 2; if t == 1 { LOCK } else if t 
 
 priv fn move_dir(k: u32) -> f32 { if k % 2 == 1 { -1.0 } else { 1.0 } }
 
-/// Where a vehicle at `x`, `z` ends up after rolling `d` metres with the wheel at `steer`. Cars turn about the rear axle, motorbikes about their middle.
 priv fn Ficha.arc(fi: Ficha, x: f32, z: f32, yaw: f32, steer: f32, d: f32) -> (f32, f32, f32) {
     let back = if fi.moto { 0.0f32 } else { fi.zf - fi.wb }
     let turn = d * std.f32.tan(steer) / fi.wb
@@ -32,7 +30,6 @@ priv fn Ficha.arc(fi: Ficha, x: f32, z: f32, yaw: f32, steer: f32, d: f32) -> (f
 
 priv fn Vulto.solid(o: Vulto) -> Solido { Solido { x: o.x, z: o.z, c: o.c, s: 0.0f32 - o.s, hx: o.hx, hz: o.hz, base: 0.0, topo: 9.0, r: 0.0 } }
 
-/// Whether a box centred at `x`, `z` and facing (`s`, `c`) touches the solid.
 priv fn Solido.hits(o: Solido, x: f32, z: f32, s: f32, c: f32, hx: f32, hz: f32) -> bool {
     let dx = o.x - x
     let dz = o.z - z
@@ -51,7 +48,6 @@ priv fn free(solids: [Solido], close: [u32], x: f32, z: f32, yaw: f32, hx: f32, 
     true
 }
 
-/// Whether the vehicle fits between the stopped `o` and the walls and posts in `ids`, going by it along (`s`, `co`), `e` metres to the side.
 pub fn Paredes.fits(w: Paredes, ids: [u32], c: Carrinho, o: Vulto, s: f32, co: f32, e: f32) -> bool {
     let fi = FROTA[c.tipo]
     let f = (o.x - c.x) * s + (o.z - c.z) * co
@@ -62,7 +58,6 @@ pub fn Paredes.fits(w: Paredes, ids: [u32], c: Carrinho, o: Vulto, s: f32, co: f
     true
 }
 
-/// `open` is a binary heap of node numbers, cheapest first. Adds the newest node.
 priv fn push(mut open: Vec<u32>, nodes: [Node]) {
     let i = open.len()
     open.push((nodes.len() - 1).to_u32())
@@ -94,7 +89,6 @@ priv fn pop(mut open: Vec<u32>, nodes: [Node]) -> u64 {
     }
 }
 
-/// Everything standing still that a vehicle at `c` could touch within `r` metres.
 priv fn solids_near(c: Carrinho, me: u64, vs: [Vulto], w: Paredes, r: f32, mut near: Vec<u32>) -> Vec<Solido> {
     let l: Vec<Solido> = []
     w.perto(c.x, c.z, r, mut near)
@@ -106,7 +100,6 @@ priv fn solids_near(c: Carrinho, me: u64, vs: [Vulto], w: Paredes, r: f32, mut n
     l
 }
 
-/// The search for a way out. Only one driver searches at a time, a few nodes per frame, so that a slow device never pays for a whole search at once.
 pub struct Search {
     pub who: u32, pub kept: bool
     ready: bool, back: bool, x: f32, z: f32, yaw: f32, gx: f32, gz: f32, gyaw: f32, ahead: Motorista
@@ -118,13 +111,11 @@ pub enum Outcome { Searching, Found, Failed }
 
 pub fn Search.idle() -> Search { Search { who: 0, kept: false, ready: false, back: false, x: 0.0, z: 0.0, yaw: 0.0, gx: 0.0, gz: 0.0, gyaw: 0.0, ahead: Motorista {}, solids: [], close: [], nodes: [], open: [], seen: [] } }
 
-/// Frees the search when its driver stopped asking, because it left or lost the wheel. Runs once per frame, before the drivers.
 pub fn Search.next_frame(mut h: Search) {
     if !h.kept { h.who = 0 }
     h.kept = false
 }
 
-/// Takes the search for the driver of `c`. With `back`, it looks for the opposite lane, to leave the way it came.
 pub fn Search.take(mut h: Search, c: Carrinho, back: bool) {
     h.who = c.num
     h.kept = true
@@ -154,7 +145,6 @@ priv fn Search.start(mut h: Search, q: Motorista, c: Carrinho, me: u64, vs: [Vul
     h.ready = true
 }
 
-/// One frame of the search: arcs that take the vehicle from where it stands to its lane further on, without touching anything. The vehicle must stand still.
 pub fn Search.run(mut h: Search, mut q: Motorista, mut c: Carrinho, me: u64, vs: [Vulto], r: Ruas, m: Mundo, w: Paredes, mut so: Sorte, mut near: Vec<u32>) -> Outcome {
     h.kept = true
     q.re = 0.0
@@ -229,7 +219,6 @@ priv fn Search.expand(mut h: Search, a: Node, fi: Ficha, step: f32, m: Mundo) {
     }
 }
 
-/// Drives the planned arcs at walking pace, and waits for whoever is in the way. Gives up when it cannot move.
 pub fn Motorista.follow(mut q: Motorista, mut c: Carrinho, me: u64, vs: [Vulto], people: [f32], dt: f32) {
     let fi = FROTA[c.tipo]
     let k = (q.steps & 7).to_u32()

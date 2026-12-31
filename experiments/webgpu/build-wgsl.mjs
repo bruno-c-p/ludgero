@@ -1,5 +1,3 @@
-// Builds the WGSL of every program in the game and validates it. Nothing here is loaded by the game.
-//   node experiments/webgpu/build-wgsl.mjs [--out=folder] [--profile=desktop]
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -39,7 +37,7 @@ try {
       const vulkan = toVulkan(p.vertex, p.fragment), stages = {};
       for (const [stage, kind] of [['vertex', 'vert'], ['fragment', 'frag']]) {
         const code = finishWgsl(await translate(vulkan[stage], kind, path.join(temp, `${key}-${kind}`))), id = hash(code), file = path.join(temp, `${key}-${kind}-final.wgsl`);
-        fs.writeFileSync(file, code); await validate(file); // finishWgsl edits naga's output, so it is checked again
+        fs.writeFileSync(file, code); await validate(file);
         modules.set(id, code); stages[stage] = id;
       }
       Object.assign(p, { stages, interface: vulkan.interface });

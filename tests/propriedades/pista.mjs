@@ -10,7 +10,6 @@ export function monta(t, [x, z, yaw] = RUA) {
   const i = lista().find(i => !antes.has(num(i)) && V(i, VEHICLE.model) === t), y = V(i, VEHICLE.heading), l = 1.9; g.vai(V(i, VEHICLE.x) + l * Math.cos(y), V(i, VEHICLE.z) - l * Math.sin(y), y); g.e.jogo_carro(g.j);
   for (let k = 0; g.n(GAME.onFoot) !== 0 && k < 900; k++) anda(1); anda(60); assert.ok(meu() >= 0, 'não sentou: o caso não prova nada');
 }
-// Uma pista plana sem fim: um passo da física, e o carro volta para o mesmo ponto do asfalto sem perder a velocidade.
 export function comeca(v = 0, [x, z, yaw] = RUA) { solta(); g.e.jogo_poe(g.j, x, z, yaw); g.e.jogo_empurra(g.j, meu(), 0); for (let k = 0; k < 90; k++) { tecla(MAO, 1); passo(); } tecla(MAO, 0); g.e.jogo_poe(g.j, x, z, yaw); g.e.jogo_empurra(g.j, meu(), v); }
 export function passo([x, z] = RUA) {
   g.e.jogo_perdoa(g.j); const a = meu(), x0 = V(a, VEHICLE.x), z0 = V(a, VEHICLE.z); g.e.jogo_simula(g.j, DT); const i = meu(), dx = V(i, VEHICLE.x) - x0, dz = V(i, VEHICLE.z) - z0; g.e.jogo_leva(g.j, x, z);

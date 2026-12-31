@@ -1,4 +1,3 @@
-# Shrinks a GLB with no visible loss: normals in 8 bits, vertex color in 8, UV in 16 when it fits in 0..1. Uses only KHR_mesh_quantization, which GLTFLoader reads without a decoder. Usage: python quantize.py file.glb [more...]
 import sys, json, struct, numpy as np
 TI = {5126: np.float32, 5123: np.uint16, 5125: np.uint32, 5121: np.uint8, 5120: np.int8}; NC = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4)
 for file_path in sys.argv[1:]:

@@ -201,7 +201,6 @@ priv fn Queda.para_os_ossos(c: Queda, mut g: Gente) {
 
 pub fn Queda.dura(c: Queda) -> f32 { if c.quem == 0 || c.jogador { if c.brucos { 1.0 } else { 1.1 } } else { (if c.brucos { 1.95f32 } else { 2.35 }) * (0.92f32 + c.jeito * 0.2) } }
 
-/// De quando a quando, depois de erguido, o corpo de outra tela vai de onde caiu aqui para onde o dono está. O do jogador termina já de pé.
 priv fn Queda.vai_ao_dono(c: Queda) -> [f32; 2] { if c.jogador { VAI_AO_DONO } else { [c.dura() * 0.45, c.dura()] } }
 
 pub fn Queda.escreve(c: Queda, mut g: Gente, corpo: Corpo, lin: u64) {
@@ -581,7 +580,6 @@ priv fn Jogo.eu_no_chao(mut j: Jogo, mut c: Queda, dt: f32) -> bool {
         j.caido = std.f32.max(0.0, c.dura() - c.de_pe)
         return c.de_pe < c.dura()
     }
-    // entrar na sala leva quem está caído para perto do amigo: a queda fica para trás
     if hip(j.eu.x - c.x, j.eu.z - c.z) > LEVADO {
         j.caido = 0.0
         return false

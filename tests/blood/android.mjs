@@ -25,7 +25,6 @@ async function abre(nome, android, placa = '') {
     let semente = 7; Math.random = () => (semente = semente * 16807 % 2147483647) / 2147483647;
   }, [android && !placa, placa]);
   await p.goto(`http://127.0.0.1:${s.address().port}/blood/?teste&mudo&escala=.5`); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 90000, polling: 200 });
-  // The game draws people and cars from the clock, so each opening has a different street. The pictures are compared with it empty
   const foto = await p.evaluate(`(async()=>{const G=T.gl,md=G.getExtension('WEBGL_multi_draw'),comeco=Date.now(),fim=comeco+240000;let pinta=0;
     for(const k of ['drawElementsInstanced','drawElements']){const v=G[k].bind(G);G[k]=(...a)=>{if(pinta)v(...a)}}if(md){const v=md.multiDrawElementsWEBGL.bind(md);md.multiDrawElementsWEBGL=(...a)=>{if(pinta)v(...a)}}
     const espera=async()=>{while(T.n(T.GAME.placeReady)!==1||T.n(T.GAME.startupFiles)!==0&&Date.now()<comeco+60000){if(Date.now()>fim)return false;T.e.jogo_tempo(T.jogo,0,-1);T.quadro(.05);await new Promise(r=>setTimeout(r,10))}return true},vai=()=>T.e.jogo_vai(T.jogo,20,-20,0,12);

@@ -34,7 +34,7 @@ function lcd() {
     g.globalAlpha = 1; g.fillStyle = '#2a0f05'; g.textAlign = 'right'; g.font = '700 88px "Courier New",monospace'; g.fillText(String(v), 236, 92); g.font = '700 17px Arial,sans-serif'; g.fillText('km/h', 284, 90); g.font = '700 22px "Courier New",monospace'; g.fillText('73412', 236, 126); t.needsUpdate = true; } };
 }
 const vira = (o, c, n, d = 0) => { const z = v3(n).normalize(), x = new V3(0, 1, 0).cross(z).normalize(), y = new V3().crossVectors(z, x); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); o.position.fromArray(c).addScaledVector(z, d); return o; };
-const SIZE = [320, 480, 720], FAR = [60, 90, 140], RITMO = [3, 2, 1]; let equal = false; export const mirrorEqual = v => { equal = v; }; /* in WebGPU each program is built for the target's format: with the same one as the scene, getting in the car does not rebuild everything */ const rts = []; const ec = new THREE.PerspectiveCamera(40, 1, .06, 90), PMx = new THREE.Matrix4(), FRx = new THREE.Frustum();
+const SIZE = [320, 480, 720], FAR = [60, 90, 140], RITMO = [3, 2, 1]; let equal = false; export const mirrorEqual = v => { equal = v; }; const rts = []; const ec = new THREE.PerspectiveCamera(40, 1, .06, 90), PMx = new THREE.Matrix4(), FRx = new THREE.Frustum();
 export class Cabin {
   constructor(q) { this.q = q; this.g = null; this.v = null; this.y = this.p = 0; this.uy = this.up = 0; this.bal = [0, 0, 0, 0]; this.m = [0, 0, 0, 0, 0, 0]; this.vez = 0; this.fr = 0; this.liga = 0; }
   entra(v, n, h) {

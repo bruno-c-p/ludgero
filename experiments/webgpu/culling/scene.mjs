@@ -1,13 +1,9 @@
-// Plays the real engine in Node (provas/desenho/banca.mjs), stands in a few places, and saves what culling needs: every mesh that is
-// on the GPU before any visibility test, the camera, the occlusion grid, and what the engine's own tests answer.
-//   node scene.mjs <engine.wasm> <output folder> <place number>
 import fs from 'node:fs';
 import path from 'node:path';
 import { abre, banca } from '../../../provas/desenho/banca.mjs';
 import { VERTEX_BYTES } from './lists.mjs';
 
 export const SIZE = [1280, 720];
-// the places of ../replay.mjs, and one far from downtown with the mesh weight of a phone
 export const PLACES = [{ name: 'bairro à noite', x: -123.1, z: -429.7, yaw: .88, hour: 22 }, { name: 'praça de dia', x: 41, z: -28, yaw: 1.4, hour: 15 }, { name: 'avenida à noite', x: 60, z: -85, yaw: 2, hour: 22 }, { name: 'longe do centro', x: 420, z: 380, yaw: -2.4, hour: 15, weight: 2 }];
 const BLOOD = path.join(import.meta.dirname, '../../../blood/jogo'), number = (file, pattern) => { const m = fs.readFileSync(path.join(BLOOD, file), 'utf8').match(pattern); if (!m) throw new Error(`${file}: could not find ${pattern}`); return +m[1]; };
 export const packing = () => ({
@@ -16,7 +12,6 @@ export const packing = () => ({
 });
 const TURNS = 8, VBO = 0x8892, IBO = 0x8893;
 
-/** Follows the uploads, so the same bytes that WebGL would hold are at hand. An index buffer belongs to its vertex array. */
 class Uploads {
   constructor() { this.buffers = new Map(); this.indexOf = new Map(); this.array = 0; this.bound = 0; this.view = [0, 0]; this.reports = {}; this.draws = null; }
   see(name, a, bench) {
@@ -33,7 +28,6 @@ class Uploads {
   }
 }
 
-/** One vertex buffer and one index buffer for every page, with `pages` saying where each one went. */
 function joinPages(table, uploads) {
   const pages = []; let vertices = 0, indices = 0;
   for (let i = 0; i < table.length; i += 6) { const [nv, ni, array, vbo, ibo, bytes] = table.subarray(i, i + 6); pages.push({ nv, ni, array, vbo, ibo, bytes, vertex: vertices, index: indices }); vertices += nv; indices += ni; }
@@ -45,14 +39,12 @@ function joinPages(table, uploads) {
   return { pages, vertex, index };
 }
 
-/** Ranges as [leaf, band, first index, count] in drawing order, with the number of ranges of each group. */
 function joinRanges(all, pages) {
   const groups = [], out = []; for (let at = 0; at < all.length;) { const n = all[at++]; groups.push(n); for (let k = 0; k < n; k++, at += 5) out.push(all[at], all[at + 1], pages[all[at + 2]].index + all[at + 3], all[at + 4]); }
   return { groups, ranges: Uint32Array.from(out) };
 }
 
 const middle = l => l.sort((a, b) => a - b)[l.length >> 1];
-/** Microseconds per call, in batches of 20 so the clock does not matter. */
 const clock = (f, rounds = 24) => { const l = []; for (let i = 0; i < rounds; i++) { const t = performance.now(); for (let k = 0; k < 20; k++) f(); l.push((performance.now() - t) * 50); } return middle(l); };
 
 export async function capture(engine, folder, place) {
@@ -62,7 +54,6 @@ export async function capture(engine, folder, place) {
   e.jogo_abriu(jogo); e.jogo_estado(jogo, 1); e.jogo_vai(jogo, where.x, where.z, where.yaw, where.hour);
   for (let i = 0; i < 2000 && (i < 200 || bench.numero(0) !== 1); i++) frame();
   const inventory = () => { e.jogo_culling_scene(jogo); return [101, 102, 103, 107].map(report); }, same = (a, b) => a.every((x, i) => Buffer.compare(Buffer.from(x.buffer), Buffer.from(b[i].buffer)) === 0);
-  /** Null when a mesh arrived or moved between two views. */
   const look = first => {
     const { pages, vertex, index } = joinPages(first[3], uploads), { groups, ranges } = joinRanges(first[2], pages), byArray = new Map(pages.map(p => [p.array, p]));
     const ranged = draws => { const out = []; for (const { array, bytes, list } of draws) for (let k = 0; k < list.length; k += 2) out.push(byArray.get(array).index + list[k] / bytes, list[k + 1]); return Uint32Array.from(out); };
@@ -78,7 +69,6 @@ export async function capture(engine, folder, place) {
     }
     return { size: SIZE, place: where, packing: packing(), groups, pages: pages.filter(p => p.nv).length, views, parts };
   };
-  // blocks keep arriving, and then Jogo.arruma packs the pages, which takes about 250 frames a sweep: turns until 960 frames change nothing
   const settle = () => { let first = inventory(); for (let still = 0; still < 960;) { if (++waited > 600) throw new Error('the meshes on the GPU never settle'); for (let k = 0; k < 40; k++) { e.jogo_olha(jogo, Math.PI * 2 / 240, 0); frame(); } const now = inventory(); still = same(first, now) ? still + 40 : 0; first = now; } return first; };
   let waited = 0, seen = null; while (!seen) seen = look(settle());
   save(folder, place, seen);

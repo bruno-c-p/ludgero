@@ -342,7 +342,6 @@ priv fn Detalhe.anda_bloco(mut t: Detalhe, mut folhas: Folhas, m: Mundo, mede: u
     t.fazendo.push(q)
 }
 
-/// Does the gym machine at this spot have someone moving it? Same test as the vertex shader's (`uV`, sombreado.blood).
 pub fn machine_in_use(gym: [f32; 20], x: f32, z: f32) -> bool {
     for i in 0..5u64 { if gym[i * 4 + 3] > 0.5 && hip(gym[i * 4] - x, gym[i * 4 + 1] - z) < 0.3 { return true } }
     false

@@ -1,18 +1,12 @@
 namespace jogo
 
-/// The character screen: the body standing, the camera fixed in front of it, and the body turning. The player stays where they are, in a car or on foot: the
-/// swap lasts only while the frame is drawn. It has its own clock, because the world is frozen when a solo player pauses.
 pub struct CharacterView {
     pub open: bool
     x: f32, y: f32, z: f32
-    /// where the camera looks, and how far it can back up without hitting anything
     heading: f32, clear: f32
     pub spin: f32, momentum: f32
-    /// 0 is the whole body and 1 is the face
     pub zoom: f32, wanted_zoom: f32
-    /// the gap between the page's panels, as fractions of the screen: center (x, y), width and height
     gap: [f32; 4]
-    /// where the camera was in the last frame, for the tests
     pub cam: [f32; 3]
     dt: f32, time: f32
     body: Corpo, athlete: Atleta
@@ -28,14 +22,12 @@ const HALF_TURN: f32 = 3.14159265
 
 priv fn half_lens() -> f32 { std.f32.tan(PORTRAIT_LENS * 0.00873) }
 
-/// How far the camera wants to be, and how far to the side, for the body to fill the gap between the panels.
 priv fn Jogo.character_distance(j: Jogo, k: f32) -> (f32, f32) {
     let g = j.character.gap
     let d = std.f32.max(mistura(2.05, 0.56, k) / g[3], mistura(1.15, 0.56, k) / (j.largura * g[2])) / (2.0 * half_lens())
     (d, 2.0 * d * half_lens() * j.largura * (0.5f32 - g[0]))
 }
 
-/// Does nothing stand between the camera and the body? The game camera ignores posts, bins, cars and people; here a single bin would cover the screen.
 priv fn Jogo.character_in_sight(j: Jogo, x: f32, y: f32, z: f32, yaw: f32, clear: f32) -> bool {
     let (wanted, side) = j.character_distance(0.0)
     let d = std.f32.min(wanted, clear)
@@ -53,7 +45,6 @@ priv fn Jogo.character_in_sight(j: Jogo, x: f32, y: f32, z: f32, yaw: f32, clear
     true
 }
 
-/// A place to stand and a clear side for the camera. Near the Igreja Matriz, the church is the background.
 priv fn Jogo.place_character(mut j: Jogo) {
     let standing = j.em() == .None && !j.eu.nada && !j.eu.no_ar && j.caido <= 0.0 && j.pol.fim <= 0.0 && j.quedas.de(0) == NAO && !j.embarque.tem && !j.treinando()
     let (x, z) = if standing { (j.eu.x, j.eu.z) } else { j.lugar_seguro() }
@@ -86,7 +77,6 @@ priv fn Jogo.frame_character(mut j: Jogo) {
     let half = half_lens()
     let (d, side) = j.character_distance(k)
     let fits = std.f32.min(d, v.clear)
-    // next to a wall the camera backs up less, and the lens opens to make up for it
     j.fov = std.f32.atan(half * d / fits) / 0.00873
     let (s, c) = std.f32.sin_cos(v.heading)
     let x = v.x - c * side - s * fits
@@ -96,7 +86,6 @@ priv fn Jogo.frame_character(mut j: Jogo) {
     j.e.pitch = 0.0
 }
 
-/// Draws one frame with this view in place of the camera and the player, then puts both back as they were.
 pub fn Jogo.draw_character(mut j: Jogo, dt: f32, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, placa.Pagina } {
     j.character.dt = dt
     j.character.time += dt
@@ -117,7 +106,6 @@ pub fn Jogo.draw_character(mut j: Jogo, dt: f32, w: i32, h: i32, tw: i32, th: i3
     j.porre.gole = 0.0
     j.frame_character()
     j.character.cam = j.cam
-    // a doubled frame only shifts the previous image, and this camera is not the game's
     j.dobra.pode = false
     j.dobra.adiantou = false
     desenha(mut j, w, h, tw, th)
@@ -139,13 +127,12 @@ pub fn Jogo.draw_character(mut j: Jogo, dt: f32, w: i32, h: i32, tw: i32, th: i3
     j.orbita = orbit
 }
 
-/// The pose of someone just standing there. The body turns as a whole when drawn, like on a turntable: the pose never hears about it, or the feet would shuffle.
 pub fn Jogo.pose_character(mut j: Jogo, light: f32) {
     let steps: u64 = if j.character.athlete.av != j.av {
         j.character.body = Corpo { av: j.av }
         j.character.athlete = Atleta.novo(j.av)
         j.character.athlete.assume(j.gente, j.character.body, 0.0)
-        4 // the first pose takes 0.1 s to settle; with less, the body shows up buried
+        4
     } else { 1 }
     let dt = if steps > 1 { 0.04f32 } else { j.character.dt }
     let p = j.eu
@@ -164,10 +151,8 @@ pub fn Jogo.pose_character(mut j: Jogo, light: f32) {
     j.gente.com_pronta = false
 }
 
-/// A solo pause with this screen open: nobody new may show up, because this camera is not the game's and they would pop into view.
 pub fn Jogo.character_freezes_world(j: Jogo) -> bool { j.character.open && j.estado == PARADO_ && !j.sala.on }
 
-/// Opens (1) or closes (0) the character screen.
 @export("jogo_character")
 pub fn open_character(h: u64, on: u32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
@@ -183,7 +168,6 @@ pub fn open_character(h: u64, on: u32) {
     }
 }
 
-/// Turns the body by `d` radians and leaves it spinning at `v` radians per second until it stops by itself.
 @export("jogo_character_spin")
 pub fn spin_character(h: u64, d: f32, v: f32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
@@ -192,24 +176,20 @@ pub fn spin_character(h: u64, d: f32, v: f32) {
     }
 }
 
-/// 0 shows the whole body and 1 the face.
 @export("jogo_character_zoom")
 pub fn zoom_character(h: u64, k: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.character.wanted_zoom = limita(k, 0.0, 1.0) } }
 
-/// The free gap between the panels, as fractions of the screen: center (`x`, `y`), width and height.
 @export("jogo_character_gap")
 pub fn fit_character(h: u64, x: f32, y: f32, w: f32, a: f32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j => j.character.gap = [limita(x, 0.1, 0.9), limita(y, 0.1, 0.9), limita(w, 0.15, 1.0), limita(a, 0.15, 1.0)] }
 }
 
-/// The player takes on this look without dropping what they are doing. Skin, beard, hat, glasses and clothes color already fit in `Jeito`.
 pub fn Jogo.wear_look(mut j: Jogo, look: Jeito) {
     j.av = look.av
     j.corpo.av = look.av
     j.gente.arruma(look, 0)
 }
 
-/// The player becomes body `av`. In a room, friends only find out the next time this player joins.
 @export("jogo_wear")
 pub fn wear(h: u64, av: u32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>

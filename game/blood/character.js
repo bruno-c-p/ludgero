@@ -3,7 +3,6 @@ import { BODIES, currentBody } from './body.js?v=';
 import { SCREENS } from '../js/menu.js';
 import { dragStrips } from '../js/strip.js';
 
-// What can be changed, in list order: name, options, which one is chosen and how to change it. Another part of the look is another line here
 const PARTS = {
   person: { name: 'Pessoa', options: BODIES.map((v, k) => ({ v, name: `Pessoa ${k + 1}`, label: k + 1, face: v / 14 })), current: () => currentBody(guarda), choose: (v, wear) => { guarda.set('av', v); wear(v); } },
 };
@@ -14,7 +13,6 @@ export function startCharacter({ e, jogo, enqueue, onLeave }) {
   let open = false, part = 'person', zoom = 0;
   const wear = v => enqueue(() => e.jogo_wear(jogo, v)), spin = (d, v = 0) => { root.classList.add('has-spun'); enqueue(() => e.jogo_character_spin(jogo, d, calm.matches ? 0 : v)); };
   const zoomTo = k => { zoom = Math.max(0, Math.min(1, k)); $('closer').firstChild.textContent = zoom > .5 ? 'Ver o corpo' : 'Ver o rosto'; enqueue(() => e.jogo_character_zoom(jogo, zoom)); };
-  // the body goes in the gap between the list, the top bar and the strip
   const measure = () => { const t = TELA.caixa(screen), c = TELA.caixa(screen.querySelector('.stage')), b = TELA.caixa($('who')).top, W = TELA.w, H = TELA.h; enqueue(() => e.jogo_character_gap(jogo, (c.left + c.width / 2) / W, (t.top + b) / 2 / H, c.width / W, (b - t.top) / H)); };
 
   function refresh() {
@@ -31,9 +29,8 @@ export function startCharacter({ e, jogo, enqueue, onLeave }) {
   build(); dragStrips(screen);
   screen.addEventListener('click', v => { const b = v.target.closest('button'); if (!b) return; if (b.id === 'closer') zoomTo(zoom > .5 ? 0 : 1); else if (b.dataset.parte) { part = b.dataset.parte; build(); } else if (+b.dataset.v !== PARTS[part].current()) { PARTS[part].choose(+b.dataset.v, wear); refresh(); } });
 
-  /* one finger, or the mouse, turns the body; two fingers and the wheel zoom */
   const fingers = new Map(); let speed = 0, last = 0, apart = 0;
-  pad.addEventListener('mousedown', v => v.preventDefault()); // clicking the body does not take focus from where it was
+  pad.addEventListener('mousedown', v => v.preventDefault());
   pad.addEventListener('pointerdown', v => { if (v.button) return; fingers.set(v.pointerId, [TELA.x(v), TELA.y(v)]); speed = apart = 0; last = v.timeStamp; if (fingers.size === 1) enqueue(() => e.jogo_character_spin(jogo, 0, 0)); try { pad.setPointerCapture(v.pointerId); } catch { } });
   pad.addEventListener('pointermove', v => {
     const a = fingers.get(v.pointerId); if (!a) return; const x = TELA.x(v), y = TELA.y(v), d = x - a[0], dt = v.timeStamp - last; fingers.set(v.pointerId, [x, y]);
@@ -51,9 +48,7 @@ export function startCharacter({ e, jogo, enqueue, onLeave }) {
   };
   return {
     isOpen: () => open,
-    /** The city is ready: the chosen body enters the game and the tab shows up. */
     ready() { e.jogo_wear(jogo, currentBody(guarda)); for (const b of document.querySelectorAll('[data-tab=character]')) b.hidden = false; },
-    // the right stick turns sideways and zooms in when pushed up
     frame(dt) { const g = open && navigator.getGamepads?.()?.[0]; if (!g) return; const d = v => Math.abs(v) < .16 ? 0 : v || 0, x = d(g.axes[2]), y = d(g.axes[3]); if (x) spin(x * 3 * dt); if (y) zoomTo(zoom - y * 1.6 * dt); },
   };
 }

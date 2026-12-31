@@ -1,9 +1,3 @@
-// Times both backends over several browser launches, which vary more than the rounds inside one. Run build-wgsl.mjs first.
-//   node experiments/webgpu/bench.mjs [--launches=8] [--rounds=4] [--frames=48] [--wait=0] [--save=folder] [--scene="bairro à noite"] [--against=backend.mjs]
-// It stops after the first pair on a busy machine. --wait gives it that many minutes in all to wait for a quiet one: leave it at 0 on a
-// shared machine, where waiting only holds a place that others need. A launch is kept
-// in the report but not counted when other programs used over 35% of the processor while it was timed, or the GPU was busy around it. Fewer than 6 quiet launches give no verdict.
-// --against also times another version of replay/backend.mjs, in alternating order.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -12,7 +6,7 @@ import { parseArgs } from 'node:util';
 import { middle, signTest, spread, verdict } from './stats.mjs';
 
 const HERE = import.meta.dirname, { values: o } = parseArgs({ options: { out: { type: 'string', default: path.join(HERE, 'out') }, save: { type: 'string', default: path.join(HERE, 'out/bench') }, launches: { type: 'string', default: '8' }, rounds: { type: 'string', default: '4' }, frames: { type: 'string', default: '48' }, wait: { type: 'string', default: '0' }, scene: { type: 'string', default: 'bairro à noite' }, against: { type: 'string' } } });
-const BUSY = { cpu: .35, gpu: .3 }; // the same limits as tests/quadros
+const BUSY = { cpu: .35, gpu: .3 };
 const sleep = ms => new Promise(r => setTimeout(r, ms)), cores = () => os.cpus().reduce(([idle, all], { times: t }) => [idle + t.idle, all + t.user + t.nice + t.sys + t.irq + t.idle], [0, 0]);
 const gpu = () => { const m = process.platform === 'darwin' && /"Device Utilization %"=(\d+)/.exec(spawnSync('ioreg', ['-r', '-d', '1', '-c', 'IOAccelerator'], { encoding: 'utf8' }).stdout); return m ? m[1] / 100 : null; };
 async function load() { const [i0, a0] = cores(), seen = []; for (let k = 0; k < 5; k++) { await sleep(300); seen.push(gpu()); } const [i1, a1] = cores(); return { cpu: +(1 - (i1 - i0) / (a1 - a0)).toFixed(2), gpu: seen.sort((x, y) => x - y)[2] }; }
@@ -24,7 +18,7 @@ for (let tries = 0; quiet < +o.launches && tries < +o.launches * 2; tries++) {
   const pair = [], order = tries % 2 ? [1, 0] : [0, 1];
   for (const i of order) if (sides[i]) {
     let before = await load(); while (busy(before) && Date.now() < until) { await sleep(4000); before = await load(); }
-    const folder = path.join(o.save, `launch-${tries + 1}${'ab'[i]}`), run = spawnSync(process.execPath, [path.join(HERE, 'replay.mjs'), `--out=${o.out}`, `--save=${folder}`, `--rounds=${o.rounds}`, `--frames=${o.frames}`, `--scene=${o.scene}`, ...sides[i].args], { encoding: 'utf8' }); await sleep(2000); const after = await load(); // the pause lets our own browser finish closing
+    const folder = path.join(o.save, `launch-${tries + 1}${'ab'[i]}`), run = spawnSync(process.execPath, [path.join(HERE, 'replay.mjs'), `--out=${o.out}`, `--save=${folder}`, `--rounds=${o.rounds}`, `--frames=${o.frames}`, `--scene=${o.scene}`, ...sides[i].args], { encoding: 'utf8' }); await sleep(2000); const after = await load();
     if (run.status) { console.error(run.stdout, run.stderr); process.exit(1); }
     const { times, screens, others } = JSON.parse(fs.readFileSync(path.join(folder, 'report.json'), 'utf8')); pair[i] = { before, after, others, quiet: !busy(before) && others <= BUSY.cpu && after.gpu <= BUSY.gpu, off: screens.result.off, times };
     const l = verdict([pair[i]]); console.log(`${tries + 1} ${sides[i].name}${pair[i].quiet ? '' : ' (busy, not counted)'}: batch ${l.batch.ratios[0].toFixed(3)}, one ${l.one.ratios[0].toFixed(3)}, WebGPU JavaScript ${l.cpuBatch.webgpu[0].toFixed(2)} ms, ${(screens.result.off * 100).toFixed(2)}% of pixels off. Other programs: ${Math.round(others * 100)}% of the processor meanwhile. Before: ${say(before)}. After: GPU ${Math.round(after.gpu * 100)}%`);

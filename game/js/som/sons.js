@@ -121,8 +121,6 @@ R.ui_volta = () => toco(73, [[430, .075, 1], [1010, .05, .55], [1900, .03, .25]]
 R.ui_troca = () => toco(74, [[880, .05, 1], [2050, .03, .5], [3600, .016, .22]], .45, .12);
 R.ui_jogar = () => { const r = rng(75), d = vazio(.55), b = bate(branco(.003, r), .0003, .001); for (const [t, g] of [[0, .5], [.05, .35], [.085, .6]]) soma(d, modal(.1, desafina(r, [[3100, .02, 1], [5200, .014, .7], [7900, .009, .4]], .06), b), t, g * .12); soma(d, modal(.3, [[310, .09, 1], [720, .07, .6], [1650, .04, .35], [2900, .03, .2]], bate(branco(.01, r), .001, .003)), .23, .16); soma(d, bate(filtra(branco(.2, r), 'lp', 300), .003, .03), .23, .6); return pontas(normaliza(d, .6), .0003, .06); };
 
-// Cada nota é uma corneta: [Hz, força]. queda = quanto cada harmônico perde; boca = [Hz, largura, realce] da ressonância; ataque em segundos; ar = chiado da corneta a ar.
-// O último segundo é a volta que se repete enquanto a tecla está apertada: com Hz inteiro ela emenda sem estalo.
 const BUZINAS = {
   passeio: { notas: [[420, 1], [507, .9]], queda: .75, boca: [2100, 800, 1.6], teto: 5200, ataque: .014, ar: 0 },
   fusca: { notas: [[498, 1], [595, .7]], queda: .95, boca: [1700, 450, 1.8], teto: 3800, ataque: .018, ar: 0 },

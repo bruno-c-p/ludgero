@@ -47,14 +47,12 @@ pub struct Quadra {
     pub partes: Partes, pub partes_longe: Partes
     pub miudos: [Vaga; 2], pub ini_miudos: [[u32; 3]; 2], pub tem: u64, pub pedindo: bool
     pub fundo_ini: u32, pub fundo_fim: u32
-    /// where the plain box of each building ends, counted from `fundo_ini`
     pub box_ends: Vec<u32>
     pub grossa: bool
     pub caixa: Caixa
     pub propped: bool = false
 }
 
-/// The range of the plain box of building `w` in the shared mesh.
 pub fn Quadra.box_of(q: Quadra, w: u64) -> (u32, u32) {
     if w >= q.box_ends.len() { return (0, 0) }
     (q.fundo_ini + if w == 0 { 0u32 } else { q.box_ends[w - 1] }, q.fundo_ini + q.box_ends[w])
@@ -252,14 +250,11 @@ pub fn Quadra.vaga(q: Quadra, n: u64) -> Vaga { if n == 0 { q.perto.vaga } else 
 
 pub fn Quadra.troca_vaga(mut q: Quadra, n: u64, g: Vaga) { if n == 0 { q.perto.vaga = g } else if n == 1 { q.longe.vaga = g } else { q.miudos[n - 2] = g } }
 
-/// What a block draws now: its near mesh, its far mesh, the plain boxes baked with the city, or nothing.
 @derive(Copy, Eq)
 pub enum Shown { Near, Far, Boxes, Nothing }
 
-/// The two fields of every block that each view reads, packed in the order of `quadras`. Only `Cidade.put_piece` writes them after startup.
 pub struct BlockViews { pub shown: Vec<Shown>, pub bounds: Vec<Caixa> }
 
-/// The plain boxes of one block: their range in the shared mesh, the exact space they fill, and `outer`, the space of the block grown to hold them, which tells their distance.
 @derive(Copy)
 pub struct BlockBoxes { pub block: u64, pub start: u32, pub end: u32, pub bounds: Caixa, pub outer: Caixa }
 
@@ -325,7 +320,6 @@ pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, move d: Vec<u8>) -> Vec<(f32,
     cobertos
 }
 
-/// Interleaves the bits of the 64 m cell of a point, so places close on the ground get close numbers.
 priv fn ground_order(x: f32, z: f32) -> u32 {
     let a = (limita(x - X0, 0.0, 65535.0) / 64.0).to_u32()
     let b = (limita(z - Z0, 0.0, 65535.0) / 64.0).to_u32()
@@ -334,7 +328,6 @@ priv fn ground_order(x: f32, z: f32) -> u32 {
     order
 }
 
-/// Neighbouring blocks become neighbours in the index buffer, so the ones in view join into few draws.
 priv fn Cidade.sort_boxes(mut c: Cidade) {
     let order: Vec<(u32, u64)> = []
     for i in 0..c.quadras.len() { if c.quadras[i].fundo_fim > c.quadras[i].fundo_ini { order.push((ground_order(c.quadras[i].x, c.quadras[i].z), i)) } }

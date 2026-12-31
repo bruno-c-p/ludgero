@@ -23,9 +23,6 @@ vec4 txg_(highp sampler2DArray t,vec3 u,vec2 a,vec2 b){return textureGrad(t,u,a*
 float sorteio(float k){return fract(52.9829189*fract(dot(gl_FragCoord.xy+uSor*5.588238+k,vec2(.06711056,.00583715))));}
 ";
 
-/// O fim de cada programa com luz. O `discard` não pode nem aparecer onde não é preciso, que é no celular e em
-/// quem é sempre inteiro (CHEIO): basta existir, mesmo sem nunca rodar, para a placa da Apple deixar de saber de antemão que a parede tapa o
-/// que está atrás dela, e pintar as duas. Um ponto inválido (NaN ou infinito, visto pelos bits) ficaria para sempre na imagem juntada.
 const FIM: str = r"
 void main(){main_();
 #if defined(SEM_AMOSTRAS)&&!defined(CHEIO)
@@ -353,7 +350,6 @@ priv fn na_vista(m: [f32; 16], p: [f32; 3]) -> (f32, f32, f32) {
     (r[0], r[1], r[2])
 }
 
-/// Forgets the images so far, as after a jump.
 pub fn Junta.restart(mut q: Junta) {
     q.novo = true
     q.viu = -1.0

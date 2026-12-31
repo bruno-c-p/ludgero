@@ -1,5 +1,3 @@
-// Pace: adjusts the resolution to keep the game at 60 frames per second. It only knows the time between frames, which on a 60 Hz screen never goes above 60:
-// so, to go up, it tries; if a frame is late, it goes back and waits twice as long before trying again.
 const WINDOW = 45, OUTSIDE = 3, TARGET = 1 / 60, LATE = .0177, HEAVY = .0182, FIRM = .0173;
 export class Pace {
   constructor({ fora: outside = OUTSIDE, tarde: late = LATE, firmLimit: firm = FIRM, heavyLimit: heavy = HEAVY, calmTime: calm = 8, approvedFor: approve = 6, folga: slack = 0 } = {}) { this.folga = slack; this.calmTime = calm; this.approvedFor = approve; this.fora = outside; this.tarde = late; this.firmLimit = firm; this.heavyLimit = heavy; this.t = []; this.js = 0; this.isPinned = 0; this.zera(1); }

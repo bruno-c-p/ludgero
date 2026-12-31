@@ -11,7 +11,7 @@ function monta(t, [x, z, yaw]) {
 }
 function passo() {
   const i = meu(), x = V(i, VEHICLE.x), z = V(i, VEHICLE.z); g.e.jogo_perdoa(g.j); g.e.jogo_simula(g.j, DT); const vx = (V(i, VEHICLE.x) - x) / DT, vz = (V(i, VEHICLE.z) - z) / DT, a = V(i, VEHICLE.heading), v = Math.hypot(vx, vz);
-  g.e.jogo_leva(g.j, RUA[0], RUA[1]); // back to the same spot on the asphalt, as in pista.mjs: skidding sideways, a car left the street and hit a wall
+  g.e.jogo_leva(g.j, RUA[0], RUA[1]);
   return { v: v * 3.6, graus: v > .5 ? Math.abs(Math.atan2(vx * Math.cos(a) - vz * Math.sin(a), vx * Math.sin(a) + vz * Math.cos(a))) * 180 / Math.PI : 0 };
 }
 function roteiro(seg, curva) { const l = []; let m; for (let i = 1; i <= Math.round(seg / DT); i++) { m = passo(); m.t = i * DT; l.push(m); if (i % 15 === 0) curva.push(`${m.v.toFixed(0)}/${m.graus.toFixed(0)}`); } return l; }

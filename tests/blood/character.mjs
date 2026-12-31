@@ -1,4 +1,3 @@
-// The Personagem (Character) tab in the real game: dragging turns, the strip does not choose by accident, keyboard, gamepad and touch reach everything, the pause paints again only here, and the choice applies alone and in a room.
 import { GAME } from '../../game/js/readouts.js';
 import http from 'http'; import fs from 'fs'; import path from 'path'; import assert from 'assert/strict'; import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), ROOT = path.resolve(process.env.RAIZ || new URL('../../game', import.meta.url).pathname);
@@ -7,7 +6,6 @@ const server = http.createServer((q, r) => { let u = decodeURIComponent(q.url.sp
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] }), TOUCH = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true };
 
-// Nothing is painted: D counts how many draws the game asked for
 const spy = () => {
   window.D = 0; const G = WebGL2RenderingContext.prototype; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) G[k] = () => { D++; }; const x = G.getExtension; G.getExtension = function (n) { return n === 'WEBGL_multi_draw' ? null : x.call(this, n); };
   Element.prototype.requestPointerLock = async () => { }; window.GAMEPAD = null; navigator.getGamepads = () => [window.GAMEPAD]; const frames = async n => { while (n--) await new Promise(r => requestAnimationFrame(r)); };
@@ -25,7 +23,7 @@ const angle = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), draws = as
 const CASES = {
   async 'mouse: dragging turns the body, it keeps going after release, and the wheel zooms'() {
     const j = await player(), { p } = j; await openTab(p); const before = await spin(p); await p.mouse.move(640, 300); await p.mouse.down(); await p.mouse.move(740, 300, { steps: 8 }); await p.waitForTimeout(200); const held = await spin(p); assert.ok(Math.abs(angle(held, before) - 1) < .05, `100 px became ${angle(held, before)}`); await p.waitForTimeout(200); assert.equal(await spin(p), held, 'held still, it does not move');
-    await p.mouse.up(); await p.waitForTimeout(150); assert.equal(await spin(p), held, 'released while still, it does not move'); // the events carry their own time: on a slow machine the gap before release would go over the limit, and the gesture would count as still
+    await p.mouse.up(); await p.waitForTimeout(150); assert.equal(await spin(p), held, 'released while still, it does not move');
     const cdp = await j.cx.newCDPSession(p), t = Date.now() / 1000, mouse = (type, x, s) => cdp.send('Input.dispatchMouseEvent', { type, x, y: 300, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, timestamp: t + s }); await mouse('mousePressed', 640, 0); for (let i = 1; i <= 8; i++) await mouse('mouseMoved', 640 - i * 10, i * .016); await mouse('mouseReleased', 560, .14);
     await p.waitForTimeout(1500); const moved = angle(await spin(p), held); assert.ok(moved < -.9, `released while moving, it keeps going the same way: 80 px became ${moved}`);
     await p.mouse.wheel(0, -600); await p.waitForTimeout(1200); assert.ok(await n(p, GAME.characterZoom) > .9); assert.equal(await p.locator('#closer').innerText(), 'Ver o corpo'); await p.locator('#closer').click(); await p.waitForTimeout(1200); assert.ok(await n(p, GAME.characterZoom) < .1); assert.equal(await body(p), 6, 'turning does not change person'); return j;
@@ -33,7 +31,6 @@ const CASES = {
   async 'mouse: the strip drags without choosing, and only a still click chooses'() {
     const j = await player({ viewport: { width: 900, height: 600 } }), { p } = j; await openTab(p); const f = await p.evaluate(() => { const f = document.getElementById('people'), r = f.getBoundingClientRect(); return { x: r.right - 60, y: r.top + r.height / 2, extra: f.scrollWidth - f.clientWidth }; }); assert.ok(f.extra > 200, 'the whole strip fits: the case proves nothing'); const before = await spin(p);
     await p.mouse.move(f.x, f.y); await p.mouse.down(); await p.mouse.move(f.x - 150, f.y, { steps: 10 }); await p.mouse.up(); await p.waitForTimeout(500); assert.ok(await p.evaluate("document.getElementById('people').scrollLeft") > 120); assert.deepEqual([await body(p), await chosen(p), await spin(p)], [6, 6, before]);
-    // the strip glides for a while after the drag, so what is under a fixed point varies, and it can be the gap between two people
     const card = await p.evaluate(async x => { const f = document.getElementById('people'); for (let last = -1, still = 0; still < 10;) { await new Promise(r => requestAnimationFrame(r)); still = f.scrollLeft === last ? still + 1 : 0; last = f.scrollLeft; } return [...f.querySelectorAll('[aria-pressed=false]')].map(b => { const r = b.getBoundingClientRect(); return { v: +b.dataset.v, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]; }, f.x);
     await p.mouse.click(card.x, card.y); await p.waitForFunction('T.n(T.GAME.playerBody) !== 6', null, { timeout: 10e3 }); assert.deepEqual([await body(p), await chosen(p), await savedBody(p)], [card.v, card.v, card.v]); return j;
   },

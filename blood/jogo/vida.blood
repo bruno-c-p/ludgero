@@ -11,11 +11,8 @@ pub struct Vida {
     pub so: Sorte, pub q: u64, pub relogio: f32, pub ninguem: bool = false
     pub ruas: Vec<u64>, pub urbanas: Vec<u64>, pub x: f32, pub z: f32
     pub elenco: Vec<u64>, pub minuto: u64
-    /// what vehicles draw from, apart from people and weather: they start when their models arrive, and that moment must not change the others
     pub traffic: Sorte
-    /// whether every model of the first cast is here. Until then no vehicle appears except the player's Fusca
     pub traffic_in: bool
-    /// how many rounds of filling the streets are left once they are
     pub filling: u32
     pub motos: Vec<u64>
     pub caminhoes: Vec<u64>
@@ -70,14 +67,11 @@ pub fn Vida.modelo(v: Vida, u: f32, tem: [bool]) -> u64 {
 
 const CAMINHOES: f32 = 0.17
 const CAMINHAO_PARADO: f32 = 0.05
-/// Truck models a weak phone keeps in memory, parked ones included.
 const WEAK_TRUCKS: u64 = 13
 const RONDA: f64 = 60.0
 const DESCE_CAMINHAO: f32 = 12.0
 const CARGA_VEM: f32 = 280.0
 
-/// Every truck parked within reach, nearest first, then the ones that take turns in traffic. All of the parked ones, because a truck whose
-/// model arrives when the player is already looking at its spot can no longer appear there.
 pub fn Vida.escolhe_caminhoes(mut v: Vida, x: f32, z: f32, weak: bool, segundos: f64) {
     v.caminhoes.clear()
     let reached: f32 = -1.0
@@ -212,7 +206,6 @@ pub fn Jogo.entra_carro(mut j: Jogo, c: Carrinho, m: Motorista) {
     j.mots.push(m)
 }
 
-/// Só para os testes: tira todo carro, menos o do jogador, e toda pessoa, e não deixa vir mais ninguém.
 pub fn Jogo.esvazia_rua(mut j: Jogo) {
     j.vida.ninguem = true
     let i: u64 = 0
@@ -253,7 +246,6 @@ pub fn povoa(mut j: Jogo, cheio: bool, noite: f32) {
     povoa_veiculos(mut j, x, z, cheio, noite)
 }
 
-/// Takes away what is out of reach. Says how many vehicles are driving and how many are parked.
 priv fn tira_veiculos(mut j: Jogo, x: f32, z: f32) -> (f32, u64) {
     let urbano = j.m.cidade(x, z)
     let i: u64 = 0
@@ -275,7 +267,6 @@ priv fn tira_veiculos(mut j: Jogo, x: f32, z: f32) -> (f32, u64) {
     (na_rua, parados)
 }
 
-/// The vehicles alone, so that filling the streets when their models arrive draws nothing from what people draw from.
 pub fn povoa_veiculos(mut j: Jogo, x: f32, z: f32, cheio: bool, noite: f32) {
     let urbano = j.m.cidade(x, z)
     let (na_rua, parados) = tira_veiculos(mut j, x, z)

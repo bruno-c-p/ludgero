@@ -1,8 +1,6 @@
-// Draws the scene with a plain material, on WebGPU or on WebGL 2. The point is which triangles arrive, not how they look.
 import { VERTEX_BYTES } from './lists.mjs';
 
 const CLEAR = [.62, .74, .86, 1];
-// the packed position of Folhas.aperta_lugar
 const triple = l => l.map(x => x.toFixed(1)).join(', ');
 const wgsl = ({ steps, origin }) => `
 @group(0) @binding(0) var<uniform> camera: mat4x4f;
@@ -19,7 +17,6 @@ layout(location=0) in uvec4 p;layout(location=1) in vec4 n;layout(location=2) in
 void main(){uvec3 low=uvec3(p.w&63u,p.w>>12,(p.w>>6)&63u);vec3 world=vec3(p.xyz*uvec3(64u,16u,64u)+low)/vec3(${triple(steps)})+vec3(${triple(origin)});gl_Position=camera*vec4(world,1.);if(half_>0.)gl_Position.z=gl_Position.z*2.-gl_Position.w;color=c;normal=n.xyz;}`, `#version 300 es
 precision highp float;in vec4 color;in vec3 normal;uniform float alpha;out vec4 o;void main(){o=vec4(color.rgb*(.55+.45*abs(dot(normalize(normal+vec3(0.,1e-4,0.)),vec3(.48,.8,.36)))),alpha);}`];
 
-/** `what` is either { draws, list }, the buffers of a culler, or { ranges, solid }: [first, count] pairs over the original indices, the first `solid` pairs being the opaque ones. */
 export async function createPainter(device, scene, source, format = 'rgba8unorm') {
   const U = GPUBufferUsage, vertex = device.createBuffer({ size: scene.vertex.byteLength, usage: U.VERTEX | U.COPY_DST }), camera = device.createBuffer({ size: 64, usage: U.UNIFORM | U.COPY_DST });
   for (let at = 0; at < scene.vertex.byteLength; at += 1 << 25) device.queue.writeBuffer(vertex, at, scene.vertex, at, Math.min(1 << 25, scene.vertex.byteLength - at));
@@ -32,7 +29,6 @@ export async function createPainter(device, scene, source, format = 'rgba8unorm'
   const mix = { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' }, solid = await pipeline('solid', undefined, true), glass = await pipeline('glass', { color: mix, alpha: mix }, false), group = device.createBindGroup({ layout, entries: [{ binding: 0, resource: { buffer: camera } }] });
   return {
     vertex, setCamera: m => device.queue.writeBuffer(camera, 0, m),
-    /** `glassToo`: false leaves glass out, 'solid' draws it like a wall. */
     paint(encoder, color, depth, what, { glassToo = true, timestampWrites } = {}) {
       const pass = encoder.beginRenderPass({ timestampWrites, colorAttachments: [{ view: color, loadOp: 'clear', storeOp: 'store', clearValue: CLEAR }], depthStencilAttachment: { view: depth, depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } });
       pass.setBindGroup(0, group); pass.setVertexBuffer(0, vertex); pass.setPipeline(solid); pass.setIndexBuffer(what.draws ? what.list : source, 'uint32'); let calls = 0;
@@ -43,7 +39,6 @@ export async function createPainter(device, scene, source, format = 'rgba8unorm'
   };
 }
 
-/** The path for a browser without WebGPU: the processor chose the ranges, and WebGL 2 draws them. */
 export function createWebglPainter(canvas, scene) {
   const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true }); if (!gl) throw new Error('no WebGL 2'); const clip = gl.getExtension('EXT_clip_control'), many = gl.getExtension('WEBGL_multi_draw'), program = gl.createProgram();
   glsl(scene.packing).forEach((s, i) => { const x = gl.createShader(i ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); gl.attachShader(program, x); }); gl.linkProgram(program); gl.useProgram(program);
@@ -59,8 +54,7 @@ export function createWebglPainter(canvas, scene) {
   };
 }
 
-/** The same place seen from 260 m up, to see what culling left out. */
 export function fromAbove(eye, aspect) {
-  const s = 1 / 230, height = 260, far = 700; // looks straight down, with north up
+  const s = 1 / 230, height = 260, far = 700;
   return Float32Array.from([s / aspect, 0, 0, 0, 0, 0, 1 / far, 0, 0, -s, 0, 0, -eye[0] * s / aspect, eye[2] * s, 1 - (eye[1] + height) / far, 1]);
 }

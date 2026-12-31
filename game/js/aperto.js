@@ -1,4 +1,3 @@
-// não é setTimeout porque numa aba escondida cada um levaria um segundo
 const canal = new MessageChannel(), VEZ = []; canal.port1.onmessage = () => VEZ.shift()(); const respira = () => new Promise(r => { VEZ.push(r); canal.port2.postMessage(0); });
 export async function abre(url) {
   const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const z = await r.blob(), k = new Uint8Array(await z.slice(0, 2).arrayBuffer());

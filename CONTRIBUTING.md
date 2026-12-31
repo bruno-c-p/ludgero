@@ -77,7 +77,7 @@ It reads the imports and file names in each test's source, so a new test needs o
 
 Everything contributors read is in English. Everything players read or hear in the game is in Brazilian Portuguese.
 
-**English:** identifiers, new file and folder names, comments, documentation, test names, assertion messages, script and CI output, commit messages and pull requests. This applies to every language in the repository, shaders included.
+**English:** identifiers, new file and folder names, documentation, test names, assertion messages, script and CI output, commit messages and pull requests. This applies to every language in the repository, shaders included.
 
 **Brazilian Portuguese:** text the player sees or hears, wherever it lives in the code:
 
@@ -120,11 +120,47 @@ It takes a few seconds and installs the compiler the first time. It compares you
 
 How to write types:
 
-- Use JSDoc comments, and only where the compiler cannot work the type out. A parameter without a type is accepted.
+- Use JSDoc comments, and only where the compiler cannot work the type out. They are an exception to [No comments](#no-comments), so write the tags and no prose. A parameter without a type is accepted.
 - The compiler silently ignores a type comment that follows another statement on the same line. Start a new line, or put it right before the name: `const a = 1, /** @type {string[]} */ b = [];`. The check reports the ignored ones.
 - Do not write types for calls between the page and the engine. They come from `@export` and `extern service` in the Blood source on every run.
 - Room messages are in [room.d.ts](tests/types/declarations/room.d.ts); options, `window` and `TELA` are in [page.d.ts](tests/types/declarations/page.d.ts). Change them together with the code.
 - Do not silence an error with `@ts-ignore`. If the compiler cannot know something, say it with a cast: `/** @type {X} */ (value)`.
+
+## No comments
+
+The code has no comments and no docstrings, in any language. `node tests/regras.mjs` fails on each one and names the file and line. What a comment would say goes in:
+
+- **a name**, for what something is or its unit: `waitSeconds`, `raiseAfter`
+- **a test**, for behavior that must not change. Its title says why
+- **the docs**, for a constraint that the code cannot show: the page about that area, or [docs/code-notes.md](docs/code-notes.md). Script options go in [docs/scripts.md](docs/scripts.md)
+
+The exceptions are in [tests/comments.mjs](tests/comments.mjs), each for something that reads the comment:
+
+| Exception | Why it stays |
+|---|---|
+| type | JSDoc with a type tag in `game/` and `servidor/src`: the type check reads it. Four older blocks also have prose; new ones cannot |
+| label | the name of a readout in `jogo.blood` and `entrega.blood`: `readouts.mjs` generates `readouts.js` from it |
+| marker | `<!--pre-->` in the page: `versao.mjs` fills in the preload list there |
+| usage | the header of `tests/affected.mjs`, which it prints as its help |
+| directive | orders to a tool, such as a shebang, `@ts-check` or `sourceMappingURL` |
+| licence | licences, and the source of data and voices |
+
+The rule does not look at third-party code, Markdown or `.github/workflows`.
+
+`node tests/comments.mjs` counts the comments, `--list` shows each one and `--write` removes them. All three accept a list of files. A second run changes nothing.
+
+### Branches from before the comments left
+
+A merge of `main` can conflict in files where this change removed comments. For each one:
+
+```sh
+git checkout --ours -- <file>
+node tests/comments.mjs --write <file>
+git diff origin/main -- <file>
+git add <file>
+```
+
+The third command must show only your own changes. If it also undoes something that another pull request merged, bring that back by hand.
 
 ## Glossary
 

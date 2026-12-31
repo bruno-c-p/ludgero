@@ -92,7 +92,7 @@ test('f85b2e6d: o carro tirado da garagem não nasce dentro de outro carro nem a
 test('1a65d975: peça de rua derrubada com a câmera dentro do carro é desenhada sem a placa recusar', () => paraTodo(1, s => ({ voltas: s.inteiro(0, 3) }), noJogo((_, { voltas }) => {
   longe(); const feito = surge(2, -2, -60, 3.14); anda(5); const n = entra(feito);
   for (let i = 0; i < 3; i++) toca(16); anda(60); placa.curtos.length = 0; const antes = placa.copias; let quedas = 0;
-  for (let k = 0; k < 60 && quedas < 6 && g.n(GAME.onFoot) === 0; k++) { // a wrecked car throws the player out, and the camera goes with them
+  for (let k = 0; k < 60 && quedas < 6 && g.n(GAME.onFoot) === 0; k++) {
     anda(1 + (k + voltas) % 2); const x = g.n(GAME.lightPartX), z = g.n(GAME.lightPartZ), h = k % 4 * Math.PI / 2; g.e.jogo_poe(g.j, x - Math.sin(h) * 3.2, z - Math.cos(h) * 3.2, h);
     for (let i = 0; i < 8; i++) { const no = g.n(GAME.looseLightPartCount), eu = acha(n); assert.ok(eu >= 0, 'o carro sumiu: o caso não prova nada'); g.e.jogo_empurra(g.j, eu, 11); anda(1); if (g.n(GAME.looseLightPartCount) > no) { quedas++; break; } }
   }

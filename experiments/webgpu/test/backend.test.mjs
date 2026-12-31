@@ -7,7 +7,6 @@ const { Backend, CALLS } = await import('../replay/backend.mjs');
 const T2 = 0x0DE1, ARRAY = 0x8892, RGBA8 = 0x8058, MIN = 0x2801, LINEAR = 0x2601, FLOAT = 0x1406;
 const program = { vertex: 'v', fragment: 'f', interface: { attributes: [{ name: 'aP', location: 0, type: 'vec4' }], blocks: [], outputs: [{ location: 0, type: 'vec4' }], textures: [{ name: 'uCor', binding: 0, dimension: '2d', sample: 'float', sampled: true, fragment: true }] } };
 
-/** A backend with one program, one texture and one vertex buffer bound. `draw` returns what the GPU was told. */
 function scene() {
   const device = new FakeDevice(), b = new Backend(fakeCanvas(), device, {}, { programs: { [programKey('v', 'f')]: program }, modules: { v: 'v', f: 'f' } }, []), call = (name, result, ...args) => CALLS[name](b, result, ...args);
   call('gl_programa', 1, 'v', 'f'); call('gl_usa', 0, 1); call('gl_uniforme', 2, 1, 'uCor'); call('gl_u1i', 0, 2, 0);

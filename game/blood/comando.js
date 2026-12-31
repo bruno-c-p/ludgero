@@ -36,7 +36,6 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt,
   const apertadas = new Map(); let estado = 'load', quer = false, indo = false, arrasta = false, mira = false, preso = false, falta = false;
   const manda = (k, sim) => { faz(() => e.jogo_tecla(jogo, k, sim)); if (!sim && k === T.KeyH) som()?.releaseHorns(true); }, tecla = (c, sim) => { if (c === 'KeyQ') tecla('Desce', sim); const k = T[c]; if (k === undefined) return false; let s = apertadas.get(k); if (!s) apertadas.set(k, s = new Set()); const havia = s.size > 0; sim ? s.add(c) : s.delete(c); if (s.size > 0 !== havia) manda(k, sim ? 1 : 0); if (c === 'Mira') mira = !!sim; return true; };
   const solta = () => { for (const [k, s] of apertadas) if (s.size) { s.clear(); manda(k, 0); } mira = false; faz(() => e.jogo_anda(jogo, 0, 0)); };
-  // Depois do Esc o navegador só entrega o mouse num gesto novo: se este pedido falhar, a próxima tecla do jogo pede de novo
   const prende = () => { if (document.body.classList.contains('dedo')) return; falta = true; try { tela.requestPointerLock?.()?.catch?.(() => { }); } catch { } };
   const poe = s => { estado = s; solta(); document.body.classList.toggle('jogando', s === 'play'); faz(() => e.jogo_estado(jogo, s === 'play' ? 1 : s === 'pause' ? 2 : 0)); };
   function pausa(aba = 'jog') { if (estado !== 'play') return; oficina().fecha(); poe('pause'); document.exitPointerLock?.(); raiz.classList.add('pausa'); $('menu').dataset.aba = aba; $('menu').className = 'on pause'; desiste(); }
@@ -59,7 +58,6 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt,
   const pode = !preso_ && !['teste', 'custo', 'partes', 'medir'].some(k => qs.has(k)); let sozinho = null;
   if (preso_ && qs.get('dobra') !== '0') dobra(true); let ultimo = 0;
   const olhaRitmo = () => { const t = performance.now(), ms = t - ultimo; ultimo = t; if (!pode || estado !== 'play' || !window.READY || document.hidden || !document.body.classList.contains('dedo')) return;
-    // O limite de 30 já dá o tempo do quadro inteiro: dobrar deixaria só 15
     if (opt.limite === 30) { if (sozinho) { sozinho = null; dobra(false); faz(() => e.jogo_dobra_vezes(jogo, 1)); } return; }
     (sozinho ||= ritmo(fraco ? { ...guarda.get('ritmo', {}), liga: true } : guarda.get('ritmo', null), dobra, r => guarda.set('ritmo', r), fraco, n => faz(() => e.jogo_dobra_vezes(jogo, n))))(ms);
   };
@@ -84,7 +82,6 @@ export function ligaComando({ e, jogo, fraco, faz, tela, painel, mapa, som, opt,
   document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { preso = true; falta = false; } else if (preso && estado === 'play' && !naOficina()) pausa(); });
   function vai(x, z) { joga(); if (e.jogo_numero(jogo, GAME.deliveryActive)) { faz(() => e.jogo_ir(jogo)); return; } $('fade').className = 'on'; setTimeout(() => faz(() => { e.jogo_destino(jogo, x, z, 1); e.jogo_ir(jogo); const t = performance.now(), abre = setInterval(() => { if (e.jogo_numero(jogo, GAME.placeReady) !== 1 && performance.now() - t < 15e3) return; clearInterval(abre); setTimeout(() => $('fade').className = '', 250); }, 60); }), 500); }
 
-  // o botão que fechou o menu só vale no jogo depois de solto: sem isso o A que confirma pula, e o Start pausa de novo
   const antes = {}, presos = new Set(); let andava = false, voltou = -1e3; const prendeBotoes = () => navigator.getGamepads?.()?.[0]?.buttons.forEach((b, i) => { if (b.value > .1) presos.add(i); }); const segura = {};
   const passo = () => { olhaRitmo(); if (estado === 'pause') agora(); };
   function readGamepad(dt) {

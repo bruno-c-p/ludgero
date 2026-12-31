@@ -32,6 +32,7 @@ const clean = s => s.replace(/uniform (highp )?(sampler2D|sampler2DArray|float|v
   .split('\n').map(l => l.replace(/(^|\s)\/\/.*$/, '').trim()).filter(Boolean).join('\n');
 const mattGrass = fl => { const m = fl.match(/float bs_=(.*?); reflectedLight/); if (!m) throw Error('grass shine'); return `gBri_=${m[1]};`; };
 const roughSky = c => { const m = c.match(/material\.roughness=(.*);\s*$/); if (!m) throw Error('river sky'); return `gRc_=${m[1]};`; };
+const NAMED = ['p_side', 'p_foot', 'p_ladr', 'p_curb', 'p_lombada', 'rio', 'agua', 'tinta', 'decal'];
 export function writeSkin({ s, lib, uB }, M) {
   const names = Object.keys(M), floors = names.filter(k => k.startsWith('p_')), n = x => (Number.isInteger(x) ? x + '.' : String(+x.toFixed(4)));
   let shared = s[floors[0]].fp; for (const k of floors) while (!s[k].fp.startsWith(shared)) shared = shared.slice(0, -1); shared = shared.slice(0, shared.lastIndexOf(';') + 1);
@@ -53,7 +54,7 @@ pub const PELE_TERRENO: str = ${rawString(clean(s.terr.fp) + '\n' + body('terr')
 pub struct Couro { pub ate: f32, pub piso: bool, pub vs: str, pub fs: str, pub campos: [(u32, i32, u32, u32, i32); 3] }
 
 pub const COUROS: u64 = ${names.length}
-${names.map((k, i) => `pub const COURO_${k.replace('p_', '').toUpperCase()}: u64 = ${i}`).join('\n')}
+${names.flatMap((k, i) => NAMED.includes(k) ? `pub const COURO_${k.replace('p_', '').toUpperCase()}: u64 = ${i}` : []).join('\n')}
 
 pub fn couro(k: u64) -> Couro {
     match k {

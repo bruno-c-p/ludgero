@@ -120,11 +120,6 @@ gBri_=1.-ft*.9*(1.-uWet*max(duro,bare*.8));vec3 l_=luz(vP,normal,diffuseColor.rg
 pub struct Couro { pub ate: f32, pub piso: bool, pub vs: str, pub fs: str, pub campos: [(u32, i32, u32, u32, i32); 3] }
 
 pub const COUROS: u64 = 14
-pub const COURO_ATERRO: u64 = 0
-pub const COURO_ASF: u64 = 1
-pub const COURO_LAJ: u64 = 2
-pub const COURO_TER: u64 = 3
-pub const COURO_ACOST: u64 = 4
 pub const COURO_SIDE: u64 = 5
 pub const COURO_FOOT: u64 = 6
 pub const COURO_LADR: u64 = 7

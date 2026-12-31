@@ -355,8 +355,6 @@ pub fn Junta.restart(mut q: Junta) {
     q.viu = -1.0
 }
 
-pub fn Junta.sorteio(q: Junta) -> (f32, f32) { (q.jx * 2.0, q.jy * 2.0) }
-
 pub fn Junta.nitidez(q: Junta) -> f32 { q.w.to_f32() / q.tw.to_f32() * 0.75 }
 pub fn Junta.espelho_(q: Junta) -> ([f32; 16], f32, f32) {
     let (a, b) = q.lados(A_GUARDA)

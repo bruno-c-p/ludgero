@@ -6,7 +6,6 @@ pub const FINA: f32 = 24.0
 pub const FINA_FRACO: f32 = 9.0
 pub const PERTO_FRACO_: f32 = 56.0
 const ALCANCE: f32 = 1300.0
-const CHAO_DA_MATA: f32 = 58.0
 const SOMBRA_LONGE: f32 = 210.0
 const TIPOS_MATO: u64 = 33
 pub const FAR_PLANTS: u32 = 25

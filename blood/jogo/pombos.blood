@@ -352,12 +352,6 @@ pub fn pombos(mut j: Jogo, sombra: bool) needs { placa.Gl } {
     }
 }
 
-pub fn Pombos.conta(p: Pombos) -> (u64, u64) {
-    let n: u64 = 0
-    for q in p.l { if q.voo != .Chao { n += 1 } }
-    (p.l.len(), n)
-}
-
 pub const VS_POMBO: str = r"
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=3) in vec4 aC;layout(location=4) in vec2 aU;layout(location=6) in vec4 aI;layout(location=7) in vec4 aG;layout(location=8) in vec4 aX;layout(location=9) in vec4 aY;
 #ifdef SOMBRA

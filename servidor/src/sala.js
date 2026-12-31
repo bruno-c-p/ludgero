@@ -22,6 +22,7 @@ const POSES = new Set(POSE_NAMES);
 
 const num = (v, lim = 1e4) => typeof v === 'number' && Number.isFinite(v) ? Math.max(-lim, Math.min(lim, v)) : null;
 const nums = (a, i, n) => { const o = []; for (let k = i; k < i + n; k++) { const v = num(a[k]); if (v === null) return null; o.push(v); } return o; };
+const wetness = v => Math.max(0, num(v, 1) ?? 0);
 const texto = (s, n) => typeof s === 'string' ? s.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n) : '';
 const idCarro = s => typeof s === 'string' && /^[a-z0-9_-]{1,24}$/.test(s) ? s : null;
 
@@ -55,7 +56,7 @@ export class Sala extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); this.known = new WeakMap(); this.sql = ctx.storage.sql; this.vista = 0;
     this.sql.exec('CREATE TABLE IF NOT EXISTS carros (id TEXT PRIMARY KEY, estado TEXT); CREATE TABLE IF NOT EXISTS mundo (k INTEGER PRIMARY KEY, hora REAL, chuva REAL, em INTEGER)');
-    this.sql.exec('CREATE TABLE IF NOT EXISTS lista (k INTEGER PRIMARY KEY, dado TEXT)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS lista (k INTEGER PRIMARY KEY, dado TEXT); CREATE TABLE IF NOT EXISTS road (k INTEGER PRIMARY KEY, wet REAL)');
     const [l] = this.sql.exec('SELECT dado FROM lista'); this.lista = l ? JSON.parse(l.dado) : { pub: 0, fora: [] }; this.avisos = Promise.resolve();
     /** @type {Map<string, SharedCar>} */ this.carros = new Map();
     const J = this.todos.map(w => this.who(w));
@@ -160,7 +161,7 @@ export class Sala extends DurableObject {
       case 'b': { const k = this.carros.get(m.id) || this.vivos.get(m.id); if (k && k.dono === eu.i) this.manda({ t: 'b', id: m.id }, ws); return; }
       case 'pub': if (this.host !== eu.i) return; this.lista.pub = +(m.v === 1 && !!this.lista.sala && !feio(this.lista.sala)); this.guardaLista(); this.contaLista(); return this.avisa();
       case 'tira': { const w = this.todos.find(w => this.who(w).i === m.i); if (this.host !== eu.i || !w || w === ws) return; this.lista.fora = [...this.lista.fora, this.who(w).k].slice(-50); this.guardaLista(); return this.recusa(w, 'tirado', 4005); }
-      case 'm': { if (eu.i !== this.host) return; const h = num(m.h, 24), c = num(m.c, 1); if (h === null || c === null || h < 0 || c < 0) return; this.guardaMundo(h, c); return this.manda({ t: 'm', h, c, i: eu.i }, ws); }
+      case 'm': { if (eu.i !== this.host) return; const h = num(m.h, 24), c = num(m.c, 1); if (h === null || c === null || h < 0 || c < 0) return; const w = wetness(m.w); this.guardaMundo(h, c, w); return this.manda({ t: 'm', h, c, w, i: eu.i }, ws); }
     }
   }
 
@@ -177,9 +178,9 @@ export class Sala extends DurableObject {
     this.known.set(ws, eu);
     // a room with people and no name here comes from before the public list: it woke up in this code
     if (!gente.length || !this.lista.sala) { this.lista = { sala, nasceu: Date.now(), criou: gente.length ? '' : chave, pub: +(!gente.length && m.pub === 1 && !feio(sala)), fora: [] }; this.guardaLista(); }
-    if (!gente.length) this.guardaMundo(num(m.h, 24) ?? 19, Math.max(0, num(m.c, 1) ?? 0));
-    const w = this.sql.exec('SELECT hora, chuva, em FROM mundo WHERE k = 1').one();
-    ws.send(JSON.stringify(/** @satisfies {RoomMessage} */ ({ t: 'ola', i, n: eu.n, host: this.host, pub: this.lista.pub, g: gente.map(g => ({ i: g.i, n: g.n, a: g.a, p: g.p })), c: [...this.carros.values()].map(comDono), vs: vs.map(k => [k.dono, k.v]), h: w.hora, ch: w.chuva, ha: (Date.now() - w.em) / 1000 })));
+    if (!gente.length) this.guardaMundo(num(m.h, 24) ?? 19, Math.max(0, num(m.c, 1) ?? 0), wetness(m.w));
+    const w = this.sql.exec('SELECT hora, chuva, em FROM mundo WHERE k = 1').one(), [road] = this.sql.exec('SELECT wet FROM road WHERE k = 1');
+    ws.send(JSON.stringify(/** @satisfies {RoomMessage} */ ({ t: 'ola', i, n: eu.n, host: this.host, pub: this.lista.pub, g: gente.map(g => ({ i: g.i, n: g.n, a: g.a, p: g.p })), c: [...this.carros.values()].map(comDono), vs: vs.map(k => [k.dono, k.v]), h: w.hora, ch: w.chuva, w: road?.wet ?? 0, ha: (Date.now() - w.em) / 1000 })));
     this.manda({ t: 'chega', i, host: this.host, n: eu.n, a: eu.a }, ws); if (this.lista.pub) this.avisa();
   }
 
@@ -243,7 +244,7 @@ export class Sala extends DurableObject {
   // Only this player may change the time and the rain: whoever created the room or, once they leave, whoever has been in it the longest.
   get host() { return this.todos.map(w => this.who(w)).reduce((a, b) => b.order < a.order ? b : a, { i: 0, order: Infinity }).i; }
   get presentes() { return new Set(this.todos.map(w => this.who(w).i)); }
-  guardaMundo(h, c) { this.sql.exec('INSERT OR REPLACE INTO mundo VALUES (1, ?, ?, ?)', h, c, Date.now()); }
+  guardaMundo(h, c, w = 0) { this.sql.exec('INSERT OR REPLACE INTO mundo VALUES (1, ?, ?, ?)', h, c, Date.now()); this.sql.exec('INSERT OR REPLACE INTO road VALUES (1, ?)', w); }
   grava(id, k) { this.sql.exec('INSERT OR REPLACE INTO carros VALUES (?, ?)', id, JSON.stringify(comDono(k))); }
   tiraCarro(id) { this.carros.delete(id); this.sql.exec('DELETE FROM carros WHERE id = ?', id); this.manda({ t: 'x', id }); }
   zera() { this.carros.clear(); this.vivos.clear(); this.sql.exec('DELETE FROM carros'); }

@@ -379,6 +379,7 @@ pub fn linha(h: u64, ms: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.sala.
 pub fn catch_up(h: u64, seconds: f32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
         if !j.sala.on { return }
+        j.m.soak(j.tempo_.alvo, seconds)
         let left = seconds
         while left > 0.0 {
             let dt = std.f32.min(left, 2.0)
@@ -518,6 +519,7 @@ priv fn ouve(mut j: Jogo, d: [u8]) {
         for v in m.itens(m.em(0, "vs")) { j.chega_vivo(m, m.item(v, 1), m.num(m.item(v, 0)).to_u32(), 0.0) }
         j.hora = (m.f(m.em(0, "h")) + m.f(m.em(0, "ha")) / 200.0) % 24.0
         j.muda_ceu(m.f(m.em(0, "ch")))
+        j.wet_from_room(m, m.f(m.em(0, "ha")))
         j.sala.h0 = j.hora
         match j.dirige {
             .Some(c) => j.assume(c, 0)
@@ -645,7 +647,15 @@ priv fn ouve(mut j: Jogo, d: [u8]) {
         j.hora = limita(m.f(m.em(0, "h")), 0.0, 23.999)
         j.sala.h0 = j.hora
         j.muda_ceu(m.f(m.em(0, "c")))
+        j.wet_from_room(m, 0.0)
     }
+}
+
+priv fn Jogo.wet_from_room(mut j: Jogo, m: Json, age: f32) {
+    let w = m.em(0, "w")
+    if m.tipo(w) != .Numero { return }
+    j.m.wet = limita(m.f(w), 0.0, 1.0)
+    j.m.soak(j.tempo_.alvo, age)
 }
 
 priv fn Jogo.muda_ceu(mut j: Jogo, c: f32) {
@@ -1426,6 +1436,8 @@ pub fn Jogo.anda_sala(mut j: Jogo, dt: f32) {
         poe_n(mut v, j.hora, 3)
         escreve(mut v, ",\"c\":")
         poe_n(mut v, j.tempo_.alvo, 2)
+        escreve(mut v, ",\"w\":")
+        poe_n(mut v, j.m.wet, 3)
         v.push('}')
         j.conta_sala(v)
         j.sala.th = 0.0

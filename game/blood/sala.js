@@ -42,7 +42,7 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
   function liga() {
     return new Promise((ok, erro) => {
       const w = ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/sala/${sala}`), lim = setTimeout(() => w.close(), 12e3); let motivo = '';
-      w.onopen = () => { const l = lugar(); w.send(JSON.stringify(/** @satisfies {HelloMessage} */ ({ t: 'oi', v: PROTO, k: chave, n: nome, a: av, h: l.hora, c: l.chuva, p: novo && !rejoining ? undefined : [l.x, l.z], pub: +(pub && (novo || host === eu)) }))); };
+      w.onopen = () => { const l = lugar(); w.send(JSON.stringify(/** @satisfies {HelloMessage} */ ({ t: 'oi', v: PROTO, k: chave, n: nome, a: av, h: l.hora, c: l.chuva, w: l.wet, p: novo && !rejoining ? undefined : [l.x, l.z], pub: +(pub && (novo || host === eu)) }))); };
       w.onmessage = e => {
         if (w !== ws) return; if (e.data === '.') { const d = Math.min(400, performance.now() - foi); lat = mediu ? Math.min(d, lat * 1.15 + 3) : d; mediu = true; linha(lat); return; }
         /** @type {RoomMessage} */ const m = JSON.parse(e.data); if (m.t === 'nao') { motivo = m.por; return; }

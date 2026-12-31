@@ -20,6 +20,11 @@ pub struct Montado {
     pub aro: bool = false, pub punho: [bool; 2] = [false, false], pub solta: bool = false, pub nos: [[f32; 3]; 2] = [[0.0f32; 3]; 2], pub dedao: [[f32; 3]; 2] = [[0.0f32; 3]; 2]
 }
 
+const WET_DRIVE: f32 = 0.6
+const WET_GREED: f32 = 2.4
+
+priv fn Carrinho.greed(c: Carrinho) -> f32 { if c.dono == .Jogador { std.f32.min(0.85, c.slick * WET_GREED * modulo(c.pe) * modulo(c.guia)) } else { 0.0f32 } }
+
 priv fn Carrinho.alto(c: Carrinho) -> f32 { limita(c.emp / 0.5, 0.0, 1.0) }
 
 pub fn Carrinho.pilotar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, fora: bool, dh: f32) {
@@ -64,6 +69,7 @@ pub fn Carrinho.pilotar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, fora: bool
         f -= sinal(f) * std.f32.min(modulo(f), (0.5f32 + modulo(f) * 0.03 + (if fora { 1.3f32 } else { 0.0f32 })) * (if c.grau { 1.0f32 - 0.85 * ar } else { 1.0f32 }) * dt)
     }
     c.corte = std.f32.max(0.0, c.corte - dt)
+    if c.slick > 0.0 && th > 0.0 && f0 > -0.5 { f = std.f32.min(f, f0 + WET_DRIVE * G * mu * dt) }
     if mao { f -= sinal(f) * std.f32.min(modulo(f), 4.6f32 * mu * dt) }
     if fora { f -= f * 0.12 * dt }
     let v = modulo(f)
@@ -71,7 +77,7 @@ pub fn Carrinho.pilotar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, fora: bool
     if c.mao && v > 4.0 { w += c.guia * 1.1 * limita(v / 14.0, 0.0, 1.0) }
     c.yr = chega(c.yr, w, 16.0, dt)
     f -= sinal(f) * std.f32.min(v, modulo(c.yr * f) * 0.035 * dt)
-    let seg = mu * (if c.mao { 3.6f32 } else { 13.0f32 }) * dt
+    let seg = mu * (if c.mao { 3.6f32 } else { 13.0f32 }) * (1.0f32 - c.greed()) * dt
     l -= limita(l, 0.0f32 - seg, seg)
     f -= dh * G * dt
     if (mao || (th == 0.0 && modulo(dh) < 0.035)) && hip(f, l) < 0.3 {

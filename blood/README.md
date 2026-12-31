@@ -53,6 +53,7 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/parkour.blood` | getting over things: vaulting low walls, climbing walls and parked cars, and the poses with a hand on the edge |
 | `jogo/carta.blood` | the corner minimap and the street name |
 | `jogo/policia.blood` | crime, stars, patrol cars, officers, punching, pistol, health and waking up afterwards |
+| `jogo/chase.blood` | how an officer on foot gets around buildings: one search shared by all officers spreads from the player, a fixed amount per frame, and each officer follows the straightened path. An officer with no way to the player gives up, and walks back to the nearest patrol car that is standing still |
 | `jogo/rota.blood` | shortest path along the streets, used by the patrol cars |
 | `jogo/entrega.blood` | motorcycle delivery: restaurants, customer draw, deadline, tip, backpack and arrow |
 | `jogo/drone.blood` | launching, flying, returning to the hand, and the arm poses |
@@ -242,6 +243,17 @@ With the new bits at zero the look is today's, so saved choices keep working. Wh
 The player's tires grip less per kilo the more load they carry (`rende`, in `jogo/fisica.blood`). Under braking the weight moves to the front, in a corner it moves to the outside wheels, and the spec in `game/js/frota` decides how much: `peso` (the share that sits on the front), `cg` (the height) and `eixo` (the track). `mola` says how long it takes to get there. That is why the Onix understeers and the Opala lets its rear go without rules of their own. Narrow tires under a heavy car suffer more (`squash`, from `tw` and the total weight), and a truck's `load` counts in its weight. Traffic does not go through this calculation. The rear only slides further for someone accelerating while steering into the turn; with the steering released the car straightens itself gradually (`HANDS_OFF`). While the player steers, only the tires can straighten it, also when the handbrake is released (`drift_release.test.mjs`). `node --test tests/propriedades/peso.test.mjs` checks this, and `VER=1` shows the numbers.
 
 Every vehicle has a spec of its own: weight, share on each axle, height, springs, brakes, power and tires. In first gear `kick` is the clutch being dropped, on top of the engine. When the driven tires are asked for more than they hold and the steering is near full lock, they spin and barely grip sideways: that is how the Fusca does donuts. Loaded trucks take longer to stop. The game's own drivers do not feel any of this: their distances were tuned with the values in `traffic`, in the same spec, so a change to how a vehicle handles for the player leaves traffic as it was. `node --test tests/propriedades/handling.test.mjs` checks what the specs promise.
+
+## Wet roads
+
+`Mundo.wet` says how wet the ground is, from 0 to 1. `Mundo.soak` fills it in 60 s of rain and dries it in 75 s, and nothing else in the game changes it except a room. `WET_GRIP`, in `jogo/mundo.blood`, is the share of its dry grip that each surface keeps when soaked: 0.72 on asphalt, 0.55 on a dirt road. `Carrinho.passo` multiplies the grip under each axle by it, so the weight, the driven wheels and the brakes of each spec decide what the rain does to that vehicle. With the ground dry the factor is exactly 1. In mud the loss is smaller at walking pace, or half of the fleet could not start on an 18% climb.
+
+- **Motorcycles** also lose side grip when the player brakes or accelerates while leaning (`WET_GREED`, in `jogo/motos.blood`). The slide ends as soon as they let go.
+- **Traffic** goes slower by the square root of the grip, so its braking distances stay the ones it was tuned for, and leaves more room (`careful`, in `jogo/transito.blood`). Patrol cars slow down the same way.
+- **Rooms:** everyone fills `wet` from the rain of the host. Whoever joins cannot know since when it rains, so `oi`, `m` and `ola` carry it in `w`. `m` goes to everyone at any distance, hidden tabs included, and `jogo_catch_up` moves `wet` by the time a tab was away.
+- `Tempo.molhado` is only the look of the ground and the rain on screen, and it changes in a few seconds.
+
+`node --test tests/propriedades/wet_handling.test.mjs tests/propriedades/wet_traffic.test.mjs` checks this.
 
 ## Suspension
 

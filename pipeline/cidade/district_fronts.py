@@ -1,5 +1,5 @@
 from district_pieces import *
-from district_houses import flat, um, WOODS
+from district_houses import flat, stair_opening, um, WOODS
 FLOORS = dict(cimento=('concreto', 0xa8a49a), bloquete=('ladrilho', 0x8f8a82), ladrilho=('ladrilho', 0xa98673), brita=('concreto', 0x8b8780), trilho=('concreto', 0xaaa69b))
 def frente(p, l): front_(p, l); NEAR[0] = 0; trim_(p, l.H)
 def front_(p, l):
@@ -19,8 +19,8 @@ def front_(p, l):
             if not car or x + w / 2 < car[0] - .3 or x - w / 2 > car[1] + .3: plinth = [x - w / 2, x + w / 2]; break
         ab = sorted(q for q in (car and car[:2], plinth) if q)
     elif hollow and m not in ('nenhum',) and L > 6: ab = [[L * .5 - 1.6, L * .5 + 1.6]]; car = [*ab[0], -4, 0] if m != 'cerca' else None
-    segs = []; a = 0
-    for q in ab: segs.append((a, q[0])); a = q[1]
+    stairs = stair_opening(l, c, G) if c and not branch_g else None; ab = [q for q in ab if not stairs or q[1] < stairs[0] or q[0] > stairs[1]]; segs = []; a = 0
+    for q in sorted([*ab, stairs] if stairs else ab): segs.append((a, q[0])); a = q[1]
     segs.append((a, L)); segs = [q for q in segs if q[1] - q[0] > .12]
     NEAR[0] = 1
     if e['calc'] != 'jogo' and l.cal > 1.1:

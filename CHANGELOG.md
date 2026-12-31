@@ -2,6 +2,13 @@
 
 ## Próxima versão
 
+**Cidade mais parecida com a de verdade**
+- Sumiram os prédios de apartamento perdidos no meio do pasto e do mato. No lugar deles tem a casa ou o galpão que devia estar ali.
+- Mais de 200 terrenos que tinham só o piso, ou nada, ganharam a construção que faltava.
+- Os telhados pretos do centro têm cor de telhado.
+- Campo de futebol tem linha, trave e nenhuma árvore no meio. O Reinaldão ganhou campo marcado e arquibancada.
+- A escada chega até a porta, e a grade abre onde ela passa.
+
 **Muro não deixa passar**
 - Correr contra um muro fino num aparelho lento, ou num travamento, não joga mais ninguém para o outro lado. Carro que empurra alguém contra o muro também não.
 

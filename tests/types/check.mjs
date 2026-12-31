@@ -1,21 +1,15 @@
-// Checks the types of the page and the server. A run fails only on errors that the base commit does not have, so there is no list of
-// old errors to keep up to date. `--all` lists every error, `--base <commit>` compares with another commit.
 import { execFileSync, spawn } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { engineTypes } from './engine.mjs'; import { messageTypes } from '../../pipeline/blood/protocol.mjs'; import { protoModule } from '../../pipeline/blood/contract.mjs'; import { readoutsModule } from '../../pipeline/blood/readouts.mjs';
 
 const HERE = import.meta.dirname, ROOT = path.resolve(HERE, '../..'), TSC = path.join(HERE, 'node_modules/typescript/bin/tsc');
 const CODE = [':(glob)game/**/*.js', ':(glob)servidor/src/*.js', ':(glob)blood/jogo/*.blood', ':(glob)blood/placa/*.blood', 'game/blood/index.html'], PROJECTS = ['page', 'server'];
-/** Finished files: no error at all is accepted in them, not even an old one. Add a file here when it reaches zero. */
 export const CLEAN = ['game/blood/ponte.js', 'game/blood/rede.js', 'game/blood/sala.js', 'game/blood/ajustes.js', 'servidor/src/sala.js'];
-/** "Implicitly any": a parameter without a type. Not counted, because the code has thousands and they are not mistakes. */
 const UNTYPED = /^TS70\d\d$/;
 
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
 const copy = (file, text, dir) => { const f = path.join(dir, file); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
 
-/** The compiler does not follow `?v=` nor the import map, so it reads a copy with plain addresses. Lines and columns before the address stay the same. */
 export const plain = js => js.replace(/(['"][^'"?\s]+\.js)\?v=[0-9a-f]*(?=['"])/g, '$1');
-/** What pipeline/blood/compila.sh builds and git does not keep. The check needs only the types, so it does not need a build. */
 const BUILT = { 'game/js/proto.js': protoModule(ROOT), 'game/js/readouts.js': readoutsModule(ROOT), 'game/blood/somas.js': "export const WASM = '', CEDO = [''], CEDO_CELULAR = [''], CEDO_COMPUTADOR = [''];\n/** @type {Record<string, string>} */\nexport const SOMAS = {};" };
 function moved(html, dir) {
   const map = JSON.parse(/<script type="importmap">(.*?)<\/script>/s.exec(html)?.[1] || '{"imports":{}}').imports;
@@ -39,7 +33,6 @@ function fromCommit(rev, files) {
   return f => text.get(f);
 }
 
-/** The compiler ignores, without a word, a type comment that follows another statement on the same line. */
 export const ignored = (file, js) => js.split('\n').flatMap((l, i) => [...l.matchAll(/[;{}]\s*\/\*\*(?:(?!\*\/).)*@(?:type|param|returns|typedef)\b/g)].map(m => ({ file, line: i + 1, column: m.index + 1, code: 'JSDOC', message: 'This type comment is ignored, because it follows another statement on the same line. Start a new line, or put it right before the name: const /** @type {X} */ name.' })));
 
 export function parse(output) {
@@ -58,7 +51,6 @@ async function errorsAt(rev) {
   finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-/** Errors of `now` that `before` does not have. Lines move, so an error is the same when file, kind and message are; `renamed` maps new file names to old ones. */
 export function added(now, before, renamed = new Map(), clean = CLEAN) {
   const key = (e, file) => [file, e.code, e.message].join('\n'), left = new Map(), result = [];
   for (const e of before) left.set(key(e, e.file), (left.get(key(e, e.file)) || 0) + 1);

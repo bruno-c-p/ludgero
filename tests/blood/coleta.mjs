@@ -1,8 +1,7 @@
-// Confere quando o jogo coleta telemetria: ligada para todos, aviso só na primeira visita, desligar vale sempre e o convite não leva a escolha. O servidor é de mentira e fica nesta máquina.
 import http from 'http'; import fs from 'fs'; import path from 'path'; import assert from 'assert/strict'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../game'), FOTOS = process.env.FOTOS, dorme = ms => new Promise(r => setTimeout(r, ms));
 const TIPO = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css', jpg: 'image/jpeg' };
-const arrived = []; // visit reports as the server gets them: the browser does not always announce a request made while the page closes
+const arrived = [];
 const srv = http.createServer((q, r) => {
   let u = decodeURIComponent(q.url.split('?')[0]); if (u.startsWith('/telemetria/')) { let t = ''; return q.on('data', d => { t += d; }).on('end', () => { if (u.endsWith('/visita')) arrived.push(JSON.parse(t)); r.end('{}'); }); } if (u === '/sala/') return r.end('{"gtasl":1}'); if (u === '/vazia') return r.writeHead(200, { 'content-type': 'text/html' }).end('');
   if (u.endsWith('/')) u += 'index.html'; const f = path.join(RAIZ, u); if (!f.startsWith(RAIZ) || !fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': TIPO[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
@@ -16,7 +15,7 @@ async function jogador({ choice, sinais = {}, tela = { width: 900, height: 500 }
   await cx.routeWebSocket(/\/sala\//, w => w.onMessage(m => { if (m === '.') w.send('.'); else if (JSON.parse(m).t === 'oi') w.send(JSON.stringify({ t: 'ola', i: 1, n: JSON.parse(m).n, host: 1, pub: 0, g: [], h: 15, c: 0 })); }));
   cx.on('request', q => { if (q.url().endsWith('/telemetria/eventos')) lotes.push(JSON.parse(q.postData())); else if (q.url().endsWith('/telemetria/visita')) visits.push(JSON.parse(q.postData())); });
   const abre = async (q = '?mudo') => { const p = await cx.newPage(); p.on('pageerror', x => /de propósito/.test(x) || quebras.push(String(x))); await p.goto(`${BASE}/blood/${q}`); await menu(p); return p; };
-  const distintos = k => new Set(lotes.flatMap(l => l[k]).map(x => x.id)).size; // duas abas podem mandar o mesmo, e o servidor conta uma vez
+  const distintos = k => new Set(lotes.flatMap(l => l[k]).map(x => x.id)).size;
   return { cx, lotes, visits, quebras, abre, sessoes: () => distintos('sessoes'), eventos: () => distintos('eventos') };
 }
 const menu = p => p.locator('#menu.on').waitFor(), aviso = p => p.locator('#aviso').isVisible(), guardado = p => p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('ludgero_tel_')));
@@ -26,11 +25,10 @@ const opcoes = async p => { if (!await p.locator('#ops').isVisible()) await p.lo
 const CASOS = {
   async 'a visit reports from the first script to playing, and a closed load says where it stopped'() {
     const j = await jogador({ choice: '"visto"' }), p = await j.abre(); await p.waitForFunction('window.READY', null, { polling: 200 }); await ate(() => j.visits.filter(v => v.stages.at(-1) !== null).length && 1, 1, 'playable');
-    const first = j.visits[0], ready = j.visits.findLast(v => v.stages.at(-1) !== null), reached = ready.stages.filter(t => t !== null); assert.deepEqual(first.stages.slice(1), Array(7).fill(null)); assert.equal(reached.length, 8, JSON.stringify(ready.stages)); assert.deepEqual(reached, [...reached].sort((a, b) => a - b)); assert.equal(ready.versao, /src="ponte\.js\?v=(\w*)"/.exec(fs.readFileSync(path.join(RAIZ, 'blood/index.html'), 'utf8'))[1]); /* empty until the site is published */ assert.notEqual(ready.gpu, null);
+    const first = j.visits[0], ready = j.visits.findLast(v => v.stages.at(-1) !== null), reached = ready.stages.filter(t => t !== null); assert.deepEqual(first.stages.slice(1), Array(7).fill(null)); assert.equal(reached.length, 8, JSON.stringify(ready.stages)); assert.deepEqual(reached, [...reached].sort((a, b) => a - b)); assert.equal(ready.versao, /src="ponte\.js\?v=(\w*)"/.exec(fs.readFileSync(path.join(RAIZ, 'blood/index.html'), 'utf8'))[1]); assert.notEqual(ready.gpu, null);
     await p.locator('#play').click(); await dorme(7000); await p.evaluate(() => { const end = performance.now() + 7000; while (performance.now() < end); }); await dorme(1500);
     const stuck = j.visits.find(v => v.frozen); assert.ok(stuck?.freezes[3] >= 5000, 'the worker reports a freeze while it lasts: ' + JSON.stringify(j.visits.at(-1))); await p.goto(BASE + '/vazia'); await dorme(300); const lastOf = v => arrived.findLast(x => x.id === v.id), end = lastOf(first); assert.ok(end.play?.fps > 0 && end.play.engine > 0 && end.play.js >= 0 && end.play.draws > 0, JSON.stringify(end)); assert.ok(end.freezes[2] >= 1); console.log('    ' + JSON.stringify(end));
     const c = await jogador({ choice: '"visto"' }); await c.cx.route('**/jogo.wasm*', () => { }); const q = await c.cx.newPage();
-    // a slow machine takes seconds to get to the second stage, so the page says when it did
     await q.addInitScript(() => { let visit; Object.defineProperty(window, 'VISIT', { configurable: true, get: () => visit, set(v) { const mark = v.mark; v.mark = name => { mark(name); window.MARKED = name; }; visit = v; } }); });
     await q.goto(BASE + '/blood/?mudo', { waitUntil: 'commit' }); await ate(() => c.visits.length && 1, 1, 'early report'); await q.waitForFunction("window.MARKED === 'pagina' && performance.now() >= 1500", null, { polling: 50 });
     const before = arrived.length; await q.goto(BASE + '/vazia'); await ate(() => arrived.slice(before).some(v => v.id === c.visits[0].id && !v.frozen && v.ms >= 1500) && 1, 1, 'last report'); const gone = lastOf(c.visits[0]); assert.ok(gone.stages[1] !== null && gone.stages[2] === null, JSON.stringify(gone)); assert.ok(gone.ms >= 1500); await c.cx.close(); return j;

@@ -1,7 +1,4 @@
 
-// Culling experiment. experiments/webgpu/culling/build.mjs appends this file to a copy of quadro.blood; the game never has it.
-// Everything here goes out through pagina_relato, as 32-bit words stored in f32: 101 blocks, 102 leaves, 103 ranges, 104 view,
-// 105 occlusion grid, 106 the answer of the engine's own tests, 107 the GPU buffers.
 
 const GLASS: u64 = 3
 const TEST_OCCLUSION: u32 = 1
@@ -15,7 +12,6 @@ priv fn word(v: u32) -> f32 { std.f32.from_bits(v) }
 
 priv fn push_box(mut out: Vec<f32>, c: Caixa) { for v in [c.x0, c.y0, c.z0, c.x1, c.y1, c.z1] { out.push(v) } }
 
-/// `near` and `far`: the block draws while near <= distance < far. `top`: finest triangle band that is on the GPU.
 priv fn Inventory.block(mut v: Inventory, c: Caixa, near: f32, far: f32, top: u64, flags: u32) -> u32 {
     push_box(mut v.blocks, c)
     for q in [near, far, word(top.to_u32()), word(flags)] { v.blocks.push(q) }
@@ -36,7 +32,6 @@ priv fn Inventory.range(mut v: Inventory, group: u64, leaf: u32, band: u64, g: V
     for q in [leaf, band.to_u32(), page, i0 + first, count] { v.ranges[group].push(word(q)) }
 }
 
-/// Same bands, blocks and order as `quadras`, `ruas_de_pe` and `detalhe`, without any visibility test.
 priv fn inventory(j: Jogo) -> Inventory {
     let v = Inventory { blocks: [], leaves: [], ranges: [[], [], [], []], n_blocks: 0, n_leaves: 0 }
     let far_block = v.block(Caixa.vazia(), 0.0, NO_LIMIT, 4, ALWAYS)
@@ -53,7 +48,6 @@ priv fn inventory(j: Jogo) -> Inventory {
         let l = if close { q.partes.l } else { q.partes_longe.l }
         let first = v.n_leaves
         for w in 0..l.len() {
-            // a building changes to its plain box by its own distance, and a garden wall ends by it: each is a block of its own
             let c = l[w].caixa
             let (from, to) = q.box_of(w)
             let far = if q.bairro && q.obras[w].cola { NO_WALL / j.peso } else if to > from { box_from(c) / j.peso } else { NO_LIMIT }
@@ -132,7 +126,6 @@ pub fn culling_scene(h: u64) needs { placa.Pagina } { std.hot.with_box_mut<Jogo,
     }
 }
 
-/// The 6 planes, weight, 1 if the occlusion grid is in use, the 16 numbers of the scene matrix and its two jitters; then the grid.
 @export("jogo_culling_view")
 pub fn culling_view(h: u64) needs { placa.Pagina } { std.hot.with_box_mut<Jogo, ()>(h) { j =>
         let v: Vec<f32> = []
@@ -149,9 +142,6 @@ pub fn culling_view(h: u64) needs { placa.Pagina } { std.hot.with_box_mut<Jogo, 
     }
 }
 
-/// The engine's own tests on every block and leaf, without the memory of earlier frames that `ainda_ve` has.
-/// `tests`: 0 only distance, 1 also the view planes, 2 also the occlusion grid.
-/// One number per leaf: 0 for not drawn, or the finest band to draw plus 1.
 @export("jogo_culling_reference")
 pub fn culling_reference(h: u64, tests: u32) needs { placa.Pagina } { std.hot.with_box_mut<Jogo, ()>(h) { j =>
         j.oculto.reopen()
@@ -185,7 +175,6 @@ pub fn culling_reference(h: u64, tests: u32) needs { placa.Pagina } { std.hot.wi
 
 priv fn box_of(v: [f32]) -> Caixa { Caixa { x0: v[0], y0: v[1], z0: v[2], x1: v[3], y1: v[4], z1: v[5] } }
 
-/// Runs the frame's own functions for these meshes, so their time is the time of the game. The page mutes the gl_* calls they make.
 @export("jogo_culling_frame")
 pub fn culling_frame(h: u64) needs { placa.Gl } { std.hot.with_box_mut<Jogo, ()>(h) { j =>
         let (pl, x, z) = (j.planos, j.cam[0], j.cam[2])
@@ -200,7 +189,6 @@ pub fn culling_frame(h: u64) needs { placa.Gl } { std.hot.with_box_mut<Jogo, ()>
     }
 }
 
-/// Draws the occluders in the grid again. This part stays on the processor in both versions.
 @export("jogo_culling_grid")
 pub fn culling_grid(h: u64) { std.hot.with_box_mut<Jogo, ()>(h) { j =>
         let c = j.oculto.camera()

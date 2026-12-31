@@ -9,8 +9,6 @@ for (const fraco of [0, 1]) {
   const c = await b.newContext({ viewport: { width: 640, height: 296 }, hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 13; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36' }), p = await c.newPage();
   p.on('pageerror', e => confere(false, 'erro na página', String(e).slice(0, 300)));
   await p.goto(`http://127.0.0.1:${s.address().port}/blood/?teste&mudo&fraco=${fraco}`); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 90000, polling: 200 });
-  // O peso troca de propósito a malha do veículo a mais de 10 m, por isso ele fica fora da foto; e T.quadro(-1) pinta sem o tempo andar.
-  // São 180 quadros antes das fotos porque a sombra do que está parado leva até 130 (IDADE_SOMBRA) para se refazer, e sai em parcelas.
   const abriu = await p.evaluate(`(async()=>{const G=T.gl,md=G.getExtension('WEBGL_multi_draw');window.pinta=0;
     window.errado=0;{const v=G.uniform4fv.bind(G);G.uniform4fv=(l,a,o,n)=>{if(errado&&n>=264){const g=a[o+262];a[o+262]=24;v(l,a,o,n);a[o+262]=g}else v(l,a,o,n)}}
     window.veiculos=0;let veiculo=false;{const v=G.useProgram.bind(G),quais=new Map();G.useProgram=p=>{if(p&&!quais.has(p))quais.set(p,G.getUniformLocation(p,'uA')!==null);veiculo=!!quais.get(p);v(p)}}

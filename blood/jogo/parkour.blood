@@ -3,11 +3,9 @@ namespace jogo
 @derive(Copy, Eq)
 pub enum Passagem { Nenhum, Salta, Escala }
 
-/// O obstáculo visto numa linha reta: a distância até a borda, a altura de cima dela no mundo e a espessura.
 @derive(Copy)
 pub struct Borda { pub d: f32, pub topo: f32, pub fundo: f32 }
 
-/// Quem está passando por cima de alguma coisa. A trajetória inteira sai de `t`: nada nela depende de como se chegou ao quadro anterior.
 @derive(Copy)
 pub struct Travessia {
     pub jeito: Passagem = .Nenhum
@@ -42,7 +40,6 @@ priv fn cabe(m: Mundo, w: Paredes, perto: [u32], carros: [Carrinho], x: f32, z: 
     true
 }
 
-/// A primeira borda da linha que sai de (x, z) na direção (dx, dz), de `de` até `ate` metros, mais alta que `y` pelo menos um degrau.
 priv fn acha_borda(w: Paredes, perto: [u32], carros: [Carrinho], x: f32, y: f32, z: f32, dx: f32, dz: f32, de: f32, ate: f32) -> Borda {
     let d = de
     while d < ate {
@@ -62,13 +59,11 @@ priv fn acha_borda(w: Paredes, perto: [u32], carros: [Carrinho], x: f32, y: f32,
     Borda { d: ate, topo: NAO_DA, fundo: 0.0 }
 }
 
-/// Como se passa por uma borda, contando a altura a partir do chão de onde se saiu.
 priv fn Borda.jeito(b: Borda, chao: f32) -> Passagem {
     let h = b.topo - chao
     if h <= DEGRAU || h > MURO_ALTO { .Nenhum } else if h <= MURO_BAIXO && b.fundo < MURO_FINO { .Salta } else { .Escala }
 }
 
-/// Procura o que há na frente e, se der, começa. `pula` é o botão do pulo; sem ele só se salta mureta, e correndo.
 pub fn Pessoa.tenta_passar(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: f32, mz: f32, pula: bool, mut perto: Vec<u32>) {
     let l = hip(mx, mz)
     let v = hip(p.vx, p.vz)
@@ -103,7 +98,6 @@ pub fn Pessoa.tenta_passar(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinh
     p.vence = Travessia { jeito: .Escala, dura: mistura(0.95, 1.65, limita((b.topo - p.y - 0.7) / 1.5, 0.0, 1.0)), x: p.x, y: p.y, z: p.z, dx: nx, dz: nz, b, ate }
 }
 
-/// Se o topo segura quem fica em pé ali: a borda do teto do carro, por exemplo, tem altura mas é vidro inclinado.
 priv fn apoia(w: Paredes, perto: [u32], carros: [Carrinho], x: f32, z: f32, y: f32) -> bool {
     for id in perto {
         let s = w.l[id.to_u64()]
@@ -113,7 +107,6 @@ priv fn apoia(w: Paredes, perto: [u32], carros: [Carrinho], x: f32, z: f32, y: f
     false
 }
 
-/// A direção que entra de frente na face da borda.
 priv fn Pessoa.de_frente(p: Pessoa, w: Paredes, perto: [u32], carros: [Carrinho], dx: f32, dz: f32, b: Borda) -> (f32, f32) {
     let (x, z) = (p.x + dx * (b.d + 0.02), p.z + dz * (b.d + 0.02))
     let (fx, fz) = (dx, dz)
@@ -138,7 +131,6 @@ priv fn Pessoa.de_frente(p: Pessoa, w: Paredes, perto: [u32], carros: [Carrinho]
     (fx, fz)
 }
 
-/// Onde os pés estão na fração `u` do caminho: quanto andou para a frente e a altura.
 priv fn Travessia.em(q: Travessia, u: f32) -> (f32, f32) {
     if q.jeito == .Salta {
         let meio = (q.b.d + q.b.fundo / 2.0) / q.ate
@@ -184,13 +176,11 @@ pub fn Pessoa.segue_passando(mut p: Pessoa, dt: f32) {
     }
 }
 
-/// O que a pose precisa saber: a borda em metros do corpo (à frente, acima dos pés) e a espessura.
 pub fn Pessoa.apoio(p: Pessoa) -> (Passagem, [f32; 3]) {
     let q = p.vence
     (q.jeito, [q.b.d - (p.x - q.x) * q.dx - (p.z - q.z) * q.dz, q.b.topo - p.y, q.b.fundo])
 }
 
-/// O mesmo, para o amigo da sala. A rede só diz que ele está no ar: a borda sai da colisão daqui, e a altura dela em relação aos pés diz em que ponto da subida ele está.
 pub fn apoio_de_longe(m: Mundo, w: Paredes, perto: [u32], carros: [Carrinho], x: f32, y: f32, z: f32, yaw: f32) -> (Passagem, [f32; 3]) {
     let (s, c) = std.f32.sin_cos(yaw)
     let d: f32 = -0.75
@@ -268,7 +258,6 @@ priv fn pose_salta(b: [f32; 3]) -> [f32; 39] {
 
 pub fn pose_passando(jeito: Passagem, b: [f32; 3]) -> [f32; 39] { if jeito == .Salta { pose_salta(b) } else { pose_escala(b) } }
 
-/// A mão espalmada para baixo, com os dedos para a frente. `s` é 1 na esquerda e -1 na direita.
 priv fn espalmada(g: Gente, av: u64, i: u64, s: f32) -> [f32; 4] { junta_giro(junta_giro(giro_no(2, s * 1.4), giro_no(0, -1.35)), g.av[av].caido_de_pe(i)) }
 
 priv fn Gente.leva_pe(g: Gente, av: u64, mut q: Vec<f32>, r: [f32; 3], coxa: u64, x: [f32; 3], joelho: [f32; 3], k: f32) {
@@ -277,7 +266,6 @@ priv fn Gente.leva_pe(g: Gente, av: u64, mut q: Vec<f32>, r: [f32; 3], coxa: u64
     g.dobra(av, mut q, r, coxa, [mistura(em[0], x[0], k), mistura(em[1], x[1], k), mistura(em[2], x[2], k)], joelho)
 }
 
-/// Põe as mãos na borda e os pés por cima dela.
 pub fn Gente.apoia_na_borda(g: Gente, av: u64, mut q: Vec<f32>, r: [f32; 3], jeito: Passagem, b: [f32; 3], w: f32) {
     let c = b[0] + b[2] / 2.0
     for l in 0..2u64 {

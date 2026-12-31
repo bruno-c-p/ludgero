@@ -25,7 +25,7 @@ test('both copies are of the same frame, even when the GPU answers many frames l
     canvas: { async read() { const at = shown; await rest(); return flat(W, H, () => [at / 255, at / 255, at / 255, 1]); } },
   };
   globalThis.window = { RENDER: { backend: b }, E: { jogo_passo() { frame++; } } }; globalThis.document = { createElement: () => ({ getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} }), toDataURL: () => 'data:,' }) };
-  const game = setInterval(() => { window.E.jogo_passo(); b.flush(); }, 1); // as ponte.js does: each frame is presented
+  const game = setInterval(() => { window.E.jogo_passo(); b.flush(); }, 1);
   try { const r = await look(1000); assert.ok(frame > 5, 'the game went on'); assert.deepEqual(r.shown, { size: '2x2', off: 0 }); } finally { clearInterval(game); }
 });
 test('a game that stopped drawing is reported, not waited for', async () => { globalThis.window = { RENDER: {}, E: { jogo_passo() {} } }; await assert.rejects(look(30), /drew no frame/); });

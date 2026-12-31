@@ -1,14 +1,11 @@
-// Counts what the page allocates on the GPU, on either backend. Injected before any script of the page, so it imports nothing.
 export function ledger() {
   const BYTES = { r8unorm: 1, rg8unorm: 2, rgba8unorm: 4, 'rgba8unorm-srgb': 4, bgra8unorm: 4, rgba16float: 8, rg11b10ufloat: 4, rg32float: 8, rgba32float: 16, rgba32uint: 16, rg32uint: 8, rgba16uint: 8, depth16unorm: 2, depth32float: 4, rgb9e5ufloat: 4, 'bc7-rgba-unorm': -1, 'bc7-rgba-unorm-srgb': -1, 'bc5-rg-unorm': -1 };
-  // GL internal formats, with -1 for formats of 16 bytes a block of 4x4
   const GL = { 0x8229: 1, 0x822B: 2, 0x8058: 4, 0x8C43: 4, 0x881A: 8, 0x8C3A: 4, 0x8230: 8, 0x8814: 16, 0x8D70: 16, 0x823C: 8, 0x8D76: 8, 0x81A5: 2, 0x81A6: 4, 0x8CAC: 4, 0x8C3D: 4, 0x8E8C: -1, 0x8E8D: -1, 0x8DBD: -1, 0x93B0: -1, 0x93D0: -1, 0x9272: -1 };
   const size = (texel, w, h, layers, levels) => { let n = 0; for (let k = 0; k < levels; k++) { const x = Math.max(1, w >> k), y = Math.max(1, h >> k); n += layers * (texel < 0 ? Math.ceil(x / 4) * Math.ceil(y / 4) * 16 : x * y * texel); } return n; };
   const L = window.LEDGER = { live: { buffers: 0, textures: 0, squeezed: 0, targets: 0 }, peak: 0, top: {}, passing: 0, made: 0, freed: 0, written: 0, unknown: 0, held: new WeakMap(), waiting: { copies: 0, images: 0, written: 0 } }, total = () => Object.values(L.live).reduce((a, b) => a + b, 0);
   const add = (o, kind, n, passing) => { drop(o); L.held.set(o, [kind, n, passing]); if (passing) L.passing += n; L.live[kind] += n; L.made += n; const all = total(); if (all > L.peak) { L.peak = all; L.top = { ...L.live, temporary: L.passing }; } }, drop = o => { const h = o && L.held.get(o); if (h) { if (h[2]) L.passing -= h[1]; L.live[h[0]] -= h[1]; L.freed += h[1]; L.held.delete(o); } };
   const wrap = (P, name, f) => { const real = P?.[name]; if (real) P[name] = function (...a) { const r = real.apply(this, a); f.call(this, r, ...a); return r; }; };
   if (window.GPUDevice) {
-    // What the page let go of or handed over, until the GPU has finished with it. The system can only take it back then
     let queue = null; const until = (kind, n) => { L.waiting[kind] += n; const end = () => { L.waiting[kind] -= n; }; queue.onSubmittedWorkDone().then(end, end); }, passing = o => { const h = L.held.get(o); if (h?.[2] && queue) until('copies', h[1]); };
     let written = 0; wrap(GPUQueue.prototype, 'submit', function () { queue = this; if (written) until('written', written); written = 0; }); wrap(GPUQueue.prototype, 'copyExternalImageToTexture', function (_, from, to, [w, h]) { queue = this; until('images', w * h * 4); });
     wrap(GPUDevice.prototype, 'createBuffer', (b, d) => add(b, 'buffers', d.size, d.label === 'temporary')); wrap(GPUBuffer.prototype, 'destroy', function () { passing(this); drop(this); }); wrap(GPUTexture.prototype, 'destroy', function () { passing(this); drop(this); });

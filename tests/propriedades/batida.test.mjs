@@ -18,7 +18,6 @@ function monta(tipo, [x, z]) {
   assert.fail('não subiu no veículo: o caso não prova nada');
 }
 
-// Bate de frente em `alvo` a `kmh` e diz se quem dirige caiu e quanto o veículo perdeu no pior quadro.
 function bate(tipo, alvo, kmh, { yaw = .7, gas = false, lado = 0 } = {}) {
   const num = monta(tipo, alvo), r = METADE[tipo] + .6, x = alvo[0] - Math.sin(yaw) * r + Math.cos(yaw) * lado, z = alvo[1] - Math.cos(yaw) * r - Math.sin(yaw) * lado;
   for (let k = 0; k < 8; k++) { g.e.jogo_poe(g.j, x, z, yaw); g.e.jogo_empurra(g.j, acha(num), 0); simula(8); }
@@ -26,13 +25,11 @@ function bate(tipo, alvo, kmh, { yaw = .7, gas = false, lado = 0 } = {}) {
   let antes = kmh, perdeu = 0; for (let k = 0; k < 150 && !caiu(); k++) { simula(1); const v = V(acha(num), VEHICLE.speed) * 3.6; perdeu = Math.max(perdeu, antes - v); antes = v; }
   g.e.jogo_tecla(g.j, FRENTE, 0); return { caiu: caiu(), perdeu };
 }
-// O muro da igreja e a direção de quem bate nele de frente. jogo_parede só olha de 2 em 2 m, então cada sonda é um passo curto com o ponto no meio.
 function parede() {
   g.vai(0, -30); const y = g.n(GAME.y) + 1, dentro = (x, z) => g.e.jogo_parede(g.j, x, y, z - 1.9, x, y, z + 1.9) < 1;
   const ate = x => { for (let z = -30; z < 20; z += .02) if (dentro(x, z)) return [x, z]; assert.fail('nenhuma parede adiante: o caso não prova nada'); };
   const [a, b, c] = [ate(-.4), ate(0), ate(.4)]; return { alvo: b, yaw: -Math.atan2(c[1] - a[1], c[0] - a[0]) };
 }
-// As placas, lixeiras e cestos que se soltam, da mais perto da praça para a mais longe.
 function placas() { const l = new Map(); g.vai(0, -60); for (let k = 0; k < 300; k++) { g.e.jogo_perdoa(g.j); g.passo(1e-4); const a = [g.n(GAME.lightPartX), g.n(GAME.lightPartZ)]; l.set(a.join(), a); } return [...l.values()].sort((a, b) => Math.hypot(a[0], a[1] + 60) - Math.hypot(b[0], b[1] + 60)); }
 
 const DUAS_RODAS = [[CG, 'moto', [1, 10, 26], [45, 80]], [BICI, 'bicicleta', [1, 8, 17], [30, 34]]];

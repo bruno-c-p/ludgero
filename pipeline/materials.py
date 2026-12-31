@@ -1,4 +1,3 @@
-# The planes are stored in grayscale because webp keeps color at half resolution.
 import sys, glob, json, os
 import numpy as np
 from PIL import Image

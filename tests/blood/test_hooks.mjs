@@ -1,9 +1,7 @@
-// The test hooks (window.T) exist on the machine that serves the page and nowhere else. The room server (wrangler dev) serves the page as in production.
 import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), PUBLISHED = 'ludgero.example';
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist', `--host-resolver-rules=MAP ${PUBLISHED} localhost`] });
 let bad = 0; const check = (ok, name, more = '') => { console.log(ok ? 'ok' : 'BAD', name, more); if (!ok) bad++; };
-// any global that leads to the engine, by any name
 const ENGINE = `Object.getOwnPropertyNames(window).filter(k => { try { const v = window[k]; return v?.jogo_vai || v?.e?.jogo_vai || v?.exports?.jogo_vai; } catch { return false; } })`;
 async function open(host) {
   const p = await b.newPage({ viewport: { width: 640, height: 360 } }); p.on('pageerror', x => check(false, `page error on ${host}`, String(x).slice(0, 300)));

@@ -1,4 +1,3 @@
-/** The `.cartas` strips inside `box` scroll by themselves with a finger; with the mouse, only with this. Dragging does not click. Returns a function that lets go of a strip mid-drag. */
 export function dragStrips(box) {
   let pull = null, dragged = false;
   const stripOf = v => { const f = v.target.closest('.cartas'); return f && f.scrollWidth > f.clientWidth ? f : null; };
@@ -11,7 +10,6 @@ export function dragStrips(box) {
   });
   for (const n of ['pointerup', 'pointercancel']) box.addEventListener(n, v => { const p = pull; if (!p?.held || v.pointerType !== 'mouse') return; p.held = false; if (dragged && v.timeStamp - p.t < 60) glide(p); setTimeout(() => dragged = false); });
   box.addEventListener('click', v => { if (dragged) { v.preventDefault(); v.stopPropagation(); } }, true);
-  // over a strip the wheel does not zoom the camera; at its end, the panel gets the rest
   box.addEventListener('wheel', v => { const strip = stripOf(v); if (!strip) return; v.stopPropagation(); if (Math.abs(v.deltaX) >= Math.abs(v.deltaY)) return; const x = strip.scrollLeft; strip.scrollLeft += v.deltaY * (v.deltaMode ? 30 : 1); if (strip.scrollLeft !== x) v.preventDefault(); }, { passive: false });
   return () => { pull = null; dragged = false; };
 }

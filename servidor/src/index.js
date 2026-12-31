@@ -3,7 +3,6 @@ export { Sala } from './sala.js';
 export { Indice } from './indice.js';
 export { Telemetria } from './telemetria.js';
 
-// IPv6 users can change the end of their address at will, so count the network
 const rede = ip => ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip;
 async function salas(req, env) {
   if (req.method !== 'GET') return new Response(null, { status: 405 });

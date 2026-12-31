@@ -2,6 +2,8 @@
 
 Goal: everything contributors read is in English, and everything players read or hear stays in Brazilian Portuguese. The rules and the glossary are in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
+Comments are out of the plan. The code has none ([CONTRIBUTING.md](../CONTRIBUTING.md#no-comments)), so the "comments" in the tables below are already done.
+
 This file is the inventory, the audit proposal and the list of batches. Delete it when the last batch lands.
 
 ## Inventory
@@ -103,7 +105,7 @@ Element ids and classes, environment variables and command options are internal,
 
 ### Source read as text
 
-Some scripts read other source files with regular expressions. A rename or a translated comment can break them, or worse, make them match nothing.
+Some scripts read other source files with regular expressions. A rename can break them, or worse, make them match nothing.
 
 - `pipeline/blood/contract.mjs` reads tables by name (`NOMES`, `VAGAS`, `PAPEIS`, `PATIOS`, `FIXOS`, `CARGAS`, `SALA`), and stops when it does not find one. A comment or a rename of anything else does not change `PROTO`.
 - `tests/protocol.test.mjs` compares exact lines of `rede.blood`, `vida.blood`, `vacas.blood` and `treino.blood` with `pipeline/blood/protocol.mjs`.
@@ -120,7 +122,7 @@ Add `tests/language.mjs`, run by `.github/workflows/regras.yml`. It needs no new
 
 | Measure | How it is counted | Target |
 |---|---|---|
-| Prose | flagged lines in comments and documentation | 0 |
+| Prose | flagged lines in documentation | 0 |
 | Names | declared names and path segments with a word from the Portuguese list | 0 outside contracts |
 | Developer strings | flagged strings outside the player text list | 0 |
 | Player text | strings in the player text list, compared before and after | no unplanned change |
@@ -142,7 +144,7 @@ One pull request per row, or several where the row says so. Every batch keeps be
 | 2 | `tests/language.mjs` and its lists | 1 | planted examples fail |
 | 3 | Remaining docs: `blood/INVENTARIO.md`, `provas/**/*.md`, `tests/quadros/README.md`, `defeitos.tsv` | 1 | `defeitos.test.mjs` |
 | 4 | CI names, messages and files | 2 | required checks updated on GitHub in the same step as `regras` and `origens` |
-| 5 | Comments and developer messages everywhere, no renames | 2 | `jogo.wasm` rebuilt and compared; `PROTO` unchanged |
+| 5 | Developer messages everywhere, no renames. Comments are not translated: they were removed, and `tests/regras.mjs` refuses new ones | 2 | `jogo.wasm` rebuilt and compared; `PROTO` unchanged |
 | 6 | `tests`, then `provas`: names and titles | 5 | `node provas/run.mjs --mutants` still catches every mutant |
 | 7 | `servidor`: internal names | 5 | `npm test`, `telemetria:teste`, rooms with two players |
 | 8 | `game/blood` and `game/js`: names, ids and classes | 5 | browser tests; before and after screenshots of each menu |

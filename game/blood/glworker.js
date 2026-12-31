@@ -1,10 +1,8 @@
-// The other side of glremote.js: owns the canvas and plays the calls that the page recorded. One tape is one task, so the browser never shows half a frame.
 import { CALLS, EXTENSIONS, play } from './glcalls.js?v=';
 import { pinta } from './aparelho.js?v=';
 import { compressorDe, semCompressao } from './aperta.js?v=';
 let gl = null, canvas = null, parallel = null, polling = false; const objects = new Map([[0, null]]), functions = {}, linking = new Map(), fences = new Map(), checked = new WeakSet();
 
-/** What the page would ask before the first frame, tried on a context of its own so that it leaves no state behind. */
 function probe(attributes) {
   const g = new OffscreenCanvas(16, 16).getContext('webgl2', attributes); if (!g) throw new Error('no WebGL 2 in the worker');
   const extensions = /** @type {Record<string, any>} */ ({}), params = {}, samples = {}, paints = {}, know = k => { params[k] = g.getParameter(k); };
@@ -27,7 +25,6 @@ function open(data) {
 const own = {
   resize(w, h) { if (canvas.width !== w) canvas.width = w; if (canvas.height !== h) canvas.height = h; },
   checkPixel() { const u = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, u); if (!u[3]) postMessage({ blank: true }); },
-  // The page lets go of the shaders when it takes the program as ready, and their messages go with them
   detachShader(p, s) {
     if (!checked.has(p)) { checked.add(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) postMessage({ refused: gl.getAttachedShaders(p).map(x => gl.getShaderInfoLog(x)).find(Boolean) || gl.getProgramInfoLog(p) || 'no reason given' }); }
     gl.detachShader(p, s);
@@ -40,7 +37,6 @@ function run(name, kinds, args) {
   const result = functions[name](...args); if (!born) return; objects.set(born, result); if (name === 'fenceSync') fences.set(born, result);
 }
 
-/** Tells the page which fences the GPU reached and which programs finished. The browser only updates both between tasks. */
 function poll() {
   polling = false; const done = [];
   for (const [id, s] of fences) if (!s || gl.getSyncParameter(s, gl.SYNC_STATUS) === gl.SIGNALED) { fences.delete(id); done.push(id); }

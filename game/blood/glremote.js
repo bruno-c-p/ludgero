@@ -1,5 +1,3 @@
-// ?render=worker. Stands in for the WebGL 2 context: the page records its calls, and a worker that owns the canvas plays them (glworker.js).
-// Nothing here waits for the GPU. State the game reads back is kept on this side, and fences and finished programs arrive as messages.
 import { CALLS, Tape } from './glcalls.js?v=';
 const START_LIMIT = 15000, CRASHED = 'ludgero_render_worker_crashed', SPARE = 3, SPARE_BYTES = 1 << 22;
 
@@ -49,20 +47,16 @@ function remote(tela, worker, { params, extensions, samples, paints, compressor 
   for (const [name, call] of [['EXT_clip_control', 'clipControlEXT'], ['WEBGL_provoking_vertex', 'provokingVertexWEBGL']]) if (given[name]) given[name][call] = gl[call];
 
   also('shaderSource', (s, text) => { s.text = text; }); also('attachShader', (p, s) => { (p.shaders ||= []).push(s); }); also('detachShader', (p, s) => { p.shaders = p.shaders.filter(x => x !== s); });
-  // A name that no `uniform` line has is absent for certain. One the compiler dropped gets a location here, and the worker ignores what is sent to it.
   also('linkProgram', p => { waiting.set(p.id, p); p.uniforms = new Set(p.shaders.flatMap(s => [...s.text.matchAll(/\buniform\s([^;]+)/g)].flatMap(m => m[1].match(/\w+/g)))); });
   const locate = gl.getUniformLocation; gl.getUniformLocation = (p, name) => p.uniforms.has(name) ? locate(p, name) : null;
   gl.getAttachedShaders = p => p.shaders || []; gl.getShaderSource = s => s.text; gl.getShaderInfoLog = gl.getProgramInfoLog = () => '';
-  // The worker checks each link and reports a failure later, in `refused`
   gl.getProgramParameter = (p, k) => k === gl.LINK_STATUS || !waiting.has(p.id);
 
   const cut = (d, from, n) => from || n ? d.subarray(from, n ? from + n : undefined) : d;
   for (const name of ['uniform2fv', 'uniform3fv', 'uniform4fv', 'uniform4uiv']) gl[name] = (l, d, from, n) => add(name, [l, Array.isArray(d) ? new (name === 'uniform4uiv' ? Uint32Array : Float32Array)(d) : cut(d, from, n)]);
   gl.uniformMatrix4fv = (l, turned, d, from, n) => add('uniformMatrix4fv', [l, turned, cut(d, from, n)]);
   if (given.WEBGL_multi_draw) given.WEBGL_multi_draw.multiDrawElementsWEBGL = (mode, counts, a, type, offsets, b, n) => add('multiDrawElementsWEBGL', [mode, counts.subarray(a, a + n), 0, type, offsets.subarray(b, b + n), 0, n]);
-  // The page closes a photo right after sending it, so it has to leave now
   gl.texSubImage2D = (...a) => { if (a.length > 7) return add('texSubImage2D', a); const [target, level, x, y, format, type, photo] = a; add('texSubImage2D', [target, level, x, y, photo.width, photo.height, format, type, photo]); send(); };
-  // Bytes cannot come back in time. The game only asks whether a photo was painted: the answer is yes, and the worker warns if it was not
   gl.readPixels = (...a) => { if (typeof a[6] === 'number') return add('readPixels', a); if (a[2] !== 1 || a[3] !== 1) throw new Error('the page cannot read pixels from the worker'); add('checkPixel', []); a[6].fill(255); };
   gl.fenceSync = (what, flags) => { const s = { id: nextId++ }; waiting.set(s.id, s); add('fenceSync', [s, what, flags]); return s; }; also('deleteSync', s => s && waiting.delete(s.id));
   gl.getSyncParameter = s => waiting.has(s.id) ? gl.UNSIGNALED : gl.SIGNALED; gl.flush = send;

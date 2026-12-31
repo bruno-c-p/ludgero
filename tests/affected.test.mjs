@@ -30,7 +30,6 @@ test('every test is selected by its own file and by each file it imports', () =>
   for (const [t, l] of files) for (const f of l) assert.ok(picked.get(t).some(why => why.startsWith(f)), `${f} does not select ${t.nome}`);
 });
 
-// Real failures: what each branch had changed when the test failed.
 for (const [what, failed, ...changed] of [
   ['#342: the body slid on a friend\'s screen', 'propriedades: sobras', 'blood/jogo/queda.blood', 'game/blood/jogo.wasm'],
   ['wheel weight, before #358', 'propriedades: herdadas', 'blood/jogo/fisica.blood'],
@@ -60,6 +59,6 @@ test('port tests go in their own run, and no run reads as the full suite to ludg
 });
 
 test('the runner repeats a test when a file it imports changes', () => {
-  const always = read('servidor/published.txt').trim().split('\n'); // in the key of every result
+  const always = read('servidor/published.txt').trim().split('\n');
   for (const t of TESTS) for (const f of dependencies({ ...t, usa: [], sala: false }, read)) if (/^(tests|pipeline)\/.*\.mjs$/.test(f) && !/^pipeline\/blood\/(contract|protocol|versao|packs)\.mjs$/.test(f)) assert.ok([t.arquivo, ...(t.usa ?? []), ...always].some(d => f === d || f.startsWith(d + '/')), `${t.nome}: ${f}`);
 });

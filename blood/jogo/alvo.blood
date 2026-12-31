@@ -122,7 +122,6 @@ pub fn Jogo.mira_nos_veiculos(j: Jogo, o: [f32; 3], d: [f32; 3], de: f32, ate: f
     r
 }
 
-/// Para os testes: uma bala que sai do ponto `a` e passa por `b`, os dois no veículo `i`. 0 não pega nele, 1 pega só no veículo, 2 em quem dirige.
 @export("jogo_bala")
 pub fn bala_de_fora(h: u64, i: u32, ax: f32, ay: f32, az: f32, bx: f32, by: f32, bz: f32) -> u32 {
     std.hot.with_box_mut<Jogo, u32>(h) { j =>
@@ -234,7 +233,6 @@ pub fn Regiao.dano(r: Regiao) -> f32 {
 
 pub struct Membro { pub a: [f32; 3], pub b: [f32; 3], pub r: f32, pub regiao: Regiao }
 
-/// De que osso a que osso vai cada volume, e o raio, medido na malha dos corpos de `gente.bin`. A cabeça é um osso só.
 const MEMBROS: [(u64, u64, f32, Regiao); 14] = [
     (6, 6, 0.105, .Cabeca), (2, 4, 0.165, .Tronco),
     (8, 9, 0.08, .Braco), (9, 10, 0.055, .Braco), (10, 33, 0.05, .Braco), (12, 13, 0.08, .Braco), (13, 14, 0.055, .Braco), (14, 43, 0.05, .Braco),
@@ -254,7 +252,6 @@ priv fn Jogo.membro(j: Jogo, p: Alguem, n: u64) -> Membro {
     }
 }
 
-/// A que distância o raio entra no volume; 1.0e9 quando não entra.
 priv fn Membro.entra(v: Membro, o: [f32; 3], d: [f32; 3]) -> f32 {
     let w: [f32; 3] = [v.a[0] - o[0], v.a[1] - o[1], v.a[2] - o[2]]
     let u: [f32; 3] = [v.b[0] - v.a[0], v.b[1] - v.a[1], v.b[2] - v.a[2]]
@@ -277,7 +274,6 @@ priv fn Membro.entra(v: Membro, o: [f32; 3], d: [f32; 3]) -> f32 {
     k - std.f32.sqrt(v.r * v.r - e)
 }
 
-/// A primeira pessoa que o tiro encontra, a que distância e em que região. Só roda quando alguém atira.
 pub fn Jogo.mira_na_gente(j: Jogo, o: [f32; 3], d: [f32; 3], de: f32, ate: f32) -> (u64, f32, Regiao) {
     let r: (u64, f32, Regiao) = (NAO, ate, .Tronco)
     for i in 0..j.povo.l.len() {
@@ -295,7 +291,6 @@ pub fn Jogo.mira_na_gente(j: Jogo, o: [f32; 3], d: [f32; 3], de: f32, ate: f32) 
     r
 }
 
-/// Para os testes: o volume `n` da pessoa `i`. De 0 a 2 uma ponta, de 3 a 5 a outra, 6 o raio, 7 a região (0 cabeça, 1 tronco, 2 braço, 3 perna). -1 quando não há esse volume.
 @export("jogo_regiao")
 pub fn regiao_de_fora(h: u64, i: u32, n: u32, k: u32) -> f64 {
     std.hot.with_box_mut<Jogo, f64>(h) { j =>
@@ -313,7 +308,6 @@ pub fn regiao_de_fora(h: u64, i: u32, n: u32, k: u32) -> f64 {
     }
 }
 
-/// Para os testes: põe uma pessoa parada a `d` metros de quem joga, na direção da vista e de costas, para nenhum braço ficar na frente do tronco. Devolve o número dela, 0 se não deu.
 @export("jogo_alvo")
 pub fn alvo_de_fora(h: u64, d: f32, pm: u32) -> u32 {
     std.hot.with_box_mut<Jogo, u32>(h) { j =>

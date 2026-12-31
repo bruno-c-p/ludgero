@@ -17,7 +17,6 @@ pub struct Modelo {
 @derive(Copy)
 pub struct LatePart { pub part: u64, pub first: u32 }
 
-/// A photo inside the model: its place in the file, what it is (0 relief, 1 color, 2 roughness) and the material that uses it.
 @derive(Copy)
 pub struct ModelPhoto { pub image: u32, pub kind: u32, pub material: u64 }
 

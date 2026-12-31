@@ -4,7 +4,7 @@
 
 **[Play in the browser](https://ludgero.bruno-cardozo-pereira.workers.dev)**
 
-A 3D open world in the browser, built on the real map of São Ludgero (Santa Catarina, Brazil). Streets, buildings, river and terrain come from real data. It is a free sandbox: walk, drive, explore and, if you like, deliver food by motorcycle, haul freight, drive a taxi or run the tow truck. It has police, traffic, Brazilian cars and motorcycles, bicycles, and rooms for playing with friends. [CHANGELOG.md](CHANGELOG.md) lists what changed in each version, in Portuguese, for players. [PADRAO.md](PADRAO.md) holds the style conventions, and [CONTRIBUTING.md](CONTRIBUTING.md) the language policy and the glossary.
+A 3D open world in the browser, built on the real map of São Ludgero (Santa Catarina, Brazil). Streets, buildings, river and terrain come from real data. It is a free sandbox: walk, drive, explore and, if you like, deliver food by motorcycle, haul freight, drive a taxi or run the tow truck. It has police, traffic, Brazilian cars and motorcycles, bicycles, and rooms for playing with friends. [CHANGELOG.md](CHANGELOG.md) lists what changed in each version, in Portuguese, for players. [PADRAO.md](PADRAO.md) holds the style conventions, and [CONTRIBUTING.md](CONTRIBUTING.md) the language policy and the glossary. [docs/code-notes.md](docs/code-notes.md) has the constraints that the code cannot state, and [docs/scripts.md](docs/scripts.md) the options of the scripts.
 
 The game is played in Brazilian Portuguese. This documentation quotes menu labels as they appear on screen.
 
@@ -176,7 +176,7 @@ node --test tests/roda.teste.mjs  # roda.mjs itself: what it repeats, reuses and
 node --test tests/quadros/teste.mjs   # the calculations and refusals of the frame comparison (no browser)
 node tests/types/check.mjs        # types of the page and the server: rejects errors that main does not have (CONTRIBUTING.md, Types)
 node --test tests/types/check.test.mjs   # the type checker itself (no browser)
-node tests/regras.mjs             # rejects new reads of m.altura/m.chao in code that moves things and pow(1.-max( in shader programs; accepts a commit
+node tests/regras.mjs             # rejects new reads of m.altura/m.chao in code that moves things pow(1.-max( in shader programs, and comments in the code; accepts a commit
 cd servidor && npm test           # room rules; npm run telemetria:teste tests the telemetry server
 ```
 

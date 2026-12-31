@@ -1,4 +1,3 @@
-// ?render=worker: the real game drawn by a worker that owns the canvas. Checks the picture against the usual path, resizing, input, a page that stays alive while the worker is stuck, and every way back to the usual path.
 import http from 'http'; import fs from 'fs'; import path from 'path'; import assert from 'assert/strict'; import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), ROOT = path.resolve(process.env.RAIZ || new URL('../../game', import.meta.url).pathname), PHOTOS = process.env.FOTOS;
 const TYPES = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css' };
@@ -17,7 +16,6 @@ async function open(query, { before, ...options } = {}) {
 const drawer = page => page.workers().find(w => w.url().includes('glworker.js')), path_ = page => page.evaluate(() => PLACA());
 const play = async page => { await page.waitForFunction('window.READY', null, { polling: 100 }); await page.locator('#play:visible').click(); await page.waitForFunction("document.body.classList.contains('jogando')"); };
 const SCENES = { 'square by day': [41, -28, 1.4, 15, 0], 'avenue at night': [60, -85, 2, 22, 0], 'square in the rain': [41, -28, 1.4, 15, 1] };
-/** Runs in the page. A context that sends every call to the usual WebGL and to the worker, so both draw the very same frames. Questions are answered by the usual one. */
 function pairContexts() {
   window.SECOND = Object.assign(document.createElement('canvas'), { id: 'second' }); window.MISSING = [];
   window.PAIR = (real, remote) => {
@@ -38,7 +36,6 @@ const paired = async page => {
     swap('openRemote(tela, GL_ATTRIBUTES)', 'openRemote(window.SECOND, GL_ATTRIBUTES)'); swap('if (remote) tela = remote.tela;', ''); swap("const gl = remote?.gl || tela.getContext('webgl2', GL_ATTRIBUTES);", "const gl = window.PAIR(tela.getContext('webgl2', GL_ATTRIBUTES), remote.gl);"); await r.fulfill({ contentType: 'text/javascript', body });
   });
 };
-/** Draws one more frame of a scene and compares the two canvases, in 0 to 255. */
 const sameFrame = (page, scene) => page.evaluate(async ([x, z, yaw, hour, rain]) => {
   const rest = ms => new Promise(r => setTimeout(r, ms)), done = async () => { const s = REMOTE.fenceSync(REMOTE.SYNC_GPU_COMMANDS_COMPLETE, 0); REMOTE.flush(); for (const end = performance.now() + 60e3; REMOTE.getSyncParameter(s) !== REMOTE.SIGNALED;) { if (performance.now() > end) throw Error('the worker never finished'); await rest(2); } };
   T.e.jogo_tempo(T.jogo, rain, -1); T.e.jogo_vai(T.jogo, x, z, yaw, hour); for (let i = 0; i < 300; i++) { T.quadro(1 / 60); if (i % 4 === 3) await done(); }
@@ -48,7 +45,6 @@ const sameFrame = (page, scene) => page.evaluate(async ([x, z, yaw, hour, rain])
   const url = async c => { const u = new Uint8Array(await (await c.convertToBlob()).arrayBuffer()); let t = ''; for (let i = 0; i < u.length; i += 32768) t += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(t); };
   return { mean: sum / (a.length * .75), worst, off: off / (a.length / 4) * 100, light: light / (a.length * .75), missing: MISSING, refused: REMOTE.refused, draws: T.n(T.GAME.drawCalls), pictures: [await url(ca), await url(cb)] };
 }, scene);
-/** Mean difference in percent, and percentage of pixels off by more than 24 of 255. Compares 4x4 averages, so that noise does not count as movement. */
 async function difference(a, b) {
   const page = await browser.newPage();
   const r = await page.evaluate(async l => {

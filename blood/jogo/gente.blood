@@ -531,7 +531,6 @@ pub fn Gente.posa(mut g: Gente, c: Corpo, lin: u64) {
     g.grava(av, lin)
 }
 
-/// Sends the GPU only the rows written since the last call: on most frames, most bodies keep the pose they had.
 pub fn Gente.send_rows(mut g: Gente) needs { placa.Gl } {
     let from: u64 = 0
     while from < LINHAS {

@@ -1,5 +1,3 @@
-// Sits between jogo.wasm and ponte.js. Every gl_* call still goes to WebGL, and then to the WebGPU backend, which therefore holds
-// the same textures, buffers and programs. One frame can be recorded and played again on either backend.
 import { CALLS, openBackend } from './backend.mjs';
 import { LISTS, readLists } from './lists.mjs';
 
@@ -15,10 +13,8 @@ export async function start({ defines, manifest, offscreen }) {
 
 class Mirror {
   constructor(backend) { this.backend = backend; this.tape = null; this.inside = false; this.auto = true; this.queued = false; this.failures = new Map(); }
-  /** Keeps going after a failed call, so one run shows every gap. The driver fails if there is any. */
   failed(where, x) { const text = `${where}: ${x.message}`; if (!this.failures.has(text)) { this.failures.set(text, x.stack.split('\n').slice(1, 3).join(' ').trim()); console.error('mirror:', text); } }
 
-  /** Called by the served copy of ponte.js with its own import object. */
   wrap(env, { O, gl, memory }) {
     Object.assign(this, { env, O, gl, memory }); this.byObject = new WeakMap(); const out = { ...env };
     for (const name of Object.keys(env)) if (name.startsWith('gl_')) {
@@ -36,7 +32,6 @@ class Mirror {
   copy(args, lists) { return lists?.map(([at, Type, unit]) => { const n = (args[at + 1] >>> 0) * (unit || 1) * (Type.BYTES_PER_ELEMENT || 1); return new U8(this.memory(), args[at] >>> 0, n).slice(); }); }
   later() { if (!this.auto || this.queued) return; this.queued = true; queueMicrotask(() => { this.queued = false; if (this.auto) this.backend.present(); }); }
 
-  /** ponte.js uploads photos by itself, outside the gl_* functions. */
   watchPhotos() {
     const { gl, backend: b } = this, watch = (name, f) => { const real = gl[name]; gl[name] = (...a) => { if (!this.inside) try { f(...a); } catch (x) { this.failed(name, x); } return real.apply(gl, a); }; };
     watch('activeTexture', u => { b.unit = u - gl.TEXTURE0; });
@@ -46,10 +41,8 @@ class Mirror {
     watch('texSubImage2D', (target, level, x, y, format, type, image) => { if (!(image instanceof ImageBitmap)) throw new Error('upload that is not a photo'); b.uploadImage(b.current(target), level, x, y, image); this.later(); });
   }
 
-  /** Records what `frame` draws. Returns the calls that create or delete objects: a frame with any cannot be played twice. */
   record(frame) { this.tape = []; try { frame(); } finally { this.recorded = this.tape; this.tape = null; } return this.recorded.filter(c => LASTING.test(c.name)).map(c => c.name); }
 
-  /** Prepares the recorded frame for both backends. `alloc` gives memory inside the wasm, where the WebGL functions read. */
   load(alloc) {
     const total = this.recorded.reduce((n, c) => n + (c.data || []).reduce((m, d) => m + d.length + 16, 0), 0); let at = alloc(total + 16) >>> 0;
     const own = new ArrayBuffer(total + 16); let mine = 0; const gl = [], gpu = [];

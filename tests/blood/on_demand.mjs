@@ -1,19 +1,13 @@
-// The game opens before the programs that can wait. Each scene opens in a page of its own and stops in time. It is photographed without those programs, then they arrive, and the very same moment is photographed again:
-// nothing may be missing or painted wrong. A third photo of that moment is wrong on purpose and has to be refused, or the limits below prove nothing. OUT=<folder> keeps the photos. --light does it with the drawing that Leve uses on a computer.
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), ROOT = path.resolve(process.env.RAIZ || new URL('../../game', import.meta.url).pathname), OUT = process.env.OUT, LIGHT = process.argv.includes('--light');
 const TYPE = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css' };
 const server = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(ROOT, u); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': TYPE[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] }), errors = [];
-// [name, how to get there, how far apart the first two photos may be: mean of the blocks and worst block, what the third gets wrong: the programs that draw nothing, or code to run]
 const SCENES = [
   ['start', 'T.e.jogo_vai(j,41.2,-27.8,-.84,19.05)', 1, 6, /gK>\.01&&T!=5/], ['noon', 'T.e.jogo_vai(j,41.2,-27.8,-.84,12)', 1, 6, /ramo_\(/], ['night', 'T.e.jogo_vai(j,60,-85,2,22)', 1, 6, 'lamps'],
-  // the shadow of a dented car is the one of a whole car until its program arrives. Only its outline on the ground may differ, in the blocks given last (left, top, right, bottom), and the rest of the picture is held to 6.
-  // Leve does not soften the edge of a shadow, so the same outline weighs more there
   ['dented car at noon', 'T.e.jogo_vai(j,T.n(T.GAME.ownCarX)+4,T.n(T.GAME.ownCarZ)+1,-1.9,12);T.e.jogo_lata(j,0,0x36db6d);seconds=90', 1, LIGHT ? 26 : 20, 'T.e.jogo_lata(j,0,0)', [10, 8, 18, 12]],
   ['dented car at night', 'T.e.jogo_vai(j,T.n(T.GAME.ownCarX)+4,T.n(T.GAME.ownCarZ)+1,-1.9,22);T.e.jogo_lata(j,0,0x36db6d);seconds=90', 1, 12, 'T.e.jogo_lata(j,0,0)'],
-  // drops, ripples and reflections are what arrives later
   ['rain', 'T.e.jogo_vai(j,41.2,-27.8,-.84,15);T.e.jogo_tempo(j,1,-1);seconds=8', 9, 80, /vec3 capim\(vec2 p\)/],
 ];
 const photo = `(()=>{const c=document.getElementById('tela'),o=document.createElement('canvas');T.quadro(-1);o.width=c.width;o.height=c.height;const g=o.getContext('2d',{willReadFrequently:true});g.drawImage(c,0,0);const d=g.getImageData(0,0,o.width,o.height).data,W=32,H=18,q=new Array(W*H*3).fill(0),n=new Array(W*H).fill(0);for(let y=0;y<o.height;y+=2)for(let x=0;x<o.width;x+=2){const k=(y*H/o.height|0)*W+(x*W/o.width|0),i=(y*o.width+x)*4;n[k]++;for(let e=0;e<3;e++)q[k*3+e]+=d[i+e]}return{q:q.map((v,i)=>v/n[i/3|0]),url:o.toDataURL('image/jpeg',.9)}})()`;
@@ -26,7 +20,7 @@ async function scene([name, how, mean, worst, wrong, place]) {
     const G = WebGL2RenderingContext.prototype, source = G.shaderSource, attach = G.attachShader, use = G.useProgram, text = new WeakMap(), parts = new WeakMap(); let gone = false; window.BREAK = null;
     G.shaderSource = function (h, t) { text.set(h, t); return source.call(this, h, t); }; G.attachShader = function (q, h) { parts.set(q, (parts.get(q) || '') + text.get(h)); return attach.call(this, q, h); };
     G.useProgram = function (q) { gone = BREAK instanceof RegExp && !!q && BREAK.test(parts.get(q)); return use.call(this, q); };
-    const active = G.activeTexture, bind = G.bindTexture; // the table of the lamps is always in place 14
+    const active = G.activeTexture, bind = G.bindTexture;
     for (const k of ['drawElements', 'drawElementsInstanced', 'drawArrays']) { const draw = G[k]; G[k] = function (...a) { if (gone) return; if (BREAK === 'lamps') { const was = this.getParameter(this.ACTIVE_TEXTURE); active.call(this, this.TEXTURE14); bind.call(this, this.TEXTURE_2D, null); active.call(this, was); } return draw.apply(this, a); }; }
     const ext = G.getExtension; G.getExtension = function (n) { return n === 'WEBGL_multi_draw' ? null : ext.call(this, n); };
   });

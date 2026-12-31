@@ -1,6 +1,3 @@
-// Compiles every generated shader in Chromium, which refuses things that naga accepts. Run build-wgsl.mjs first.
-//   node experiments/webgpu/check-browser.mjs [--out=folder] [--software] [--modules]
-// --software uses SwiftShader, for machines without a GPU. --modules stops at the shader modules and builds no pipeline.
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { HARDWARE, SOFTWARE, chromium, serve } from './browser.mjs';

@@ -1,4 +1,3 @@
-// The public rooms open now. Each room reports its changes and renews itself; one that dies without reporting expires.
 import { DurableObject } from 'cloudflare:workers';
 
 export const RENOVA = 120e3;
@@ -15,7 +14,6 @@ export class Indice extends DurableObject {
     if (n) this.sql.exec('INSERT OR REPLACE INTO salas VALUES (?, ?, ?, ?)', sala, n, nasceu, Date.now()); else this.sql.exec('DELETE FROM salas WHERE sala = ?', sala);
   }
 
-  /** `null` when this address has asked too often in this minute. Addresses stay only in memory, until the minute turns. */
   lista(ip, cabem) {
     const agora = Date.now(), minuto = Math.floor(agora / 60e3); if (minuto !== this.minuto) { this.minuto = minuto; this.pedidos.clear(); }
     const vezes = (this.pedidos.get(ip) || 0) + 1; this.pedidos.set(ip, vezes); if (vezes > POR_MINUTO) return null;

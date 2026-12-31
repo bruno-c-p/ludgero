@@ -3,7 +3,6 @@ import { test } from 'node:test'; import assert from 'node:assert/strict'; impor
 
 const CARROS = { fusca: 2, opala: 3, onix: 11, hilux: 4, actros: 58 }, G = 9.8, media = (l, k) => l.reduce((s, m) => s + m[k], 0) / l.length;
 const roda = (seg, ...k) => { solta(); for (const t of k) tecla(t, 1); return Array.from({ length: Math.round(seg / DT) }, () => passo()); };
-// Segura a velocidade com W e vira para a direita até a curva se firmar.
 function curva(kmh) { comeca(kmh / 3.6); tecla(DIREITA, 1); const l = []; let m = { v: 0 }; for (let i = 0; i < 300; i++) { tecla(FRENTE, m.v < kmh / 3.6); m = passo(); if (i >= 200) l.push(m); } return { rola: media(l, 'rola'), v: media(l, 'v'), g: media(l, 'v') * Math.abs(media(l, 'giro')) / G, raio: media(l, 'v') / Math.abs(media(l, 'giro')) }; }
 function freia(kmh) { comeca(kmh / 3.6); tecla(TRAS, 1); let d = 0, mergulha = 0, m; do { m = passo(); d += Math.hypot(m.dx, m.dz); mergulha = Math.min(mergulha, m.mergulha); } while (m.f > .3 && d < 300); return { d, mergulha }; }
 const medidas = {}, mede = nome => { if (!medidas[nome]) { monta(CARROS[nome]); medidas[nome] = { c12: curva(12), c80: curva(80), f40: freia(40), f80: freia(80) }; } if (process.env.VER) console.log(nome, JSON.stringify(medidas[nome])); return medidas[nome]; };
@@ -17,7 +16,6 @@ for (const nome of Object.keys(CARROS)) {
   test(`${nome}: curva firme com W preso custa aderência, e nenhum carro anda num trilho`, () => { const { c80 } = mede(nome); assert.ok(c80.g < .95, `segurou ${c80.g.toFixed(2)} g a 80 km/h`); });
 }
 
-// O mesmo volante, cada vez mais depressa: enquanto o pneu dá conta o raio é o da geometria; depois a frente sai e o carro abre.
 test('onix: acima de certa velocidade a frente sai, o raio cresce e o bico aponta para dentro', () => {
   monta(CARROS.onix); const raios = [20, 40, 60, 80].map(kmh => curva(kmh).raio); assert.ok(raios.every((r, i) => !i || r > raios[i - 1] * 1.4), `raios de 20 a 80 km/h: ${raios.map(r => r.toFixed(0))}`);
   comeca(60 / 3.6); const l = roda(3, FRENTE, DIREITA).slice(-60), i = meu(), sai = m => { const wb = 2.551, a = .99489, w = m.giro; return [Math.atan2(m.l + a * w, m.f) - m.volante, Math.atan2(m.l - (wb - a) * w, m.f)].map(Math.abs); };

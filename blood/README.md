@@ -119,7 +119,7 @@ The page and the tests read the state of the engine by number: `jogo_numero(j, k
 
 `pipeline/blood/versao.mjs` turns them into `game/js/readouts.js`, with `GAME`, `VEHICLE` and `PERSON`, so JavaScript writes `g.n(GAME.nearVehicle)`. In a browser test the names are in `window.T`: `T.n(T.GAME.nearVehicle)`.
 
-To add a readout, write the arm with a free number and its comment (an arm with several numbers has as many names, in order), and run `pipeline/blood/compila.sh`. An arm without a name, a number or a name used twice, and a name in JavaScript that Blood does not declare all fail in CI. `node tests/name_readouts.mjs` replaces the numbers that a branch still has with the names; the top of that file says how to merge main into a branch from before them.
+To add a readout, write the arm with a free number and its comment (an arm with several numbers has as many names, in order), and run `pipeline/blood/compila.sh`. An arm without a name, a number or a name used twice, and a name in JavaScript that Blood does not declare all fail in CI. `node tests/name_readouts.mjs` replaces the numbers that a branch still has with the names; [docs/scripts.md](../docs/scripts.md#testsname_readoutsmjs) says how to merge main into a branch from before them.
 
 ## Rooms
 

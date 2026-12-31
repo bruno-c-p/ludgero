@@ -4,11 +4,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d0f11"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Ludgero"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preload" href="../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="manifest" href="manifest.webmanifest"><script type="importmap">{"imports":{"../js/pedalada.js":"./pedalada.js?v="}}</script><!--pre--><!--/pre--><script id="visit">
-// How this visit went: loading stages, frame rate and freezes. Inline and first, so a visit that dies before any other script still counts. Before the first notice is on screen nothing leaves: the report waits on the device. Described in blood/README.md, "Visits".
 window.VISIT = (() => {
   const MARKS = ['inicio', 'pagina', 'compilado', 'nascido', 'mundo', 'fotos', 'cidade', 'aberto'], PLAYABLE = MARKS.length - 1, URL_ = location.origin + '/telemetria/visita', MAX_SENDS = 30, FIRST_REPORT = 1e4, MAX_GAP = 6e5, KEPT = 'ludgero_tel_visit_', MAX_KEPT = 5, KEEP_FOR = 14 * 864e5;
   const now = () => Math.round(performance.now()), nav = navigator; let channel = null; try { channel = new BroadcastChannel('ludgero_visit'); } catch { }
-  /** Read from the device every time, so turning it off in one tab reaches the others. */
   const choice = () => { try { return JSON.parse(localStorage.getItem('gtasl_telemetria')); } catch { return null; } };
   const allowed = () => { const c = choice(); return c === 1 || c !== 0 && nav.doNotTrack !== '1' && nav.globalPrivacyControl !== true && nav.webdriver !== true; };
   const d = {
@@ -17,7 +15,6 @@ window.VISIT = (() => {
   };
   let last = -1, away = 0, hiddenAt = document.hidden ? 0 : null, sends = 0, due = FIRST_REPORT, heard = 0, refused = false, left = false, seen = false, holding = false, watcher = null, pace = () => null;
   const hiddenFor = () => away + (hiddenAt === null || last === PLAYABLE ? 0 : now() - hiddenAt), report = () => ({ ...d, ms: now(), away: hiddenFor(), frozen: 0, play: pace() });
-  /** Whether the person has had the chance to say no: there is a choice on the device, or the notice was on screen. */
   const told = () => seen || choice() !== null;
   function post(d, done = () => { }) {
     const body = JSON.stringify(d);
@@ -35,7 +32,6 @@ window.VISIT = (() => {
     if (!holding) { holding = true; const old = kept().sort((a, b) => (read(a)?.at || 0) - (read(b)?.at || 0)); old.slice(0, Math.max(0, old.length - MAX_KEPT + 1)).forEach(drop); }
     try { localStorage.setItem(KEPT + d.id, JSON.stringify({ at: Date.now(), report: report() })); } catch { }
   }
-  /** Sends what earlier visits left behind when they ended before the notice, then this one if it was waiting. */
   function release() {
     for (const k of kept()) { const old = k !== KEPT + d.id && read(k); if (old && Date.now() - old.at < KEEP_FOR) post({ ...old.report, late: 1 }, () => drop(k)); else drop(k); }
     if (holding) { holding = false; send(); }
@@ -44,10 +40,8 @@ window.VISIT = (() => {
     const i = MARKS.indexOf(name); if (i <= last) return; if (i === PLAYABLE) { away = hiddenFor(); hiddenAt = null; }
     d.stages[last = i] = now(); if (i === 0 || i === PLAYABLE || !told()) send();
   }
-  // Runs in a worker, which keeps going while the page is stuck: it asks, and the time until the answer is the freeze. After 5 s without one it reports by itself, because a frozen tab is often closed without another word.
   function watchFreezes(url) {
     const TICK = 500, FREEZE = 1000; let state = null, waiting = false, waited = 0, before = performance.now(), alarm = 5000, sent = 0, freezes = [0, 0, 0, 0];
-    // Sleep stops the worker too, so no single step counts for more than two ticks.
     const step = () => { const t = performance.now(), n = Math.min(t - before, TICK * 2); before = t; return n; };
     const counting = () => { const f = [...freezes], i = state.report.stages.at(-1) === null ? 0 : 2; f[i]++; f[i + 1] = Math.max(f[i + 1], Math.round(waited)); return f; };
     new BroadcastChannel('ludgero_visit').onmessage = () => close();
@@ -69,7 +63,6 @@ window.VISIT = (() => {
     watcher.onerror = v => { v.preventDefault(); watcher = null; };
     watcher.onmessage = ({ data }) => {
       if (!allowed()) return stop(); const thawed = now() - heard > 1000; heard = now(); d.freezes = data; tell(); if (!told()) keep();
-      // Right after a freeze the worker has not counted it yet. The next message has.
       if (now() >= due && !thawed && !document.hidden) { due = now() + Math.min(MAX_GAP, now()); send(); }
     };
     tell();
@@ -78,7 +71,7 @@ window.VISIT = (() => {
   const back = () => { if (document.hidden) return; left = false; if (last < PLAYABLE) away = hiddenFor(); hiddenAt = null; tell(); };
   addEventListener('pagehide', leave); addEventListener('pageshow', back); addEventListener('visibilitychange', () => document.hidden ? leave() : back());
   start();
-  return { allowed, told, start, stop, mark, /** The notice is on screen. */ noticed: () => { seen = true; start(); }, /** `f` gives the frame rate so far, or null. */ follow: f => { pace = f; }, gpu: (gpu, model) => { d.gpu = gpu; d.model = model; }, lost: behind => { d.lost = behind ? 1 : 2; send(); } };
+  return { allowed, told, start, stop, mark, noticed: () => { seen = true; start(); }, follow: f => { pace = f; }, gpu: (gpu, model) => { d.gpu = gpu; d.model = model; }, lost: behind => { d.lost = behind ? 1 : 2; send(); } };
 })();
 </script><script type="module" async src="rede.js?v="></script><script src="tela.js?v="></script><link rel="icon" href="../img/icone-192.png"><link rel="apple-touch-icon" href="../img/icone-ios.png">
 <style>

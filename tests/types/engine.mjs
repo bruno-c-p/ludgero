@@ -1,13 +1,10 @@
-// The types of the calls between the page and the engine, read from the Blood source on every run, so they cannot go stale.
 const NUMBER = { u8: 1, i8: 1, u16: 1, i16: 1, u32: 1, i32: 1, f32: 1, f64: 1, usize: 1 };
 const type = t => { if (t === 'u64' || t === 'i64') return 'bigint'; if (NUMBER[t]) return 'number'; throw new Error(`no JavaScript type for the Blood type ${t}`); };
 
-/** A Blood list crosses as two numbers: where it starts in memory and how many items it has. */
 const parameters = s => s.split(/,(?![^[]*\])/).map(p => p.trim()).filter(Boolean).flatMap(p => {
   const [name, t] = p.split(/:\s*/); return t.startsWith('[') ? [`${name}_at: number`, `${name}_length: number`] : [`${name}: ${type(t)}`];
 });
 
-/** @param {string[]} sources text of every .blood file */
 export function engineTypes(sources) {
   const exports = [], imports = [];
   for (const s of sources) {

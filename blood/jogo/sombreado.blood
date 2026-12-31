@@ -337,8 +337,6 @@ pub const FS_RISCO: str = r"
 in float vA;layout(location=0) out vec4 o;void main(){o=vec4(vec3(.012),vA*.62);}
 ";
 
-/// Em WebGPU, que é como o jogo abre no Mac, o sorteio do ruído (gl_VertexID em fx.js) sai diferente em cada canto do quadro, e não um por grão:
-/// o ruído estica em riscos finos, que é o que se vê na água e na fumaça. `s` refaz essa conta, uma por triângulo, e `h` é a inclinação dela.
 pub const VS_GRAO: str = r"
 layout(location=0) in vec3 aP;layout(location=6) in vec4 aI;layout(location=7) in vec4 aG;out vec2 vG;out vec4 vC;
 void main(){vG=vec2(aP.x*.5,aP.y-.5);vC=aG;gl_Position=VP()*vec4(aI.xyz+(normalize(uC[26].xyz)*vG.x+normalize(uC[27].xyz)*vG.y)*mod(aI.w,32.)*.62,1.);vec4 q=VP()*vec4(aI.xyz,1.);gl_Position.z=q.z/q.w*gl_Position.w;}
@@ -832,8 +830,6 @@ void main(){vec3 n=r(vU),s=vec3(0.);float t=0.;for(int j=0;j<16;j++)for(int i=0;
  ivec2 k=ivec2(gl_FragCoord.xy);vec2 m=unpackHalf2x16(DFG[k.y*16+(k.x&15)]);o=vec4(s/t,k.x<16?m.x:m.y);}
 ";
 
-/// Leva a cor aos degraus de R11F (6 bits de fração, 5 no azul) com um grão que troca de ponto a ponto: a média fica certa e o reflexo
-/// não ganha faixas. Cor que já está num degrau não muda.
 pub const GRAO: str = r"
 vec3 grao(vec3 c){vec3 p=exp2(floor(log2(max(c,vec3(6.2e-5))))-vec3(6.,6.,5.)),u=fract(52.9829189*fract((gl_FragCoord.x+vec3(0.,47.,113.))*.06711056+(gl_FragCoord.y+vec3(0.,17.,59.))*.00583715));return floor(c/p+u)*p;}
 ";

@@ -1,7 +1,7 @@
 import { GAME, PERSON } from '../../game/js/readouts.js';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { abreJogo, le } from './base.mjs';
 
-const BUSY = { Bar: 21, Shop: 18, Restaurant: 12, Gym: 18, School: 17.1, Works: 7 }, ENTERING = 2, LEAVING = 4, SECONDS = 45, LIMIT = 40, AWAY = [3000, 3000];
+const BUSY = { Bar: 21, Shop: 18, Restaurant: 12, Gym: 18, School: 17.1, Works: 7, Steps: 18.8, Forecourt: 12, Playground: 17 }, ENTERING = 2, LEAVING = 4, SECONDS = 45, LIMIT = 40, AWAY = [3000, 3000];
 const source = le('blood/jogo/doorsteps.blood').toString(), STEPS = [...source.slice(source.indexOf('STEPS'), source.indexOf('WORKS')).matchAll(/\((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\)/g)].map(m => m.slice(1).map(Number));
 const DOORS = [...source.matchAll(/kind: \.(\w+), name: "([^"]+)".*?steps: (\d+), long: (\d+)/g)].map(([, kind, name, first, long], k) => ({ k, kind, name, at: STEPS[+first + +long - 1], walk: Array.from({ length: +long - 1 }, (_, i) => Math.hypot(STEPS[+first + i + 1][0] - STEPS[+first + i][0], STEPS[+first + i + 1][1] - STEPS[+first + i][1])).reduce((a, b) => a + b, 0) }));
 

@@ -2237,6 +2237,7 @@ priv fn mexe(mut j: Jogo, dt: f32) {
             j.eu.guiado = j.embarque.tem
             let passava = j.eu.vence.jeito
             if j.embarque.tem { j.embarcando(dt) } else if j.treinando() { j.treina(hip(mx, mz) > 0.5, dt) } else if !mole { j.eu.anda(j.m, j.cid.paredes, j.carros, px / l, pz / l, if j.apontando() { 1.9 } else if j.e.teclas[DEVAGAR_] { 1.5 } else if corre { 7.4 } else { 3.1 }, j.apontando(), pula, dt, mut j.perto) }
+            if !mole && !j.treinando() { j.stop_at_cows(dt) }
             if !mole && j.apontando() { j.eu.yaw = volta(j.eu.yaw + volta(j.e.yaw - j.eu.yaw) * (1.0f32 - std.f32.exp(-22.0f32 * dt))) }
             if j.dirige != .None { j.eu.no_ar = false }
             if !mole && !j.embarque.tem && !j.treinando() { j.fica_junto() }

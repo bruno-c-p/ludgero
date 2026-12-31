@@ -2,6 +2,9 @@
 
 ## Próxima versão
 
+**Muro não deixa passar**
+- Correr contra um muro fino num aparelho lento, ou num travamento, não joga mais ninguém para o outro lado. Carro que empurra alguém contra o muro também não.
+
 **Estrada pra Braço do Norte**
 - O mapa cresceu 2 km para o norte: dá para sair de São Ludgero pela Rodovia Daniel Bruning e chegar na Avenida Felipe Schmidt, já em Braço do Norte, com as ruas, os morros e as casas no lugar de verdade.
 - Quem fica em São Ludgero não baixa nada a mais. O trecho novo vem quando tu chega perto dele.
@@ -19,6 +22,7 @@
 **Missa das 19h**
 - No fim da tarde, a partir das 18h20, quem passeia na praça começa a ir para a Igreja Matriz. Durante a missa a praça esvazia, e às 20h o povo sai pela porta e vai para casa.
 - Quem entra na igreja contigo por perto fica em pé no corredor, cada um no seu lugar, até a missa acabar.
+- Quem passeia na praça não fica mais andando parado contra a parede do palco.
 
 **Polícia**
 - Policial a pé contorna o prédio pelo lado mais curto para chegar em ti, em vez de ficar parado na parede ou sair correndo sem rumo.
@@ -41,6 +45,12 @@
 - Chegar num carro que está do outro lado do muro não atravessa mais a parede.
 - Ir pra lá em cima de um prédio te põe do lado de fora.
 
+**Casas no morro**
+- Casa em terreno inclinado agora tem porão de verdade embaixo, com porta, janela ou garagem, em vez de uma caixa preta.
+- Galpão e aviário não ficam mais enterrados: o terreno foi cortado em volta deles.
+- Algumas casas abaixo da rua ganharam um terraço na frente, com escada que dá para subir.
+- Os pátios de concreto que subiam o morro viraram grama e terra.
+
 **Carona**
 - Na sala, quem pega carona agora anda até a porta, abre, senta e fecha, e desce do mesmo jeito. Se o carro sair com a porta aberta, tu vai junto. Com o carro andando, F entra na hora, como antes.
 
@@ -49,6 +59,7 @@
 
 **Vacas**
 - Vaca agora anda e galopa mexendo as pernas, com o casco firme no chão e a cabeça erguida quando foge. Antes ela deslizava no pasto.
+- Vaca não é mais fantasma: quem anda bate nela, e ela dá um passo para o lado se tu insistir. Ela também para na cerca, em vez de atravessar.
 
 ## 0.5.0 (30/12/2026)
 

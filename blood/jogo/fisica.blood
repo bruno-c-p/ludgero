@@ -760,16 +760,8 @@ pub fn Pessoa.anda(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: 
         }
     }
     if p.no_ar && p.salto < carros.len() { p.entra_no_vao(carros[p.salto]) }
-    p.x += p.vx * dt
-    p.z += p.vz * dt
-    w.perto(p.x, p.z, 1.0, mut perto)
-    for _ in 0..2u64 {
-        for id in perto {
-            let s = w.l[id.to_u64()]
-            if s.topo < p.y + 0.4 || s.base > p.y + 1.7 { continue }
-            p.sai(s)
-        }
-    }
+    w.perto(p.x, p.z, 1.5f32 + hip(p.vx, p.vz) * dt, mut perto)
+    p.slide(w, perto, p.vx * dt, p.vz * dt)
     for c in carros {
         if hip(c.x - p.x, c.z - p.z) > 3.6 { continue }
         let cabe = (c.rapidez() + hip(p.vx, p.vz) + 2.0) * dt
@@ -777,12 +769,12 @@ pub fn Pessoa.anda(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: 
             for _ in 0..3u64 {
                 let (nx, nz, q) = c.barra(p.x, p.y, p.z)
                 let q = std.f32.min(q, cabe)
-                p.empurra_de((nx, nz, q))
+                p.pushed_by(w, perto, (nx, nz, q))
                 cabe -= std.f32.max(q, 0.0)
             }
         } else if p.y + 0.42 < c.y + FROTA[c.tipo].h && p.y + 1.75 > c.y + 0.15 {
             let (nx, nz, q) = c.solido_em(p.y + 0.42).empurra(p.x, p.z, 0.3)
-            p.empurra_de((nx, nz, std.f32.min(q, cabe)))
+            p.pushed_by(w, perto, (nx, nz, std.f32.min(q, cabe)))
         }
     }
     let h = m.pisa(p.x, p.z, p.y + 0.6)
@@ -838,18 +830,21 @@ pub fn Pessoa.anda(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: 
     p.ta += dt
 }
 
-priv fn Pessoa.sai(mut p: Pessoa, s: Solido) {
-    p.empurra_de(s.empurra(p.x, p.z, 0.3))
+const STRIDE: f32 = 0.25
+
+priv fn Pessoa.slide(mut p: Pessoa, w: Paredes, near: [u32], dx: f32, dz: f32) {
+    let n = limita(std.f32.ceil(hip(dx, dz) / STRIDE), 1.0, 24.0)
+    let (x, z) = (dx / n, dz / n)
+    for _ in 0..n.to_u64() {
+        p.x += x
+        p.z += z
+        p.leave_walls(w, near)
+    }
 }
 
-priv fn Pessoa.empurra_de(mut p: Pessoa, para: (f32, f32, f32)) {
-    let (nx, nz, q) = para
+priv fn Pessoa.pushed_by(mut p: Pessoa, w: Paredes, near: [u32], push: (f32, f32, f32)) {
+    let (nx, nz, q) = push
     if q <= 0.0 { return }
-    p.x += nx * q
-    p.z += nz * q
-    let v = p.vx * nx + p.vz * nz
-    if v < 0.0 {
-        p.vx -= nx * v
-        p.vz -= nz * v
-    }
+    p.slide(w, near, nx * q, nz * q)
+    p.pushed((nx, nz, 0.00001))
 }

@@ -109,7 +109,7 @@ pub fn Vacas.tira(mut p: Vacas, i: u64) {
     for c in casas { if c.0 != casa.0 || c.1 != casa.1 { p.casas.push(c) } }
 }
 
-priv fn Vacas.pasta(mut p: Vacas, m: Mundo, px: f32, pz: f32) {
+priv fn Vacas.pasta(mut p: Vacas, m: Mundo, w: Paredes, px: f32, pz: f32, mut near: Vec<u32>) {
     let i = std.f32.floor(px / PASTO).to_i32() + p.so.ate(7).to_i32() - 3
     let k = std.f32.floor(pz / PASTO).to_i32() + p.so.ate(7).to_i32() - 3
     if acaso(i * 7 + 1, k * 5 + 2) > 0.3 { return }
@@ -122,8 +122,53 @@ priv fn Vacas.pasta(mut p: Vacas, m: Mundo, px: f32, pz: f32) {
     for q in 0..n {
         let vx = x + (acaso(q, i) - 0.5) * 40.0
         let vz = z + (acaso(q, k) - 0.5) * 40.0
-        if m.piso(vx, vz) != 0 || m.verde(vx, vz) > 0.3 { continue }
-        p.l.push(Vaca.nova((i, k), q, vx, m.altura(vx, vz), vz, p.so.u() * 6.28, p.so.u() * 9.0))
+        let vy = m.altura(vx, vz)
+        if m.piso(vx, vz) != 0 || m.verde(vx, vz) > 0.3 || w.blocks_cow(vx, vy, vz, mut near) { continue }
+        p.l.push(Vaca.nova((i, k), q, vx, vy, vz, p.so.u() * 6.28, p.so.u() * 9.0))
+    }
+}
+
+const COW_LENGTH: f32 = 1.1
+const COW_WIDTH: f32 = 0.28
+const COW_HEIGHT: f32 = 1.4
+const COW_GIRTH: f32 = 0.45
+
+pub fn Vaca.body(c: Vaca) -> Solido {
+    let (s, co) = std.f32.sin_cos(c.yaw)
+    Solido { x: c.x + s * 0.1, z: c.z + co * 0.1, c: s, s: co, hx: COW_LENGTH * c.tam, hz: COW_WIDTH * c.tam, base: c.y, topo: c.y + COW_HEIGHT * c.tam, r: 0.0 }
+}
+
+priv fn Paredes.blocks_cow(w: Paredes, x: f32, y: f32, z: f32, mut near: Vec<u32>) -> bool {
+    w.perto(x, z, COW_GIRTH, mut near)
+    w.ocupa(near, x, z, COW_GIRTH, y + 0.3, y + COW_HEIGHT)
+}
+
+priv fn Jogo.cow_fits(mut j: Jogo, i: u64, x: f32, z: f32) -> bool {
+    let c = j.vacas.l[i]
+    for k in 0..j.vacas.l.len() {
+        let o = j.vacas.l[k]
+        let d = hip(o.x - x, o.z - z)
+        if k != i && d < 1.5 && d < hip(o.x - c.x, o.z - c.z) { return false }
+    }
+    !j.cid.paredes.blocks_cow(x, c.y, z, mut j.perto)
+}
+
+pub fn Jogo.stop_at_cows(mut j: Jogo, dt: f32) {
+    let most = (hip(j.eu.vx, j.eu.vz) + 2.0) * dt
+    for i in 0..j.vacas.l.len() {
+        let c = j.vacas.l[i]
+        if modulo(c.x - j.eu.x) > 2.0 || modulo(c.z - j.eu.z) > 2.0 { continue }
+        let b = c.body()
+        if b.topo < j.eu.y + 0.4 || b.base > j.eu.y + 1.7 { continue }
+        let (nx, nz, q) = b.empurra(j.eu.x, j.eu.z, 0.3)
+        if q <= 0.0 { continue }
+        j.eu.pushed((nx, nz, std.f32.min(q, most)))
+        j.cid.paredes.perto(j.eu.x, j.eu.z, 1.0, mut j.perto)
+        j.eu.leave_walls(j.cid.paredes, j.perto)
+        if c.longe > 0 || c.corre > 0.0 { continue }
+        j.vacas.l[i].vai = true
+        j.vacas.l[i].rumo = std.f32.atan2(0.0f32 - nx, 0.0f32 - nz)
+        j.vacas.l[i].t = std.f32.max(c.t, 1.5)
     }
 }
 
@@ -139,7 +184,7 @@ pub fn anda_vacas(mut j: Jogo, dt: f32) {
         if j.sala.on { j.saiu_da_rua(v.nid, 0) }
         j.vacas.tira(i)
     }
-    if j.vacas.l.len() <= CHEIO_VACA && !j.sala.calma() { j.vacas.pasta(j.m, px, pz) }
+    if j.vacas.l.len() <= CHEIO_VACA && !j.sala.calma() { j.vacas.pasta(j.m, j.cid.paredes, px, pz, mut j.perto) }
     for i in 0..j.vacas.l.len() {
         let c = j.vacas.l[i]
         let (x0, z0) = (c.x, c.z)
@@ -168,8 +213,10 @@ pub fn anda_vacas(mut j: Jogo, dt: f32) {
             let z = c.z + co * anda * dt
             c.parada = j.m.piso(x, z) != 0 && c.corre <= 0.0
             if !c.parada {
-                c.x = x
-                c.z = z
+                if j.cow_fits(i, x, z) {
+                    c.x = x
+                    c.z = z
+                } else if j.cow_fits(i, x, c.z) { c.x = x } else if j.cow_fits(i, c.x, z) { c.z = z } else { c.parada = true }
             }
         }
         for k in 0..j.carros.len() {
@@ -193,8 +240,11 @@ pub fn anda_vacas(mut j: Jogo, dt: f32) {
                 }
             }
             let l = std.f32.max(hip(dx, dz), 0.01)
-            c.x += dx / l * 0.3
-            c.z += dz / l * 0.3
+            let (x, z) = (c.x + dx / l * 0.3, c.z + dz / l * 0.3)
+            if !j.cid.paredes.blocks_cow(x, c.y, z, mut j.perto) {
+                c.x = x
+                c.z = z
+            }
             c.corre = 5.0
         }
         c.y = j.m.altura(c.x, c.z)
@@ -205,7 +255,7 @@ pub fn anda_vacas(mut j: Jogo, dt: f32) {
     }
 }
 
-pub fn Vaca.passo(c: Vaca) -> (f32, f32) { if c.corre > 0.0 { (2.0, 5.0) } else if c.vai && !c.parada { (1.0, 0.5) } else if c.vai { (1.0, 0.0) } else { (0.0, 0.0) } }
+pub fn Vaca.passo(c: Vaca) -> (f32, f32) { if c.corre > 0.0 && !c.parada { (2.0, 5.0) } else if c.vai && !c.parada { (1.0, 0.5) } else if c.vai { (1.0, 0.0) } else { (0.0, 0.0) } }
 
 pub fn Jogo.assusta_vaca(mut j: Jogo, i: u64) {
     let c = j.vacas.l[i]

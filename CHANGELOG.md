@@ -6,8 +6,9 @@
 - No fim da tarde, a partir das 18h20, quem passeia na praça começa a ir para a Igreja Matriz. Durante a missa a praça esvazia, e às 20h o povo sai pela porta e vai para casa.
 - Quem entra na igreja contigo por perto fica em pé no corredor, cada um no seu lugar, até a missa acabar.
 
-**Muros, cercas e portões**
-- Muro, cerca e portão que aparece no mapa agora também para quem anda. Antes dava para atravessar portão fechado, curral, muro em ladeira e a parede de casa encostada no morro.
+**Muros, cercas, portões e escadas**
+- Muro, cerca e portão que aparece no mapa agora também barra quem anda. Antes dava para atravessar portão fechado, curral, muro em ladeira e a parede de casa encostada no morro.
+- Varanda, escada e pátio alto seguram quem pisa neles. Antes o boneco ficava enterrado até a cintura, como na Praça Espaço da Família.
 
 **Polícia**
 - Policial a pé contorna o prédio pelo lado mais curto para chegar em ti, em vez de ficar parado na parede ou sair correndo sem rumo.

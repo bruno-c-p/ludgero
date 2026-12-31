@@ -1,3 +1,3 @@
 from rural import *
-S = Farm(__name__, [[-235.4, 654.3], [-63.7, 711.9], [-56.5, 724.0], [-56.8, 736.2], [-14.6, 594.8], [6.6, 606.5], [-74.0, 571.7], [-73.2, 652.0], [-74.0, 595.7], [-168.8, 621.1], [-149.5, 556.8], [-163.8, 493.7]], seed=1009, squeeze=True, yards=False, town=True)
+S = Farm(__name__, [[-56.1, -646.2], [6.5, -488.7], [-30.3, -624.7]], seed=1009, squeeze=True, yards=False, town=True, skip_list=['casa 6932'])
 REMOVED, WORKS = S.build()

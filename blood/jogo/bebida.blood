@@ -22,7 +22,7 @@ pub struct Porre {
     pub alcool: f32 = 0.0, pub bebido: f32 = 0.0
     pub gole: f32 = 0.0, pub copo: Copo = .Garrafa, engoliu: bool = true
     solucao: f32 = 6.0, fase: f32 = 0.0, degrau: u32 = 0
-    pub malha: u32 = 0
+    pub malha: u32 = 0, asked: bool = false
 }
 
 priv fn Bebida.preco(b: Bebida, r: Ramo) -> i32 {
@@ -48,6 +48,16 @@ pub fn Jogo.compra_bebida(mut j: Jogo, r: Ramo, codigo: u32) {
         if b.dose < 0.0 { j.porre.alcool = std.f32.max(0.0, j.porre.alcool + b.dose * 0.5) }
     }
 }
+
+pub const DRUNK_WALK: u32 = MUSCULO + 15
+
+pub fn Jogo.bring_drunk_walk(mut j: Jogo) needs { placa.Pagina } {
+    if j.porre.asked || j.porre.bebido < 0.1 { return }
+    j.porre.asked = true
+    placa.Pagina.pede(DRUNK_WALK, "../gente/porre.bin")
+}
+
+pub fn Jogo.easy_pace(j: Jogo) -> f32 { mistura(3.1, 1.25, suave(0.12, 0.4, j.tonto())) }
 
 pub fn Jogo.tonto(j: Jogo) -> f32 { suave(0.12, 0.95, j.porre.alcool) }
 

@@ -1330,6 +1330,10 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
         j.obra.push(Obrando.comeca(q, longe, move v))
         return
     }
+    if id == DRUNK_WALK {
+        j.gente.learn_drunk(aberto(d))
+        return
+    }
     if id >= MUSCULO {
         j.gente.poe_musculo((id - MUSCULO).to_u64(), aberto(d))
         return
@@ -2081,6 +2085,7 @@ priv fn Jogo.elenco_aqui(j: Jogo) -> bool {
 priv fn painel(mut j: Jogo) needs { placa.Pagina } {
     if j.quadro % 2 != 0 { return }
     j.modela_todos()
+    j.bring_drunk_walk()
     let l = j.pol
     let dr = j.drone
     let dentro = j.la_dentro()
@@ -2236,7 +2241,7 @@ priv fn mexe(mut j: Jogo, dt: f32) {
             if mole || j.embarque.tem || j.treinando() { j.eu.vence = Travessia {} }
             j.eu.guiado = j.embarque.tem
             let passava = j.eu.vence.jeito
-            if j.embarque.tem { j.embarcando(dt) } else if j.treinando() { j.treina(hip(mx, mz) > 0.5, dt) } else if !mole { j.eu.anda(j.m, j.cid.paredes, j.carros, px / l, pz / l, if j.apontando() { 1.9 } else if j.e.teclas[DEVAGAR_] { 1.5 } else if corre { 7.4 } else { 3.1 }, j.apontando(), pula, dt, mut j.perto) }
+            if j.embarque.tem { j.embarcando(dt) } else if j.treinando() { j.treina(hip(mx, mz) > 0.5, dt) } else if !mole { j.eu.anda(j.m, j.cid.paredes, j.carros, px / l, pz / l, if j.apontando() { 1.9 } else if j.e.teclas[DEVAGAR_] { 1.5 } else if corre { 7.4 } else { j.easy_pace() }, j.apontando(), pula, dt, mut j.perto) }
             if !mole && j.apontando() { j.eu.yaw = volta(j.eu.yaw + volta(j.e.yaw - j.eu.yaw) * (1.0f32 - std.f32.exp(-22.0f32 * dt))) }
             if j.dirige != .None { j.eu.no_ar = false }
             if !mole && !j.embarque.tem && !j.treinando() { j.fica_junto() }

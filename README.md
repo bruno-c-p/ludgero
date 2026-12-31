@@ -109,6 +109,7 @@ Terrain and satellite data are downloaded the first time. The plan to extend the
 | `embankments.py` | softens the roadside embankment where it is much steeper than the measured hill; runs once, after `street_profiles.py` |
 | `avatars.py` | packs the Rocketbox (MIT) avatars and movements into `game/gente`; needs the GLB files and Node |
 | `actions.py` | retargets the CMU action movements (BVH) to the game's skeleton and writes them to `game/gente/gente.bin`; runs after `avatars.py` and takes the BVH folder |
+| `movements.py`, `fbx.py` | adds more Rocketbox movements to `game/gente/gente.bin` straight from the FBX files; runs after `avatars.py` and takes their folder |
 | `faces.py` | adds to the output of `avatars.py` the facial expressions, where hair and beard grow, and each person's skin and hair color; runs after it and needs the Rocketbox `*_facial.fbx` files |
 | `cow.py` | generates the cow |
 
@@ -229,7 +230,7 @@ Nada aqui dá direito sobre marcas, nomes de lojas ou o brasão da cidade.
 - Relevo do centro e dos morros, e cor, forma e altura de casas sem ficha: Governo de Santa Catarina, SDE/SIGSC, levantamento de 2010 a 2012.
 - Altura de outras casas sem ficha: [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), com valores ajustados.
 - Pessoas e movimentos: Microsoft Rocketbox, MIT.
-- Socos, pulos, freada, levantar do chão e nado: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), uso livre, na conversão para BVH de Bruce Hahne.
+- Socos, pulos, levantar do chão e nado: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), uso livre, na conversão para BVH de Bruce Hahne.
 - Materiais, céus e alguns objetos: ambientCG e Poly Haven, CC0. Lista completa em `game/mat/LICENCAS.csv`.
 - three.js: licença MIT.
 

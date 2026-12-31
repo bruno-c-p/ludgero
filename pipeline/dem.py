@@ -1,16 +1,18 @@
 import numpy as np,math
 from PIL import Image
 from scipy.ndimage import map_coordinates,gaussian_filter
-X0,Y0=5950,9534
-M=np.zeros((13*256,9*256))
-for x in range(9):
-  for y in range(13):
-    a=np.asarray(Image.open(f'dem/{X0+x}-{Y0+y}.png').convert('RGB')).astype(float); M[y*256:y*256+256,x*256:x*256+256]=a[...,0]*256+a[...,1]+a[...,2]/256-32768
-LON,LAT=-49.1761,-28.3266; KX=111320*math.cos(math.radians(LAT))*1.0011; KY=110860
+from world_bounds import CURRENT,LON,LAT,KX,KY
+from elevation_tiles import missing_tiles,sampled_bounds,tile_path,tiles_for
+TILES=tiles_for(sampled_bounds(CURRENT)); X0,Y0=TILES.x0,TILES.y0
+if missing_tiles(TILES): raise SystemExit(f'elevation tiles missing or damaged: {missing_tiles(TILES)}. Run python3 pipeline/elevation_tiles.py')
+M=np.zeros(((TILES.y1-Y0+1)*256,(TILES.x1-X0+1)*256))
+for x,y in TILES:
+  a=np.asarray(Image.open(tile_path(x,y)).convert('RGB')).astype(float); j,i=(y-Y0)*256,(x-X0)*256; M[j:j+256,i:i+256]=a[...,0]*256+a[...,1]+a[...,2]/256-32768
 def ll(x,z): return LON+x/KX, LAT-z/KY
 def samp_srtm(x,z):
   lo,la=ll(x,z); n=2**14
   px=((lo+180)/360*n-X0)*256-.5; py=((1-np.arcsinh(np.tan(np.radians(la)))/math.pi)/2*n-Y0)*256-.5
+  if np.min(px)<0 or np.min(py)<0 or np.max(px)>M.shape[1]-1 or np.max(py)>M.shape[0]-1: raise ValueError('sample outside the elevation tiles: extend the region in world_bounds.py')
   return map_coordinates(M,[py,px],order=1,mode='nearest')
 import os
 from pyproj import Transformer

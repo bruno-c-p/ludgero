@@ -6,7 +6,7 @@ const queue = fs.readdirSync(HERE, { withFileTypes: true }).filter(d => d.isDire
 let failed = 0, skipped = 0; const counts = {};
 const runOne = ([f, c]) => new Promise(ok => {
   if (f === 'sala/live.mjs' && !fs.existsSync(path.join(ROOT, 'servidor/node_modules'))) { skipped++; console.log(`SKIPPED ${f}: run npm ci in servidor/`); return ok(); }
-  const target = path.join(HERE, f), p = f.endsWith('.py') ? spawn('uv', ['run', '-q', '--with', 'z3-solver==4.13.4.0', '--with', 'numpy', 'python', target], { cwd: ROOT }) : spawn(process.execPath, [target, ...(c ? [c] : [])], { cwd: ROOT });
+  const target = path.join(HERE, f), p = f.endsWith('.py') ? spawn('uv', ['run', '-q', '--with', 'z3-solver==4.13.4.0', '--with', 'numpy', '--with', 'scipy', '--with', 'pillow', '--with', 'pyproj', 'python', target], { cwd: ROOT }) : spawn(process.execPath, [target, ...(c ? [c] : [])], { cwd: ROOT });
   let s = ''; p.stdout.on('data', d => s += d); p.stderr.on('data', d => s += d); p.on('error', e => { failed++; console.log(`FAILED ${f}: ${e.message}`); ok(); });
   p.on('close', q => { for (const l of s.split('\n')) { const v = l.match(/^(PROVED|REFUTED|LATENT|TESTED|OPEN)\s+\S/); if (v) { counts[v[1]] = (counts[v[1]] || 0) + 1; console.log(l); } } if (q) { failed++; console.log(`FAILED ${f}${c ? ' ' + c : ''} (exit ${q})\n${s.trim().split('\n').slice(-6).join('\n')}`); } ok(); });
 });

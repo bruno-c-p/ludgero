@@ -70,28 +70,35 @@ pub fn Vida.modelo(v: Vida, u: f32, tem: [bool]) -> u64 {
 
 const CAMINHOES: f32 = 0.17
 const CAMINHAO_PARADO: f32 = 0.05
-const RONDA_FRACA: u64 = 12
+/// Truck models a weak phone keeps in memory, parked ones included.
+const WEAK_TRUCKS: u64 = 13
 const RONDA: f64 = 60.0
 const DESCE_CAMINHAO: f32 = 12.0
 const CARGA_VEM: f32 = 280.0
 
-pub fn Jogo.escolhe_caminhoes(mut j: Jogo, segundos: f64) {
-    let (x, _, z) = j.onde_esta()
-    j.vida.caminhoes.clear()
-    let (perto, qual) = (CARGA_VEM, NAO)
-    for k in 0..CARGAS.len() {
-        let d = hip(CARGAS[k].0 - x, CARGAS[k].1 - z)
-        if d >= perto { continue }
-        perto = d
-        qual = k
+/// Every truck parked within reach, nearest first, then the ones that take turns in traffic. All of the parked ones, because a truck whose
+/// model arrives when the player is already looking at its spot can no longer appear there.
+pub fn Vida.escolhe_caminhoes(mut v: Vida, x: f32, z: f32, weak: bool, segundos: f64) {
+    v.caminhoes.clear()
+    let reached: f32 = -1.0
+    while reached < CARGA_VEM {
+        let (nearest, spot) = (CARGA_VEM, NAO)
+        for k in 0..CARGAS.len() {
+            let d = hip(CARGAS[k].0 - x, CARGAS[k].1 - z)
+            if d <= reached || d >= nearest { continue }
+            nearest = d
+            spot = k
+        }
+        if spot != NAO { v.caminhoes.push(qual_veiculo(CARGAS[spot].3)) }
+        reached = nearest
     }
-    if qual != NAO { j.vida.caminhoes.push(qual_veiculo(CARGAS[qual].3)) }
     let todos: Vec<u64> = []
     for i in 0..VEICULOS { if FROTA[i].caminhao { todos.push(i) } }
     let vez = (segundos / RONDA).to_u64()
-    for k in 0..(if j.peso > 2.5 { RONDA_FRACA } else { todos.len() }) {
+    for k in 0..todos.len() {
+        if weak && v.caminhoes.len() >= WEAK_TRUCKS { break }
         let t = todos[(vez + k) * 7 % todos.len()]
-        if !j.vida.caminhoes.contains(t) { j.vida.caminhoes.push(t) }
+        if !v.caminhoes.contains(t) { v.caminhoes.push(t) }
     }
 }
 
@@ -256,7 +263,7 @@ priv fn tira_veiculos(mut j: Jogo, x: f32, z: f32) -> (f32, u64) {
         let v = j.carros[i]
         let d = hip(v.x - x, v.z - z)
         let q = j.mots[i]
-        let fora = if i == j.meu || v.sala || v.longe > 0 || v.dono == .Jogador || v.dono == .Policia { false } else if v.dono == .Morador { d > 190.0 || (q.passa.some && !j.visto(v.x, v.z)) } else if v.dono == .Transito { d > 330.0 || (urbano && j.ruas.juntas && d > 235.0 && !j.visto(v.x, v.z)) || (d > 90.0 && q.preso > 9.0 && !j.visto(v.x, v.z)) || (d > 120.0 && v.morreu()) } else if q.vaga > 0 { d > 230.0 } else { d > 320.0 }
+        let fora = if i == j.meu || v.owned || v.sala || v.longe > 0 || v.dono == .Jogador || v.dono == .Policia { false } else if v.dono == .Morador { d > 190.0 || (q.passa.some && !j.visto(v.x, v.z)) } else if v.dono == .Transito { d > 330.0 || (urbano && j.ruas.juntas && d > 235.0 && !j.visto(v.x, v.z)) || (d > 90.0 && q.preso > 9.0 && !j.visto(v.x, v.z)) || (d > 120.0 && v.morreu()) } else if q.vaga > 0 { d > 230.0 } else { d > 320.0 }
         if fora {
             j.some(i)
             continue
@@ -300,13 +307,7 @@ pub fn povoa_veiculos(mut j: Jogo, x: f32, z: f32, cheio: bool, noite: f32) {
         j.entra_carro(c, Motorista { vaga: nome })
     }
     let f = j.carros[j.meu]
-    if f.morreu() && f.dono == .Ninguem && f.longe == 0 && hip(f.x - x, f.z - z) > 200.0 {
-        let (vx, vz, yaw, _, cor) = FIXOS[0]
-        let c = Carrinho { x: vx, z: vz, yaw, mao: true, cor, nid: f.nid, num: f.num }
-        c.assenta(j.m, j.cid.paredes)
-        j.carros[j.meu] = c
-        j.mots[j.meu] = Motorista { fixo: 1 }
-    }
+    if f.morreu() && f.dono == .Ninguem && f.longe == 0 && hip(f.x - x, f.z - z) > 200.0 { j.fresh_fusca() }
     for k in 1..FIXOS.len() {
         let (_, _, _, modelo, cor) = FIXOS[k]
         let vx = j.fixos[k][0]
@@ -332,6 +333,15 @@ pub fn povoa_veiculos(mut j: Jogo, x: f32, z: f32, cheio: bool, noite: f32) {
         j.entra_carro(c, Motorista { vaga: nome })
     }
     enche_patios(mut j, x, z, cheio)
+}
+
+pub fn Jogo.fresh_fusca(mut j: Jogo) {
+    let f = j.carros[j.meu]
+    let (x, z, yaw, _, cor) = FIXOS[0]
+    let c = Carrinho { x, z, yaw, mao: true, cor, nid: f.nid, num: f.num }
+    c.assenta(j.m, j.cid.paredes)
+    j.carros[j.meu] = c
+    j.mots[j.meu] = Motorista { fixo: 1 }
 }
 
 priv fn enche_patios(mut j: Jogo, x: f32, z: f32, cheio: bool) {

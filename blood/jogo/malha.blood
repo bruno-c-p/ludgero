@@ -243,26 +243,101 @@ test "quadricular não perde triângulo e separa por lugar" {
 
 pub const GROSSAS: u64 = 3
 
-pub fn Malha.so_com(m: Malha, i: [u32]) -> Malha {
-    let novo: Vec<u32> = Vec.filled(m.conta().to_u64(), 0xFFFFFFFF)
-    let f = Malha.nova()
-    f.i = Vec.with_capacity(i.len())
-    let n: u32 = 0
-    for k in i {
-        let a = k.to_u64()
-        if novo[a] == 0xFFFFFFFF {
-            novo[a] = n
-            n += 1
+/// The mesh with its points merged by cells of `side` meters: a coarse version for far away.
+@overflow(wrap)
+pub fn Malha.clustered(m: Malha, side: f32) -> Malha {
+    let c = Caixa.vazia()
+    for i in 0..m.conta() { c.junta(m.x(i), m.y(i), m.z(i)) }
+    let nx = ((c.x1 - c.x0) / side).to_u64() + 1
+    let ny = ((c.y1 - c.y0) / side).to_u64() + 1
+    let nz = ((c.z1 - c.z0) / side).to_u64() + 1
+    let cells: Vec<u32> = Vec.filled(nx * ny * nz * 16, 0xFFFFFFFF)
+    let went: Vec<u32> = Vec.with_capacity(m.conta().to_u64())
+    let sum: Vec<[f32; 7]> = []
+    let part: Vec<u32> = []
+    for i in 0..m.conta() {
+        let t = m.v[i.to_u64() * PASSO + 3]
+        let k = (((m.x(i) - c.x0) / side).to_u64() + nx * (((m.y(i) - c.y0) / side).to_u64() + ny * ((m.z(i) - c.z0) / side).to_u64())) * 16 + ((t >> 24) & 15).to_u64()
+        if cells[k] == 0xFFFFFFFF {
+            cells[k] = sum.len().to_u32()
+            sum.push([0.0f32; 7])
+            part.push(t & 0xFF000000)
         }
-        f.i.push(novo[a])
+        let g = cells[k].to_u64()
+        went.push(cells[k])
+        let q: [f32; 3] = [m.x(i), m.y(i), m.z(i)]
+        for e in 0..3u64 {
+            sum[g][e] += q[e]
+            let b = (t >> (e.to_u32() * 8)) & 0xFF
+            sum[g][e + 3] += if b > 127 { b.to_f32() - 256.0 } else { b.to_f32() }
+        }
+        sum[g][6] += 1.0
     }
-    f.v = Vec.filled(n.to_u64() * PASSO, 0)
-    for a in 0..novo.len() {
-        if novo[a] == 0xFFFFFFFF { continue }
-        let d = novo[a].to_u64() * PASSO
-        for c in 0..PASSO { f.v[d + c] = m.v[a * PASSO + c] }
+    let f = Malha.nova()
+    for g in 0..sum.len() {
+        let s = sum[g]
+        for e in 0..3u64 { f.v.push(std.f32.to_bits(s[e] / s[6])) }
+        let l = std.f32.max(std.f32.sqrt(s[3] * s[3] + s[4] * s[4] + s[5] * s[5]), 0.001)
+        f.v.push(cabe8(s[3] / l) | cabe8(s[4] / l) << 8 | cabe8(s[5] / l) << 16 | part[g])
+        for _ in 4..PASSO { f.v.push(0) }
+    }
+    for t in 0..m.i.len() / 3 {
+        let (a, b, d) = (went[m.i[t * 3].to_u64()], went[m.i[t * 3 + 1].to_u64()], went[m.i[t * 3 + 2].to_u64()])
+        if a == b || b == d || a == d { continue }
+        for q in [a, b, d] { f.i.push(q) }
     }
     f
+}
+
+test "clustered merges near points and drops the triangle that closed" {
+    let m = Malha.nova()
+    for p in [[0.0f32, 0.0, 0.0], [0.02, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]] {
+        for e in p { m.v.push(std.f32.to_bits(e)) }
+        m.v.push(127 << 16)
+        for _ in 4..PASSO { m.v.push(0) }
+    }
+    for i in [0u32, 1, 2, 0, 2, 3] { m.i.push(i) }
+    let g = m.clustered(0.1)
+    assert(g.conta() == 3 && g.i.len() == 3)
+    assert(modulo(g.x(0) - 0.01) < 0.001 && (g.v[3] >> 16) & 0xFF == 127)
+}
+
+/// Only the points that `i` uses, in the order it uses them. A point shared across one of the `cuts` is stored on both sides, so a range between cuts reads one short run of points.
+pub fn Malha.so_com(m: Malha, move i: Vec<u32>, cuts: [u32]) -> Malha {
+    let novo: Vec<u32> = Vec.filled(m.conta().to_u64(), 0xFFFFFFFF)
+    let used: Vec<u32> = []
+    let base: u32 = 0
+    let q: u64 = 0
+    for k in 0..i.len() {
+        while q < cuts.len() && k.to_u32() >= cuts[q] {
+            base = used.len().to_u32()
+            q += 1
+        }
+        let a = i[k].to_u64()
+        if novo[a] == 0xFFFFFFFF || novo[a] < base {
+            novo[a] = used.len().to_u32()
+            used.push(i[k])
+        }
+        i[k] = novo[a]
+    }
+    let v: Vec<u32> = Vec.with_capacity(used.len() * PASSO)
+    for a in used { for c in a.to_u64() * PASSO..(a.to_u64() + 1) * PASSO { v.push(m.v[c]) } }
+    Malha { v, i }
+}
+
+pub fn Fatias.cuts(f: Fatias, bands: u64) -> Vec<u32> {
+    let c: Vec<u32> = []
+    for g in 0..3u64 { for q in 0..bands { c.push(f.fim[g][q]) } }
+    c
+}
+
+test "a point shared by two ranges is stored in both" {
+    let m = Malha.nova()
+    for x in 0..4u32 { m.v.append_copy([x.to_f32().to_bits(), 0u32, 0u32, 0u32, 0u32, 0u32, 0u32]) }
+    let r = m.so_com([3, 1, 2, 2, 1, 0], [3, 6])
+    assert(r.conta() == 6 && r.i[3] == 3 && r.i[5] == 5)
+    for k in 0..6u64 { assert(r.x(r.i[k]) == [3.0f32, 1.0, 2.0, 2.0, 1.0, 0.0][k]) }
+    assert(m.so_com([3, 1, 2, 2, 1, 0], []).conta() == 4)
 }
 
 pub fn Malha.reparte(m: Malha, mut f: Fatias, mut l: Vec<Pedaco>) -> ([Vec<u32>; 3], [[u32; 3]; 2]) {
@@ -299,7 +374,7 @@ test "repartir não perde triângulo" {
     }
     let (f, l) = m.ordena_em([5, 10])
     let (i, _) = m.reparte(mut f, mut l)
-    let r = [m.so_com(i[0]), m.so_com(i[1]), m.so_com(i[2])]
+    let r = [m.so_com(i[0].clone(), f.cuts(GROSSAS)), m.so_com(i[1].clone(), []), m.so_com(i[2].clone(), [])]
     assert(r[0].i.len() + r[1].i.len() + r[2].i.len() == 30)
     assert(r[1].i.len() == 6 && r[2].i.len() == 6)
     for o in 0..2u64 {

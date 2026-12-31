@@ -1562,8 +1562,11 @@ priv fn refine(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     let q = j.modelos[j.model_at].photos[j.model_photo]
     let size = if j.p.rapido { "c" } else { "m" }
     let name = MODEL_NAMES[j.model_at]
+    let half = j.weak_phone && name != "igreja"
+    if q.kind == 1 { for (m, c) in LEAVES { if m == j.model_at && c == q.material { half = false } } }
+    let side = if half { "#2" } else { "" }
     j.model_sharp = placa.Gl.textura()
-    placa.Pagina.pede_foto(model_photo_id(j), "../arv/photos/$size/$name${q.image}.webp", j.model_sharp, if q.kind == 1 { placa.SRGBA8 } else { placa.RGBA8 })
+    placa.Pagina.pede_foto(model_photo_id(j), "../arv/photos/$size/$name${q.image}.webp$side", j.model_sharp, if q.kind == 1 { placa.SRGBA8 } else { placa.RGBA8 })
 }
 
 priv fn model_photo_id(j: Jogo) -> u32 { if j.model_at == 7 { YARD_PHOTO } else { MODEL_PHOTOS[j.model_at] + j.modelos[j.model_at].photos[j.model_photo].image } }

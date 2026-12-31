@@ -315,7 +315,7 @@ pub fn Pintor.refine(mut p: Pintor) needs { placa.Gl, placa.Pagina } {
     if p.light_ground && k == SIGNS + 3 {
         p.refined += 1
         for q in p.pilhas { q.fecha() }
-        return
+        k += 1
     }
     p.sharp = placa.Gl.textura()
     if k < BODIES { placa.Pagina.pede_foto(160 + k.to_u32(), body_photo(k), p.sharp, if k < 15 { placa.SRGBA8 } else { placa.RGBA8 }) }

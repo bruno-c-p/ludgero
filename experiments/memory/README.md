@@ -34,6 +34,9 @@ Every 30 seconds, after asking the page to collect garbage:
 | `Fr`, `Re`, `Te`, `Pr`, `Sh`, `Ve`, `Bu`, `Qu`, `Sy` | live WebGL objects: framebuffers, renderbuffers, textures, programs, shaders, vertex arrays, buffers, queries, syncs |
 | `audio`, `dec` | audio nodes not yet collected, by kind, and decoded sound in memory out of all that was ever decoded |
 | `veh`, `ppl`, `parts` | vehicles, people and loose car parts in the game |
+| `waiting for` | files and photos the engine asked for and has not received yet. Nothing is printed when there are none |
+
+Before the first sample it prints `start`: the highest footprint of the page's process from the moment the address is opened until Jogar (Play) is pressed, looked at twice a second, and what the page held when it was pressed, before any collection. Chrome counts ArrayBuffers inside its JavaScript heap figure, so `heap` and `array buffers` on that line are mostly the same bytes.
 
 The end of the run prints the first and last value, the highest, and the slope per minute by least squares, leaving out the first two minutes. Everything is also written to `out/<name>.json`, with the memory of both processes by category.
 
@@ -48,6 +51,9 @@ The end of the run prints the first and last value, the highest, and the slope p
 | `--no-collect` | does not ask for garbage collection before each sample, to see what the browser frees by itself |
 | `--renderer` | the GPU name the game reads. An empty one leaves the Mac's |
 | `--save`, `--name` | folder and name of the JSON |
+| `--hour=22` | sets the time of day when the session starts |
+| `--stacks` | records which code made each texture and buffer. The JSON ends with `inventory`: every live texture with its format, size, layers and levels, and every buffer with its size. The names are those of the engine's functions only with a `jogo.wasm` built with `--symbols` |
+| `--sampled` | marks each texture that a draw call sampled, as `used` in `inventory`. It slows the page, so do not read memory or frame rate from such a run |
 | `--browser` | another `chrome-headless-shell` to run |
 
 ## Do not measure this with Playwright's page

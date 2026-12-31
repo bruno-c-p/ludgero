@@ -8,7 +8,7 @@ const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')
 const confere = async (b, s) => !s || !crypto.subtle || hex(await crypto.subtle.digest('SHA-256', b)).startsWith(s);
 let ajudante = null; const perguntas = new Map(); let pergunta = 0;
 if (crypto.subtle && window.Worker) try {
-  ajudante = new Worker(URL.createObjectURL(new Blob(["onmessage=async({data:[k,b]})=>{let r='';try{r=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('')}catch{}postMessage([k,r])}"], { type: 'text/javascript' })));
+  ajudante = new Worker(URL.createObjectURL(new Blob(["onmessage=async({data:[k,b]})=>{let r='';try{const a=await b.arrayBuffer();r=[...new Uint8Array(await crypto.subtle.digest('SHA-256',a))].map(x=>x.toString(16).padStart(2,'0')).join('');a.transfer?.(0)}catch{}postMessage([k,r])}"], { type: 'text/javascript' })));
   ajudante.onmessage = ({ data: [k, r] }) => { perguntas.get(k)?.(r); perguntas.delete(k); }; ajudante.onerror = () => { ajudante = null; for (const f of perguntas.values()) f(''); perguntas.clear(); };
 } catch { }
 const bate = async (b, s) => { const r = ajudante && await new Promise(ok => { perguntas.set(++pergunta, ok); ajudante.postMessage([pergunta, b]); }); return r ? r.startsWith(s) : confere(await b.arrayBuffer(), s); };

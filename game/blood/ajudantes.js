@@ -36,5 +36,5 @@ onmessage = async ({ data: [k, o, b] }) => {
   if (o === 'program') { program = b; return; }
   if (o === 'lean') { lean = true; return; }
   let r = null; try { r = o === 'foto' ? await createImageBitmap(b, OPCAO) : o === 'caps' ? caps(b) : await dado(b); } catch { }
-  postMessage([k, r], r && !(r instanceof Blob) ? [r] : []);
+  postMessage([k, r], r && !(r instanceof Blob) ? [r] : []); if (lean && o === 'caps') b.buffer.transfer?.(0);
 };

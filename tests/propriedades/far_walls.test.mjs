@@ -6,7 +6,7 @@ const LATE = /far_walls/, REACH = constant('block_walls.blood', 'STARTUP_WALLS')
 const open = hold => { let held = 0; const g = abreJogo({ traffic: false, hold: hold ? u => LATE.test(u) && ++held > 0 : null }); g.e.jogo_estado(g.j, 1); return { g, held: () => held }; };
 const run = (g, [x, z, a]) => { g.e.jogo_rua_vazia(g.j); g.e.jogo_enfia(g.j, x - Math.sin(a), g.e.jogo_altura(g.j, x - Math.sin(a), z - Math.cos(a)), z - Math.cos(a)); g.passo(1 / 30); g.e.jogo_anda(g.j, 0, 1); for (let i = 0; i < 33; i++) { g.e.jogo_perdoa(g.j); g.passo(1 / 30); } g.e.jogo_anda(g.j, 0, 0); return (g.n(GAME.x) - x) * Math.sin(a) + (g.n(GAME.z) - z) * Math.cos(a); };
 
-test('startup has every box near the square, and only the far ones come later', () => {
+test('1a87cdc3: startup has every box near the square, and only the far ones come later', () => {
   const blocks = JSON.parse(le('game/blood/quadras.json')), far = readWalls(le('game/blood/far_walls.bin')); assert.ok(far.length > 1000, 'nothing was left for later: this case proves nothing');
   for (const [block, work, boxes] of far) for (const v of boxes) assert.ok(!atStartup(blocks[block].obras[work], v), `${blocks[block].nome}: a box near the square is in far_walls.bin: run world.mjs again`);
   assert.ok(!Object.values(JSON.parse(le('pipeline/blood/startup_files.json'))).flat(2).includes('far_walls.bin'), 'startup downloads the far walls');

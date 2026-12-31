@@ -9,7 +9,7 @@ const DRAWN = [
   ['b_josejorgeschlickmann5', 176.1, -363.01, 2.415], ['b_teofanafim1', -3.25, 357.44, .831], ['antoniop1', -42.26, -349.27, .851], ['wessler', -475.35, 250.88, -1.457], ['b_turibioschmidt', -248.97, -151.69, 2.459],
 ];
 
-test('a wall, fence or gate that is drawn also stops the player, from both sides', t => {
+test('1a87cdc3: a wall, fence or gate that is drawn also stops the player, from both sides', t => {
   abre(); let tried = 0; const crossed = [];
   for (const [what, x, z, a] of DRAWN) {
     g.vai(x, z, a, 15); g.e.jogo_rua_vazia(g.j); step(.1);
@@ -35,7 +35,7 @@ test('a raised floor or a stair that is drawn holds whoever stands on it', () =>
 
 const RAILS = [
   ['backs', 312.97, 56.08, 14.94, -.154], ['b_munstere1', 568.43, 63.62, -172.3, -1.734], ['b_augustowerncke5', -193.04, 59.34, 653, -1.538], ['b_franciscobuss1', -806.99, 63.8, 319.71, -3.094], ['b_conegobernardofuchter6', -868.08, 85.12, 385.7, -3.13],
-  ['b_felipeschlikmann5', -94.98, 55.98, 926.36, -1.521], ['b_alexandredepieri8', -873.15, 87.32, 649.2, .009], ['b_sebastiaoangelosizenando2', 113.64, 86.84, 1131.17, 1.599], ['b_sitio104', 1747.11, 48.74, 609.54, -.513], ['z_gap2', -60.63, 55.52, 416.92, -3.132], ['z_gap16', 731.1, 64.3, 285.22, -.227], ['z_gap22', 983.63, 56.47, 298.07, 1.373],
+  ['b_felipeschlikmann5', -94.98, 55.98, 926.36, -1.521], ['b_alexandredepieri8', -873.15, 87.32, 649.2, .009], ['b_sebastiaoangelosizenando2', 113.64, 86.84, 1131.17, 1.599], ['b_sitio104', 1747.11, 48.74, 609.54, -.513], ['z_gap2', -60.63, 55.52, 416.92, -3.132], ['z_gap16', 731.1, 64.3, 285.22, -.227], ['z_gap22', 983.02, 56.47, 301.11, 1.373],
 ];
 
 test('the railing of a terrace keeps the player on it', () => {

@@ -281,7 +281,7 @@ priv fn Jogo.passenger_side(mut j: Jogo, i: u64, seat: u64) -> f32 {
     let fi = FROTA[v.tipo]
     if seat != 1 || fi.moto || v.rapidez() > STILL || modulo(v.roll) > 0.6 { return 0.0 }
     let lado: f32 = if fi.caronas[0][0] < 0.0 { -1.0 } else { 1.0 }
-    if j.ao_pe(i, (fi.hx + 0.65) * lado, fi.caronas[0][2]).2 { lado } else { 0.0 }
+    if j.way_out(j.carros[i], (fi.hx + 0.65) * lado, fi.caronas[0][2]) { lado } else { 0.0 }
 }
 
 pub fn Jogo.board_beside(mut j: Jogo, i: u64, seat: u64) -> bool {

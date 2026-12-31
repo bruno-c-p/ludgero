@@ -534,7 +534,7 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
         }
         if p.dist < 26.0 && p.visto {
             let so = Sorte.de(j.quadro, p.lin + 1)
-            j.povo.l[i].corpo.expressa(j.gente.jeitos[p.lin], p.corpo.b == CORRE_, j.tempo + p.lin.to_f32(), luz, dt, mut so)
+            j.povo.l[i].corpo.expressa(j.gente.jeitos[p.lin], p.corpo.b == CORRE_ || p.corpo.b == DISPARA, j.tempo + p.lin.to_f32(), luz, dt, mut so)
         }
         let p = j.povo.l[i]
         let n: u64 = if p.dist < 22.0 { 1 } else if p.dist < 45.0 { 2 } else if p.dist < 80.0 { 4 } else { 8 }

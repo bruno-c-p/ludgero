@@ -69,34 +69,38 @@ def smooth_rotations(Q,s):
   Q=Q.copy()
   for k in range(1,len(Q)): Q[k]=np.where((Q[k]*Q[k-1]).sum(-1,keepdims=True)<0,-Q[k],Q[k])
   Q=smooth(Q,s,axis=0,mode='nearest'); return Q/np.linalg.norm(Q,axis=-1,keepdims=True)
-def mirror(R,Q):
-  W=fk(R,Q)[1]; D=qm(W,qi(W0[None])); pairs=[B.index(('R' if n[0]=='L' else 'L')+n[1:]) if n[:2] in('L ','R ') else i for i,n in enumerate(B)]; D=D[:,pairs]*[1,-1,-1,1]; W=qm(D,W0[None])
-  N=Q.copy()
-  for i in range(23): N[:,i]=W[:,i] if PA[i]<0 else qm(qi(W[:,PA[i]]),W[:,i])
-  return R*[-1,1,1],N
-ACTS=[('socos','143_23',4,96,'standing'),('pulo','16_01',18,62,'air'),('salto','127_25',6,42,'air'),('freia','127_05',6,74,'standing'),('costas','140_08',30,168,'lying'),('brucos','139_16',36,132,'lying'),('nada','126_10',201,260,'loop')]
+ACTS=[('socos','143_23',4,96,'standing'),('pulo','16_01',18,62,'air'),('salto','49_05',9,34,'air'),('costas','140_08',30,168,'lying'),('brucos','139_16',36,132,'lying'),('nada','126_10',201,260,'loop')]
+RETIRED={'salto2','freia2'}
 def build(folder,name,clip_id,i,f,style):
   R,Q=retarget(folder/f'{int(clip_id[:-3]):03d}/{clip_id}.bvh'); Q=smooth_rotations(Q,.6); R=smooth(R,.6,axis=0,mode='nearest')
   if style=='loop':
     m=8; w=np.linspace(0,1,m)[:,None]; q=Q[i:f].copy(); r=R[i:f].copy(); r-=np.linspace(0,1,f-i)[:,None]*(R[f]-R[i])
     for k in range(m): q[-m+k]=nlerp(Q[f-m+k],Q[i-m+k],w[k]); r[-m+k]=r[-m+k]*(1-w[k])+(R[i-m+k]-(R[i]-r[0]))*w[k]
     R,Q=face_forward(r,q); joints=fk(R,Q)[0]; d=(joints[:,6]-joints[:,1]).mean(0); g=ax(1,-np.arctan2(d[0],d[2])); R=qr(g,R); Q[:,0]=qm(g,Q[:,0]); R-=R.mean(0); return R,Q,None
-  R,Q=R[i:f],Q[i:f]; R,Q=face_forward(R,Q,-1 if style=='lying' else 0) if name!='freia' else face_forward(R,Q,-1); y=sole_height(R,Q)
+  R,Q=R[i:f],Q[i:f]; R,Q=face_forward(R,Q,-1 if style=='lying' else 0); y=sole_height(R,Q)
   if style=='air': R[:,1]-=y
   elif style=='lying': R[:,1]-=np.median(y[-20:]); P=fk(R,Q)[0]; R[:,1]+=np.maximum(0,smooth(np.maximum(0,.055-P[:,1:23,1].min(1)),2)); m=.5*(P[-1,18]+P[-1,22]); R-=[m[0],0,m[2]]
   else: R[:,1]-=smooth(y,3,mode='nearest')
   d=None
-  if name in('salto','freia','pulo'):
+  if name in('salto','pulo'):
     c=smooth(R[:,[0,2]],2.5,axis=0,mode='nearest'); R[:,[0,2]]-=c; d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]; d=(d-d[-1]).round(3).tolist()
   elif name=='socos': R[:,[0,2]]-=smooth(R[:,[0,2]],12,axis=0,mode='nearest')
   return R,Q,d
 def planes(v,e):
   u=np.rint(np.asarray(v)/e).astype(int); d=np.diff(u,axis=0,prepend=0).T.ravel(); assert np.abs(d).max()<32768; z=(d<<1)^(d>>63); return (z&255).astype('u1').tobytes()+(z>>8).astype('u1').tobytes()
-def save(L):
-  end=min([a['q'] for a in J['ac']]) if 'ac' in J else len(BL); blob=bytearray(BL[:end]); J['ac']=[]
-  for name,R,Q,d in L:
-    q=np.where(Q[:,:23,3:]<0,-Q[:,:23],Q[:,:23])[...,:3]; a=dict(nome=name,n=len(R),fps=30,hq=round(float(HQ),4)); a['q']=len(blob); blob+=planes(q.reshape(len(R),-1),1/16000); a['r']=len(blob); blob+=planes(R,1/8000)
+def pack(r,q):
+  q=np.where(q[...,3:]<0,-q,q)[...,:3]; return planes(q.reshape(len(q),-1),1/16000),planes(r,1/8000)
+def store(acts,loops={}):
+  people=J['av'][-1]['Q']; late={k:c for k,c in J['cl'].items() if c['q']>people}; tail=[c['q'] for c in list(late.values())+J['ac']]; blob=bytearray(BL[:min(tail)]) if tail else bytearray(BL)
+  size=lambda c,bones: (c['n']*bones*6,c['n']*6)
+  old=lambda c,bones: (BL[c['q']:c['q']+size(c,bones)[0]],BL[c['r']:c['r']+size(c,bones)[1]])
+  put=lambda c,parts: c.update(q=len(blob),r=len(blob)+len(parts[0])) or blob.extend(parts[0]+parts[1])
+  kept=[(c,old(c,NB)) for k,c in late.items() if k not in loops]+[(a,old(a,23)) for a in J['ac'] if a['nome'] not in RETIRED and a['nome'] not in {n for n,*_ in acts}]
+  for c,parts in kept: put(c,parts)
+  for name,(r,q,about) in loops.items(): J['cl'][name]=dict(n=len(r),**about); put(J['cl'][name],pack(r,q))
+  J['ac']=[a for a,_ in kept if 'nome' in a]
+  for name,r,q,d in acts:
+    a=dict(nome=name,n=len(r),fps=30,hq=round(float(HQ),4)); put(a,pack(r,q[:,:23])); J['ac'].append(a)
     if d: a['d']=d
-    J['ac'].append(a)
   h=json.dumps(J,separators=(',',':')).encode(); h+=b' '*(-len(h)%4); z=gzip.compress(struct.pack('<I',len(h))+h+bytes(blob),9,mtime=0); print('gente.bin',FILE.stat().st_size,'->',len(z)); FILE.write_bytes(z)
-if __name__=='__main__': p=Path(sys.argv[1]); L=[(a[0],*build(p,*a)) for a in ACTS]; L+=[(n+'2',*mirror(R,Q),d) for n,R,Q,d in L if n in('salto','freia')]; save(L)
+if __name__=='__main__': p=Path(sys.argv[1]); store([(a[0],*build(p,*a)) for a in ACTS])

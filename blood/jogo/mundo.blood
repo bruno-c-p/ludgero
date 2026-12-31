@@ -2,12 +2,14 @@ namespace jogo
 
 pub const X0: f32 = -4296.0
 pub const ALTO: f32 = 9000.0
-pub const Z0: f32 = -3196.0
+pub const Z0: f32 = -5244.0
 pub const CX: i32 = 16
-pub const CZ: i32 = 20
+pub const CZ: i32 = 24
+pub const NORTH: i32 = 4
 pub const LADO_X: f32 = 8192.0
-pub const LADO_Z: f32 = 10240.0
+pub const LADO_Z: f32 = 12288.0
 pub const LADO_CHUNK: f32 = 512.0
+pub const TOWN_Z0: f32 = -3196.0
 pub const JAN: i32 = 8
 pub const NA_JANELA: u64 = 64
 const BEIRA_H: u64 = 129
@@ -27,6 +29,8 @@ pub struct Mundo {
     pub rio: Vec<f32>
     pub casas: Vec<u8>
     pub pontes: Vec<Vao>
+    pub north: bool
+    seam: Vec<u8>
 }
 
 pub struct Vaga_ {
@@ -45,7 +49,7 @@ pub fn Mundo.novo() -> Mundo {
     for _ in 0..NA_JANELA { vagas.push(Vaga_ { id: SEM_CHUNK, cheio: false, pedido: false, ladrilhos: ladrilhos_lisos(0), sobra: [], laje: [], campo: [] }) }
     Mundo {
         bx: 0, bz: 0, mudou: [], vagas, h: Vec.filled(NA_JANELA * PONTOS_H, 0), qual: Vec.filled(NA_JANELA * LADRILHOS_H, 0), qual_sobra: Vec.filled(NA_JANELA * LADRILHOS_H, 0), qual_laje: Vec.filled(NA_JANELA * LADRILHOS_H, 0),
-        mata: Vec.filled(NA_JANELA * MASCARA_H, 0), terra: Vec.filled(NA_JANELA * MASCARA_H, 0), grosso: Vec.filled(((CX * 16 + 1) * (CZ * 16 + 1)).to_u64(), 0), faixa: [], rio: [], casas: Vec.filled((CX * 8 * CZ * 8).to_u64(), 0), pontes: []
+        mata: Vec.filled(NA_JANELA * MASCARA_H, 0), terra: Vec.filled(NA_JANELA * MASCARA_H, 0), grosso: Vec.filled(((CX * 16 + 1) * (CZ * 16 + 1)).to_u64(), 0), faixa: [], rio: [], casas: Vec.filled((CX * 8 * CZ * 8).to_u64(), 0), pontes: [], north: false, seam: []
     }
 }
 
@@ -101,14 +105,43 @@ pub fn acaso(a: i32, b: i32) -> f32 {
 
 @overflow(wrap)
 pub fn Mundo.longe(mut m: Mundo, d: [u8]) -> Vec<u8> {
-    let n = m.grosso.len()
-    let q = (CX * 8 * CZ * 8).to_u64()
-    let (w, h) = ((CX * 32).to_u64(), (CZ * 32).to_u64())
+    let (w, north) = ((CX * 32).to_u64(), (NORTH * 32).to_u64())
+    m.faixa = Vec.filled((CX * 8 * CZ * 8).to_u64() * 2, 0)
+    let v: Vec<u8> = Vec.filled(w * north * 2, 128)
+    let town = m.coarse(d, NORTH, CZ - NORTH)
+    m.seam = town[0..w * 2].to_vec()
+    for y in 0..north { for x in 0..w * 2 { v[y * w * 2 + x] = m.seam[x] } }
+    v.append_copy(town)
+    let (points, squares, n) = ((CX * 16 + 1).to_u64(), (CX * 8).to_u64(), m.faixa.len() / 2)
+    let (first_point, first_square) = ((NORTH * 16).to_u64() * points, (NORTH * 8).to_u64() * squares)
+    for k in 0..first_point { m.grosso[k] = m.grosso[first_point + k % points] }
+    for k in 0..first_square {
+        m.faixa[k] = m.faixa[first_square + k % squares]
+        m.faixa[n + k] = m.faixa[n + first_square + k % squares]
+    }
+    v
+}
+
+pub fn Mundo.north_ground(mut m: Mundo, d: [u8]) -> Vec<u8> {
+    let v = m.coarse(d, 0, NORTH)
+    v.append_copy(m.seam)
+    v
+}
+
+@overflow(wrap)
+priv fn Mundo.coarse(mut m: Mundo, d: [u8], from: i32, rows: i32) -> Vec<u8> {
+    let (points, squares) = ((CX * 16 + 1).to_u64(), (CX * 8).to_u64())
+    let n = points * (rows * 16 + 1).to_u64()
+    let q = squares * (rows * 8).to_u64()
+    let (w, h) = ((CX * 32).to_u64(), (rows * 32).to_u64())
     let v: Vec<u8> = Vec.filled(w * h * 2, 128)
     if d.len() < 8 + n * 2 + q * 4 + w * h * 2 { return v }
-    for k in 0..n { m.grosso[k] = u16le(d, 8 + k * 2).to_u16() }
-    m.faixa = Vec.with_capacity(q * 2)
-    for k in 0..q * 2 { m.faixa.push(u16le(d, 8 + n * 2 + k * 2).to_u16()) }
+    let (first_point, first_square, all) = ((from * 16).to_u64() * points, (from * 8).to_u64() * squares, m.faixa.len() / 2)
+    for k in 0..n { m.grosso[first_point + k] = u16le(d, 8 + k * 2).to_u16() }
+    for k in 0..q {
+        m.faixa[first_square + k] = u16le(d, 8 + n * 2 + k * 2).to_u16()
+        m.faixa[all + first_square + k] = u16le(d, 8 + n * 2 + (q + k) * 2).to_u16()
+    }
     let at = 8 + n * 2 + q * 4
     for c in 0..2u64 {
         for y in 0..h {
@@ -121,6 +154,8 @@ pub fn Mundo.longe(mut m: Mundo, d: [u8]) -> Vec<u8> {
     }
     v
 }
+
+pub fn chunk_number(id: u32) -> i32 { id.to_i32() - NORTH * CX }
 
 pub fn Mundo.grosso_em(m: Mundo, i: i32, j: i32) -> u16 {
     let u = std.num.min(std.num.max(i, 0), CX * 128)
@@ -175,7 +210,7 @@ pub fn Mundo.falta(mut m: Mundo, x: f32, z: f32, reach: f32) -> u32 {
     let melhor: f32 = 1.0e9
     let qual = NA_JANELA
     for k in 0..NA_JANELA {
-        if m.vagas[k].id == SEM_CHUNK || m.vagas[k].cheio || m.vagas[k].pedido || !chunk_touches(m.vagas[k].id, x, z, reach) { continue }
+        if m.vagas[k].id == SEM_CHUNK || m.vagas[k].cheio || m.vagas[k].pedido || !m.north && chunk_number(m.vagas[k].id) < 0 || !chunk_touches(m.vagas[k].id, x, z, reach) { continue }
         let i = m.vagas[k].id.to_i32() % CX
         let j = m.vagas[k].id.to_i32() / CX
         let d = hip(X0 + (i.to_f32() + 0.5) * LADO_CHUNK - x, Z0 + (j.to_f32() + 0.5) * LADO_CHUNK - z)

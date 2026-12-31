@@ -3,7 +3,8 @@ namespace jogo
 pub const CABECA: str = r"#version 300 es
 precision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DArrayShadow;
 uniform vec4 uC[66];
-#define MUNDO vec4(-4296.,-3196.,8192.,10240.)
+#define MUNDO vec4(-4296.,-5244.,8192.,12288.)
+#define FOTO_(at) max(((at)-vec2(MUNDO.x,uC[65].w))/vec2(MUNDO.z,MUNDO.y+MUNDO.w-uC[65].w),vec2(0.))
 #define uJan uC[65].xy
 #define ALTURAS float par_(ivec2 p){vec2 q=texelFetch(uAlt,p,0).xy*255.;return q.x+q.y*256.;} \
 float alto_(ivec2 p){p=clamp(p,ivec2(0),ivec2(MUNDO.zw*.25));ivec2 d=p-ivec2(uJan);if(min(d.x,d.y)>=0&&max(d.x,d.y)<1024)return par_(p&1023)/50.; \
@@ -31,7 +32,7 @@ float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fr
 
 pub const DE_NOITE: str = r"#define NOITE
 uniform highp usampler2D uPos;
-vec3 lampada(uvec4 a){return vec3(float(a.x)*.125-4296.,float(a.y)/64.-100.,float(a.z)/6.-3196.);}
+vec3 lampada(uvec4 a){return vec3(float(a.x)*.125+MUNDO.x,float(a.y)/64.-100.,float(a.z)*.25+MUNDO.y);}
 ";
 
 pub const LUZES: str = r"
@@ -225,7 +226,7 @@ vec3 torto(vec3 N,vec3 P,vec2 u,vec2 d,float f){vec3 a=dFdx(P),b=dFdy(P);vec2 s=
 ";
 
 pub const LUGAR: str = r"
-vec3 lugar_(vec4 a){if(a.w>0.&&a.w<1.5)return a.xyz/a.w;float y=floor(a.w/4096.),r=a.w-y*4096.,z=floor(r/64.);return vec3((a.x*64.+r-z*64.)/512.-4296.,(a.y*16.+y)/1024.-128.,(a.z*64.+z)/400.-3196.);}
+vec3 lugar_(vec4 a){if(a.w>0.&&a.w<1.5)return a.xyz/a.w;float y=floor(a.w/4096.),r=a.w-y*4096.,z=floor(r/64.);return vec3((a.x*64.+r-z*64.)/512.+MUNDO.x,(a.y*16.+y)/1024.-128.,(a.z*64.+z)/288.+MUNDO.y);}
 ";
 
 pub const VS_CIDADE: str = r"

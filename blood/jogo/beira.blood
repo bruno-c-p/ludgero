@@ -35,7 +35,7 @@ pub fn Beira.nova() -> Beira {
 pub fn Beira.le(mut b: Beira, move d: Vec<u8>) {
     for k in 0..u32le(d, 0).to_u64() {
         let o = 4 + k * 12
-        b.blocos.push(Canteiro_ { i: u16le(d, o).to_i32(), j: u16le(d, o + 2).to_i32(), at: u32le(d, o + 4).to_u64(), t: u32le(d, o + 8).to_u64(), d: [] })
+        b.blocos.push(Canteiro_ { i: u16le(d, o).to_i32(), j: u16le(d, o + 2).to_i32() + NORTH * 8, at: u32le(d, o + 4).to_u64(), t: u32le(d, o + 8).to_u64(), d: [] })
     }
     b.d = d
 }
@@ -276,13 +276,17 @@ pub fn Guias.vazias() -> Guias { Guias { l: [], d: [] } }
 
 pub fn Guias.de(d: [u8], j: Json) -> Guias {
     let g = Guias.vazias()
+    g.add(d, j)
+    g
+}
+
+pub fn Guias.add(mut g: Guias, d: [u8], j: Json) {
     for q in j.itens(j.em(j.em(0, "mesh"), "curb")) {
         let o = std.num.min(j.num(j.item(q, 2)).to_u64(), d.len())
         let n = std.num.min(j.num(j.item(q, 3)).to_u64(), (d.len() - o) / 8)
         g.l.push((j.num(j.item(q, 0)).to_i32(), j.num(j.item(q, 1)).to_i32(), g.d.len(), n))
         for k in o..o + n * 8 { g.d.push(d[k]) }
     }
-    g
 }
 
 priv fn Guias.no_bloco(g: Guias, bi: i32, bj: i32) -> Vec<f32> {

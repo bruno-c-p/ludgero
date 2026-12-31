@@ -1,5 +1,15 @@
 # Mudanças
 
+## 0.6.0 (31/12/2026)
+
+**Estrada pra Braço do Norte**
+- O mapa cresceu 2 km para o norte: dá para sair de São Ludgero pela Rodovia Daniel Bruning e chegar na Avenida Felipe Schmidt, já em Braço do Norte, com as ruas, os morros e as casas no lugar de verdade.
+- Quem fica em São Ludgero não baixa nada a mais. O trecho novo vem quando tu chega perto dele.
+- O centro de Braço do Norte e a igreja ainda não estão no mapa.
+
+**Conserto**
+- Passar voando num topo de morro, no máximo do carro, podia travar o jogo. Não trava mais.
+
 ## 0.5.0 (30/12/2026)
 
 **Garagem de verdade**

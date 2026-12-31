@@ -332,7 +332,8 @@
         "game/blood/quintal.webp": "game/blood/quintal.m.webp",
         "game/blood/mato0.webp": "game/blood/mato0.m.webp",
         "game/blood/mato2.webp": "game/blood/mato2.m.webp",
-        "game/blood/mato3.webp": "game/blood/mato3.m.webp"
+        "game/blood/mato3.webp": "game/blood/mato3.m.webp",
+        "game/data/mask.webp": "game/blood/light/mask.webp"
       }
     },
     "gauges.mjs": {

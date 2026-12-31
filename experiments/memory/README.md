@@ -270,7 +270,7 @@ The runtime has no count of what it has allocated, so this is where the memory g
 | pavement maps | 3.0 |
 | files received and turned into blocks | 4.8, and 7.9 more while playing |
 
-58 MB at Jogar and 68 MB after 5 minutes. The vehicle, tree and people meshes are dropped once they are on the GPU: the functions that read them keep only the measures. What would need a look with a count inside the runtime is what stays of the files that arrive whole (the world, the detail of the centre, the woods mask).
+58 MB at Jogar and 68 MB after 5 minutes. The meshes of vehicles and of trees, church and objects are dropped once they are on the GPU: `poe_carro` and `poe_modelo` keep only the measures. The people's were not read. What would need a look with a count inside the runtime is what stays of the files that arrive whole (the world, the detail of the centre, the woods mask).
 
 ### The rest
 

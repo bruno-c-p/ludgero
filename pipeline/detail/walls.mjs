@@ -48,7 +48,7 @@ export function dress(mesh, f, kind, commerce, tally) {
         const n = Math.max(1, Math.round((b - a) / SPACING)), step = (b - a) / n, side = !k && road && b - a > 7 && styles() < .5 && levelHere(f, a + step / 2, .5) ? 0 : -1;
         for (let i = 0; i < n; i++) {
           const c = a + (i + .5) * step; if (i === side && blank(f, c - .5, c + .5, .25, 2.1)) { doorAt(mesh, f, c, .9, 2.1, wood); tally.doors++; touched = 1; continue; }
-          const small = !k && n > 3 && i === n - 1 && high, [w, h] = small ? [.6, .5] : size, at = small ? y + .65 : y; if (step < w + .5 || !blank(f, c - w / 2, c + w / 2, at, at + h)) continue; windowAt(mesh, f, c, at, w, h, frame, Math.floor(roll() * 90)); tally.windows++; touched = 1;
+          const small = !k && n > 3 && i === n - 1 && high, [w, h] = small ? [.6, .5] : size, at = small ? y + .65 : y; if (step < w + .5 || !blank(f, c - w / 2, c + w / 2, at, Math.min(f.H - .3, at + h + .75))) continue; windowAt(mesh, f, c, at, w, h, frame, Math.floor(roll() * 90)); tally.windows++; touched = 1;
         }
       }
     }

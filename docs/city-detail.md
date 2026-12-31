@@ -29,7 +29,7 @@ Nothing is placed in a street, on a sidewalk, in water, on a pitch, on a parking
 - A repeated shape is stored once per block and placed many times.
 - Small parts sit after `l` in the index list, so the far version of the block leaves them out.
 - The blocks of the opening (`pipeline/blood/startup_files.json`) get no yards, walls or roofs, and the ones the opening loads in their far version keep that file as it was.
-- Collision travels in the block file, in `props`: `[x, z, cos, sin, half length, half width, base, top]`, heights from the ground. `Cidade.put_props` installs it when the near version of the block arrives. It is not in `quadras.json`, which the opening downloads.
+- The walls of the blocks themselves are split between `quadras.json` and `far_walls.bin` by `world.mjs`; the detail is in neither. Its collision travels in the block file, in `props`: `[x, z, cos, sin, half length, half width, base, top]`, heights from the ground. `Cidade.put_props` installs it when the near version of the block arrives. `drawn_solids.mjs` skips meshes marked `detail`.
 - Tall grass does not grow on drawn ground, nor on pitches (`relva_em` in `capim.blood`).
 
 ## Running it

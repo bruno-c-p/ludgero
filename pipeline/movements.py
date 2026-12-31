@@ -1,4 +1,4 @@
-import sys
+import gzip, json, struct, sys
 from pathlib import Path
 
 import numpy as np
@@ -8,6 +8,9 @@ from fbx import Fbx, qmul
 
 LOOPS = {'f_dispara': 'f_run_fast_01', 'm_dispara': 'm_run_fast_01'}
 LOOP_FPS = 30
+DRUNK = {'f_porre': 'f_walk_drunk', 'm_porre': 'm_walk_drunk'}
+DRUNK_FPS = 15
+DRUNK_FILE = A.FILE.parent / 'porre.bin'
 STOPS = [('freia', 'm_run_stop', 4, 38), ('para', 'm_walk_stop', 20, 50)]
 BODY = {'f': 0, 'm': 6}
 NB = A.NB
@@ -78,6 +81,24 @@ def sole(av, r, q, hip):
     return round(float(np.percentile(heights, 30)), 4)
 
 
+def store_drunk(folder):
+    blob, clips, soles = bytearray(), {}, [0] * len(A.J['av'])
+    for name, file in DRUNK.items():
+        r, q, fps, speed = loop(folder / f'{file}.max.fbx', name[0], DRUNK_FPS)
+        hip = A.J['cl'][name[:2] + 'anda']['hq']
+        a, b = A.pack(r, q)
+        clips[name] = dict(n=len(r), fps=round(fps, 4), v=round(float(speed), 4), hq=hip, q=len(blob), r=len(blob) + len(a))
+        blob += a + b
+        for av, body in enumerate(A.J['av']):
+            if body['s'] == name[0]:
+                soles[av] = sole(av, r, q, hip)
+        print(name, len(r), 'frames', round(speed, 2), 'm/s')
+    head = json.dumps(dict(cl=clips, sola=soles), separators=(',', ':')).encode()
+    head += b' ' * (-len(head) % 4)
+    DRUNK_FILE.write_bytes(gzip.compress(struct.pack('<I', len(head)) + head + bytes(blob), 9, mtime=0))
+    print('porre.bin', DRUNK_FILE.stat().st_size)
+
+
 if __name__ == '__main__':
     folder = Path(sys.argv[1])
     loops = {}
@@ -90,3 +111,4 @@ if __name__ == '__main__':
         loops[name] = r, q, dict(fps=round(fps, 4), v=round(float(speed), 4), hq=hip)
         print(name, len(r), 'frames', round(speed, 2), 'm/s')
     A.store([(name, *stop(folder / f'{file}.max.fbx', start, end)) for name, file, start, end in STOPS], loops)
+    store_drunk(folder)

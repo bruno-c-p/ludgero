@@ -5,7 +5,7 @@ const RESERVED_FOR: f32 = 25.0
 const CALLS_FROM: f32 = 32.0
 const NEAR_COUNTER: f32 = 9.5
 const SITS_DOWN: f32 = 0.5
-const IN_SIGHT: f32 = 32.0
+const SHOWS_CARRIED: f32 = 32.0
 const CARRIED: [u64; 3] = [2, 6, 9]
 
 @derive(Copy, Eq)
@@ -163,7 +163,7 @@ pub fn Jogo.paint_carried(mut j: Jogo) needs { placa.Gl } {
     for i in 0..j.povo.l.len() {
         let p = j.povo.l[i]
         if left == 0 { return }
-        if p.carries == .Nothing || !p.visto || p.dist > IN_SIGHT || (p.faz != .Calcada && p.faz != .Passeio) { continue }
+        if p.carries == .Nothing || !p.visto || p.dist > SHOWS_CARRIED || (p.faz != .Calcada && p.faz != .Passeio) { continue }
         left -= 1
         let hand = j.gente.na_mao(p.corpo.av, p.lin)
         let body = lugar(p.x, p.y, p.z, p.yaw, 0.0, 0.0)

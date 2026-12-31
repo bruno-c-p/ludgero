@@ -418,7 +418,7 @@ priv fn Jogo.send_visitors(mut j: Jogo, fill: bool, max: f32) {
     let who = NAO
     for i in 0..j.povo.l.len() {
         let p = j.povo.l[i]
-        if p.faz != .Calcada || p.visit != .None || p.longe > 0 || p.watches { continue }
+        if p.faz != .Calcada || p.visit != .None || p.longe > 0 || p.watches || p.shy > j.tempo { continue }
         let far = hip(p.x - dx, p.z - dz)
         if far >= best { continue }
         best = far

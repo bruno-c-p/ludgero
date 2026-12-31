@@ -1,5 +1,4 @@
-const wait = s => new Promise(r => setTimeout(r, s * 1000)), oneDecimal = x => x.toFixed(1).replace('.', ',');
-const PLACES = [['avenida à noite', 29.5, -70.3, -2.29, 22], ['praça de dia', 41, -28, 0, 15]];
+import { PLACES, classify, createTable, oneDecimal, wait } from './partes.js?v=';
 const BATCH = 4, PAIRS = 8, MIN_PAIRS = 4, ENOUGH_MS = 1600, REBUILD = [3, 10];
 const FLAT = 1, SHADOW = 2, FOG = 4, REFLECTION = 8, LAMPS = 16, TEXTURES = 32;
 const without = (...l) => ({ some: d => d.c && l.includes(d.q) });
@@ -26,7 +25,6 @@ const PARTS = [
   ['com o dobro dos pontos', { escala: Math.SQRT2 }],
 ];
 const SHORT_PARTS = ['nada mudado', 'pontos de uma cor só', 'prédios de uma cor só', 'terreno de uma cor só', 'sem ler a sombra', 'sem postes e faróis', 'bordas com 4 amostras', 'sem pintar os pontos', 'sem desenhar nada', 'sombra vazia', 'sem os efeitos depois da cena', 'sem árvores de perto', 'sem plantas'];
-const classify = (l, v, f) => { const a = l.replace(/^aL,/, 'aP,'); return a === 'aP,aN,aC,aU,aW' || a === 'aP,aN,aT,aC,aU,aW' ? 'prédio' : a === 'aP,aI' ? 'terreno' : a === 'aP,aN,aT,aC,aW' ? 'carro' : a === 'aP,aI,aG' && /uJ\.x-12/.test(v) ? 'retrato' : a === 'aP,aN,aC,aU,aI,aG' ? 'árvore' : /aX/.test(a) ? 'gente' : a === 'aP,aN,aT,aC,aU,aW,aI,aG' ? /float s8\(/.test(v) ? 'planta' : 'objeto' : /aI|aG/.test(a) ? 'planta' : /^aP,aN(,aC|,aA|$)/.test(a) ? 'rua' : !a && /ceu|nuvem/i.test(f) ? 'céu' : ''; };
 const names = new WeakMap(), uniformLocations = new WeakMap();
 export function instrument(f) {
   const s = f.match(/out vec4 (\w+)/); if (!s) return f;
@@ -37,7 +35,7 @@ export function instrument(f) {
   insertAfter(/void le\(int k,vec2 u\)\{/, 'if((uTest&32)!=0){mA=mB=vec4(.5);return;}'); insertAfter(/void esc_\(int l,vec2 p\)\{/, 'if((uTest&32)!=0){mA=mB=vec4(.5);return;}');
   return f.replace(/precision highp float;/, m => m + 'uniform highp int uTest;').replace(/void main\(\)/, 'void fullMain_()') + `\nvoid main(){if((uTest&1)!=0){${s[1]}=vec4(.2,.25,.3,1.);return;}fullMain_();}\n`;
 }
-export function registerProgram(p, v, f) { names.set(p, classify([...v.matchAll(/layout\(location=\d+\) in \w+ (\w+)/g)].map(m => m[1]).join(','), v, f)); }
+export function registerProgram(p, v, f) { const inputs = [...v.matchAll(/layout\(location=\d+\) in \w+ (\w+)/g)].map(m => m[1]).join(','); names.set(p, inputs ? classify(inputs, v) : /ceu|nuvem/i.test(f) ? 'céu' : ''); }
 
 export async function measureGpuCost({ canvas, gl, version, renderFrame, goTo, enterPlay, setScale, baseScale, release, screen }) {
   while (!window.READY) await wait(.1);
@@ -81,7 +79,6 @@ export async function measureGpuCost({ canvas, gl, version, renderFrame, goTo, e
   }
   hiddenStyle.remove(); window.PARADO = 0; const resolution = `${canvas.width}×${canvas.height}`, note = `${resolution} · sombra ${shadowSize}`; window.CUSTO_ = { T, nomes: [...activeNames], pontos: resolution };
   if (screen) return screen.finish(T, note);
-  panel.textContent = ''; panel.style.inset = '0'; const q = document.createElement('table'); q.style.cssText = 'border-spacing:0;font-variant-numeric:tabular-nums';
-  for (const [i, l] of [['', ...PLACES.flatMap(l => [`${l[0]}, fps`, 'ms', 'diferença'])], ...T].entries()) { const r = q.insertRow(); l.forEach((s, k) => { const c = r.insertCell(); c.textContent = s; c.style.cssText = `padding:0 10px 0 0;${k ? 'text-align:right;' : ''}${i ? '' : 'font-weight:700'}`; }); }
+  panel.textContent = ''; panel.style.inset = '0'; const q = createTable([['', ...PLACES.flatMap(l => [`${l[0]}, fps`, 'ms', 'diferença'])], ...T]);
   const p = document.createElement('div'); p.textContent = `Tempo até a placa terminar o quadro, e os quadros por segundo que ele daria sem o limite da tela. Diferença no tempo: contra o quadro inteiro, em pares alternados. ${note} · Blood ${version}`; panel.append(q, p);
 }

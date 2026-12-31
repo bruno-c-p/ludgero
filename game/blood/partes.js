@@ -1,6 +1,6 @@
 import { GAME } from '../js/readouts.js';
-const espera = s => new Promise(r => setTimeout(r, s * 1000)), oneDecimal = x => x.toFixed(1).replace('.', ',');
-const PLACES = [['avenida à noite', 29.5, -70.3, -2.29, 22], ['praça de dia', 41, -28, 0, 15]];
+export const wait = s => new Promise(r => setTimeout(r, s * 1000)), oneDecimal = x => x.toFixed(1).replace('.', ',');
+export const PLACES = [['avenida à noite', 29.5, -70.3, -2.29, 22], ['praça de dia', 41, -28, 0, 15]];
 const without = (...l) => ({ some: d => !d.s && l.includes(d.q) });
 const PARTS = [
   ['tudo ligado', null],
@@ -21,6 +21,7 @@ const PARTS = [
   ['tudo ligado, no fim', null],
 ];
 const classify = (l, v) => { const a = l.replace(/^aL,/, 'aP,'); return a === 'aP,aN,aC,aU,aW' || a === 'aP,aN,aT,aC,aU,aW' ? 'prédio' : a === 'aP,aI' ? 'terreno' : a === 'aP,aN,aT,aC,aW' ? 'carro' : a === 'aP,aI,aG' && /uJ\.x-12/.test(v) ? 'retrato' : a === 'aP,aN,aC,aU,aI,aG' ? 'árvore' : /aX/.test(a) ? 'gente' : a === 'aP,aN,aT,aC,aU,aW,aI,aG' ? /float s8\(/.test(v) ? 'planta' : 'objeto' : /aI|aG/.test(a) ? 'planta' : /^aP,aN(,aC|,aA|$)/.test(a) ? 'rua' : ''; };
+export { classify };
 let leaving = false;
 const K = 'gtasl_blood_partes', save = d => { if (leaving) return; try { localStorage.setItem(K, JSON.stringify(d)); } catch { } }, load = () => { try { return JSON.parse(localStorage.getItem(K)); } catch { return null; } };
 const frameDoublingNote = () => { if (!document.body.classList.contains('dedo')) return ''; let r; try { r = JSON.parse(localStorage.getItem('gtasl_ritmo')); } catch { } const f = x => Math.round(1000 / x); return (document.body.dataset.dobra ? ' · medido com meio quadro' : '') + (r?.sem && r?.com ? ` · Jogando: ${f(r.sem)} fps com quadro inteiro, ${f(r.com)} com meio, ficou no ${r.liga ? 'meio' : 'inteiro'}` : ''); };
@@ -29,10 +30,14 @@ const createButton = (t, f) => { const b = document.createElement('button'); b.t
 const openPanel = () => { const c = document.createElement('div'); c.dataset.measurement = ''; c.style.cssText = 'position:fixed;inset:auto 0 0 0;z-index:99;background:#0b0f14;color:#fff;font:12px/1.4 system-ui,sans-serif;padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));max-height:100%;overflow:auto'; document.body.append(c); return c; };
 const HEADERS = { partes: [['fps', ...PLACES.flatMap(l => [l[0], 'jogo ms', 'espera'])], 'Cada linha: quadros por segundo com aquela parte desligada. Jogo: ms do processador por quadro. Espera: vezes por segundo em que a tela pediu um quadro e a placa ainda devia três.'],
   custo: [['', ...PLACES.flatMap(l => [`${l[0]}, fps`, 'ms', 'diferença'])], 'Fps: quantos quadros por segundo daria sem o limite da tela. Ms: tempo até a placa terminar um quadro. Diferença: no tempo, contra tudo ligado.'] };
+export function createTable(rows) {
+  const q = document.createElement('table'); q.style.cssText = 'border-spacing:0;font-variant-numeric:tabular-nums';
+  for (const [i, l] of rows.entries()) { const r = q.insertRow(); l.forEach((s, k) => { const c = r.insertCell(); c.textContent = s; c.style.cssText = `padding:0 10px 0 0;${k ? 'text-align:right;' : ''}${i ? '' : 'font-weight:700'}`; }); }
+  return q;
+}
 function showResults(panel, T, note, version, onBack = () => reloadPage(false), kind = 'partes') {
   const [header, text] = HEADERS[kind] || HEADERS.partes;
-  panel.textContent = ''; panel.style.inset = '0'; if (window.TELA?.h < 400) panel.style.font = '11px/1.35 system-ui,sans-serif'; const q = document.createElement('table'); q.style.cssText = 'border-spacing:0;font-variant-numeric:tabular-nums';
-  for (const [i, l] of [header, ...T].entries()) { const r = q.insertRow(); l.forEach((s, k) => { const c = r.insertCell(); c.textContent = s; c.style.cssText = `padding:0 10px 0 0;${k ? 'text-align:right;' : ''}${i ? '' : 'font-weight:700'}`; }); }
+  panel.textContent = ''; panel.style.inset = '0'; if (window.TELA?.h < 400) panel.style.font = '11px/1.35 system-ui,sans-serif'; const q = createTable([header, ...T]);
   const buttons = document.createElement('div'), content = document.createElement('div'); content.style.cssText = 'display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px'; buttons.style.cssText = 'flex:1 1 130px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px 0'; buttons.append(createButton('Voltar pro jogo', onBack), createButton('Medir de novo', () => reloadPage(true))); content.append(q, buttons);
   const p = document.createElement('div'); p.style.marginTop = '6px'; p.textContent = `${text} ${note} · Blood ${version} · Manda um print deste quadro.`; panel.append(content, p);
 }
@@ -68,12 +73,12 @@ export async function measureParts({ enterPlay, e, jogo, canvas, gl, version, en
   const previous = load(); if (previous && !previous.fim && previous.T) { save({ ...previous, fim: 1 }); showResults(openPanel(), previous.T, `A página fechou sozinha depois de: ${previous.parou}`, previous.versao || version); return; }
   const [panel, status] = openBanner();
   try { await navigator.wakeLock?.request('screen'); } catch { }
-  while (!window.READY) await espera(.1);
+  while (!window.READY) await wait(.1);
   const sampleFrames = s => new Promise(r => { let n = 0, t = 0, c = 0; const e0 = stallCount(); onFrame((dt, js) => { t += dt; c += js; n++; if (t > s * 1000) { onFrame(null); r([n * 1000 / t, c / n, (stallCount() - e0) * 1000 / t]); } }); }), T = PARTS.map(p => [p[0]]), resolution = `${canvas.width}×${canvas.height}`;
   await na(enterPlay);
   for (const [place, x, z, yaw, hora] of PLACES) {
-    await na(() => e.jogo_vai(jogo, x, z, yaw, hora)); for (let i = 0; i < 100 && (await espera(.1), n(GAME.placeReady) !== 1); i++); await espera(5);
-    for (const [i, [part, r]] of PARTS.entries()) { status.textContent = `Medindo ${place}: ${part} (${i + 1} de ${PARTS.length})`; applyRule(r); await espera(.8); const [f, c, q] = await sampleFrames(2.5); T[i].push(oneDecimal(f), oneDecimal(c), oneDecimal(q)); applyRule(null); if (r?.escala) setScale(baseScale); save({ T, parou: `${place}, ${part}`, versao: version, fim: 0 }); }
+    await na(() => e.jogo_vai(jogo, x, z, yaw, hora)); for (let i = 0; i < 100 && (await wait(.1), n(GAME.placeReady) !== 1); i++); await wait(5);
+    for (const [i, [part, r]] of PARTS.entries()) { status.textContent = `Medindo ${place}: ${part} (${i + 1} de ${PARTS.length})`; applyRule(r); await wait(.8); const [f, c, q] = await sampleFrames(2.5); T[i].push(oneDecimal(f), oneDecimal(c), oneDecimal(q)); applyRule(null); if (r?.escala) setScale(baseScale); save({ T, parou: `${place}, ${part}`, versao: version, fim: 0 }); }
   }
   const note = `${resolution} · sombra ${shadowSize}`; save({ T, nota: note, versao: version, fim: 1 }); panel.style.display = 'block'; showResults(panel, T, note, version); window.PARTES_ = T;
 }

@@ -22,14 +22,17 @@ def rectangle(c, u, hx, hz):
 
 def obstacles():
     from gaps import block_works, corners
-    bodies = []
+    W, bodies, claimed = world_(), [], set()
     for f in glob.glob(f'{GAME}arv/q/*.bin'):
         name = os.path.basename(f)[:-4]
         if name.startswith('z_pitch'):
             continue
-        for o in block_works(name)['obras']:
+        block = block_works(name)
+        claimed |= {tuple(t) for t in block['tira']}
+        for o in block['obras']:
             bodies += [Polygon(corners(o, *s[:4])).buffer(.3) for s in o['solidos'] if s[5] > .5]
-    for r in world_().roads:
+    bodies += [Polygon(W.plan(b)).buffer(.3) for b in W.b if b[0] != 6 and tuple(round(v, 1) for v in b[3]) not in claimed]
+    for r in W.roads:
         if len(r['P']) > 1 and r['c'] not in ('footway', 'path', 'steps', 'cycleway'):
             from shapely.geometry import LineString
             bodies.append(LineString(r['P']).buffer(r['w'] / 2 + max(r['cal'])))
@@ -63,7 +66,8 @@ def fit(area, bodies, tree):
 
 
 def fields():
-    parks = [(kind, outline(p)) for _, kind, p in world_().w['parks'] if kind in ('pitch', 'stadium')]
+    town = world_().w['north']['z']
+    parks = [(kind, outline(p)) for _, kind, p in world_().w['parks'] if kind in ('pitch', 'stadium') and min(p[1::2]) > town]
     pitches, stadiums, bodies = [p for k, p in parks if k == 'pitch'], [p for k, p in parks if k == 'stadium'], obstacles()
     tree, found = STRtree(bodies), []
     for p in pitches:

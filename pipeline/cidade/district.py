@@ -5,7 +5,7 @@ from district_pieces import *
 import aerial
 from district_houses import KINDS, assemble_house, choose, signature
 COMUM = 1; HERE = os.path.dirname(os.path.abspath(__file__)); GAME = os.path.join(HERE, '../../game/'); FICHAS = os.environ.get('FICHAS', '/mnt/project-files/gta-sao-ludgero/referencias/ruas/')
-ORIGINAL_IDS = ((0, 0), (49, 1), (159, 3), (4638, 9), (4641, 10), (4702, 11), (4705, 12), (5013, 14), (8904, -8855), (8905, -8745), (8907, -4266), (8913, -4263), (8914, -4202), (8915, -4199), (8916, -3891), (8918, -1235)); SURVEYED = 8918
+ORIGINAL_IDS = ((0, 0), (49, 1), (159, 3), (4638, 9), (4641, 10), (4702, 11), (4705, 12), (5013, 14), (8904, -8855), (8905, -8745), (8907, -4266), (8913, -4263), (8914, -4202), (8915, -4199), (8916, -3891), (8918, -1235), (9681, 0)); SURVEYED = 8918
 def original_id(i): return i + next(d for a, d in reversed(ORIGINAL_IDS) if i >= a) if i >= 0 else i
 class World:
     def __init__(m):

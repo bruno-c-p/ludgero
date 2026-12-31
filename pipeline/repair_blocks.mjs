@@ -22,9 +22,9 @@ export function writeBlock({ block }) {
   return pack(Buffer.concat([head, text, ...parts]));
 }
 
-const meshes = block => [...block.obras.flatMap(w => w.malhas.filter(g => g.de === undefined)), ...block.comum], shellOf = w => w.malhas.find(g => g.de === undefined);
+const meshes = block => [...block.obras.flatMap(w => w.malhas.filter(g => g.de === undefined)), ...block.comum], shellOf = w => w.malhas.find(g => g.de === undefined && !g.base);
 const axes = w => { const l = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]); return [(w.b[0] - w.a[0]) / l, (w.b[1] - w.a[1]) / l]; };
-const split = file => { const b = unpack(gunzipSync(file)), n = b.readUInt32LE(0); return [JSON.stringify(JSON.parse(b.subarray(4, 4 + n))), b.subarray(4 + n)]; }, sameContent = (a, b) => { const [[ja, da], [jb, db]] = [split(a), split(b)]; return ja === jb && da.equals(db); };
+const content = ({ block }) => JSON.stringify(block, function (key, value) { return this.data && key !== 'data' && (key === 'i' || key in COLUMNS) ? 0 : ArrayBuffer.isView(value) ? Buffer.from(value.buffer, value.byteOffset, value.byteLength).toString('base64') : value; }), sameContent = (a, b) => content(readBlock(a)) === content(readBlock(b));
 const toWorld = (w, x, z) => { const [e, s] = axes(w); return [w.a[0] + e * x - s * z, w.a[1] + s * x + e * z]; }, toLocal = (w, X, Z) => { const [e, s] = axes(w), x = X - w.a[0], z = Z - w.a[1]; return [x * e + z * s, z * e - x * s]; };
 const position = (g, i) => [0, 1, 2].map(k => g.m[k] + g.data.p[i + g.n * k] / 65535 * g.e[k]), material = (g, i) => g.T[g.data.k[i]][0], quantized = (g, k, v) => Math.round((v - g.m[k]) / g.e[k] * 65535);
 

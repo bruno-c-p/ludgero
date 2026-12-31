@@ -6,7 +6,7 @@ const cow = (i, k) => g.e.jogo_vaca(g.j, i, k), step = (n, dt = DT) => { for (le
 const pasture = ([x, z]) => { g.vai(x, z, 0, 15); g.e.jogo_rua_vazia(g.j); step(200, .05); return Array.from({ length: g.n(GAME.cowCount) }, (_, i) => i).filter(i => !cow(i, RUNS) && Math.hypot(cow(i, X) - x, cow(i, Z) - z) < 250); };
 const depth = (i, x, z) => { const dx = x - cow(i, X), dz = z - cow(i, Z), s = Math.sin(cow(i, HEADING)), c = Math.cos(cow(i, HEADING)); return Math.min(1 - Math.abs(dx * s + dz * c - .1), .25 - Math.abs(dx * c - dz * s)); };
 
-test('nobody on foot walks or runs through a cow, from any side', t => {
+test('c4f370c7: nobody on foot walks or runs through a cow, from any side', t => {
   abre(); let tried = 0; const through = [];
   for (const where of PASTURES) for (const i of pasture(where).slice(0, 6)) for (const [a, dt] of [[0, 1 / 60], [1.6, 1 / 30], [3.2, 1 / 25], [4.8, 1 / 12]]) {
     const x = cow(i, X) - Math.sin(a) * 3, z = cow(i, Z) - Math.cos(a) * 3; g.vai(x, z, a, 15); g.e.jogo_rua_vazia(g.j); if (cow(i, RUNS)) continue;

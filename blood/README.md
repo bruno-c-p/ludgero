@@ -328,9 +328,22 @@ The corridor to Braço do Norte (z < -3196) is not part of startup. Its files ar
 | `game/blood/north/coarse.bin` | its coarse terrain, in the format of `longe.bin` | `pipeline/blood/ground_tiles.py` |
 | `game/blood/north/ground.webp`, `mask.webp` | the aerial photo of the whole world, and the woods mask of the north | `pipeline/north.py` |
 | `game/blood/north/pavement.bin`, `pavement/N.bin` | its asphalt, sidewalks and lamp posts | `pipeline/blood/join_north.mjs` |
+| `game/blood/far_walls.bin` | collision of drawn walls and raised floors more than 400 m from the start: see "Collision of the city blocks" | `pipeline/blood/world.mjs` |
 | `game/blood/far_plants.bin` | plants that do not stand on the ground loaded at startup. The game asks for it when it opens, a jump waits for it, and until its trunks can be hit the world stops before reaching them | `pipeline/blood/split_plants.mjs`, after `weeds.mjs` |
 
 Nothing that depends on ground height can be assembled before `Mundo.tem` says the chunk is there. These stay whole in memory: the lists of buildings and streets, the walls that stop whoever hits them, the list of hand-placed plants, the aerial photo and the woods mask.
+
+## Collision of the city blocks
+
+`solidos`, in `quadras.json`, are the boxes that stop people, vehicles and the camera. `pipeline/blood/world.mjs` takes them from `game/arv/q/lista.json` and `pipeline/blood/drawn_solids.mjs` completes them from the meshes in `game/arv/q`:
+
+- A garden wall on a slope follows the ground, and a flight of stairs is one box. After the six numbers of a box (`x0, x1, z0, z1, base, top`), the seventh says which side is cut (0 for x, 1 for z), and each number after it is one of that many equal pieces: how far it goes up or down, in centimeters.
+- A floor drawn 0.36 to 2.25 m above the ground, of 0.7 m² or more, holds whoever stands on it: porches, landings, raised yards. Lower slabs raise the ground itself (`Mundo.assoalha`).
+- Anything drawn between 0.45 and 1.5 m above the ground, 2 m or longer, that nothing stops yet, gets a box: gates, railings, corrals, the uphill side of a house. Lawn, lights, posts and plants do not. On a raised floor or a terrace the same is measured from the floor, from 1 m of length on, so a railing holds whoever stands behind it.
+
+Of these, only the ones within `STARTUP_WALLS` (400 m) of the start are in `quadras.json`. The others are in `game/blood/far_walls.bin`, and `jogo/block_walls.blood` puts them up. The game asks for that file as soon as it opens, a jump waits for it, and until it is in place the world stops 40 m before the first missing box, so nobody goes through a wall that has not arrived. A box that moved there leaves an empty `[]` in its place, because `fundo` points at boxes by position.
+
+Nothing new stands within 1.6 m of a street, where vehicles and pedestrians go, nor on a parking spot of `patios.blood`: one car that no longer fits changes all the traffic that comes after it.
 
 ## Far versions
 

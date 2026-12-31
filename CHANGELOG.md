@@ -31,6 +31,13 @@
 - Quem entra na igreja contigo por perto fica em pé no corredor, cada um no seu lugar, até a missa acabar.
 - Quem passeia na praça não fica mais andando parado contra a parede do palco.
 
+**Muros, cercas, portões e escadas**
+- Muro, cerca e portão que aparece no mapa agora também barra quem anda. Antes dava para atravessar portão fechado, curral, muro em ladeira e a parede de casa encostada no morro.
+- Varanda, escada e pátio alto seguram quem pisa neles. Antes o boneco ficava enterrado até a cintura, como na Praça Espaço da Família.
+- O guarda-corpo do terraço segura quem está em cima. Antes tu passava por ele e caía.
+- Policial e gente correndo não atravessam mais muro fino quando o jogo está lento ou quando um carro empurra.
+- Policial que desiste de ti volta para a viatura sem ficar andando de um lado para o outro na ponta do muro.
+
 **Polícia**
 - Policial a pé contorna o prédio pelo lado mais curto para chegar em ti, em vez de ficar parado na parede ou sair correndo sem rumo.
 - Se não tem como te alcançar, ele desiste depois de um tempo, e volta para a viatura se ela estiver parada. Se tu sair do lugar, ele vem de novo.

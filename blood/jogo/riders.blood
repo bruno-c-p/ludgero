@@ -3,7 +3,7 @@ namespace jogo
 const HESITATES: f32 = 1.1
 const GOES_AROUND: f32 = 2.4
 const TURNS_BY_FOOT: f32 = 1.9
-const GIVES_UP: f32 = 20.0
+const OUT_OF_PATIENCE: f32 = 20.0
 const NEW_ROUTE: f32 = 8.0
 const BY_FOOT: f32 = 1.5
 const WAYS: [f32; 9] = [0.6, -0.6, 1.1, -1.1, 1.7, -1.7, 2.4, -2.4, 3.14]
@@ -74,7 +74,7 @@ pub fn Jogo.ride_around(mut j: Jogo, mut c: Carrinho, mut q: Motorista, wants: f
         q.passa = p
     }
     q.held = if wants > 0.3 && c.rapidez() < 0.45 { q.held + dt } else { std.f32.max(0.0, q.held - dt) }
-    if q.idle > GIVES_UP && !q.passa.visto { q.passa.some = true }
+    if q.idle > OUT_OF_PATIENCE && !q.passa.visto { q.passa.some = true }
     if q.held < HESITATES && q.idle < HESITATES * 4.0 { return false }
     if j.em() == .None && hip(j.eu.x - c.x, j.eu.z - c.z) < 3.0 && j.tempo > q.passa.calado {
         q.passa.calado = j.tempo + 9.0

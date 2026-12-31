@@ -1132,6 +1132,7 @@ priv fn monta(mut j: Jogo) needs { placa.Gl } {
     let inteira = b.longe || j.cid.quadras[k].perto.fase != .Pronta
     match b.passo {
         1 => {
+            if !b.longe { j.cid.put_props(k, b.j, j.m) }
             b.dados = []
             b.j = Json { texto: [], nos: [] }
             if b.malha.i.len() == 0 {

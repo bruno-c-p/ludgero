@@ -51,6 +51,7 @@ pub struct Quadra {
     pub box_ends: Vec<u32>
     pub grossa: bool
     pub caixa: Caixa
+    pub propped: bool = false
 }
 
 /// The range of the plain box of building `w` in the shared mesh.
@@ -378,6 +379,17 @@ priv fn solidos(mut p: Paredes, j: Json, o: u64, ob: Obra) {
         let wx = ob.x + ob.e * x - ob.s * z
         let wz = ob.z + ob.s * x + ob.e * z
         p.poe(Solido { x: wx, z: wz, c: ob.e, s: ob.s, hx: (v[1] - v[0]) / 2.0, hz: (v[3] - v[2]) / 2.0, base: ob.y + v[4], topo: ob.y + v[5], r: 0.0 })
+    }
+}
+
+pub fn Cidade.put_props(mut c: Cidade, k: u64, j: Json, m: Mundo) {
+    if c.quadras[k].propped { return }
+    c.quadras[k].propped = true
+    for i in j.itens(j.em(0, "props")) {
+        let v = j.nums(i)
+        if v.len() < 8 { continue }
+        let y = m.altura(v[0], v[1])
+        c.paredes.poe(Solido { x: v[0], z: v[1], c: v[2], s: v[3], hx: v[4], hz: v[5], base: y + v[6], topo: y + v[7], r: 0.0 })
     }
 }
 

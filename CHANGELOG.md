@@ -14,12 +14,16 @@
 **Polícia**
 - Policial a pé contorna o prédio pelo lado mais curto para chegar em ti, em vez de ficar parado na parede ou sair correndo sem rumo.
 - Se não tem como te alcançar, ele desiste depois de um tempo, e volta para a viatura se ela estiver parada. Se tu sair do lugar, ele vem de novo.
+- Policial não acena mais "oi" enquanto te prende.
 - Com três estrelas ou mais, policial que não te enxerga vem atrás em vez de ficar mirando na parede.
 
 **Sair e entrar no carro**
 - Quem desce do carro encostado no muro sai pela outra porta, por trás ou pela frente, e nunca do outro lado do muro. Sem lugar nenhum, sobe no teto. Vale também para policial e carona.
 - Chegar num carro que está do outro lado do muro não atravessa mais a parede.
 - Ir pra lá em cima de um prédio te põe do lado de fora.
+
+**Carona**
+- Na sala, quem pega carona agora anda até a porta, abre, senta e fecha, e desce do mesmo jeito. Se o carro sair com a porta aberta, tu vai junto. Com o carro andando, F entra na hora, como antes.
 
 **Conexão lenta**
 - Quando tu corres mais rápido do que a cidade chega pela internet, o jogo espera e agora avisa: aparece "Carregando a cidade…" e some assim que dá pra seguir. Antes a tela só parava, parecendo travada.

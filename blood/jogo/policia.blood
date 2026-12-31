@@ -4,6 +4,7 @@ const CHEGA_ESTRELA: [f32; 5] = [18.0, 38.0, 60.0, 82.0, 100.0]
 const VIATURAS: [u64; 6] = [0, 1, 2, 3, 5, 6]
 const RECADOS: [str; 6] = ["", "A polícia tá de olho em ti!", "Duas estrelas. Já ligaram pra tua mãe.", "Três estrelas! Agora é tiro.", "Quatro estrelas! Chamaram Braço do Norte.", "CINCO ESTRELAS! Veio até de Tubarão!"]
 const APAGADO: f32 = 4.2
+const WALKS_IN: f32 = 90.0
 pub const PRESO: u32 = 1
 pub const LASCOU: u32 = 2
 pub const APAGOU: u32 = 3
@@ -75,6 +76,8 @@ pub fn Jogo.assusta(mut j: Jogo, x: f32, z: f32, r: f32) {
         j.povo.l[q].faz = .Foge
         j.povo.l[q].foge = 8.0f32 + j.vida.so.u() * 4.0
         j.povo.l[q].lider = 0
+        j.povo.l[q].alarm = false
+        j.povo.l[q].watches = false
     }
     for i in 0..j.carros.len() {
         let c = j.carros[i]
@@ -361,7 +364,8 @@ pub fn Jogo.vigia(mut j: Jogo, dt: f32) {
     let (x, _, z) = j.onde_esta()
     if j.pol.estrelas > 0 {
         let perto = false
-        for c in j.carros { if c.dono == .Policia && c.longe == 0 && !c.morreu() && hip(c.x - x, c.z - z) < 105.0 { perto = true } }
+        for i in 0..j.carros.len() { if j.carros[i].dono == .Policia && j.carros[i].longe == 0 && j.mots[i].dentro > 0 && !j.carros[i].morreu() && hip(j.carros[i].x - x, j.carros[i].z - z) < 105.0 { perto = true } }
+        for p in j.povo.l { if j.hunts(p) { perto = true } }
         if perto { j.pol.sumiu = 0.0 } else {
             j.pol.sumiu += dt
             if j.pol.sumiu > 9.0 + j.pol.estrelas.to_f32() * 4.0 {
@@ -391,7 +395,7 @@ pub fn Jogo.chama_policia(mut j: Jogo) {
             continue
         }
         let d = hip(v.x - x, v.z - z)
-        if (d > 380.0 || (quer == 0 && d > 90.0) || (d > 60.0 && (v.morreu() || j.mots[i].morto(v)))) && !j.visto(v.x, v.z) {
+        if (d > 380.0 || (quer == 0 && d > 90.0 && !j.mots[i].on_call()) || (d > 60.0 && (v.morreu() || j.mots[i].morto(v)))) && !j.visto(v.x, v.z) {
             j.some(i)
             continue
         }
@@ -404,6 +408,12 @@ pub fn Jogo.chama_policia(mut j: Jogo) {
             continue
         }
         if quer == 0 && v.dono == .Policia {
+            j.carros[i].sirene = false
+            j.mots[i].waits += 0.22
+            if j.mots[i].dentro == 0 || (j.mots[i].waits < 45.0 && j.crew_outside(v)) {
+                i += 1
+                continue
+            }
             let (k, onde, _) = j.ruas.perto_de_carro(v.x, v.z)
             if k != NAO {
                 let (_, _, tx, tz) = j.ruas.ruas[k].em(onde)
@@ -414,9 +424,10 @@ pub fn Jogo.chama_policia(mut j: Jogo) {
                 j.mots[i] = Motorista { rua: k, d: onde, dir, vmax: 9.0, gy: v.yaw, dentro: j.mots[i].dentro }
             }
         } else if quer > 0 {
+            if v.dono != .Policia { j.mots[i] = Motorista { gente: j.mots[i].gente, dentro: j.mots[i].dentro, ferido: j.mots[i].ferido } }
             j.carros[i].dono = .Policia
             j.carros[i].sirene = true
-            n += 1
+            if j.mots[i].dentro > 0 || d < 105.0 { n += 1 }
         }
         i += 1
     }
@@ -442,6 +453,22 @@ pub fn Jogo.chama_policia(mut j: Jogo) {
     }
 }
 
+priv fn Jogo.crew_outside(j: Jogo, v: Carrinho) -> bool {
+    for p in j.povo.l { if p.pm && p.longe == 0 && !p.some && p.vida > 0.0 && hip(p.x - v.x, p.z - v.z) < 60.0 { return true } }
+    false
+}
+
+priv fn Jogo.let_out(mut j: Jogo, mut c: Carrinho, mut q: Motorista) {
+    c.pe = if c.vf > 1.0 { -1.0 } else { 0.0 }
+    c.mao = true
+    if c.rapidez() >= 2.0 { return }
+    let (s, co) = std.f32.sin_cos(c.yaw)
+    let l = (FROTA[c.tipo].hx + 0.6) * (if q.dentro % 2 == 1 { 1.0f32 } else { -1.0f32 })
+    q.dentro -= 1
+    q.waits = 0.0
+    j.novo_policial(c.x + co * l, c.z - s * l, c.y)
+}
+
 pub fn Jogo.persegue(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: f32) {
     let (x, y, z) = j.onde_esta()
     let dx = x - c.x
@@ -457,20 +484,21 @@ pub fn Jogo.persegue(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: f32) {
         c.mao = true
         return
     }
-    if d < 20.0 && q.dentro > 0 && modulo(c.vf) < 5.0 && (!de_carro || pv < 2.0) {
-        c.pe = if c.vf > 1.0 { -1.0 } else { 0.0 }
+    if q.dentro == 0 {
+        c.pe = if c.vf > 0.5 { -1.0 } else { 0.0 }
         c.mao = true
-        if c.rapidez() < 2.0 {
-            let (s, co) = std.f32.sin_cos(c.yaw)
-            let l = (FROTA[c.tipo].hx + 0.6) * (if q.dentro % 2 == 1 { 1.0f32 } else { -1.0f32 })
-            q.dentro -= 1
-            j.novo_policial(c.x + co * l, c.z - s * l, c.y)
-        }
         return
     }
-    if de_carro && d < 9.0 && pv < 2.0 {
-        j.pol.preso += dt * 0.75
-        if j.pol.preso > 2.2 { j.apaga(PRESO) }
+    if q.work == 0.0 || d < q.work - 4.0 || d > q.work + 15.0 {
+        q.work = d
+        q.waits = 0.0
+    } else if c.rapidez() < 4.0 { q.waits += dt }
+    let still = !de_carro || pv < 2.0
+    let floor = if q.re > 0.0 { j.m.piso_de(c.x, c.z, c.y) } else { 1 }
+    let wedged = q.re > 0.0 && d < 60.0 && (floor < 1 || floor > 3)
+    if still && (wedged || (d < 20.0 && modulo(c.vf) < 5.0) || (d < WALKS_IN && q.waits > 12.0 && modulo(c.vf) < 5.0)) {
+        j.let_out(mut c, mut q)
+        return
     }
     if !de_carro && d < 14.0 {
         c.pe = if c.vf > 0.5 { -1.0 } else { 0.0 }
@@ -502,6 +530,10 @@ pub fn Jogo.persegue(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: f32) {
     let i = j.pol.rotas[k].pi
     while i + 1 < n && hip(j.pol.rotas[k].pts[i * 2] - c.x, j.pol.rotas[k].pts[i * 2 + 1] - c.z) < 7.0 + modulo(c.vf) * 0.45 { i += 1 }
     j.pol.rotas[k].pi = i
+    if still && i + 1 >= n && d < WALKS_IN && hip(j.pol.rotas[k].pts[i * 2] - c.x, j.pol.rotas[k].pts[i * 2 + 1] - c.z) < 9.0 {
+        j.let_out(mut c, mut q)
+        return
+    }
     let a = std.num.min(i + 4, n - 1)
     let o = if i > 0 { i - 1 } else { 0 }
     let px = j.pol.rotas[k].pts[i * 2]
@@ -530,9 +562,13 @@ pub fn Jogo.ronda(mut j: Jogo, mut p: Alguem, dt: f32) -> (f32, f32, bool) {
     let (x, y, z) = j.onde_esta()
     let a = std.f32.atan2(x - p.x, z - p.z)
     p.espera -= dt
-    if j.pol.estrelas == 0 || j.pol.fim > 0.0 { return (0.0, p.yaw, false) }
-    let de_carro = j.em() != .None
+    if j.pol.fim > 0.0 { return (0.0, p.yaw, false) }
     let d = p.dist
+    if j.pol.estrelas == 0 || d > WALKS_IN {
+        let (v, b) = j.back_to_car(mut p)
+        return (v, b, false)
+    }
+    let de_carro = j.em() != .None
     let c = j.keep_chase(p, dt)
     if j.pol.estrelas >= 3 && d < 38.0 && d > 4.0 && j.pol.chases[c].sees {
         if p.espera < 0.0 {
@@ -559,12 +595,15 @@ pub fn Jogo.ronda(mut j: Jogo, mut p: Alguem, dt: f32) -> (f32, f32, bool) {
         }
         return (0.0, a, true)
     }
-    if d < 1.5 && !de_carro {
-        j.pol.preso += dt * (if hip(j.eu.vx, j.eu.vz) < 2.4 { 1.1f32 } else { 0.25f32 })
+    let (within, hold) = match j.em() {
+        .Some(k) => (j.carros[k].rapidez() < 2.0 && j.carros[k].solido().empurra(p.x, p.z, 1.2).2 > 0.0, 0.6f32)
+        .None => (d < 1.5, if hip(j.eu.vx, j.eu.vz) < 2.4 { 1.1f32 } else { 0.25f32 })
+    }
+    if within && j.reaches(p) {
+        j.pol.preso += dt * hold
         if j.pol.preso > 1.4 { j.apaga(PRESO) }
         return (0.0, a, true)
     }
-    if d <= 1.2 || d > 90.0 { return (0.0, a, false) }
     let (v, b) = j.pursue(mut p, c)
     (v, b, false)
 }

@@ -80,7 +80,7 @@ pub struct Jogo {
     eu: Pessoa, carros: Vec<Carrinho>, mots: Vec<Motorista>, meu: u64, dirige: Option<u64>
     pub fixos: Vec<[f32; 4]>, pub fixos_lata: Vec<u32>, pub pedacos: Destrocos
     pub carona: Option<u64>, pub esp: Espelhos, pub embarque: Embarque, pub em_cima: EmCima, pub sobe: f32, pub descendo: bool, pub lugar: u64, pub garupa: Piloto, pub caronas: Vec<(u64, f32, [f32; 6])>
-    vida: Vida, planos: [f32; 24], sinal: f32
+    vida: Vida, accidents: Accidents, planos: [f32; 24], sinal: f32
     perto: Vec<u32>
     cam: [f32; 3], fov: f32, dist: f32, oculto: Oculto, relevo: Relevo,
     novidades: u32
@@ -111,7 +111,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
         p: Pintor.novo(), junta: [], dobra: Dobra {}, modelos: [], frota: [], de_perto: [], lendo: [], capacete: Peca.vazia(), miudos: Carro.vazio(), relogio: 0, modo: 0, modo_carro: 0, largura: 1.6, estado: JOGANDO, gira_menu: 0.0, some_eu: false, olhava: 9.0, cabeca: [0.0f32; 3], cabeca_v: [0.0f32; 3], vf_antes: 0.0, ponteiros: [0.0f32; 4], nave: (0, 0), cabe_nave: Caixa.vazia(), pol: Policia.nova(), sala: Sala.nova(), av: 6, drone: Drone {}, bateu_crime: -9.0, tem: Vec.filled(VEICULOS, false), gente: Gente.nova(), povo: Povo.novo(), corpo: Corpo {}, copias_gente: [], buf_gente: placa.Gl.buffer(), lotes_gente: [],
          fase: 0, abertos: 0, escala: 1.0, pronto: false, sem_longe: false, sem_perto: false, sem_guarda: false, aquece: 6,
         chegadas: [], vindo: Chegada {}, baixados: 0, obra: [], cap_jobs: CapJobs {}, pedidos: 0, chao_pedido: 0, ruas3d: [], north: North.empty(), fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), folhas: Folhas.nova(DA_CIDADE), montes: 0, gomos: [], malha_rodas: 0, onde_rodas: [[0u32; 2]; 6], malha_asas: 0, malha_barra: (0, 0), treino: Treino {}, forma: 0.0, onde_asas: [[0u32; 2]; 5], oficina: false, ofi_vao: [0.0f32; 4], ofi_quer: [0.0f32; 4], ofi_gira: 1.0, ofi_dist: 0.0, capim: Capim.novo(), beira: Beira.nova(), pombos: Pombos.novos(), vacas: Vacas.novas(), soltos: Soltos.novos(), turnos: Turnos.novo(), det: Detalhe.novo(), tons: Tons.novos(), noite: Noite.nova(), piso: Piso.novo(),
-        e: Entrada { teclas: Vec.filled(TECLAS, false) }, quedas: Quedas.novas(), eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, fixos: [], fixos_lata: [], pedacos: Destrocos.novos(), dirige: .None, carona: .None, esp: Espelhos.nenhum(), embarque: Embarque {}, em_cima: EmCima {}, sobe: 1.0, descendo: false, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
+        e: Entrada { teclas: Vec.filled(TECLAS, false) }, quedas: Quedas.novas(), eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, fixos: [], fixos_lata: [], pedacos: Destrocos.novos(), dirige: .None, carona: .None, esp: Espelhos.nenhum(), embarque: Embarque {}, em_cima: EmCima {}, sobe: 1.0, descendo: false, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), accidents: Accidents.none(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
         cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, oculto: Oculto.novo(), novidades: 0, arrumando: 0, arrumou: 0, malhas_antes: 0, relevo: Relevo.vazio(), hora: 19.05, tempo: 0.0, posou: 0.0, posou_eu: 0.0, foco: 0.0, foco_em: [0.0f32; 3], quadro: 0, trouxe: 0, farol: false, tranco: 0.0, orbita: Orbita {}, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, ceu_passo: 0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], mapinha: [0.0f32; 4], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
         lamp_x: 1.0e9, lamp_z: 0.0, ent: Entrega.nova(), character: CharacterView.new(), tabela: Vec.filled(264, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), guardadas: Vec.filled(3, Guardada {}), sombreando: Sombreando {}, chao_n: [], chao_buf: placa.Gl.buffer(),
         chamadas: 0, tris: 0, pontos: pontos_da_cidade(), balcao: Balcao {}, grana: 200, porre: Porre {},
@@ -565,6 +565,12 @@ pub fn veiculo(h: u64, i: u32, k: u32) -> f64 {
             35 => if j.mots[i.to_u64()].morto(c) { 99.0 } else { j.mots[i.to_u64()].ferido.to_f64() } // driverWound: 99 is dead
             36 => j.mots[i.to_u64()].susto.to_f64() // driverFright
             37 => if c.queima() { 1.0 } else if c.fogo > 0.0 { 2.0 } else { 0.0 } // fire: 0 none, 1 burning, 2 blown up
+            52 => j.mots[i.to_u64()].duty.number() // duty: 0 none, 1 ambulance, 2 patrol car sent to an accident, 3 tow truck
+            53 => j.mots[i.to_u64()].errand.number() // errand: 0 on the way, 1 at the scene, 2 leaving
+            54 => j.mots[i.to_u64()].dentro.to_f64() // officersInside
+            55 => if c.sirene { 1.0 } else { 0.0 } // siren
+            56 => j.mots[i.to_u64()].towed.to_f64() // towedBy: id of the truck carrying it, 0 for none
+            57 => j.mots[i.to_u64()].buzina.to_f64() // horn: seconds it still sounds
             _ => c.tomb.to_f64() // 99 tumble
         }
     }
@@ -616,6 +622,7 @@ pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
             17 => j.gente.jeitos[p.lin].forma // muscle
             18 => p.vida // health
             19 => if j.povo.passando(p.id) { 1.0f32 } else { 0.0f32 } // vaulting: 1 while getting over an obstacle
+            22 => if p.watches { 1.0f32 } else { 0.0f32 } // watching: 1 while stopped to look at an accident
             _ => j.m.piso(p.x, p.z).to_f32() // 7 ground: the surface under them
         }).to_f64()
     }
@@ -697,6 +704,11 @@ priv fn mede(j: Jogo, k: u32) -> f64 {
         28 => j.drone.z.to_f64() // droneZ
         29 => j.hora.to_f64() // hour: 0 to 24
         30 => j.tempo_.alvo.to_f64() // rainTarget: the rain the weather is moving to
+        36 => { // accidentCount: accidents the city is answering
+            let n: f64 = 0.0
+            for s in j.accidents.scenes { if s.on { n += 1.0 } }
+            n
+        }
         35 => j.m.wet.to_f64() // wetness: how wet the ground is, 0 dry to 1 soaked
         31 => j.sala.am.len().to_f64() // friendCount: other players in the room
         32 => (match j.em() { // heading: of the player, or of the vehicle they are in
@@ -2039,6 +2051,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     }
     if j.quadro % 12 == 0 {
         if j.pronto { j.detalha_veiculos() }
+        j.models_for_accidents()
         j.solta_modelos()
         j.bosque.enraiza(mut j.cid.paredes, x, z)
         if j.sala.on { for c in j.carros { if c.longe > 0 { j.pede_carro(c.tipo) } } }
@@ -2312,6 +2325,7 @@ priv fn mexe(mut j: Jogo, dt: f32) {
     j.anda_pedacos(dt)
     j.anda_quedas(dt)
     j.vigia(dt)
+    j.watch_accidents(dt)
     match j.carona {
         .Some(i) => if j.carros[i].dono != .Amigo || j.carros[i].morreu() { j.desce_carona() }
         .None => {}

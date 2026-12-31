@@ -25,6 +25,16 @@
 - Se não tem como te alcançar, ele desiste depois de um tempo, e volta para a viatura se ela estiver parada. Se tu sair do lugar, ele vem de novo.
 - Policial não acena mais "oi" enquanto te prende.
 - Com três estrelas ou mais, policial que não te enxerga vem atrás em vez de ficar mirando na parede.
+- A viatura que soltou os policiais fica parada esperando por eles, em vez de sair dando voltas vazia. Quando a perseguição acaba, eles voltam para o carro e vão embora.
+- Policial só te prende se chegar em ti de verdade: nada de prisão através da parede ou do andar de baixo.
+- Se tu se esconder no meio da quadra, a viatura para na rua mais perto e os policiais vêm a pé.
+
+**Acidentes**
+- Carro destruído ou gente atropelada agora chama socorro: vem uma Kombi ambulância e uma viatura, com luz e sirene, e depois um guincho leva o carro embora na prancha.
+- Quem vem atrás reduz, espera, buzina e contorna quando dá. A fila se desfaz quando a pista abre.
+- Quem passa na calçada para um pouco para olhar, e sai correndo se pegar fogo ou explodir.
+- Carro largado no meio da pista por muito tempo o guincho leva. O que é teu na garagem só vai se estiver destruído, e dá para trazer de volta.
+- Na sala todo mundo vê o mesmo socorro.
 
 **Carona**
 - Na sala, quem pega carona agora anda até a porta, abre, senta e fecha, e desce do mesmo jeito. Se o carro sair com a porta aberta, tu vai junto. Com o carro andando, F entra na hora, como antes.

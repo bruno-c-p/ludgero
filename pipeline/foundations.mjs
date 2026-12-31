@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, readdirSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { pack, unpack } from './pack.mjs'; import { heightAt, floorAt, X0, Z0 } from './ground.mjs'; import { withoutDetail } from './detail/block_file.mjs';
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { pack, unpack } from './pack.mjs'; import { heightAt, floorAt, X0, Z0 } from './ground.mjs'; import { readWalls } from './blood/drawn_solids.mjs'; import { triangles as drawnIn, withoutDetail } from './detail/block_file.mjs';
 
 const Q = new URL('../game/arv/q/', import.meta.url), surface = gunzipSync(readFileSync(new URL('../game/data/surf.bin', import.meta.url)));
 const wet = (x, z) => surface[Math.floor(z - Z0) * 8192 + Math.floor(x - X0)] === 6;
@@ -49,15 +49,27 @@ function relight(b, o, J, q, append, uses) {
   return changed;
 }
 
-function treads(edge, near, [x0, x1, , z1], drop) {
-  const steps = [], z2 = z1 + STAIR; let at = near, y = 0;
-  for (let i = 0; i < 40; i++) {
-    const width = i ? TREAD : 1.1, a = edge > 0 ? at - width : at, c = a + width, low = -Math.max(drop(a, z2), drop(c, z2), drop(a, z1), drop(c, z1)) - SINK; if (i && y < -Math.min(drop(a, z2), drop(c, z1)) + .1) return { steps, lands: true };
-    if (a < x0 - 4 || c > x1 + 4) break;
-    steps.push({ a, c, y, low }); at = edge > 0 ? a : c; y -= RISER;
+function treads({ x, z, way }, [x0, x1], drop) {
+  const steps = [], [dx, dz] = way, first = dx ? 1.1 : TREAD; let at = 0, y = dx ? 0 : -RISER;
+  for (let i = 0; i < 60; i++) {
+    const deep = i ? TREAD : first, p = at, q = at + deep, box = dx ? [Math.min(x + dx * p, x + dx * q), Math.max(x + dx * p, x + dx * q), z, z + STAIR] : [x, x + STAIR, z + p, z + q], [mx, mz] = [(box[0] + box[1]) / 2, (box[2] + box[3]) / 2]; if (i && y < -drop(mx, mz) + .1) break;
+    if (box[0] < x0 - 9 || box[1] > x1 + 9 || at > 14) return { steps, lands: false };
+    steps.push({ box, y, low: -Math.max(...[[0, 2], [0, 3], [1, 2], [1, 3]].map(([u, v]) => drop(box[u], box[v]))) - SINK }); at = q; y -= RISER;
   }
-  return { steps, lands: false };
+  const last = steps.at(-1), foot = last.box.map((v, k) => v + (k < 2 ? dx : dz) * .75), gap = last.y + drop((foot[0] + foot[1]) / 2, (foot[2] + foot[3]) / 2); return { steps, foot: { box: foot, y: last.y - gap, low: 0 }, lands: gap < .4 && gap > -.5 };
 }
+function drawnNear(block, b, o, q, world, floor, [x0, x1, , z1]) {
+  const e = q.b[0] - q.a[0], s = q.b[1] - q.a[1], l = Math.hypot(e, s) || 1, inside = (X, Z) => { const x = X - q.a[0], z = Z - q.a[1]; return [(x * e + z * s) / l, (z * e - x * s) / l]; }, out = [];
+  for (const w of block.obras) for (const { points, kind } of drawnIn({ head: block, body: b.subarray(o) }, { ...w, malhas: w.malhas.filter(g => !g.base && !g.detail) })) {
+    if (kind === 23 || kind === 32) continue; const f = w === q ? null : frameOf(w), y0 = w === q ? 0 : w.cola ? null : floorAt(w.a, w.b, w.D, w.alt) - floor;
+    const P = points.map(p => { if (!f) return p; const X = w.a[0] + f[0] * p[0] - f[1] * p[2], Z = w.a[1] + f[1] * p[0] + f[0] * p[2]; const [u, v] = inside(X, Z); return [u, p[1] + (y0 ?? heightAt(X, Z) - floor), v]; }), box = [0, 2].flatMap(k => [Math.min(...P.map(p => p[k])), Math.max(...P.map(p => p[k]))]); if (box[1] < x0 - 5 || box[0] > x1 + 5 || box[3] < z1 - TERRACE || box[2] > z1 + 9) continue; const ys = P.map(p => p[1]); out.push({ box, y0: Math.min(...ys), y1: Math.max(...ys), P });
+  }
+  return out;
+}
+const others = () => { if (!others.list) { others.list = []; const all = JSON.parse(readFileSync(new URL('../game/blood/quadras.json', import.meta.url))); const late = readWalls(readFileSync(new URL('../game/blood/far_walls.bin', import.meta.url))); for (const [c, w, boxes] of late) (all[c].obras[w].solidos ||= []).push(...boxes); for (const c of all) for (const w of c.obras) { const [e, s] = frameOf(w); for (const v of w.solidos || []) if (v[5] - v[4] > .5) others.list.push({ block: c.nome, x: w.a[0] + e * (v[0] + v[1]) / 2 - s * (v[2] + v[3]) / 2, z: w.a[1] + s * (v[0] + v[1]) / 2 + e * (v[2] + v[3]) / 2, e, s, hx: (v[1] - v[0]) / 2, hz: (v[3] - v[2]) / 2, low: (w.y ?? 0) + v[4], top: (w.y ?? 0) + v[5] }); } } return others.list; };
+const neighbours = (block, q, world, floor) => others().filter(o => o.block !== block.nome && !(block.nome || '').endsWith(o.block) && Math.hypot(o.x - q.a[0], o.z - q.a[1]) < 45).map(o => ({ top: o.top - floor, bottom: o.low - floor, reach: (px, pz) => { const [X, Z] = world(px, pz), dx = X - o.x, dz = Z - o.z; return Math.hypot(Math.max(0, Math.abs(dx * o.e + dz * o.s) - o.hx), Math.max(0, Math.abs(dz * o.e - dx * o.s) - o.hz)); } }));
+const frameOf = w => { const l = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1; return [(w.b[0] - w.a[0]) / l, (w.b[1] - w.a[1]) / l]; };
+const covers = (t, x, z) => { const [a, b, c] = t.P, d = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2]); if (Math.abs(d) < 1e-4) return false; const p = ((x - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (z - a[2])) / d, r = ((b[0] - a[0]) * (z - a[2]) - (x - a[0]) * (b[2] - a[2])) / d; return p >= 0 && r >= 0 && p + r <= 1; };
 
 function yardSolids(J, world, floor) {
   return J.obras.filter(y => y.cola).flatMap(y => {
@@ -70,7 +82,7 @@ function buildBase(q, b, o, J) {
   const L = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) + 1e-5, e = (q.b[0] - q.a[0]) / L, s = (q.b[1] - q.a[1]) / L, floor = floorAt(q.a, q.b, q.D, q.alt), walls = q.solidos.filter(isWall), houseWalls = [...walls], world = (x, z) => [q.a[0] + e * x - s * z, q.a[1] + s * x + e * z], drop = (x, z) => floor - heightAt(...world(x, z));
   if (!walls.length) return null;
   const fronts = walls.map(w => w[3]), terrace = q.terrace && [Math.min(...walls.map(w => w[0])), Math.max(...walls.map(w => w[1])), Math.min(...fronts), Math.max(...fronts) + TERRACE, -1.5, 0];
-  const obstacles = terrace ? [...houseWalls.map(w => ({ reach: (x, z) => Math.hypot(Math.max(w[0] - x, x - w[1], 0), Math.max(w[2] - z, z - w[3], 0)), top: w[5], bottom: w[4] })), ...yardSolids(J, world, floor)] : [];
+  const obstacles = terrace ? [...houseWalls.map(w => ({ reach: (x, z) => Math.hypot(Math.max(w[0] - x, x - w[1], 0), Math.max(w[2] - z, z - w[3], 0)), top: w[5], bottom: w[4] })), ...yardSolids(J, world, floor), ...neighbours(J, q, world, floor), ...J.obras.filter(w => w !== q && !w.cola).flatMap(w => { const f = frameOf(w), up = floorAt(w.a, w.b, w.D, w.alt) - floor; return w.solidos.map(v => ({ top: up + v[5], bottom: up + v[4], reach: (px, pz) => { const [X, Z] = world(px, pz), x = X - w.a[0], z = Z - w.a[1], u = x * f[0] + z * f[1], t = z * f[0] - x * f[1]; return Math.hypot(Math.max(v[0] - u, u - v[1], 0), Math.max(v[2] - t, t - v[3], 0)); } })); })] : [];
   if (terrace) { q.solidos.push(terrace); walls.push(terrace); }
   const runs = []; let tallest = 0;
   for (const w of walls) {
@@ -108,21 +120,19 @@ function buildBase(q, b, o, J) {
   }
   if (terrace) {
     const [x0, x1, z0, z1] = terrace, slab = stored(0xa79f90, .9), plain = [CONCRETE, 0, 9, 99], z2 = z1 + STAIR, first = drop(x0 + .6, z1 + .5) < drop(x1 - .6, z1 + .5) ? 1 : -1;
-    const flights = Array.from({ length: Math.max(1, Math.floor((x1 - x0 - 1.7) / .5) + 1) }, (_, k) => [first, -first].map(edge => {
-      const near = edge > 0 ? x1 - .3 - k / 2 : x0 + .3 + k / 2, { steps, lands } = treads(edge, near, terrace, drop), end = steps.at(-1), foot = { ...end, a: end.a - edge * .8, c: end.c - edge * .8 };
-      return { edge, near, steps, trouble: (lands ? 0 : 100) + [...steps, foot].filter(t => obstacles.some(o => o.reach((t.a + t.c) / 2, (z1 + z2) / 2) < .45 && o.top > t.y + .4 && o.bottom < t.y + 1.6)).length };
-    })).flat();
-    const { edge, near, steps, trouble } = flights.reduce((a, b) => b.trouble < a.trouble ? b : a); if (trouble) crossed.push(`${q.nome} (${trouble})`);
-    const flat = (a, c, y, za, zb) => mesh.quad([[a, y, zb], [c, y, zb], [c, y, za], [a, y, za]], [0, 1, 0], [[a, -zb], [c, -zb], [c, -za], [a, -za]], slab, plain);
+    const drawn = drawnNear(J, b, o, q, world, floor, terrace), porch = (x, z) => drawn.some(t => t.y1 < .3 && t.y0 > -.45 && t.y1 - t.y0 < .02 && covers(t, x, z)), wall = (t, box, y) => t.box[1] > box[0] + .12 && t.box[0] < box[1] - .12 && t.box[3] > box[2] + .12 && t.box[2] < box[3] - .12 && t.y1 > y + .4 && t.y0 < y + 1.65;
+    const places = Array.from({ length: Math.max(1, Math.floor((x1 - x0 - 1.7) / .5) + 1) }, (_, k) => [first, -first].map(edge => ({ x: edge > 0 ? x1 - .3 - k / 2 : x0 + .3 + k / 2, z: z1, way: [-edge, 0] }))).flat(), straight = Array.from({ length: Math.max(1, Math.floor((x1 - x0 - STAIR - .2) / .5) + 1) }, (_, k) => ({ x: x0 + .1 + k / 2, z: z1, way: [0, 1] }));
+    const flights = [...places, ...straight].map((at, k) => { const r = treads(at, terrace, drop), all = [...r.steps, ...r.foot ? [r.foot] : []], blocked = all.filter(t => obstacles.some(o => o.reach((t.box[0] + t.box[1]) / 2, (t.box[2] + t.box[3]) / 2) < .5 && o.top > t.y + .4 && o.bottom < t.y + 1.6) || drawn.some(d => wall(d, t.box, t.y))).length; const closed = !r.lands || all.some(t => obstacles.some(o => o.reach((t.box[0] + t.box[1]) / 2, (t.box[2] + t.box[3]) / 2) < .3 && o.top > t.y + .45 && o.bottom < t.y + 1.5)); return { ...at, ...r, closed, trouble: (closed ? 50 : 0) + (r.lands ? 0 : 100) + blocked * 4 + (at.way[1] ? .5 : 0)  + k / 1000 }; });
+    const best = flights.reduce((a, b) => b.trouble < a.trouble ? b : a), { x: startX, way, trouble } = best, shut = best.closed, steps = shut ? [] : best.steps; if (trouble >= 4) crossed.push(`${q.nome} (${Math.floor(trouble)})`); const edge = -way[0], near = startX;
+    const flat = (a, c, y, za, zb) => mesh.quad([[a, y, zb], [c, y, zb], [c, y, za], [a, y, za]], [0, 1, 0], [[a, -zb], [c, -zb], [c, -za], [a, -za]], slab, plain), side = (x, z, X, Z, low, y, n) => mesh.quad([[x, low, z], [X, low, Z], [X, y, Z], [x, y, z]], n, [[x + z, low], [X + Z, low], [X + Z, y], [x + z, y]], face, row);
     flat(x0 - .05, x1 + .05, 0, z0, z1 + .05);
-    steps.forEach(({ a, c, y, low }, i) => {
-      flat(a, c, y, z1, z2); mesh.quad([[a, low, z2], [c, low, z2], [c, y, z2], [a, y, z2]], [0, 0, 1], [[a, low], [c, low], [c, y], [a, y]], face, row);
-      const x = edge > 0 ? a : c, riser = [[x, y - RISER - .02, z1], [x, y - RISER - .02, z2], [x, y, z2], [x, y, z1]]; mesh.quad(edge > 0 ? riser : [riser[1], riser[0], riser[3], riser[2]], [-edge, 0, 0], [[0, 0], [STAIR, 0], [STAIR, RISER], [0, RISER]], slab, plain);
-      if (!i) { const back = edge > 0 ? c : a, wall = [[back, low, z2], [back, low, z1], [back, y, z1], [back, y, z2]]; mesh.quad(edge > 0 ? wall : [wall[1], wall[0], wall[3], wall[2]], [edge, 0, 0], [[0, low], [STAIR, low], [STAIR, y], [0, y]], face, row); }
-      q.solidos.push([a, c, z1, z2, Math.round(low * 100) / 100, Math.round(y * 1000) / 1000]);
+    steps.forEach(({ box: [a, c, za, zb], y, low }, i) => {
+      flat(a, c, y, za, zb); side(a, zb, c, zb, low, y, [0, 0, 1]); side(c, zb, c, za, low, y, [1, 0, 0]); side(a, za, a, zb, low, y, [-1, 0, 0]);
+      q.solidos.push([a, c, za, zb, Math.round(low * 100) / 100, Math.round(y * 1000) / 1000]);
     });
-    const gap = edge > 0 ? near - 1.1 : near, rail = stored(0x8b8f91, .9), bar = (a, c, ya, yb) => { for (const [z, m] of [[z1, 1], [z1 - .05, -1]]) { const p = [[a, ya, z], [c, ya, z], [c, yb, z], [a, yb, z]]; mesh.quad(m > 0 ? p : [p[1], p[0], p[3], p[2]], [0, 0, m], p, rail, [PLAIN, 0, 9, 99]); } };
-    for (const [r0, r1] of [[x0, gap], [gap + 1.1, x1]]) if (r1 - r0 > .5) { bar(r0, r1, RAIL - .05, RAIL); bar(r0, r1, .45, .49); const m = Math.max(1, Math.round((r1 - r0) / 1.6)); for (let i = 0; i <= m; i++) { const x = Math.min(r1 - .05, r0 + (r1 - r0) * i / m); bar(x, x + .05, 0, RAIL); } }
+    const gap = shut ? x1 : way[1] ? near : edge > 0 ? near - 1.1 : near, wide = way[1] ? STAIR : 1.1, rail = stored(0x8b8f91, .9), bar = (a, c, ya, yb) => { for (const [z, m] of [[z1, 1], [z1 - .05, -1]]) { const p = [[a, ya, z], [c, ya, z], [c, yb, z], [a, yb, z]]; mesh.quad(m > 0 ? p : [p[1], p[0], p[3], p[2]], [0, 0, m], p, rail, [PLAIN, 0, 9, 99]); } };
+    const open = []; for (const [r0, r1] of [[x0, gap], [gap + wide, x1]]) { let from = null; for (let x = r0; x <= r1 + .01; x += .25) { const free = x < r1 - .05 && !porch(x + .12, z1 + .25); if (free && from === null) from = x; if (!free && from !== null) { open.push([from, Math.min(x, r1)]); from = null; } } if (from !== null) open.push([from, r1]); }
+    for (const [r0, r1] of open) if (r1 - r0 > .5) { bar(r0, r1, RAIL - .05, RAIL); bar(r0, r1, .45, .49); const m = Math.max(1, Math.round((r1 - r0) / 1.6)); for (let i = 0; i <= m; i++) { const x = Math.min(r1 - .05, r0 + (r1 - r0) * i / m); bar(x, x + .05, 0, RAIL); } }
   }
   return { mesh, tallest };
 }

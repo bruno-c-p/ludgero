@@ -53,7 +53,7 @@ def buildings():
         for n, o in enumerate(block['obras']):
             if o.get('cola'):
                 continue
-            walls = [s[:4] for s in o.get('solidos', []) if s[5] > 1.5 and s[4] < .5]
+            walls = [s[:4] for s in o.get('solidos', []) if s and s[5] > 1.5 and s[4] < .5]
             if not walls:
                 continue
             a, b = np.array(o['a'], float), np.array(o['b'], float)

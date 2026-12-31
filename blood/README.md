@@ -154,12 +154,14 @@ Cloudflare's free plan counts incoming messages, 20 to a request and 100,000 req
 | hits, shots, explosions, taking a car, getting in or out | at once, at most every 59 ms |
 | the player and the car they drive | when the prediction of whoever is nearest is off by more than `slack`: 5 cm beside them, 17 cm at 40 m, 4 m on the other side of the map |
 | anything moving, even when the prediction is right | before the others stop predicting it: `car_lasts`, `person_lasts`, `walker_lasts` |
-| traffic and people of the city | together with any other message. By themselves, every 0.7 s within 120 m of someone (0.25 s for a large error), every 1.2 s up to 260 m and every 2 s up to 560 m. Beyond that they never cause a message |
+| traffic and people of the city | together with any other message. By themselves, every 0.7 s within 120 m of someone (0.25 s for a large error), every 1.2 s up to 260 m and every 2 s up to 560 m. Beyond that they never cause a message. Someone who goes indoors or leaves within 120 m of a friend is reported on the next 0.25 s |
 | nothing changed | every 3 s |
 
 - **A budget** (`BUDGET`, `REFILL`) keeps an endless pile-up from using the day's quota. As it empties the tolerance grows, up to three times, or 1.7 with someone within 40 m. Events and people on foot near someone do not wait for it.
 - **The two sides must agree on how long a state holds**, or a car stops on the others' screens before its next update. The times are `HOLDS`, in `pipeline/blood/protocol.mjs`, and part of the room version.
 - **A car that has just changed hands by a push** stays with its new owner for 1 s (`KEEPS`). Others who push it send the crash instead. Before, drivers stuck against the same parked car took it from each other ten times a second.
+
+What follows from the room's hour (opening hours, how full the streets are, lights) is worked out on each screen and never sent. Who walks where is drawn by the player who simulates them, so it is sent, and the others only draw it. `--case routine --hour 18` compares the town on two screens.
 
 `node tests/room_motion.mjs` runs real engines in the real room and prints how far off each player looks to the other: a car passing at 100 km/h, a chase, fists, shots, a theft, a ride. `--case crowd --players 32 --layout town` counts what 32 real engines send. `--ping`, `--loss` and `--seed` change the line and the route, and `LUDGERO_WASM=<file>` measures another build.
 

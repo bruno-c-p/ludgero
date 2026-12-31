@@ -64,14 +64,14 @@ pub struct Sala {
     h0: f32, c0: f32, th: f32, morto: bool, buz: bool
     placas: Vec<f32>
     ax: [f32; 3], av: [f32; 3], at: f32
-    tirei: Vec<u64>, rua: f64, espera: f64
+    tirei: Vec<u64>, left_sight: bool, rua: f64, espera: f64
     bateu: u32, bateu_em: f64
     caiu_por: u32
     pub jumped: bool
 }
 
 pub fn Sala.nova() -> Sala {
-    Sala { on: false, eu: 0, host: 0, am: [], fios: [], agora: 0.0, sess: 0, n: 0, lat: 40.0, novo: true, ev: [], sai: [], foi: 0.0, viu: 0.0, budget: BUDGET, refill: REFILL, eu_foi: [0.0f32; 4], eu_v: [0.0f32; 3], pose: 0, mao: 0, nid: 0, mira: 0.0, sobre: 0, a_sobre: 0, h0: -1.0, c0: 0.0, th: 0.0, morto: false, buz: false, placas: [], ax: [0.0f32; 3], av: [0.0f32; 3], at: 0.0, tirei: [], rua: 0.0, espera: 0.0, bateu: 0, bateu_em: -1.0e9, caiu_por: 0, jumped: false }
+    Sala { on: false, eu: 0, host: 0, am: [], fios: [], agora: 0.0, sess: 0, n: 0, lat: 40.0, novo: true, ev: [], sai: [], foi: 0.0, viu: 0.0, budget: BUDGET, refill: REFILL, eu_foi: [0.0f32; 4], eu_v: [0.0f32; 3], pose: 0, mao: 0, nid: 0, mira: 0.0, sobre: 0, a_sobre: 0, h0: -1.0, c0: 0.0, th: 0.0, morto: false, buz: false, placas: [], ax: [0.0f32; 3], av: [0.0f32; 3], at: 0.0, tirei: [], left_sight: false, rua: 0.0, espera: 0.0, bateu: 0, bateu_em: -1.0e9, caiu_por: 0, jumped: false }
 }
 
 priv fn escreve(mut v: Vec<u8>, s: [u8]) { for c in s { v.push(c) } }
@@ -724,6 +724,8 @@ pub fn Jogo.saiu_da_rua(mut j: Jogo, nid: u64, longe: u32) {
     if longe == 0 { j.sala.tirei.push(nid) }
     let k = j.sala.fio(nid)
     if k == NAO { return }
+    let f = j.sala.fios[k]
+    if longe == 0 && f.avisei && j.sala.hearer(f.f[0], f.f[2]) < IN_SIGHT { j.sala.left_sight = true }
     let ult = j.sala.fios.len() - 1
     j.sala.fios[k] = j.sala.fios[ult]
     let _ = try { j.sala.fios.remove(ult)? } catch { _ => return }
@@ -1127,7 +1129,7 @@ priv fn Jogo.street_due(j: Jogo, t: f64) -> bool {
         if (new || j.sala.fios[k].f[9] != c.passo().0) && rush < 2.0 { return true }
         if !new && j.sala.fios[k].wandered([c.x, j.sala.fios[k].f[1], c.z, c.yaw], t, (street_slack(d) + 0.1) * rush, walker_lasts(d), 0.5 * rush) { return true }
     }
-    j.sala.tirei.len() > 0 && late
+    j.sala.left_sight || (j.sala.tirei.len() > 0 && late)
 }
 
 priv fn Jogo.conta_rua(mut j: Jogo, mut o: Vec<u8>, t: f64, ms: f64) {
@@ -1273,6 +1275,7 @@ priv fn Jogo.conta_rua(mut j: Jogo, mut o: Vec<u8>, t: f64, ms: f64) {
         }
         o.push(']')
         j.sala.tirei.clear()
+        j.sala.left_sight = false
     }
 }
 

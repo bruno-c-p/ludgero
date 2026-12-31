@@ -2,6 +2,9 @@
 
 ## Próxima versão
 
+**Muro não deixa passar**
+- Correr contra um muro fino num aparelho lento, ou num travamento, não joga mais ninguém para o outro lado. Carro que empurra alguém contra o muro também não.
+
 **Estrada pra Braço do Norte**
 - O mapa cresceu 2 km para o norte: dá para sair de São Ludgero pela Rodovia Daniel Bruning e chegar na Avenida Felipe Schmidt, já em Braço do Norte, com as ruas, os morros e as casas no lugar de verdade.
 - Quem fica em São Ludgero não baixa nada a mais. O trecho novo vem quando tu chega perto dele.

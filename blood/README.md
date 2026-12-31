@@ -239,6 +239,22 @@ With the new bits at zero the look is today's, so saved choices keep working. Wh
 - `PARTS`, in `character.js`: one line per part. The list, the strip, the keyboard and the gamepad come from it.
 - `servidor/src/sala.js`: caps `a` at 14 today and has to check each piece. That and `rede.blood` change `PROTO`, so the page and the server are published together.
 
+## Movements
+
+People move with captured clips, all in `game/gente/gente.bin`: 18 per sex with 48 bones (`NOMES_PASSO`, in `jogo/gente.blood`) and the acts with 23 bones at 30 frames per second (`NOMES_ATO`, in `jogo/atos.blood`). `python3 pipeline/actions.py <CMU folder>` writes the acts from CMU and `python3 pipeline/movements.py <Rocketbox folder>` the clips added after `avatars.py`; then run `recompress.py` on the file. Both keep whatever they do not make, so they run in any order and more than once.
+
+| Clip | Source file | License |
+| --- | --- | --- |
+| walks, jog, idle, talking, phone, waving, sitting | Microsoft Rocketbox, listed in `CLIPS` in `pipeline/avatars.py` | MIT, `game/gente/LICENSE-Rocketbox.md` |
+| `dispara` (running flat out) | Rocketbox `f_run_fast_01` and `m_run_fast_01` | MIT |
+| `freia` (stopping from a run) and `para` (from a walk) | Rocketbox `m_run_stop` and `m_walk_stop` | MIT |
+| `socos`, `pulo`, `costas`, `brucos`, `nada` | CMU 143_23, 16_01, 140_08, 139_16 and 126_10, in the BVH conversion of Bruce Hahne | free use, mocap.cs.cmu.edu |
+| `salto` (leaping while running) | CMU 49_05, same conversion | free use, mocap.cs.cmu.edu |
+
+- `salto`, `freia` and `para` also exist mirrored. The game makes the twins when it opens (`finish_acts`), so they do not travel.
+- A stop follows the ground: the frame comes from how far the body still has to go (`begin_stop` and `um_quadro`, in `jogo/atleta.blood`), and it starts with whichever twin has its legs closest to the current stride.
+- A knee bends around the thigh's own hinge (`knee_side`, in `jogo/passo.blood`). Taking the direction from where the thigh points makes the knee flip when the leg is almost straight.
+
 ## Car weight
 
 The player's tires grip less per kilo the more load they carry (`rende`, in `jogo/fisica.blood`). Under braking the weight moves to the front, in a corner it moves to the outside wheels, and the spec in `game/js/frota` decides how much: `peso` (the share that sits on the front), `cg` (the height) and `eixo` (the track). `mola` says how long it takes to get there. That is why the Onix understeers and the Opala lets its rear go without rules of their own. Narrow tires under a heavy car suffer more (`squash`, from `tw` and the total weight), and a truck's `load` counts in its weight. Traffic does not go through this calculation. The rear only slides further for someone accelerating while steering into the turn; with the steering released the car straightens itself gradually (`HANDS_OFF`). While the player steers, only the tires can straighten it, also when the handbrake is released (`drift_release.test.mjs`). `node --test tests/propriedades/peso.test.mjs` checks this, and `VER=1` shows the numbers.

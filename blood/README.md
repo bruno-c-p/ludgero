@@ -30,6 +30,7 @@ A phone with a weak GPU (`WEAK_PHONE`, in `ponte.js`, which tells the engine thr
 
 - Pavement is loaded and kept only as far as that phone draws it (`Jogo.keeps_pavement`, in `piso.blood`), not as far as a computer does.
 - The ground photo, the two sign photos, the license plates and the relief of the undergrowth stay at their startup size (`light_photos`, in `pintor.blood`), and the photos of trees, plants and objects go to the GPU with half the side (`#2` after the address, in `refine`). The church and the leaves keep their size: the church floor is seen from up close, and smaller leaves show. [experiments/memory/README.md](../experiments/memory/README.md) has the comparison that chose them.
+- The two reverbs use impulse responses that stop where 40 dB of their energy is spent (`heard`, in `game/js/audio.js`). On every device the church reverb only has its response while the listener is indoors: a reverb costs about 10 MB for each second of response.
 - Sounds stay as 16-bit samples, and each one becomes an `AudioBuffer` when something plays it and is dropped 30 s after its last use (`buf`, in `game/js/audio.js`).
 - What loading leaves behind is released at once and does not wait for the collector: a downloaded file after it is copied into the engine, the helper's copy of a file it unpacked, and a raw sound after it becomes an `AudioBuffer`.
 

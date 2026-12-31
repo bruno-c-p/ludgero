@@ -29,9 +29,11 @@ const L = { x: 0, y: 0, z: 0, cab: 0, int: 0 };
 const gn = (v = 1) => { const g = A.createGain(); g.gain.value = v; return g; };
 const set = (p, v, tc = .06) => p.setTargetAtTime(v, A.currentTime, tc);
 export function ligaSom(m) { Object.assign(M, m); }
+const TAIL = 1e-4, FADE = 2048;
+function heard(b) { let all = 0, left = 0, n = b.length; const l = []; for (let ch = 0; ch < b.numberOfChannels; ch++) l.push(b.getChannelData(ch)); for (const d of l) for (let i = 0; i < n; i++) all += d[i] * d[i]; for (; n > 0 && left < all * TAIL; n--) for (const d of l) left += d[n - 1] * d[n - 1]; return n; }
 function sala(n) {   // o reverberador exige a taxa do contexto: reamostra a resposta da sala
-  const k = n.slice(3), c = CONV[k]; if (!c || c.buffer) return; const b = buf(n), q = b.sampleRate / A.sampleRate, N = Math.floor(b.length / q), o = A.createBuffer(2, N, A.sampleRate);
-  for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch), e = o.getChannelData(ch); for (let i = 0; i < N; i++) { const x = i * q, j = x | 0; e[i] = d[j] + (d[Math.min(j + 1, d.length - 1)] - d[j]) * (x - j); } } c.buffer = o;
+  const k = n.slice(3), c = CONV[k]; if (!c || c.ir) return; const b = buf(n), q = b.sampleRate / A.sampleRate, N = Math.floor((audio.lean ? heard(b) : b.length) / q), o = A.createBuffer(2, N, A.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch), e = o.getChannelData(ch); for (let i = 0; i < N; i++) { const x = i * q, j = x | 0; e[i] = d[j] + (d[Math.min(j + 1, d.length - 1)] - d[j]) * (x - j); } if (audio.lean) for (let i = 0; i < FADE && i < N; i++) e[N - 1 - i] *= i / FADE; } c.ir = o; if (k === 'rua') c.buffer = o;
 }
 
 export function initAudio(ctx) {
@@ -194,6 +196,7 @@ export function tick(o) {
   if (!audio.on) return; const t = A.currentTime, dt = o.dt || 1 / 60; M.P = o.P; M.molhado = o.chuva || 0; M.hora = o.hora;
   if (o.cam) { const e = o.cam.matrixWorld.elements, li = A.listener; L.x = e[12]; L.y = e[13]; L.z = e[14]; if (li.positionX) { li.positionX.setTargetAtTime(L.x, t, .02); li.positionY.setTargetAtTime(L.y, t, .02); li.positionZ.setTargetAtTime(L.z, t, .02); li.forwardX.setTargetAtTime(-e[8], t, .02); li.forwardY.setTargetAtTime(-e[9], t, .02); li.forwardZ.setTargetAtTime(-e[10], t, .02); li.upX.setTargetAtTime(e[4], t, .02); li.upY.setTargetAtTime(e[5], t, .02); li.upZ.setTargetAtTime(e[6], t, .02); } else { li.setPosition(L.x, L.y, L.z); li.setOrientation(-e[8], -e[9], -e[10], e[4], e[5], e[6]); } }
   L.cab = o.estado === 'play' && o.fp && o.v && !o.v.moto && !o.v.bici ? 1 : 0; L.int = o.interior ? 1 : 0;
+  const church = CONV['igreja']; if (L.int) { church.inside = t; if (!church.buffer && church.ir) church.buffer = church.ir; } else if (church.buffer && t - church.inside > 6) church.buffer = null;
   set(CONV.igreja.g.gain, L.int ? 1.5 : 0, .3); set(CONV.rua.g.gain, L.int ? .2 : 1, .3);
   const e = o.estado; set(mundoG.gain, e === 'play' ? 1 : e === 'pause' ? .3 : .55, .25); set(G.veic.gain, e === 'menu' ? 0 : cfg.veic ** 1.6, .2); set(G.gente.gain, e === 'menu' ? 0 : cfg.gente ** 1.6, .2);
   veiculos(o, dt); natureza(o, dt); gente(o, dt); sinos(t);

@@ -1,5 +1,9 @@
 namespace jogo
 
+const CRAWLS: f32 = 2.5
+const ELBOW: f32 = 0.34
+pub const ASKS_TO_CROSS: f32 = 3.0
+pub const ASKS_UNTIL: f32 = 6.0
 const LOOKS_AHEAD: f32 = 1.1
 const SECONDS_TO_CROSS: f32 = 3.4
 const MOVING: f32 = 1.5
@@ -35,8 +39,68 @@ pub fn Jogo.waits_at_curb(j: Jogo, mut p: Alguem, toward: f32, dt: f32) -> bool 
         let nears = modulo(aside) < modulo(now) || modulo(aside) < half + 0.6
         if nears && along > 0.0f32 - FROTA[v.tipo].hz - 0.6 && along < speed * ahead + FROTA[v.tipo].hz + 1.0 && modulo(aside) < half + (if crossing { 1.0f32 } else { 2.6f32 }) {
             p.curb += dt
+            p.asks = j.tempo
             return true
         }
     }
     false
+}
+
+pub fn Jogo.around_cars(j: Jogo, p: Alguem, toward: f32) -> f32 {
+    if p.dist > LOOKS_WITHIN { return toward }
+    let (s, c) = std.f32.sin_cos(toward)
+    for v in j.carros {
+        if modulo(v.x - p.x) > 9.0 || modulo(v.z - p.z) > 9.0 { continue }
+        let reach = FROTA[v.tipo].hz + 1.6
+        if hip(v.x - p.x, v.z - p.z) > reach || v.rapidez() >= CRAWLS { continue }
+        let o = v.solido()
+        if o.empurra(p.x + s * 0.5, p.z + c * 0.5, ELBOW).2 <= 0.0 && o.empurra(p.x + s * 1.0, p.z + c * 1.0, ELBOW).2 <= 0.0 { continue }
+        let (sv, cv) = std.f32.sin_cos(v.yaw)
+        let (dx, dz) = (p.x - v.x, p.z - v.z)
+        let along = dx * sv + dz * cv
+        let side: f32 = if dx * cv - dz * sv > 0.0 { 1.0 } else { -1.0 }
+        let end: f32 = if modulo(v.vf) < 0.2 && along > FROTA[v.tipo].hz * 0.4 { 1.0 } else if v.vf < -0.2 { 1.0 } else { -1.0 }
+        return std.f32.atan2(sv * end + cv * side * 0.25, cv * end - sv * side * 0.25)
+    }
+    toward
+}
+
+pub fn Alguem.keep_off_cars(mut p: Alguem, cars: [Carrinho]) {
+    for v in cars {
+        if modulo(v.x - p.x) > 7.0 || modulo(v.z - p.z) > 7.0 || v.rapidez() >= CRAWLS || p.y + 0.4 > v.y + FROTA[v.tipo].h || p.y + 1.7 < v.y { continue }
+        let (nx, nz, q) = v.solido().empurra(p.x, p.z, 0.24)
+        if q > 0.0 {
+            p.x += nx * q
+            p.z += nz * q
+        }
+    }
+}
+
+pub fn Ruas.corner(r: Ruas, road: u64, end: u64) -> f32 {
+    let ways = r.pontas[r.no[road * 2 + end].to_u64()]
+    if ways.len() < 2 { return 0.0 }
+    let widest: f32 = 0.0
+    for k in ways {
+        let i = (k / 2).to_u64()
+        if i != road && r.ruas[i].classe != .Pe { widest = std.f32.max(widest, r.ruas[i].larg) }
+    }
+    if widest == 0.0 { return 0.0 }
+    std.f32.min(widest / 2.0 + 1.6, r.ruas[road].len * 0.35)
+}
+
+pub fn Ruas.at_corner(r: Ruas, p: Alguem) -> bool {
+    let len = r.ruas[p.rua].len
+    let left = if p.dir > 0.0 { len - p.d } else { p.d }
+    if left > 16.0 { return false }
+    left < r.corner(p.rua, if p.dir > 0.0 { 1 } else { 0 })
+}
+
+pub fn Alguem.take_corner(mut p: Alguem, r: Ruas, way: u64) {
+    p.rua = way / 2
+    p.dir = if way % 2 == 1 { -1.0 } else { 1.0 }
+    let back = r.corner(p.rua, way % 2)
+    p.d = if way % 2 == 1 { r.ruas[p.rua].len - back } else { back }
+    let (x, z, tx, tz) = r.ruas[p.rua].em(p.d)
+    let o = r.ruas[p.rua].larg / 2.0 + 1.15
+    p.lado = if hip(x - tz * o - p.x, z + tx * o - p.z) <= hip(x + tz * o - p.x, z - tx * o - p.z) { 1.0 } else { -1.0 }
 }

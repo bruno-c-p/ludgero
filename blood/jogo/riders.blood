@@ -20,10 +20,15 @@ priv fn Jogo.room_for_bike(mut j: Jogo, c: Carrinho, x: f32, z: f32) -> bool {
     true
 }
 
-priv fn Jogo.way_around(mut j: Jogo, c: Carrinho, toward: f32) -> f32 {
+priv fn Jogo.way_around(mut j: Jogo, c: Carrinho, toward: f32, failed: Option<f32>) -> f32 {
     let best = toward + 3.14
     let most: f32 = -1.0
     for turn in WAYS {
+        let again = match failed {
+            .Some(way) => modulo(volta(toward + turn - way)) < 0.75
+            .None => false
+        }
+        if again { continue }
         let (s, co) = std.f32.sin_cos(toward + turn)
         let reach: f32 = 0.0
         for d in [0.8f32, 1.5, 2.2, 3.0] {
@@ -82,7 +87,10 @@ pub fn Jogo.ride_around(mut j: Jogo, mut c: Carrinho, mut q: Motorista, wants: f
     }
     q.held = 0.0
     q.turning = 0.0
-    q.bearing = volta(j.way_around(c, toward))
+    let stuck = hip(c.x - q.from_x, c.z - q.from_z) < 0.7
+    q.from_x = c.x
+    q.from_z = c.z
+    q.bearing = volta(j.way_around(c, toward, if stuck { .Some(q.bearing) } else { .None }))
     q.around = GOES_AROUND
     q.passa.presa = 0.0
     q.passa.des = 0.0

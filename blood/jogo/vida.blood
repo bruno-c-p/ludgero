@@ -500,6 +500,10 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
             continue
         }
         for v in [p.x, p.z, p.y] { gente.push(v) }
+        if p.curb > ASKS_TO_CROSS && p.curb < ASKS_UNTIL && j.tempo - p.asks < 0.3 && p.faz == .Calcada {
+            let (s, c) = std.f32.sin_cos(p.yaw)
+            for v in [p.x + s * 2.4, p.z + c * 2.4, p.y] { gente.push(v) }
+        }
         if p.sv > 0.6 && p.faz == .Calcada && p.dist < 140.0 && on_street(j.m.piso(p.x, p.z)) {
             let (s, c) = std.f32.sin_cos(p.yaw)
             for v in [p.x + s * STEPS_INTO, p.z + c * STEPS_INTO, p.y] { gente.push(v) }

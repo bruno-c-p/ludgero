@@ -52,7 +52,7 @@ pub struct Alguem {
     pub travou: f32 = 0.0, pub rodeio: f32 = 0.0
     pub caiu: bool = false
     pub alarm: bool = false, pub watches: bool = false, pub scene: u32 = 0
-    pub visit: Visit = .None, pub door: u64 = 0, pub step: u64 = 0, pub stay: f32 = 0.0, pub late: f32 = 0.0, pub carries: Carries = .Nothing, pub shy: f32 = 0.0, pub curb: f32 = 0.0, pub gap: f32 = 0.0
+    pub visit: Visit = .None, pub door: u64 = 0, pub step: u64 = 0, pub stay: f32 = 0.0, pub late: f32 = 0.0, pub carries: Carries = .Nothing, pub shy: f32 = 0.0, pub curb: f32 = 0.0, pub gap: f32 = 0.0, pub asks: f32 = -9.0
 }
 
 pub struct Povo {
@@ -936,7 +936,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
                     p.watches = false
                     if p.gap < CROSSES_FIRST && (p.curb == 0.0 || p.sv > 0.3) { p.d += p.dir * p.pv * dt }
                     let len = j.ruas.ruas[p.rua].len
-                    if p.d < 0.0 || p.d > len { if p.visit == .Coming { j.turn_to_door(mut p) } else { vira_esquina(mut p, j.ruas, mut j.vida.so) } }
+                    if p.d < 0.0 || p.d > len || (p.gap < CROSSES_FIRST && !(p.visit == .Coming && p.rua == j.town.gates[p.door].road) && j.ruas.at_corner(p)) { if p.visit == .Coming { j.turn_to_door(mut p) } else { vira_esquina(mut p, j.ruas, mut j.vida.so) } }
                     let (x, z, tx, tz) = j.ruas.ruas[p.rua].em(p.d)
                     let o = (j.ruas.ruas[p.rua].larg / 2.0 + 1.15) * p.lado
                     let ex = x - tz * o - p.x
@@ -945,6 +945,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
                     p.gap = l
                     ty = if l < 0.3 { std.f32.atan2(tx * p.dir, tz * p.dir) } else { std.f32.atan2(ex, ez) }
                     v = limita(l * 1.4, 0.6, 2.2)
+                    if p.t < 0.0 && on_street(j.m.piso(p.x, p.z)) { p.t = 1.0 }
                     if p.t < 0.0 {
                         p.t = 8.0f32 + j.vida.so.u() * 20.0
                         if j.vida.so.u() < 0.4 {
@@ -962,6 +963,8 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
             }
         }
         if v > 0.3 && p.faz != .Foge && p.faz != .Policial && p.dist < 90.0 { ty = desvia(p, j.povo.l, if a_pe { jx } else { 1.0e9f32 }, jz, ty) }
+        let by_the_road = p.faz == .Calcada && p.dist < 140.0 && (p.gap > 1.0 || p.curb > 0.0 || on_street(j.m.piso(p.x, p.z)))
+        if v > 0.3 && by_the_road { ty = j.around_cars(p, ty) }
         if v > 0.3 && p.faz == .Calcada && j.waits_at_curb(mut p, ty, dt) { v = 0.0 }
         p.sv += limita(v - p.sv, -9.0f32 * dt, 7.0f32 * dt)
         p.yaw = volta(p.yaw + volta(ty - p.yaw) * (1.0f32 - std.f32.exp(-7.0f32 * dt)))
@@ -969,6 +972,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         let (x0, z0) = (p.x, p.z)
         p.x += s * p.sv * dt
         p.z += c * p.sv * dt
+        if by_the_road { p.keep_off_cars(j.carros) }
         if p.dist < 90.0 {
             escapa(mut p, mut j, dt)
             if p.faz == .Caido {
@@ -1084,9 +1088,7 @@ priv fn vira_esquina(mut p: Alguem, r: Ruas, mut so: Sorte) {
         p.d = limita(p.d, 0.0, r.ruas[p.rua].len)
         return
     }
-    p.rua = qual / 2
-    p.dir = if qual % 2 == 1 { -1.0 } else { 1.0 }
-    p.d = if qual % 2 == 1 { r.ruas[p.rua].len } else { 0.0 }
+    p.take_corner(r, qual)
 }
 
 pub fn Alguem.retoma(mut p: Alguem, r: Ruas, mut so: Sorte) {
@@ -1274,6 +1276,12 @@ priv fn escapa(mut p: Alguem, mut j: Jogo, dt: f32) {
         let f = x * s + z * c
         let l = x * c - z * s
         let k = FROTA[v.tipo]
+        if v.dono == .Transito && modulo(f) < k.hz - 0.5 && modulo(l) < k.hx + 0.28 && modulo(l) > k.hx - 0.45 && modulo(v.y - p.y) < 1.5 {
+            let out = (k.hx + 0.3 - modulo(l)) * (if l > 0.0 { 1.0f32 } else { -1.0f32 })
+            p.x += c * out
+            p.z -= s * out
+            continue
+        }
         if modulo(f) < k.hz + 0.25 && modulo(l) < k.hx + 0.28 && modulo(v.y - p.y) < 1.5 {
             let m = 72.0f32 / (72.0f32 + k.massa)
             let e: f32 = if sv > 6.0 { 1.05 } else { 0.8 }

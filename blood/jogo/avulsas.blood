@@ -164,13 +164,15 @@ priv fn tampa(mut f: Malha, p: [f32], y: f32, t: Tinta) {
                 break
             }
         }
-        f.tri(v0 + resta[(corte + m - 1) % m], v0 + resta[corte], v0 + resta[(corte + 1) % m])
+        cap_triangle(mut f, v0 + resta[(corte + m - 1) % m], v0 + resta[corte], v0 + resta[(corte + 1) % m], lado)
         let novo: Vec<u32> = []
         for i in 0..m { if i != corte { novo.push(resta[i]) } }
         resta = novo
     }
-    f.tri(v0 + resta[0], v0 + resta[1], v0 + resta[2])
+    cap_triangle(mut f, v0 + resta[0], v0 + resta[1], v0 + resta[2], lado)
 }
+
+priv fn cap_triangle(mut f: Malha, a: u32, b: u32, c: u32, side: f32) { if side > 0.0 { f.tri(a, c, b) } else { f.tri(a, b, c) } }
 
 priv fn vira(p: [f32], a: u64, b: u64, c: u64) -> f32 { (p[b * 2] - p[a * 2]) * (p[c * 2 + 1] - p[a * 2 + 1]) - (p[b * 2 + 1] - p[a * 2 + 1]) * (p[c * 2] - p[a * 2]) }
 

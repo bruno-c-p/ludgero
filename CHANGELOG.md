@@ -2,6 +2,10 @@
 
 ## Próxima versão
 
+**Abre mais rápido**
+- O jogo baixa 1,8 MB a menos antes de tu poder andar. O acabamento de perto das árvores, da igreja, dos bancos e dos postes da praça chega logo depois, sem travar.
+- Em celular fraco, esse acabamento só é baixado quando tu chega perto.
+
 **Cidade mais parecida com a de verdade**
 - Sumiram os prédios de apartamento perdidos no meio do pasto e do mato. No lugar deles tem a casa ou o galpão que devia estar ali.
 - Mais de 200 terrenos que tinham só o piso, ou nada, ganharam a construção que faltava.
@@ -87,6 +91,7 @@
 - O jogo ocupa menos memória nesses celulares: ao tocar em Jogar, a página chega a 368 MB em vez de 415, e a placa de vídeo guarda uns 24 MB a menos enquanto tu jogas. A imagem é a mesma.
 - Logo depois de tocar em Jogar a página ocupa uns 90 MB a menos: o que sobrava do carregamento agora é solto na hora.
 - Os sons ocupam metade da memória até tocarem pela primeira vez, e o som é o mesmo.
+- O eco de dentro da igreja só é montado quando tu entras num lugar fechado: a página ocupa uns 45 MB a menos na rua.
 - Se o jogo fechar sozinho, o quadro que aparece na volta mostra a memória da placa na hora em que fechou, e não a dos primeiros 20 segundos.
 
 ## 0.5.0 (30/12/2026)

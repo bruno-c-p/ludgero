@@ -34,7 +34,7 @@ struct Monte { x: f32, y: f32, z: f32, ini: u64, n: u64 }
 @derive(Copy)
 struct Forma { vao: u32, n: u32, ini: u32 }
 
-struct Solta { leve: u64, alcance: f32, rente: f32, sombra: bool, luz: bool, obj: u64, perto: Forma, longe: Forma, copias: Vec<f32>, montes: Vec<Monte> }
+struct Solta { leve: u64, alcance: f32, rente: f32, sombra: bool, luz: bool, obj: u64, perto: Forma, longe: Forma, fine: Forma, copias: Vec<f32>, montes: Vec<Monte> }
 
 @derive(Copy)
 pub struct LoteSolto { pub vao: u32, pub ini: u32, pub tris: u32, pub off: i32, pub n: i32, pub sombra: bool, pub obj: u64, pub luz: bool, pub moving: bool = false }
@@ -50,6 +50,7 @@ pub struct Detalhe {
     copias: Vec<f32>, pub lotes: Vec<LoteSolto>, pub buf: u32
     pub peso: f32 = 1.0
     pub startup: bool = true
+    blunt: bool = false, pub stand_ins: u32 = 0
     volumes: Vec<Solido>, pub tampas: Vec<(u64, Solido)>, fazendo: Vec<BlocoFazendo>
 }
 
@@ -155,7 +156,7 @@ pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, mut b: Bosque, objetos: Mode
             for w in [x, f32le(v, k * 28 + 4), z, f32le(v, k * 28 + 16), f32le(v, k * 28 + 12), f32le(v, k * 28 + 20), f32le(v, k * 28 + 24), acaso((x * 9.0).to_i32(), (z * 9.0).to_i32())] { l.push(w) }
         }
         let alcance = t.j.f(t.j.em(q, "r")) * 0.85
-        let s = Solta { leve: leve_de(t.j.str(t.j.em(q, "nome"))), alcance, rente: std.f32.min(alcance, t.j.f(t.j.em(q, "rente"))), sombra: t.j.num(t.j.em(q, "sombra")) == 1.0, luz: false, obj: NAO, perto: t.forma(t.j.em(q, "perto")), longe: t.forma(t.j.em(q, "longe")), copias: [], montes: [] }
+        let s = Solta { leve: leve_de(t.j.str(t.j.em(q, "nome"))), alcance, rente: std.f32.min(alcance, t.j.f(t.j.em(q, "rente"))), sombra: t.j.num(t.j.em(q, "sombra")) == 1.0, luz: false, obj: NAO, perto: t.forma(t.j.em(q, "perto")), longe: t.forma(t.j.em(q, "longe")), fine: Forma { vao: 0, n: 0, ini: 0 }, copias: [], montes: [] }
         s.amontoa(l)
         t.tipos.push(s)
     }
@@ -178,13 +179,19 @@ pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, mut b: Bosque, objetos: Mode
         }
         if l.len() == 0 { continue }
         let m = objetos.acha("${nome}_medio")
-        let perto = Forma { vao: objetos.vao, n: p.n, ini: p.ini }
-        let longe = if m == NAO { perto } else { Forma { vao: objetos.vao, n: objetos.partes[m].n, ini: objetos.partes[m].ini } }
-        let s = Solta { leve: NAO, alcance: 260.0, rente: 16.0, sombra: true, luz, obj: 5, perto, longe, copias: [], montes: [] }
+        let fine = Forma { vao: objetos.vao, n: p.n, ini: p.ini }
+        let longe = if m == NAO { fine } else { Forma { vao: objetos.vao, n: objetos.partes[m].n, ini: objetos.partes[m].ini } }
+        let s = Solta { leve: NAO, alcance: 260.0, rente: 16.0, sombra: true, luz, obj: 5, perto: if objetos.sharp { fine } else { longe }, longe, fine, copias: [], montes: [] }
         s.amontoa(l)
         t.tipos.push(s)
     }
+    t.blunt = !objetos.sharp
     t.j = Json { texto: [], nos: [] }
+}
+
+pub fn Detalhe.sharpen(mut t: Detalhe) {
+    for i in 0..t.tipos.len() { if t.tipos[i].obj != NAO { t.tipos[i].perto = t.tipos[i].fine } }
+    t.blunt = false
 }
 
 priv fn Solta.amontoa(mut s: Solta, l: [f32]) {
@@ -344,6 +351,7 @@ pub fn machine_in_use(gym: [f32; 20], x: f32, z: f32) -> bool {
 pub fn Detalhe.escolhe(mut t: Detalhe, tapa: Oculto, pl: [f32; 24], x: f32, z: f32, gym: [f32; 20]) needs { placa.Gl } {
     t.copias.clear()
     t.lotes.clear()
+    t.stand_ins = 0
     let moved: Vec<f32> = []
     for i in 0..t.tipos.len() {
         for nivel in 0..3u64 {
@@ -372,6 +380,7 @@ pub fn Detalhe.escolhe(mut t: Detalhe, tapa: Oculto, pl: [f32; 24], x: f32, z: f
             let f = if nivel == 0 || (nivel == 2 && da_rua) { t.tipos[i].perto } else { t.tipos[i].longe }
             let l = LoteSolto { vao: f.vao, ini: f.ini, tris: f.n, off: (ini * 4).to_i32(), n: n.to_i32(), sombra: nivel == 2, obj: t.tipos[i].obj, luz: t.tipos[i].luz }
             if n > 0 { t.lotes.push(l) }
+            if n > 0 && nivel == 0 && !da_rua && t.blunt { t.stand_ins += 1 }
             if moved.len() > 0 {
                 l.off = (t.copias.len() * 4).to_i32()
                 l.n = (moved.len() / 8).to_i32()

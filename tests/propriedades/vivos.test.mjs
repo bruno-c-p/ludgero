@@ -19,7 +19,7 @@ test('970206d7: quem vem dirigindo espera atrás do carro em que alguém está e
 
 test('149e4647: carro cujo painel e volante ainda não chegaram é visto de fora, e por dentro quando chegam', () => paraTodo(3, s => ({ tipo: s.um([0, 1, 2, 3, 4, 5]), l: s.um([[60, -85], [41, -28], [200, -60]]) }), ({ tipo, l }) => {
   const presos = []; let k = 600;
-  const j = abreJogo({ troca: (u, b) => { if (!u.includes('.perto.bin')) return b; presos.push(b); return null; } }); j.e.jogo_estado(j.j, 1); j.passo();
+  const j = abreJogo({ troca: (u, b) => { if (!u.includes('.perto.bin') || u.includes('arv/')) return b; presos.push(b); return null; } }); j.e.jogo_estado(j.j, 1); j.passo();
   j.vai(...l, 0, 15); for (let i = 0; i < 300 && !j.e.jogo_surge(j.j, tipo); i++) passos(j, 1);
   const num = j.e.jogo_veiculo(j.j, j.n(GAME.vehicleCount) - 1, VEHICLE.id), V = k => { for (let i = 0; i < j.n(GAME.vehicleCount); i++) if (j.e.jogo_veiculo(j.j, i, VEHICLE.id) === num) return j.e.jogo_veiculo(j.j, i, k); assert.fail('o veículo sumiu: o caso não prova nada'); };
   j.e.jogo_vai(j.j, V(VEHICLE.x) + Math.cos(V(VEHICLE.heading)) * 1.9, V(VEHICLE.z) - Math.sin(V(VEHICLE.heading)) * 1.9, V(VEHICLE.heading), 15); passos(j, 5); j.e.jogo_carro(j.j); for (let i = 0; i < 600 && (j.n(GAME.onFoot) !== 0 || i < 120); i++) passos(j, 1); assert.equal(j.n(GAME.onFoot), 0, 'não entrou: o caso não prova nada');

@@ -5,11 +5,17 @@ pub struct Parte { pub nome: str, pub ini: u32, pub n: u32 }
 pub struct Modelo {
     pub partes: Vec<Parte>
     pub vao: u32
+    pub vbo: u32 = 0, pub ibo: u32 = 0
+    pub late: Vec<LatePart> = []
+    pub sharp: bool = true
     pub cor: [u32; 3], pub nor: [u32; 3], pub orm: [u32; 3]
     pub caixa: Caixa
     pub medidas: Vec<[f32; 3]>
     pub photos: Vec<ModelPhoto> = []
 }
+
+@derive(Copy)
+pub struct LatePart { pub part: u64, pub first: u32 }
 
 /// A photo inside the model: its place in the file, what it is (0 relief, 1 color, 2 roughness) and the material that uses it.
 @derive(Copy)
@@ -58,31 +64,110 @@ pub fn le_glb(d: [u8], foto: u32) -> (Modelo, Malha) needs { placa.Gl, placa.Pag
     for q in j.itens(j.em(0, "nodes")) {
         let malha = j.item(j.em(0, "meshes"), j.num(j.em(q, "mesh")).to_u64())
         for p in j.itens(j.em(malha, "primitives")) {
-            let at = j.em(p, "attributes")
-            let (pos, nv) = onde(j, j.em(at, "POSITION"))
-            let (nor, _) = onde(j, j.em(at, "NORMAL"))
-            let (uv, _) = onde(j, j.em(at, "TEXCOORD_0"))
-            let (cor, _) = onde(j, j.em(at, "COLOR_0"))
-            let (ix, ni) = onde(j, j.em(p, "indices"))
-            let largo = j.num(j.em(j.item(j.em(0, "accessors"), j.num(j.em(p, "indices")).to_u64()), "componentType")) == 5125.0
-            let curta = j.num(j.em(j.item(j.em(0, "accessors"), j.num(j.em(at, "TEXCOORD_0")).to_u64()), "componentType")) == 5123.0
+            let (src, nv, ni) = Streams.of(j, p)
             let v0 = f.conta()
-            for i in 0..nv {
-                f.v.push(u32le(b, pos + i * 12))
-                f.v.push(u32le(b, pos + i * 12 + 4))
-                f.v.push(u32le(b, pos + i * 12 + 8))
-                f.v.push(u32le(b, nor + i * 4) & 0xFFFFFF)
-                f.v.push(u32le(b, cor + i * 4))
-                for k in 0..2u64 { f.v.push(if curta { (u16le(b, uv + i * 4 + k * 2).to_f32() / 65535.0).to_bits() } else { u32le(b, uv + i * 8 + k * 4) }) }
-            }
             let ini = f.i.len().to_u32()
-            for i in 0..ni { f.i.push(v0 + (if largo { u32le(b, ix + i * 4) } else { u16le(b, ix + i * 2) })) }
+            let near = j.em(q, "near")
+            if near == NAO {
+                src.vertices(b, 0, nv, mut f.v)
+                src.indices(b, 0, ni, v0, mut f.i)
+                m.medidas.push(medida(f, ini, ni.to_u32()))
+            } else {
+                m.late.push(LatePart { part: m.partes.len(), first: v0 })
+                m.sharp = false
+                f.v.append_copy(Vec.filled(nv * 7, 0u32))
+                f.i.append_copy(Vec.filled(ni, 0u32))
+                m.medidas.push([bits_at(j, near, 0), bits_at(j, near, 1), bits_at(j, near, 2)])
+            }
             m.partes.push(Parte { nome: j.str(j.em(q, "name")), ini, n: ni.to_u32() })
         }
     }
-    for i in 0..f.conta() { m.caixa.junta(f.x(i), f.y(i), f.z(i)) }
-    for p in m.partes { m.medidas.push(medida(f, p.ini, p.n)) }
+    let caixa = j.em(0, "box")
+    if caixa == NAO { for i in 0..f.conta() { m.caixa.junta(f.x(i), f.y(i), f.z(i)) } } else { m.caixa = Caixa { x0: bits_at(j, caixa, 0), x1: bits_at(j, caixa, 1), y0: bits_at(j, caixa, 2), y1: bits_at(j, caixa, 3), z0: bits_at(j, caixa, 4), z1: bits_at(j, caixa, 5) } }
     (m, f)
+}
+
+priv fn bits_at(j: Json, list: u64, k: u64) -> f32 { std.f32.from_bits(j.num(j.item(list, k)).to_u32()) }
+
+@derive(Copy)
+struct Streams { pos: u64, nor: u64, uv: u64, cor: u64, ix: u64, largo: bool, curta: bool }
+
+priv fn Streams.of(j: Json, p: u64) -> (Streams, u64, u64) {
+    let at = j.em(p, "attributes")
+    let (pos, nv) = onde(j, j.em(at, "POSITION"))
+    let (nor, _) = onde(j, j.em(at, "NORMAL"))
+    let (uv, _) = onde(j, j.em(at, "TEXCOORD_0"))
+    let (cor, _) = onde(j, j.em(at, "COLOR_0"))
+    let (ix, ni) = onde(j, j.em(p, "indices"))
+    let largo = j.num(j.em(j.item(j.em(0, "accessors"), j.num(j.em(p, "indices")).to_u64()), "componentType")) == 5125.0
+    let curta = j.num(j.em(j.item(j.em(0, "accessors"), j.num(j.em(at, "TEXCOORD_0")).to_u64()), "componentType")) == 5123.0
+    (Streams { pos, nor, uv, cor, ix, largo, curta }, nv, ni)
+}
+
+priv fn Streams.vertices(s: Streams, b: [u8], de: u64, ate: u64, mut v: Vec<u32>) {
+    for i in de..ate {
+        v.push(u32le(b, s.pos + i * 12))
+        v.push(u32le(b, s.pos + i * 12 + 4))
+        v.push(u32le(b, s.pos + i * 12 + 8))
+        v.push(u32le(b, s.nor + i * 4) & 0xFFFFFF)
+        v.push(u32le(b, s.cor + i * 4))
+        for k in 0..2u64 { v.push(if s.curta { (u16le(b, s.uv + i * 4 + k * 2).to_f32() / 65535.0).to_bits() } else { u32le(b, s.uv + i * 8 + k * 4) }) }
+    }
+}
+
+priv fn Streams.indices(s: Streams, b: [u8], de: u64, ate: u64, first: u32, mut v: Vec<u32>) {
+    for i in de..ate { v.push(first + (if s.largo { u32le(b, s.ix + i * 4) } else { u16le(b, s.ix + i * 2) })) }
+}
+
+const NEAR_WORDS_A_FRAME: u64 = 60000
+
+pub struct Sharpening { pub model: u64, d: Vec<u8>, body: u64, j: Json, parts: Vec<(LatePart, Streams, u64, u64)>, part: u64 = 0, vertex: u64 = 0, index: u64 = 0 }
+
+pub fn Sharpening.begin(model: u64, m: Modelo, move d: Vec<u8>) -> Sharpening {
+    let parts: Vec<(LatePart, Streams, u64, u64)> = []
+    let n = if d.len() < 28 { 0u64 } else { u32le(d, 12).to_u64() }
+    if n == 0 || 28 + n > d.len() { return Sharpening { model, d, body: 0, j: Json { texto: [], nos: [] }, parts } }
+    let j = Json.le(d.view_of()[20..20 + n])
+    for q in j.itens(j.em(0, "nodes")) {
+        if j.em(q, "near") == NAO { continue }
+        let name = j.str(j.em(q, "name"))
+        for l in m.late {
+            if m.partes[l.part].nome != name { continue }
+            let malha = j.item(j.em(0, "meshes"), j.num(j.em(q, "mesh")).to_u64())
+            let (src, nv, ni) = Streams.of(j, j.item(j.em(malha, "primitives"), 0))
+            if ni == m.partes[l.part].n.to_u64() { parts.push((l, src, nv, ni)) }
+        }
+    }
+    Sharpening { model, d, body: 28 + n, j, parts }
+}
+
+pub fn Sharpening.whole(s: Sharpening, m: Modelo) -> bool { s.parts.len() == m.late.len() }
+
+pub fn Sharpening.step(mut s: Sharpening, m: Modelo) -> bool needs { placa.Gl } {
+    if s.part >= s.parts.len() { return false }
+    let (late, src, nv, ni) = s.parts[s.part]
+    let b = s.d.view_of()[s.body..]
+    let words: Vec<u32> = []
+    if s.vertex < nv {
+        let ate = std.num.min(nv, s.vertex + NEAR_WORDS_A_FRAME / 7)
+        src.vertices(b, s.vertex, ate, mut words)
+        placa.Gl.liga_buffer(placa.VBO, m.vbo)
+        placa.Gl.dados_em(placa.VBO, ((late.first.to_u64() + s.vertex) * 28).to_i32(), words)
+        s.vertex = ate
+    } else {
+        let ate = std.num.min(ni, s.index + NEAR_WORDS_A_FRAME)
+        src.indices(b, s.index, ate, late.first, mut words)
+        placa.Gl.liga_vao(m.vao)
+        placa.Gl.dados_em(placa.IBO, ((m.partes[late.part].ini.to_u64() + s.index) * 4).to_i32(), words)
+        placa.Gl.liga_vao(0)
+        s.index = ate
+        if ate == ni {
+            s.part += 1
+            s.vertex = 0
+            s.index = 0
+        }
+    }
+    s.part < s.parts.len()
 }
 
 priv fn note_photo(mut m: Modelo, j: Json, index: u64, kind: u32, material: u64) {

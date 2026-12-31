@@ -34,6 +34,7 @@ pub struct Especie {
     pub mudas: [Muda; 3], pub modelada: bool, pub escala: f32, pub ganho: f32
     pub cabe: [f32; 3]
     pub cabe_sombra: [f32; 3]
+    pub blunt: bool = false
 }
 
 pub struct Moita {
@@ -186,6 +187,7 @@ pub fn Bosque.liga_modelos(mut b: Bosque, m: [Modelo], alto: f32) {
         b.especies[tipo].modelada = true
         b.especies[tipo].escala = if tipo == JERIVA { 10.4f32 / alto } else { escala }
         b.especies[tipo].ganho = ganho
+        b.especies[tipo].blunt = !m[k].sharp
     }
     for (nome, h, w) in MOITAS_DA_PRACA {
         let l: [Muda; 3] = [SEM_MUDA, SEM_MUDA, SEM_MUDA]
@@ -195,8 +197,12 @@ pub fn Bosque.liga_modelos(mut b: Bosque, m: [Modelo], alto: f32) {
             l[i] = Muda { modelo: 4, casca: NAO, folha: if q == NAO { m[4].acha("${nome}_medio") } else { q } }
             i += 1
         }
-        b.especies.push(Especie { w, h, raio: 0.0, arvore: false, linha: -1.0, partes: [(0u32, 0u32); 4], mudas: l, modelada: true, escala: 1.0, ganho: 1.25, cabe: cabe_muda(m, l, 0, 2), cabe_sombra: cabe_muda(m, l, 2, 3) })
+        b.especies.push(Especie { w, h, raio: 0.0, arvore: false, linha: -1.0, partes: [(0u32, 0u32); 4], mudas: l, modelada: true, escala: 1.0, ganho: 1.25, cabe: cabe_muda(m, l, 0, 2), cabe_sombra: cabe_muda(m, l, 2, 3), blunt: !m[4].sharp })
     }
+}
+
+pub fn Bosque.sharpen(mut b: Bosque, model: u64) {
+    for k in 0..b.especies.len() { if b.especies[k].modelada && b.especies[k].mudas[0].modelo == model { b.especies[k].blunt = false } }
 }
 
 priv fn copa_simples() -> (u32, u32) needs { placa.Gl } {
@@ -557,7 +563,11 @@ priv fn escolhe_uma(fina: f32, es: [Especie], tapa: Oculto, mut baldes: Vec<Vec<
     let c: [f32; 8] = [l[o], l[o + 1], l[o + 2], s * es[t].escala, l[o + 5], 1.0, ate, 0.0]
     let m: [f32; 3] = [es[t].cabe[0] * c[3], es[t].cabe[1] * c[3], es[t].cabe[2] * c[3]]
     if d < ate && ve_cilindro(pl, l[o], l[o + 1], l[o + 2], m) && tapa.ve(Caixa { x0: l[o] - m[0], x1: l[o] + m[0], y0: l[o + 1] + m[1], y1: l[o + 1] + m[2], z0: l[o + 2] - m[0], z1: l[o + 2] + m[0] }) {
-        if d < fina { baldes[FINO * TIPOS_MATO + t].append_copy(c.to_vec()) }
+        if d < fina {
+            if es[t].blunt { c[7] = 1.0 }
+            baldes[FINO * TIPOS_MATO + t].append_copy(c.to_vec())
+            c[7] = 0.0
+        }
         if d >= fina || (arvore && es[t].modelada && d > fina - 6.0) { baldes[MEDIO * TIPOS_MATO + t].append_copy(c.to_vec()) }
     }
     let q: [f32; 3] = [es[t].cabe_sombra[0] * c[3], es[t].cabe_sombra[1] * c[3], es[t].cabe_sombra[2] * c[3]]

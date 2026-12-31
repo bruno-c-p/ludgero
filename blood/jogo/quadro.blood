@@ -57,6 +57,7 @@ pub fn na_faixa(m: [f32; 16], c: Caixa) -> bool {
 
 pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, placa.Pagina } {
     j.chamadas = 0
+    j.near.stand_ins = 0
     j.tris = 0
     let c = Ceu.as(j.hora, j.tempo_.chuva)
     if j.foco > 0.0 {
@@ -181,6 +182,10 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     placa.Gl.liga_buffer(placa.VBO, j.p.copias)
     placa.Gl.dados_f(placa.VBO, j.bosque.copias, placa.MUDA)
     j.det.escolhe(j.oculto, pl, x, z, j.povo.gin)
+    if j.det.stand_ins > 0 {
+        j.near.wanted[5] = true
+        j.near.stand_ins += j.det.stand_ins
+    }
     j.dobra.luz = limita(c.sol[1] * 1.6, 0.0, 1.0) * (1.0f32 - c.noite)
     pose(mut j, j.dobra.luz)
     separa_pombos(mut j, pl, x, y, z, c.noite)
@@ -738,7 +743,8 @@ priv fn sombra_parada(mut j: Jogo, k: u64, x: f32, z: f32, onde: u64, cabe: u64)
         if onde < PARTE_SOLTAS && na_faixa(m, CAIXA_IGREJA) {
             let de = (std.num.max(onde, PARTE_PECAS) - PARTE_PECAS) * PASSO_IGREJA
             let ate = if cabe == NAO { NAO } else { de + std.num.max(cabe / PASSO_IGREJA, 1u64) * PASSO_IGREJA }
-            if igreja(mut j, j.p.sombra_modelo, if k == 0 { nivel_da_igreja(j) } else { "medio" }, de, ate) { return PARTE_PECAS + ate / PASSO_IGREJA }
+            let nivel = if k == 0 { nivel_da_igreja(mut j) } else { "medio" }
+            if igreja(mut j, j.p.sombra_modelo, nivel, de, ate) { return PARTE_PECAS + ate / PASSO_IGREJA }
             if j.tris - antes > cabe / 2 { return PARTE_SOLTAS }
         }
         if k < 2 {
@@ -1247,7 +1253,12 @@ priv fn arvores(mut j: Jogo, pl: [f32; 24], sombra: bool, faixa: u64, parada: bo
         let l = j.bosque.lotes[k]
         if sombra && faixa == 0 && (if j.arvore_parada() { !parada } else { j.bosque.especies[l.tipo].arvore == parada }) { continue }
         if (if sombra { l.nivel != SOMBRA_PERTO + faixa } else { l.nivel > MEDIO }) || !j.bosque.especies[l.tipo].modelada { continue }
-        let mu = j.bosque.especies[l.tipo].mudas[if sombra { 2 } else { l.nivel }]
+        let stand_in = !sombra && l.nivel == FINO && j.bosque.especies[l.tipo].blunt
+        let mu = j.bosque.especies[l.tipo].mudas[if sombra { 2 } else if stand_in { MEDIO } else { l.nivel }]
+        if stand_in {
+            j.near.wanted[mu.modelo] = true
+            j.near.stand_ins += 1
+        }
         placa.Gl.liga_vao(j.modelos[mu.modelo].vao)
         copias_em(j.p.copias, l.off)
         for q in 0..2u64 {
@@ -1267,13 +1278,22 @@ priv fn arvores(mut j: Jogo, pl: [f32; 24], sombra: bool, faixa: u64, parada: bo
     }
     if !sombra {
         placa.Gl.desliga(placa.COBERTURA)
-        if ve_caixa(pl, CAIXA_IGREJA) && j.oculto.ve(CAIXA_IGREJA) { let _ = igreja(mut j, p, nivel_da_igreja(j), 0, NAO) }
+        if ve_caixa(pl, CAIXA_IGREJA) && j.oculto.ve(CAIXA_IGREJA) {
+            let nivel = nivel_da_igreja(mut j)
+            let _ = igreja(mut j, p, nivel, 0, NAO)
+        }
     }
 }
 
 const CAIXA_IGREJA: Caixa = Caixa { x0: -30.0, x1: 58.0, y0: 45.0, y1: 105.0, z0: -45.0, z1: 40.0 }
 
-priv fn nivel_da_igreja(j: Jogo) -> str { if hip(j.cam[0], j.cam[2]) * j.peso < 140.0 { "perto" } else { "medio" } }
+priv fn nivel_da_igreja(mut j: Jogo) -> str {
+    if hip(j.cam[0], j.cam[2]) * j.peso >= 140.0 { return "medio" }
+    if j.modelos[3].sharp { return "perto" }
+    j.near.wanted[3] = true
+    j.near.stand_ins += 1
+    "medio"
+}
 
 priv fn igreja(mut j: Jogo, p: Prog, nivel: str, de: u64, ate: u64) -> bool needs { placa.Gl } {
     let um: [f32; 8] = [13.6, 49.7017, -3.1, 1.0, 2.37142, 1.0, 0.0, 0.0]

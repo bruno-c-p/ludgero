@@ -39,7 +39,7 @@ const CARGOS: [Cargo; 13] = [
     Cargo { gate: 3, name: "Fardos de reciclado", weight: 2000.0, fragile: 0.4, rate: 0.95, to: [0, 4, 1, 0] },
     Cargo { gate: 3, name: "Plástico moído", weight: 4200.0, fragile: 0.5, rate: 1.1, to: [0, 4, 11, 0] },
     Cargo { gate: 4, name: "Caixas de papelão", weight: 1200.0, fragile: 0.7, rate: 1.0, to: [0, 2, 1, 6] },
-    Cargo { gate: 4, name: "Embalagens", weight: 1800.0, fragile: 0.9, rate: 1.05, to: [7, 9, 12, 5] },
+    Cargo { gate: 4, name: "Embalagens", weight: 1800.0, fragile: 0.9, rate: 1.05, to: [7, 9, 12, 2] },
     Cargo { gate: 5, name: "Peças de máquina", weight: 4200.0, fragile: 1.0, rate: 1.25, to: [3, 12, 0, 11] },
     Cargo { gate: 5, name: "Ferragens", weight: 1900.0, fragile: 0.6, rate: 1.0, to: [1, 6, 11, 4] },
 ]

@@ -8,7 +8,7 @@ export function steer(d, car, route, others, dt) {
   let limit = style.top * (route.wet ? .85 : 1), before = point(0); for (let s = 4; s < 70; s += 4) { const p = point(s), bend = Math.abs(turn(p.yaw, before.yaw)); if (p.end) { limit = Math.min(limit, Math.sqrt(2 * style.brake * Math.max(0, s - 2)) + (s > 6 ? 1 : 0)); break; } const q = point(s + 9), r = 13 / Math.max(.02, Math.abs(turn(q.yaw, before.yaw))); if (bend > .02 || Math.abs(turn(q.yaw, before.yaw)) > .12) limit = Math.min(limit, Math.sqrt(Math.max(4, style.side * Math.max(r, 7)) + 2 * style.brake * Math.max(0, s - 6))); before = p; }
   limit = Math.min(limit, Math.abs(err) > .7 ? 4 : 99);
   for (const o of others) { const dx = o.x - car.x, dz = o.z - car.z, ahead = dx * fx + dz * fz, side = dx * -fz + dz * fx, gap = ahead - d.half - o.half; if (ahead > 0 && ahead < 60 && Math.abs(side + ahead * Math.tan(err) * .5) < 1 + o.wide) limit = Math.min(limit, Math.sqrt(2 * style.brake * Math.max(0, gap - 3)) + Math.max(0, o.along ?? 0)); }
-  d.wait = v < .4 ? d.wait + dt : 0; if (d.back <= 0 && d.wait > 4) { d.back = 2.6; d.flip = -d.flip; d.wait = 0; d.dodge = 7; } d.dodge = Math.max(0, (d.dodge ?? 0) - dt);
+  d.wait = v < .4 ? d.wait + dt : 0; if (d.back <= 0 && d.wait > (Math.abs(err) > .8 ? 1 : 4)) { d.back = 2.6; d.flip = -d.flip; d.wait = 0; d.dodge = 7; } d.dodge = Math.max(0, (d.dodge ?? 0) - dt);
   if (d.back > 0) { d.back -= dt; return { x: Math.max(-1, Math.min(1, err * 2)), z: -.7, brake: false }; }
   if (d.dodge > 0 && limit < 3) limit = 3; const gain = 1.9 / (1 + v * .05), x = Math.max(-1, Math.min(1, -err * gain)), over = v - limit;
   return { x, z: over > .4 ? -Math.min(1, over * .22 * style.brake / 2) : over > -.3 ? 0 : Math.min(1, .35 - over * .25), brake: false };

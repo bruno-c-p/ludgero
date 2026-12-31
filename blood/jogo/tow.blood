@@ -1,0 +1,289 @@
+namespace jogo
+
+pub const YARD_ID: u32 = 740
+pub const YARD: (str, f32, f32) = ("Mecânica Ideal", 409.1, -245.2)
+const CALL_NEAR: f32 = 350.0
+const CALL_FAR: f32 = 1500.0
+const CALL_LONGEST: f32 = 2600.0
+const BREAKS_DOWN: f32 = 260.0
+const HEAD_START: f32 = 150.0
+const HOOK_SIDE: f32 = 3.4
+const HOOK_GAP: f32 = 7.0
+const YARD_REACH: f32 = 16.0
+const ROOM_TO_PASS: f32 = 7.3
+const TOO_LATE: f32 = 240.0
+
+@derive(Copy, Eq)
+pub enum Haulage { Idle, Going, Loading, Hauling, Lowering }
+
+pub struct Call {
+    pub stage: Haulage = .Idle, pub car: u32 = 0, pub x: f32 = 0.0, pub z: f32 = 0.0, yaw: f32 = 0.0, street: str = "", crash: bool = false
+    real: bool = false, wait: f32 = 4.0, t: f32 = 0.0, pub left: u32 = 0
+}
+
+pub fn put_yard(mut l: Vec<Ponto>) { l.push(Ponto { id: YARD_ID, x: YARD.1, z: YARD.2, r: 4.0, ramo: .Trabalho, nome: "Guincho da ${YARD.0}" }) }
+
+pub fn tow_pay(meters: f32) -> u32 { (16.0f32 + meters / 100.0 * 1.9 + 0.5).to_u32() }
+
+pub fn tow_total(pay: u32, care: f32) -> u32 { (pay.to_f32() * (0.5f32 + 0.5 * care) + 0.5).to_u32() }
+
+pub fn Jogo.put_tow(j: Jogo, mut l: Vec<Opcao>) { l.push(Opcao { codigo: WORK, nome: "Começar o turno no guincho" }) }
+
+pub fn Jogo.take_tow(mut j: Jogo) {
+    let truck = NAO
+    for k in 0..j.carros.len() { if j.carros[k].tipo == TOW_TRUCK && j.came_in(k, YARD.1, YARD.2) && (truck == NAO || j.carros[k].owned) { truck = k } }
+    let lent = truck == NAO
+    if lent {
+        if !j.tem[TOW_TRUCK] {
+            j.avisa("O guincho está voltando pra oficina. Tenta de novo.")
+            return
+        }
+        truck = j.lend(TOW_TRUCK, TOW_YELLOW, YARD.1, YARD.2)
+        if truck == NAO {
+            j.avisa("A rua está cheia, não tem onde encostar o guincho.")
+            return
+        }
+    }
+    j.begin_work(.Tow, truck)
+    j.work.pay = 0
+    j.work.call = Call {}
+    j.avisa(if j.work.own { "Turno no teu caminhão: o chamado paga mais." } else { "O guincho é teu até o fim do turno. Espera o rádio." })
+}
+
+pub fn Jogo.tow_is_yours(j: Jogo, s: Scene, age: f32) -> bool {
+    if j.work.trade != .Tow { return false }
+    if j.work.call.car != 0 && j.work.call.car == s.car { return true }
+    j.work.call.stage != .Loading && j.work.call.stage != .Hauling && age < HEAD_START
+}
+
+pub fn Jogo.claimed(j: Jogo, num: u32) -> bool { num != 0 && j.work.trade == .Tow && (num == j.work.call.car || num == j.work.call.left) }
+
+priv fn Jogo.wreck_in_town(j: Jogo) -> u64 {
+    for s in j.accidents.scenes {
+        if !s.on || !s.blocks || s.answered() || hip(s.x - YARD.1, s.z - YARD.2) < CALL_NEAR * 0.6 { continue }
+        let w = j.unit(s.car)
+        if w == NAO || w == j.meu || j.carros[w].owned || j.carros[w].longe > 0 || j.carros[w].dono == .Jogador || j.mots[w].towed > 0 || FROTA[j.carros[w].tipo].caminhao || FROTA[j.carros[w].tipo].moto { continue }
+        return w
+    }
+    NAO
+}
+
+priv fn Jogo.take_call(mut j: Jogo) {
+    j.work.call.wait = 1.0
+    let left = j.work.call.left
+    let w = j.wreck_in_town()
+    if w != NAO {
+        let c = j.carros[w]
+        let (road, _, _) = j.ruas.perto_de_carro(c.x, c.z)
+        let street = if road == NAO { "" } else { j.ruas.ruas[road].nome.clone() }
+        j.work.call = Call { stage: .Going, car: c.num, x: c.x, z: c.z, street, crash: true, real: true, left }
+    } else {
+        match j.draw_door(YARD.1, YARD.2, CALL_NEAR, CALL_FAR, CALL_LONGEST) {
+            .Some(d) => {
+                let (road, _, _) = j.ruas.perto_de_carro(d.x, d.z)
+                if road == NAO || j.ruas.ruas[road].larg < ROOM_TO_PASS { return }
+                let (x, z, yaw) = j.curb(d.x, d.z, 0.0, 0.9)
+                j.work.call = Call { stage: .Going, x, z, yaw, street: d.street.clone(), crash: j.vida.so.u() < 0.5, left }
+            }
+            .None => return
+        }
+    }
+    let (x, z) = (j.work.call.x, j.work.call.z)
+    j.work.pay = j.wage(tow_pay(j.road_meters(x, z, YARD.1, YARD.2)))
+    j.fresh_care()
+    j.guide_to(x, z)
+    let place = if j.work.call.street == "" { "perto dali" } else { "na ${j.work.call.street}" }
+    j.avisa(if j.work.call.crash { "Rádio: carro batido $place." } else { "Rádio: carro quebrado $place." })
+}
+
+priv fn Jogo.leave_broken_car(mut j: Jogo) {
+    let call = (j.work.call.x, j.work.call.z, j.work.call.yaw, j.work.call.crash)
+    let model = NAO
+    for _ in 0..20u64 {
+        let k = j.vida.so.ate(BICIS)
+        if j.tem[k] && !FROTA[k].moto && !FROTA[k].caminhao { model = k }
+        if model != NAO { break }
+    }
+    if model == NAO { return }
+    j.numero_carro += 1
+    let v = Carrinho { x: call.0, z: call.1, yaw: call.2 + (if call.3 { 0.35f32 } else { 0.0f32 }), mao: true, tipo: model, cor: cor_nova(model, j.carros, mut j.vida.so), dono: .Ninguem, num: j.numero_carro }
+    v.assenta(j.m, j.cid.paredes)
+    if call.3 {
+        v.dano = 0.6
+        v.lata = if j.vida.so.u() < 0.5 { 5 | 6 << 3 | 3 << 6 } else { 2 | 5 << 3 | 6 << 6 }
+    }
+    j.entra_carro(v, Motorista { gente: j.vida.so.ate(9000).to_u32() + 1 })
+    j.work.call.car = v.num
+}
+
+pub fn Jogo.drop_call(mut j: Jogo) {
+    let w = if j.work.call.car == 0 { NAO } else { j.unit(j.work.call.car) }
+    if w != NAO && j.mots[w].towed > 0 { j.set_down(w) }
+    let left = if j.work.call.real || w == NAO { j.work.call.left } else { j.work.call.car }
+    if left != j.work.call.left { j.forget_left() }
+    j.work.call = Call { left, wait: 5.0f32 + j.vida.so.u() * 6.0 }
+    j.work.pay = 0
+    j.clear_target()
+}
+
+priv fn Jogo.set_down(mut j: Jogo, w: u64) {
+    j.mots[w].towed = 0
+    j.mots[w].hooked = 0.0
+    j.carros[w].vx = 0.0
+    j.carros[w].vz = 0.0
+    j.carros[w].mao = true
+    let v = j.carros[w]
+    v.assenta(j.m, j.cid.paredes)
+    j.carros[w] = v
+}
+
+priv fn Jogo.forget_left(mut j: Jogo) {
+    if j.work.call.left == 0 { return }
+    let i = j.unit(j.work.call.left)
+    j.work.call.left = 0
+    if i == NAO || i == j.meu || j.carros[i].dono != .Ninguem || j.carros[i].owned { return }
+    let _ = j.clear_away(i)
+}
+
+pub fn Jogo.tidy_yard(mut j: Jogo) {
+    if j.work.call.left == 0 { return }
+    let i = j.unit(j.work.call.left)
+    if i == NAO || j.carros[i].dono != .Ninguem {
+        j.work.call.left = 0
+        return
+    }
+    let (x, _, z) = j.onde_esta()
+    let far = hip(j.carros[i].x - x, j.carros[i].z - z)
+    if far > 160.0 || far > 35.0 && !j.visto(j.carros[i].x, j.carros[i].z) { j.forget_left() }
+}
+
+pub fn Jogo.step_tow(mut j: Jogo, i: u64, feel: Feel, dt: f32) {
+    let c = j.carros[i]
+    let driving = j.at_the_wheel(i)
+    let still = driving && c.rapidez() < 0.5
+    if j.work.call.stage == .Idle {
+        j.work.call.wait -= dt
+        if j.work.call.wait <= 0.0 && driving { j.take_call() }
+        j.work.card = if driving { "Guincho livre|Esperando chamado no rádio|||" } else { "Guincho livre|Volta pro guincho|||" }
+        return
+    }
+    j.work.call.t += dt
+    let w = if j.work.call.car == 0 { NAO } else { j.unit(j.work.call.car) }
+    if j.work.call.car == 0 {
+        if j.wreck_in_town() != NAO {
+            j.take_call()
+            return
+        }
+        if hip(c.x - j.work.call.x, c.z - j.work.call.z) < BREAKS_DOWN { j.leave_broken_car() }
+        j.write_tow_card(i, driving, "")
+        return
+    }
+    if w == NAO {
+        j.drop_call()
+        j.avisa("O carro já não está mais lá. Espera outro chamado.")
+        return
+    }
+    if j.carros[w].dono != .Ninguem || j.mots[w].towed > 0 && j.mots[w].towed != c.num {
+        j.drop_call()
+        j.avisa("Levaram o carro antes de ti. Espera outro chamado.")
+        return
+    }
+    if j.work.call.stage == .Going && j.work.call.t > TOO_LATE {
+        j.drop_call()
+        j.avisa("Demorou. Mandaram outro guincho.")
+        return
+    }
+    let hint = ""
+    match j.work.call.stage {
+        .Going => {
+            let v = j.carros[w]
+            if hip(v.x - j.work.call.x, v.z - j.work.call.z) > 4.0 {
+                j.work.call.x = v.x
+                j.work.call.z = v.z
+                j.guide_to(v.x, v.z)
+            }
+            let (sn, co) = std.f32.sin_cos(c.yaw)
+            let (dx, dz) = (v.x - c.x, v.z - c.z)
+            let behind = 0.0f32 - (dx * sn + dz * co) - FROTA[TOW_TRUCK].hz - FROTA[v.tipo].hz
+            let aside = modulo(dx * co - dz * sn)
+            let near = hip(dx, dz) < 20.0
+            let either_end = j.work.call.real && hip(dx, dz) < FROTA[TOW_TRUCK].hz + FROTA[v.tipo].hz + 3.0
+            let lined = either_end || near && behind > -1.5 && behind < HOOK_GAP && aside < HOOK_SIDE
+            j.work.hold = if lined && still { j.work.hold + dt } else { 0.0 }
+            hint = if !near { "" } else if lined { "Segura aí..." } else if j.work.call.real { "Encosta no carro batido" } else if behind < -1.5 { "Passa e para na frente dele" } else if aside >= HOOK_SIDE { "Alinha a traseira com o carro" } else { "Chega de ré mais perto" }
+            if j.work.hold > 1.0 {
+                j.hook_up(w, i)
+                j.work.hold = 0.0
+                j.work.call.stage = .Loading
+                j.avisa("Subindo o carro. Não anda ainda.")
+            }
+        }
+        .Loading => {
+            hint = "Subindo o carro"
+            if c.rapidez() > 2.0 && j.mots[w].hooked < 0.95 {
+                j.work.care = std.f32.max(0.0, j.work.care - 0.35)
+                j.set_down(w)
+                j.work.call.stage = .Going
+                j.avisa("O cabo soltou! Para e deixa o carro subir.")
+            } else if j.mots[w].hooked >= 1.0 {
+                j.work.call.stage = .Hauling
+                let (x, z, _) = j.curb(YARD.1, YARD.2, 0.0, 1.2)
+                j.guide_to(x, z)
+                j.avisa("Carregado. Leva pra oficina.")
+            }
+        }
+        .Hauling => {
+            j.hurt_care(tow_loss(feel, dt), dt, "O carro balançou na prancha.", "Bateu com o carro dos outros em cima!")
+            let there = still && hip(c.x - j.work.x, c.z - j.work.z) < YARD_REACH
+            j.work.hold = if there { j.work.hold + dt } else { 0.0 }
+            if j.work.hold > 0.8 {
+                j.work.hold = 0.0
+                j.work.call.stage = .Lowering
+                j.work.call.t = 0.0
+                j.mots[w].hook = [0.0f32, 0.0, 0.0f32 - FROTA[TOW_TRUCK].hz - FROTA[j.carros[w].tipo].hz - 1.0, j.mots[w].hook[3]]
+            }
+        }
+        .Lowering => {
+            hint = "Descendo o carro"
+            if c.rapidez() > 2.0 && j.mots[w].hooked > 0.1 {
+                j.work.call.stage = .Hauling
+            } else if j.mots[w].hooked <= 0.0 {
+                j.finish_tow(w)
+                return
+            }
+        }
+        .Idle => {}
+    }
+    j.write_tow_card(i, driving, hint)
+}
+
+pub fn Jogo.hook_speed(j: Jogo, w: u64) -> f32 { if j.work.trade == .Tow && j.work.call.stage == .Lowering && j.carros[w].num == j.work.call.car { -1.0 } else { 1.0 } }
+
+pub fn tow_loss(feel: Feel, dt: f32) -> f32 { std.f32.max(0.0, feel.crash - 0.09) * 0.8 + (std.f32.max(0.0, feel.brake - 4.5) * 0.05 + std.f32.max(0.0, feel.lean - 3.6) * 0.1) * dt }
+
+priv fn Jogo.finish_tow(mut j: Jogo, w: u64) {
+    let care = j.work.care
+    let total = tow_total(j.work.pay, care)
+    j.set_down(w)
+    j.work.done += 1
+    j.ganha(total.to_i32())
+    let num = j.work.call.car
+    j.work.call.real = false
+    j.drop_call()
+    j.work.call.left = num
+    j.avisa(if care < 0.7 { "Entregue, mas o dono viu os riscos. R$ $total" } else { "Entregue na oficina! R$ $total" })
+}
+
+priv fn Jogo.write_tow_card(mut j: Jogo, i: u64, driving: bool, hint: str) {
+    let c = j.carros[i]
+    let far = hip(c.x - j.work.x, c.z - j.work.z)
+    let loaded = j.work.call.stage == .Hauling || j.work.call.stage == .Lowering
+    let line = if !driving { "Volta pro guincho" } else if hint != "" { hint } else if loaded { YARD.0 } else { j.work.call.street }
+    let bar = if loaded { "${(j.work.care * 100.0).to_u32()}" } else { "" }
+    j.work.card = "${if j.work.call.crash { "Carro batido" } else { "Carro quebrado" }}|$line|${distance(far)}|R$ ${tow_total(j.work.pay, j.work.care)}|$bar|${if j.work.care < 0.5 { "bad" } else { "" }}"
+}
+
+test "towing pays by distance, and less when the car arrives scratched" {
+    assert tow_pay(2000.0) > tow_pay(500.0)
+    assert tow_total(60, 1.0) == 60 && tow_total(60, 0.4) < 60 && tow_total(60, 0.0) == 30
+}

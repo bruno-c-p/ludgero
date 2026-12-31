@@ -1,5 +1,3 @@
-// One line per frame: a hash of every bridge call with its lists decoded and, every third frame, of all people, vehicles and cows.
-// Two builds that draw and simulate the same give the same file. node provas/desenho/frame_digests.mjs <script|phone|tour|phone-tour|drive> <jogo.wasm> <out>
 import { createHash } from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path'; import { RAIZ, abre, banca, roteiro } from './banca.mjs';
 
 const [, , scenario, wasm, out] = process.argv, compile = WebAssembly.compile, phone = scenario.startsWith('phone'), CAMERA = 16;
@@ -9,7 +7,6 @@ for (const [, args, name] of fs.readFileSync(path.join(RAIZ, 'blood/placa/gl.blo
 
 let hash = createHash('sha1'), calls = 0, ready = false; const lines = [], number = new Float64Array(1), bytes = new Uint8Array(number.buffer);
 const put = v => { number[0] = Number(v); hash.update(bytes); };
-// A list arrives as pointer and length. The pointer depends on the build, so only the contents count.
 const olho = (name, args, B) => {
   calls++; hash.update(name); if (!lists[name]) { for (const v of args) if (typeof v === 'number') put(v); return; }
   let i = 0; for (const size of lists[name]) if (size) { const p = args[i++], n = args[i++]; put(n); if (B.u8) hash.update(B.u8(p, n * size)); } else put(args[i++]);

@@ -1,7 +1,3 @@
-// Plays the WebGPU game that play.mjs serves, and checks that it always ends on something playable. Run build-wgsl.mjs first.
-//   node experiments/webgpu/check-play.mjs [--seconds=20] [--size=1280x720] [--compare] [--profile] [--browser=chromium|chrome|firefox] [--headed] [--software] [--save=folder] [--out=folder]
-// --profile then drives a little more and lists what takes the time of the page's thread and, on WebGPU, of the GPU.
-// --compare also plays the same route on WebGL 2 and prints both. Times mean nothing on a busy or simulated GPU.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -31,27 +27,22 @@ const drawn = page => page.waitForFunction('window.RENDER', null, { timeout: 600
 const opened = page => page.waitForFunction('window.READY', null, { timeout: 90000 * slow, polling: 200 });
 const play = async page => { if (!await page.evaluate("document.body.classList.contains('jogando')")) await page.locator('#play').click(); await page.waitForFunction("document.body.classList.contains('jogando')"); };
 
-/** Fails when the game stops advancing, not when it is slow. */
 const there = (page, what) => page.evaluate(async what => (await import('/webgpu/replay/arrival.mjs')).untilReady(what, () => FRAMES.length, N), what);
 const getIn = async page => {
   await page.evaluate(() => { E.jogo_vai(J, N(11) + 1.5, N(12), 0, 15); }); await there(page, 'the car');
-  // One press. Walking to the door and sitting down takes from 21 frames of the game, when each is slow, to 84 at 60 a second, so the limit
-  // counts frames: 25 seconds of the clock were not enough for a simulated GPU at less than one frame a second.
   const from = await page.evaluate('FRAMES.length'), passed = n => page.waitForFunction(n => !N(7) || FRAMES.length >= n, from + n, { timeout: 60000 * slow, polling: 50 }); await page.evaluate(() => key(6, 1)); await passed(3); await page.evaluate(() => key(6, 0)); await passed(240);
   check(!await page.evaluate('N(7)'), 'got into the car', `after ${await page.evaluate('FRAMES.length') - from} frames of the game`); await page.evaluate(() => E.jogo_poe(J, 60, -37, 1.4));
 };
-/** Drives down the avenue, night falls half way, then it rains, while the page's own loop draws. */
 const match = (page, seconds) => page.evaluate(async seconds => {
   const { Pace } = await import('/webgpu/play/pace.mjs');
   const rest = ms => new Promise(r => setTimeout(r, ms)), b = window.RENDER.backend, times = [], late = []; let last = 0, on = true, pipelines = b?.count.pipelines; const start = performance.now(), from = b && { ...b.count }, places = [[N(3), N(4)]];
   if (b) b.mostAhead = 0; const first = FRAMES.length, tick = t => { const frame = last && t - last; last = t; if (b && b.count.pipelines > pipelines) { late.push({ at: Math.round(t - start), made: b.count.pipelines - pipelines, frame: +(frame || 0).toFixed(1) }); pipelines = b.count.pipelines; } if (on) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
   let night = false, rain = false, ended = ''; const pace = new Pace(seconds, FRAMES.length, start); key(0, 1);
   for (let k = 0; !(ended = pace.see(FRAMES.length, performance.now())) && window.RENDER.name && !b?.stopped; k++) { E.jogo_olha(J, k % 40 < 20 ? .02 : -.02, 0); if (k % 80 === 79) E.jogo_poe(J, 60, -37, 1.4); const part = (performance.now() - start) / seconds / 1000; if (!night && part > .4) { night = true; E.jogo_tempo(J, -1, 22); } if (!rain && part > .7) { rain = true; E.jogo_tempo(J, 1, -1); } await rest(50); places.push([N(3), N(4)]); }
-  key(0, 0); on = false; const played = Math.round((performance.now() - start) / 1000); for (let i = first + 1; i < FRAMES.length; i++) times.push(FRAMES[i] - FRAMES[i - 1]); // what the game drew, not what the screen asked for
+  key(0, 0); on = false; const played = Math.round((performance.now() - start) / 1000); for (let i = first + 1; i < FRAMES.length; i++) times.push(FRAMES[i] - FRAMES[i - 1]);
   const s = [...times].sort((x, y) => x - y), at = q => +(s[Math.floor(s.length * q)] || 0).toFixed(1);
   return { ended, played, frames: FRAMES.length - first, metres: Math.round(places.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - places[i][0], p[1] - places[i][1]), 0)), p50: at(.5), p95: at(.95), p99: at(.99), long: times.filter(t => t > 50).length, draws: N(1), late, stopped: b?.stopped || '', errors: b?.errors || [], missing: b?.missing.length || 0, ahead: b?.mostAhead, count: b && Object.fromEntries(Object.entries(b.count).map(([k, v]) => [k, v - from[k]])), live: b && b.objects.filter(Boolean).length, holds: b && b.holds(), wasm: Math.round(E.memory.buffer.byteLength / 2 ** 20) };
 }, seconds);
-/** The picture itself, and on a real GPU also the page with the canvas in it, as the player sees it. */
 async function seen(page, name) {
   const { png, ...d } = await page.evaluate(async ms => (await import('/webgpu/play/look.mjs')).look(ms), 60000 * slow); fs.writeFileSync(path.join(o.save, `${name}-drawn.png`), Buffer.from(png.split(',')[1], 'base64'));
   check(d.plausible && (!d.shown || d.shown.size === d.size && !d.shown.off), `${name} drew a picture of the city`, `${d.size}, ${d.colors} colors, the commonest on ${(d.commonest * 100).toFixed(0)}%, brightness ${d.mean} ± ${d.spread}${d.shown ? `, presented with ${d.shown.off} texels off` : ''}`);
@@ -59,7 +50,7 @@ async function seen(page, name) {
 }
 async function profile(page) {
   const cdp = await page.context().newCDPSession(page); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 }); await page.evaluate(() => { E.jogo_tempo(J, 0, 22); E.jogo_poe(J, 60, -37, 1.4); }); await cdp.send('Profiler.start');
-  const gpu = page.evaluate(async () => { // one frame in 20, so that asking does not weigh on the rest
+  const gpu = page.evaluate(async () => {
     const b = window.RENDER.backend, found = []; if (!b?.device.features.has('timestamp-query')) return null;
     for (let k = 0; k < 15; k++) { await new Promise(r => setTimeout(r, 330)); await new Promise(r => { const flush = b.flush; b.startTiming(); b.flush = function () { const drew = this.shown === false; flush.call(this); if (drew) { delete b.flush; r(); } }; }); found.push(await b.readTiming()); }
     const middle = l => l.sort((x, y) => x - y)[l.length >> 1], total = middle(found.map(f => f.reduce((n, p) => n + p.ms, 0))), names = {}; for (const f of found) for (const p of f) names[p.label] = (names[p.label] || 0) + p.ms / found.length; return { total, passes: Object.entries(names).sort((x, y) => y[1] - x[1]).slice(0, 6) };
@@ -69,7 +60,7 @@ async function profile(page) {
   const top = [...self].sort((x, y) => y[1] - x[1]).slice(0, 12); console.log(`     page thread ${busy.toFixed(2)} ms a frame: ${top.map(([k, v]) => `${k} ${v.toFixed(2)}`).join(', ')}`); if (g) console.log(`     GPU ${g.total.toFixed(2)} ms a frame: ${g.passes.map(([k, v]) => `${k} ${v.toFixed(2)}`).join('; ')}`); return { busy, top, gpu: g };
 }
 async function memory() {
-  if (process.platform !== 'darwin' || o.software || firefox) return null; // the rest is Chromium's own protocol
+  if (process.platform !== 'darwin' || o.software || firefox) return null;
   const session = await browser.newBrowserCDPSession(), { processInfo } = await session.send('SystemInfo.getProcessInfo'), id = processInfo.find(p => p.type === 'GPU')?.id;
   try { const m = /Footprint: ([\d.]+) (MB|GB)/.exec(execFileSync('footprint', ['-p', String(id)], { encoding: 'utf8' })); return Math.round(m[1] * (m[2] === 'GB' ? 1024 : 1)); } catch { return null; }
 }

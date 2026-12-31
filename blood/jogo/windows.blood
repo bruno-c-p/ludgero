@@ -1,0 +1,39 @@
+namespace jogo
+
+const HOMES_LIT: [(f32, f32); 11] = [(0.0, 0.14), (1.0, 0.07), (2.0, 0.03), (4.5, 0.03), (6.0, 0.3), (8.0, 0.3), (17.0, 0.35), (19.0, 0.5), (21.0, 0.55), (22.5, 0.36), (24.0, 0.14)]
+const TRADES_OPEN: [(f32, f32); 9] = [(0.0, 0.03), (6.5, 0.03), (8.0, 1.0), (18.0, 1.0), (19.0, 0.55), (20.0, 0.25), (22.0, 0.12), (23.5, 0.03), (24.0, 0.03)]
+
+priv fn read_curve(l: [(f32, f32)], hour: f32) -> f32 {
+    for i in 1..l.len() { if hour <= l[i].0 { return mistura(l[i - 1].1, l[i].1, (hour - l[i - 1].0) / (l[i].0 - l[i - 1].0)) } }
+    l[0].1
+}
+
+pub fn Jogo.light_windows(mut j: Jogo, x: f32, z: f32) {
+    let (first, second) = (1.0e9f32, 1.0e9f32)
+    let (a, b) = (NAO, NAO)
+    for i in 0..j.pontos.len() {
+        if j.pontos[i].ramo == .Outro { continue }
+        let d = hip(j.pontos[i].x - x, j.pontos[i].z - z)
+        if d < first {
+            second = first
+            b = a
+            first = d
+            a = i
+        } else if d < second {
+            second = d
+            b = i
+        }
+    }
+    let open: f32 = (if a != NAO && j.serves(a) { 1.0f32 } else { 0.0f32 }) + (if b != NAO && j.serves(b) { 2.0f32 } else { 0.0f32 })
+    let far: f32 = 1.0e6
+    j.grava(24, read_curve(HOMES_LIT, j.hora), read_curve(TRADES_OPEN, j.hora), open, 0.0)
+    j.grava(25, if a == NAO { far } else { j.pontos[a].x }, if a == NAO { far } else { j.pontos[a].z }, if b == NAO { far } else { j.pontos[b].x }, if b == NAO { far } else { j.pontos[b].z })
+}
+
+test "windows go dark as the night goes on, and shops are all open in the afternoon" {
+    let evening = read_curve(HOMES_LIT, 20.5)
+    let late = read_curve(HOMES_LIT, 23.0)
+    let small_hours = read_curve(HOMES_LIT, 3.0)
+    assert evening > 0.5 && late < evening && small_hours < 0.05 && small_hours < late
+    assert read_curve(TRADES_OPEN, 15.0) == 1.0 && read_curve(TRADES_OPEN, 3.0) < 0.05
+}

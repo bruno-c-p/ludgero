@@ -523,7 +523,6 @@ pub fn Jogo.emenda(mut j: Jogo, modo: u32, dt: f32) {
     j.emen = move m
 }
 
-/// Quem mexe o direcional desiste de ir até a porta. A tecla que já vinha apertada no pedido só conta depois de solta.
 pub fn Jogo.repensa(mut j: Jogo, mx: f32, mz: f32) {
     if !j.embarque.tem || j.embarque.passo != .Anda { return }
     for a in 0..2u64 {
@@ -532,7 +531,6 @@ pub fn Jogo.repensa(mut j: Jogo, mx: f32, mz: f32) {
     }
 }
 
-/// `preso`: travou num obstáculo no caminho, e passa por ele em vez de ficar sem o carro.
 priv fn Jogo.vai_a_pe(mut j: Jogo, a: [f32; 2], vel: f32, ultimo: bool, preso: bool, dt: f32) -> bool {
     let (dx, dz) = (a[0] - j.eu.x, a[1] - j.eu.z)
     let d = hip(dx, dz)
@@ -604,7 +602,6 @@ pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
     let no_carro = v.yaw - 1.5708 * e.lado
     match e.passo {
         .Anda => {
-            // Pushing against a wall keeps the speed up without moving, so being stuck is staying on the same spot
             if hip(j.eu.x - e.anchor[0], j.eu.z - e.anchor[1]) > 0.15 {
                 e.anchor = [j.eu.x, j.eu.z]
                 e.t = 0.0

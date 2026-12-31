@@ -1,4 +1,3 @@
-/** Name of a program: a 106-bit hash of the exact GLSL that WebGL would compile. Synchronous, so a backend can use it while the game asks for programs. */
 export function programKey(vertex, fragment) {
   const text = `${vertex}\0${fragment}`, half = seed => {
     let a = 0xdeadbeef ^ seed, b = 0x41c6ce57 ^ seed;
@@ -9,5 +8,4 @@ export function programKey(vertex, fragment) {
   return half(0) + half(1);
 }
 
-/** The text ponte.js compiles: its defines go right after the first line. */
 export const withDefines = (source, defines) => source.replace('\n', `\n${defines.map(d => `#define ${d}\n`).join('')}`);

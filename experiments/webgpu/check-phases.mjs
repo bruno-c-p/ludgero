@@ -1,7 +1,3 @@
-// Where the time of an opening goes, stage by stage, on WebGPU and on WebGL 2 in the same browser. Every opening gets its own browser, and the
-// order turns around every round. The WebGL 2 side is the game's own code, served from this machine, so downloads cost next to nothing.
-// The result is about this machine and says nothing of another one. Only a pair whose two openings found the machine quiet counts. The others are printed as a hint.
-//   node experiments/webgpu/check-phases.mjs [--browser=firefox] [--rounds=3] [--sides=webgl2,webgpu] [--quiet=60] [--out=folder] [--save=folder]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,7 +9,6 @@ const { values: o } = parseArgs({ options: { browser: { type: 'string', default:
 const sides = o.sides.split(','), rest = ms => new Promise(r => setTimeout(r, ms)), cpu = () => os.cpus().reduce((a, { times: t }) => ({ idle: a.idle + t.idle, all: a.all + t.user + t.nice + t.sys + t.irq + t.idle }), { idle: 0, all: 0 });
 async function idle(ms) { const a = cpu(); await rest(ms); const b = cpu(); return Math.round(100 * (b.idle - a.idle) / (b.all - a.all)); }
 
-/** Runs in the page before the game. Counts what each stage did, and how long the browser takes to say that the GPU is done. */
 function probe() {
   localStorage.gtasl_telemetria = '0'; const S = window.PROBE = { frames: 0, gap: 0, stuck: 0, gl: 0, texts: [], step: 0, steps: 0, calls: {}, answers: [], stages: [] }, now = () => performance.now();
   const time = (P, name, label = name) => { const real = P?.[name]; if (!real) return; P[name] = function (...a) { const t = now(); try { return real.apply(this, a); } finally { const c = S.calls[label] ||= [0, 0], ms = now() - t; c[0]++; c[1] += ms; S.gl += ms; } }; };
@@ -27,7 +22,6 @@ function probe() {
   const real = WebAssembly.instantiate; WebAssembly.instantiate = async (...a) => { const { exports } = await real.apply(WebAssembly, a); return { exports: { ...exports, jogo_passo(...a) { const t = now(); try { return exports.jogo_passo(...a); } finally { S.steps++; S.step += now() - t; } } } }; };
   const snap = name => ({ name, at: now(), frames: S.frames, stuck: S.stuck, gap: S.gap, gl: S.gl, steps: S.steps, step: S.step, answers: S.answers.length, files: performance.getEntriesByType('resource').length, calls: structuredClone(S.calls) });
   const look = () => { const text = document.getElementById('load')?.textContent || '', name = window.READY ? 'open' : text.replace(/ ·.*|\d+/g, '').trim(); if (name && name !== S.stages.at(-1)?.name) { S.stages.push(snap(name)); S.gap = 0; } if (!window.READY && text !== S.texts.at(-1)?.[1] && S.texts.length < 2000) S.texts.push([now(), text]); };
-  // a pause of the page longer than 50 ms, in full
   let last = now(); const beat = () => { const t = now(), gap = t - last; last = t; S.frames++; S.gap = Math.max(S.gap, gap); if (gap > 50) S.stuck += gap; look(); if (!window.READY) requestAnimationFrame(beat); }; requestAnimationFrame(beat);
 }
 const middle = v => { const s = v.toSorted((a, b) => a - b), n = s.length; return n ? (s[n - 1 >> 1] + s[n >> 1]) / 2 : 0; };
@@ -36,7 +30,6 @@ async function opening(side) {
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }); await page.addInitScript(probe); await page.goto(`${site.url}/blood/?mudo&q=1${kind === 'webgl2' ? '&render=webgl' : ''}${switches.map(s => `&${s}`).join('')}`);
     await page.waitForFunction('window.READY && PROBE.stages.at(-1)?.name === "open"', null, { timeout: 180000, polling: 200 }); const r = await page.evaluate(() => ({ name: RENDER.name, why: RENDER.why, marks: RENDER.marks, ...PROBE })); if (r.name !== kind) throw new Error(`opened with ${r.name}: ${r.why}`);
-    // how long an answer takes when the GPU has nothing else to do is the browser's own delay
     const alone = kind === 'webgpu' ? await page.evaluate(async () => { const { device } = RENDER.backend, out = []; for (let i = 0; i < 12; i++) { const t = performance.now(); device.queue.submit([device.createCommandEncoder().finish()]); await device.queue.onSubmittedWorkDone(); out.push(performance.now() - t); await new Promise(r => setTimeout(r, 37)); } return out; }) : null;
     return { side, idle: before, load, loadAfter: os.loadavg()[0], machine: os.cpus()[0].model, version: browser.version(), alone, ...r };
   } finally { await browser.close(); }

@@ -152,8 +152,6 @@ pub fn Dobra.pede(mut d: Dobra) needs { placa.Gl } {
     for t in d.textos() { d.pedidos.push(placa.Gl.pede_programa(t.0, t.1)) }
 }
 
-/// Já dá para mover a imagem? Enquanto a placa monta os programas, os quadros saem inteiros. Ela só acaba de montar um programa na primeira vez
-/// que ele desenha: cada um pinta um ponto escondido, com folga entre eles, para os três não pararem o jogo juntos.
 pub fn Jogo.dobra_pronta(mut j: Jogo) -> bool needs { placa.Gl } {
     if !j.dobra.montada {
         j.dobra.monta()

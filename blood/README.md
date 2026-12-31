@@ -71,6 +71,10 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/equilibrio.blood`, `motos.blood` | leaning, wheelies, falling and the rider's body |
 | `jogo/transito.blood`, `maneuver.blood`, `vida.blood`, `povo.blood`, `gente.blood` | traffic, parked cars and people |
 | `jogo/mass.blood` | evening Mass at the Igreja Matriz: its hours, how strongly it draws the people strolling in the square, and where they stand inside |
+| `jogo/hours.blood` | opening hours of every shop, what a closed counter says, and where deliveries are still open |
+| `jogo/visits.blood` | the day of the town: how many people each door draws at each hour, how they walk in, stand and leave, and how busy streets and traffic are. People come from the walkers that already exist, with a small allowance on top. It has its own random numbers, so a visitor never changes what the others do. Everything follows from the hour and the rain, so a room needs no message for it |
+| `jogo/doorsteps.blood` | the walk from the sidewalk to each door and where people stand there, worked out with the engine's own collision by `pipeline/blood/doorsteps.mjs`. Run it again when a shop point or the walls around it change |
+| `jogo/windows.blood` | how many windows are lit and how many shops have the shutter up at each hour. The wall shader reads it from two uniforms |
 | `jogo/piso.blood`, `pele.blood` | asphalt, sidewalk, curb, road markings, river and grass with the game's mesh and shaders, recorded by `pipeline/blood/skin.mjs`. The street uses the fine mesh, which in the game only exists near the viewer |
 | `jogo/noite.blood` | light from each street lamp and headlight, glow around the lamps, and eyes adapting to the dark |
 | `jogo/turnos.blood` | night programs, which draw any hour and are the ones the game opens with, and daytime ones, without the street lamp calculation, asked for in the morning and swapped one per frame |
@@ -113,7 +117,7 @@ The page and the tests read the state of the engine by number: `jogo_numero(j, k
 
 `pipeline/blood/versao.mjs` turns them into `game/js/readouts.js`, with `GAME`, `VEHICLE` and `PERSON`, so JavaScript writes `g.n(GAME.nearVehicle)`. In a browser test the names are in `window.T`: `T.n(T.GAME.nearVehicle)`.
 
-To add a readout, write the arm with a free number and its comment (an arm with several numbers has as many names, in order), and run `pipeline/blood/compila.sh`. An arm without a name, a number or a name used twice, and a name in JavaScript that Blood does not declare all fail in CI. `node tests/name_readouts.mjs` replaces the numbers that a branch still has with the names; the top of that file says how to merge main into a branch from before them.
+To add a readout, write the arm with a free number and its comment (an arm with several numbers has as many names, in order), and run `pipeline/blood/compila.sh`. An arm without a name, a number or a name used twice, and a name in JavaScript that Blood does not declare all fail in CI. `node tests/name_readouts.mjs` replaces the numbers that a branch still has with the names; [docs/scripts.md](../docs/scripts.md#testsname_readoutsmjs) says how to merge main into a branch from before them.
 
 ## Rooms
 

@@ -46,7 +46,6 @@ const ABERTURA: [(u32, str); 20] = [
 ]
 const MASCARA: u32 = 6
 const WHOLE_MASK: u32 = 26
-// The model and the material of each photo with leaves, which Pintor.folha prepares
 const LEAVES: [(u64, u64); 4] = [(0, 1), (1, 1), (2, 1), (4, 0)]
 
 pub struct Jogo {
@@ -57,7 +56,6 @@ pub struct Jogo {
     pub dobra: Dobra
     pub peso: f32 = 1.0
     pub weak_phone: bool = false
-    /// a partir de quando dá para desbugar de novo, no relógio do jogo
     desbuga_de: f32 = 0.0
     pub botao: [f32; 16] = [0.0f32; 16]
     first_body: u64 = 6, bodies_asked: bool = false, wearing: u64 = NAO, pub people_hidden: u32 = 0
@@ -65,12 +63,9 @@ pub struct Jogo {
     modo: u32, modo_carro: u32, largura: f32, pub estado: u32, gira_menu: f32, pub some_eu: bool
     olhava: f32, cabeca: [f32; 3], cabeca_v: [f32; 3], vf_antes: f32, pub ponteiros: [f32; 4], nave: (u32, u32), cabe_nave: Caixa, montes: u32, gomos: Vec<Gomo>, malha_rodas: u32, onde_rodas: [[u32; 2]; 6], malha_asas: u32, pub malha_barra: (u32, u32), pub treino: Treino, pub forma: f32, onde_asas: [[u32; 2]; 5], pub oficina: bool, pub ofi_vao: [f32; 4], pub ofi_quer: [f32; 4], pub ofi_gira: f32, pub ofi_dist: f32, capim: Capim, pub beira: Beira, pub pombos: Pombos, pub vacas: Vacas, pub soltos: Soltos, pub turnos: Turnos, tem: Vec<bool>, gente: Gente, povo: Povo, corpo: Corpo, copias_gente: Vec<f32>, buf_gente: u32, lotes_gente: Vec<LoteGente>
     fase: u32, abertos: u64, escala: f32, pronto: bool, ja_abriu: bool = false
-    /// for how many seconds the world has been waiting for the ground ahead of whoever outran the download
     stalled: f32 = 0.0
     pub sem_longe: bool, pub sem_perto: bool, pub sem_guarda: bool
-    /// Ultra Leve, in spots.blood
     pub simple_shadows: bool = false, spot: Option<Prog> = .None
-    /// quadros desenhados por trás do aviso de abertura: a placa termina de montar cada shader na primeira vez que ele desenha
     aquece: u32
     chegadas: Vec<Chegada>, vindo: Chegada, baixados: u32, obra: Vec<Obrando>, cap_jobs: CapJobs, pedidos: u32, chao_pedido: u32
     ruas3d: Vec<Rua3d>, north: North
@@ -83,7 +78,7 @@ pub struct Jogo {
     eu: Pessoa, carros: Vec<Carrinho>, mots: Vec<Motorista>, meu: u64, dirige: Option<u64>
     pub fixos: Vec<[f32; 4]>, pub fixos_lata: Vec<u32>, pub pedacos: Destrocos
     pub carona: Option<u64>, pub esp: Espelhos, pub embarque: Embarque, pub em_cima: EmCima, pub sobe: f32, pub descendo: bool, pub lugar: u64, pub garupa: Piloto, pub caronas: Vec<(u64, f32, [f32; 6])>
-    vida: Vida, accidents: Accidents, planos: [f32; 24], sinal: f32
+    vida: Vida, pub town: Town, accidents: Accidents, planos: [f32; 24], sinal: f32
     perto: Vec<u32>
     cam: [f32; 3], fov: f32, dist: f32, oculto: Oculto, relevo: Relevo,
     novidades: u32
@@ -115,7 +110,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
         p: Pintor.novo(), junta: [], dobra: Dobra {}, modelos: [], frota: [], de_perto: [], lendo: [], capacete: Peca.vazia(), miudos: Carro.vazio(), relogio: 0, modo: 0, modo_carro: 0, largura: 1.6, estado: JOGANDO, gira_menu: 0.0, some_eu: false, olhava: 9.0, cabeca: [0.0f32; 3], cabeca_v: [0.0f32; 3], vf_antes: 0.0, ponteiros: [0.0f32; 4], nave: (0, 0), cabe_nave: Caixa.vazia(), pol: Policia.nova(), sala: Sala.nova(), av: 6, drone: Drone {}, bateu_crime: -9.0, tem: Vec.filled(VEICULOS, false), gente: Gente.nova(), povo: Povo.novo(), corpo: Corpo {}, copias_gente: [], buf_gente: placa.Gl.buffer(), lotes_gente: [],
          fase: 0, abertos: 0, escala: 1.0, pronto: false, sem_longe: false, sem_perto: false, sem_guarda: false, aquece: 6,
         chegadas: [], vindo: Chegada {}, baixados: 0, obra: [], cap_jobs: CapJobs {}, pedidos: 0, chao_pedido: 0, ruas3d: [], north: North.empty(), fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), folhas: Folhas.nova(DA_CIDADE), montes: 0, gomos: [], malha_rodas: 0, onde_rodas: [[0u32; 2]; 6], malha_asas: 0, malha_barra: (0, 0), treino: Treino {}, forma: 0.0, onde_asas: [[0u32; 2]; 5], oficina: false, ofi_vao: [0.0f32; 4], ofi_quer: [0.0f32; 4], ofi_gira: 1.0, ofi_dist: 0.0, capim: Capim.novo(), beira: Beira.nova(), pombos: Pombos.novos(), vacas: Vacas.novas(), soltos: Soltos.novos(), turnos: Turnos.novo(), det: Detalhe.novo(), tons: Tons.novos(), noite: Noite.nova(), piso: Piso.novo(),
-        e: Entrada { teclas: Vec.filled(TECLAS, false) }, quedas: Quedas.novas(), eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, fixos: [], fixos_lata: [], pedacos: Destrocos.novos(), dirige: .None, carona: .None, esp: Espelhos.nenhum(), embarque: Embarque {}, em_cima: EmCima {}, sobe: 1.0, descendo: false, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), accidents: Accidents.none(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
+        e: Entrada { teclas: Vec.filled(TECLAS, false) }, quedas: Quedas.novas(), eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, fixos: [], fixos_lata: [], pedacos: Destrocos.novos(), dirige: .None, carona: .None, esp: Espelhos.nenhum(), embarque: Embarque {}, em_cima: EmCima {}, sobe: 1.0, descendo: false, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), town: Town.new(), accidents: Accidents.none(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
         cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, oculto: Oculto.novo(), novidades: 0, arrumando: 0, arrumou: 0, malhas_antes: 0, relevo: Relevo.vazio(), hora: 19.05, tempo: 0.0, posou: 0.0, posou_eu: 0.0, foco: 0.0, foco_em: [0.0f32; 3], quadro: 0, trouxe: 0, farol: false, tranco: 0.0, orbita: Orbita {}, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, ceu_passo: 0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], mapinha: [0.0f32; 4], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
         lamp_x: 1.0e9, lamp_z: 0.0, ent: Entrega.nova(), character: CharacterView.new(), tabela: Vec.filled(264, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), guardadas: Vec.filled(3, Guardada {}), sombreando: Sombreando {}, chao_n: [], chao_buf: placa.Gl.buffer(),
         chamadas: 0, tris: 0, pontos: pontos_da_cidade(), balcao: Balcao {}, grana: 200, porre: Porre {},
@@ -151,7 +146,6 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
     std.hot.box_new(move j)
 }
 
-/// Mais um pedaço do arquivo `id`, que tem `total` bytes. Vem aos pedaços para não ficar inteiro duas vezes na memória, que cresce e não volta.
 @export("jogo_chegou")
 pub fn chegou(h: u64, id: u32, total: u32, d: [u8]) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
@@ -161,7 +155,6 @@ pub fn chegou(h: u64, id: u32, total: u32, d: [u8]) {
     }
 }
 
-/// A página pode entregar o arquivo `id` agora? Durante a abertura só o que já vai ser aberto; o resto espera lá fora.
 @export("jogo_aceita")
 pub fn aceita(h: u64, id: u32) -> u32 {
     std.hot.with_box<Jogo, u32>(h) { j =>
@@ -201,7 +194,6 @@ priv fn body_arrived(mut j: Jogo, d: [u8]) needs { placa.Gl } {
     j.wear_look(Jeito.jogador(k))
 }
 
-/// Quantos arquivos da abertura já foram baixados, para o andamento.
 @export("jogo_baixou")
 pub fn baixou(h: u64, n: u32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.baixados = n } }
 
@@ -235,7 +227,6 @@ pub fn tecla(h: u64, k: u32, sim: u32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j => aperta(mut j, k.to_u64(), sim != 0) }
 }
 
-/// Dedo no comando da tela: para onde anda, de -1 a 1.
 @export("jogo_anda")
 pub fn anda(h: u64, x: f32, z: f32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
@@ -253,7 +244,6 @@ pub fn olha(h: u64, dx: f32, dy: f32) {
     }
 }
 
-/// Para os testes: vira a vista para o ponto (x, y, z) do sistema do veículo `i`, com y a partir do chão; com y negativo, para o peito de quem dirige.
 @export("jogo_mira")
 pub fn mira(h: u64, i: u32, x0: f32, y0: f32, z0: f32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
@@ -274,7 +264,6 @@ pub fn mira(h: u64, i: u32, x0: f32, y0: f32, z0: f32) {
     }
 }
 
-/// Para conferir as pessoas: o jogador vira o corpo `av`, com a aparência pedida, e a câmera fica a `d` metros do rosto dele.
 @export("jogo_retrato")
 pub fn retrato(h: u64, av: u32, pele: u32, barba: f32, chapeu: u32, oculos: u32, k: f32, giro: f32, d: f32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
@@ -292,7 +281,6 @@ pub fn retrato(h: u64, av: u32, pele: u32, barba: f32, chapeu: u32, oculos: u32,
     }
 }
 
-/// Para conferir de perto: a câmera olha para (x, y, z) na direção `yaw`, a `d` metros, com lente de retrato abaixo de 3 m. Com `d` 0 volta ao normal.
 @export("jogo_olho")
 pub fn olho_em(h: u64, x: f32, y: f32, z: f32, yaw: f32, d: f32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
@@ -302,11 +290,9 @@ pub fn olho_em(h: u64, x: f32, y: f32, z: f32, yaw: f32, d: f32) {
     }
 }
 
-/// Quanta gente e quanto carro, de 0 a 2, como no jogo em JavaScript.
 @export("jogo_qualidade")
 pub fn qualidade(h: u64, q: u32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.vida.q = std.num.min(q.to_u64(), 2) } }
 
-/// Lado da cena sobre o lado da tela. A imagem final e o mapinha saem sempre do tamanho da tela.
 @export("jogo_escala")
 pub fn encolhe(h: u64, e: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.escala = limita(e, 0.1, 1.0) } }
 
@@ -322,14 +308,12 @@ pub fn tira_perto(h: u64) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.sem_perto
 @export("jogo_sem_guarda")
 pub fn tira_guarda(h: u64) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.sem_guarda = true } }
 
-/// Para medir e comparar fotos: 1 volta a desenhar o prédio que está atrás de outro, 0 volta ao normal.
 @export("jogo_sem_oculto")
 pub fn tira_oculto(h: u64, sim: u32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.oculto.desligado = sim == 1 } }
 
 @export("jogo_aproxima")
 pub fn aproxima(h: u64, d: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.dist = limita(j.dist * std.f32.exp(d), 2.6, 9.0) } }
 
-/// Larga veículo, carona, embarque, queda e treino, e deixa quem joga em pé ali.
 priv fn Jogo.poe_de_pe(mut j: Jogo, x: f32, z: f32, yaw: f32) {
     match j.dirige {
         .Some(c) => j.carros[c].dono = .Ninguem
@@ -369,7 +353,6 @@ priv fn Jogo.arrive_outside_walls(mut j: Jogo) {
     j.eu = Pessoa { x, z, y: j.pisa_em(x, z, ALTO), yaw: j.eu.yaw }
 }
 
-/// O chão livre mais perto, a pelo menos 2 m, para sair também do que prende sem estar nas paredes. Calçada e praça valem mais que rua, e rua mais que o resto.
 pub fn Jogo.lugar_seguro(mut j: Jogo) -> (f32, f32) {
     let (x, _, z) = j.onde_esta()
     let melhor = (x, z)
@@ -396,7 +379,6 @@ pub fn Jogo.lugar_seguro(mut j: Jogo) -> (f32, f32) {
 
 const ENTRE_DESBUGADAS: f32 = 30.0
 
-/// Saída de emergência, no menu de pausa: solta quem joga de tudo e põe em pé ali perto. Não mexe em saúde, dinheiro nem polícia.
 @export("jogo_desbuga")
 pub fn desbuga(h: u64) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
@@ -427,11 +409,9 @@ pub fn desbuga(h: u64) {
     }
 }
 
-/// Só para os testes: põe quem joga neste ponto, na altura que for.
 @export("jogo_enfia")
 pub fn enfia(h: u64, x: f32, y: f32, z: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.eu = Pessoa { x, y, z, yaw: j.eu.yaw } } }
 
-/// Leva o jogador para um lugar, olhando para `yaw`, numa hora do dia (para as medições).
 @export("jogo_vai")
 pub fn vai(h: u64, x: f32, z: f32, yaw: f32, hora: f32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
@@ -462,7 +442,6 @@ pub fn poe_carro(h: u64, x: f32, z: f32, yaw: f32) {
     }
 }
 
-/// Só para os testes: leva o veículo de quem joga para outro ponto do mesmo plano sem mexer na velocidade, para a pista não acabar.
 @export("jogo_leva")
 pub fn leva_carro(h: u64, x: f32, z: f32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
@@ -486,13 +465,11 @@ pub fn no_estrago(h: u64, d: f64) {
     }
 }
 
-/// Só para os testes: põe esta lataria (ver destroco.blood) no veículo `i`, e as peças que faltam caem na hora.
 @export("jogo_lata")
 pub fn lata_de_fora(h: u64, i: u32, n: u32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j => if i.to_u64() < j.carros.len() { j.carros[i.to_u64()].lata = n } }
 }
 
-/// Só para os testes: um tiro no veículo `i`, no ponto e na direção dados no mundo.
 @export("jogo_fura")
 pub fn fura_de_fora(h: u64, i: u32, x: f32, y: f32, z: f32, dx: f32, dy: f32, dz: f32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j => if i.to_u64() < j.carros.len() { j.conta_tiro([x - dx * 5.0, y - dy * 5.0, z - dz * 5.0], [x, y, z]); j.fura_em(i.to_u64(), 0.07, [x, y, z], [dx, dy, dz]) } }
@@ -506,7 +483,6 @@ pub fn no_carro(h: u64) {
     }
 }
 
-/// Readouts of the game. The comment on each arm of `mede` is its name in game/js/readouts.js: see "Readouts" in blood/README.md.
 @export("jogo_numero")
 pub fn numero(h: u64, k: u32) -> f64 {
     std.hot.with_box_mut<Jogo, f64>(h) { j => mede(j, k) }
@@ -521,13 +497,11 @@ pub fn encrenca(h: u64) {
     }
 }
 
-/// Derruba quem joga com esta velocidade, para conferir de fora.
 @export("jogo_tomba")
 pub fn tomba_de_fora(h: u64, vx: f32, vy: f32, vz: f32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j => if j.em() == .None && j.tomba_eu(Tombo { v: [vx, vy, vz], pe: if hip(vx, vz) < 4.0 { 1.0 } else { 0.0 } }) { j.caido = 1.0 } }
 }
 
-/// Faz o veículo `i` andar a `v` metros por segundo para a frente, para conferir de fora quem está em cima dele.
 @export("jogo_empurra")
 pub fn empurra_de_fora(h: u64, i: u32, v: f32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
@@ -540,11 +514,9 @@ pub fn empurra_de_fora(h: u64, i: u32, v: f32) {
     }
 }
 
-/// Só para os testes: ver Jogo.esvazia_rua, em vida.blood.
 @export("jogo_rua_vazia")
 pub fn rua_vazia(h: u64) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.esvazia_rua() } }
 
-/// Só para os testes: encosta o carro `k`, vazio, na porta do carro `i`: `lado` 1 é a esquerda e -1 a direita.
 @export("jogo_encosta")
 pub fn encosta(h: u64, i: u32, k: u32, lado: f32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
@@ -564,7 +536,6 @@ pub fn encosta(h: u64, i: u32, k: u32, lado: f32) {
     }
 }
 
-/// Readouts of vehicle `i`. The comment on each arm is its name in game/js/readouts.js.
 @export("jogo_veiculo")
 pub fn veiculo(h: u64, i: u32, k: u32) -> f64 {
     std.hot.with_box_mut<Jogo, f64>(h) { j =>
@@ -623,7 +594,6 @@ pub fn veiculo(h: u64, i: u32, k: u32) -> f64 {
     }
 }
 
-/// Um dado da vaca `i`: 0 x, 1 z, 2 direção, 3 número, 4 quem simula (0 sou eu), 5 quanto ainda corre.
 @export("jogo_vaca")
 pub fn vaca_n(h: u64, i: u32, k: u32) -> f64 {
     std.hot.with_box_mut<Jogo, f64>(h) { j =>
@@ -639,7 +609,6 @@ pub fn vaca_n(h: u64, i: u32, k: u32) -> f64 {
     }
 }
 
-/// Readouts of person `i`. The comment on each arm is its name in game/js/readouts.js.
 @export("jogo_alguem")
 pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
     std.hot.with_box_mut<Jogo, f64>(h) { j =>
@@ -669,6 +638,8 @@ pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
             17 => j.gente.jeitos[p.lin].forma // muscle
             18 => p.vida // health
             19 => if j.povo.passando(p.id) { 1.0f32 } else { 0.0f32 } // vaulting: 1 while getting over an obstacle
+            23 => p.visit.number() // visit: 0 none, 1 on the way to a door, 2 going in, 3 standing there, 4 walking back
+            24 => p.door.to_f32() // visitDoor: which door of doorsteps.blood, when visiting
             22 => if p.watches { 1.0f32 } else { 0.0f32 } // watching: 1 while stopped to look at an accident
             _ => j.m.piso(p.x, p.z).to_f32() // 7 ground: the surface under them
         }).to_f64()
@@ -781,6 +752,20 @@ priv fn mede(j: Jogo, k: u32) -> f64 {
         51 => j.grana.to_f64() // money
         52 => j.porre.alcool.to_f64() // alcohol
         53 => if j.balcao.perto == NAO { -1.0 } else { j.balcao.perto.to_f64() } // nearShop: -1 for none
+        56 => { // openShops: how many shops of the list serve at this hour
+            let n: f64 = 0.0
+            for i in 0..j.pontos.len() { if j.serves(i) { n += 1.0 } }
+            n
+        }
+        57 => { // openShopBits: one bit for each shop that serves at this hour
+            let n: f64 = 0.0
+            let bit: f64 = 1.0
+            for i in 0..j.pontos.len() {
+                if j.serves(i) { n += bit }
+                bit *= 2.0
+            }
+            n
+        }
         54 => if j.balcao.aberto { 1.0 } else { 0.0 } // shopOpen: 1 while the counter menu is open
         55 => j.dobra.movidos.to_f64() // warpedFrames: frames moved since the last one painted in full
         70 => j.cam[0].to_f64() // cameraX
@@ -834,7 +819,6 @@ pub fn passo(h: u64, dt: f32, w: u32, a: u32) needs { placa.Gl, placa.Pagina } {
     std.hot.with_box_mut<Jogo, ()>(h) { j => um_quadro(mut j, dt, w.to_i32(), a.to_i32()) }
 }
 
-/// Liga o quadro dobrado (dobra.blood). 1: inteiro. 2, ou placa fraca: pelo caminho curto, e aí fica nele até a página fechar.
 @export("jogo_dobra")
 pub fn liga_dobra(h: u64, sim: u32) needs { placa.Gl } { std.hot.with_box_mut<Jogo, ()>(h) { j =>
         if !j.p.rapido { return }
@@ -847,11 +831,9 @@ pub fn liga_dobra(h: u64, sim: u32) needs { placa.Gl } { std.hot.with_box_mut<Jo
     }
 }
 
-/// Quantos quadros seguidos só movem a imagem antes do próximo inteiro: 1, ou 2 no aparelho em que um só não chega.
 @export("jogo_dobra_vezes")
 pub fn dobra_vezes(h: u64, n: u32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.dobra.vezes = std.num.min(std.num.max(n, 1u32), 2u32) } }
 
-/// Pede à placa os programas do quadro dobrado, se ainda não pediu, e diz se já estão prontos. Onde ele não é usado, sempre 1.
 @export("jogo_dobra_pronta")
 pub fn dobra_pronta(h: u64) -> u32 needs { placa.Gl } { std.hot.with_box_mut<Jogo, u32>(h) { j =>
     if !j.p.rapido { return 1 }
@@ -859,7 +841,6 @@ pub fn dobra_pronta(h: u64) -> u32 needs { placa.Gl } { std.hot.with_box_mut<Jog
     if j.dobra_pronta() { 1u32 } else { 0u32 }
 } }
 
-/// Para medir: a malha simples entra `k` vezes mais perto.
 @export("jogo_peso")
 pub fn muda_peso(h: u64, k: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.peso = k } }
 
@@ -1292,13 +1273,10 @@ priv fn Jogo.poe_quadra(mut j: Jogo, b: Obrando, pc: Peca) {
 const PEDE_MIUDO: [f32; 2] = [240.0, 120.0]
 const LARGA_MIUDO: [f32; 2] = [265.0, 150.0]
 
-// `faixa_de` stops drawing small triangles closer as `peso` grows, and past that point the near mesh looks like the far one. A weak phone keeps it only that near, plus about three seconds of driving
 priv fn Jogo.near_scale(j: Jogo) -> f32 { if j.peso > 2.5 { 0.56 } else if j.peso > 1.5 { 0.78 } else { 1.0 } }
 
-// The smallest triangles are drawn only from very near, so they need more of a head start
 priv fn Jogo.small_scale(j: Jogo, q: u64) -> f32 { if q == 1 { (1.0f32 + j.near_scale()) / 2.0 } else { j.near_scale() } }
 
-// How near the far mesh of a `bairro` block arrives, and how far it leaves. Beyond that the block is its plain boxes
 priv fn Jogo.far_reach(j: Jogo) -> (f32, f32) { if j.peso > 2.5 { (520.0, 620.0) } else { (800.0, 950.0) } }
 
 priv fn Jogo.falta_miuda(j: Jogo, k: u64) -> bool {
@@ -1630,13 +1608,11 @@ priv fn topo_de(m: Modelo) -> f32 {
     y
 }
 
-// The first photo id of each model, in the order of j.modelos
 const MODEL_PHOTOS: [u32; 7] = [200, 220, 240, 260, 280, 300, 310]
 const MODEL_NAMES: [str; 7] = ["arvores", "sibipiruna", "jeriva", "igreja", "canteiro", "objetos", "mesas"]
 
 const YARD_PHOTO: u32 = 541
 
-/// Asks for the next real photo: first the ones of Pintor.refine, then the ones of the models, then the yard map.
 priv fn refine(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     if j.p.refining() {
         j.p.refine()
@@ -1830,10 +1806,8 @@ priv fn guarda_fusca(mut j: Jogo) {
 priv fn dispensa_longe(bairro: bool) -> f32 { if bairro { 195.0 } else { 400.0 } }
 
 const PERTO_ABRINDO: [f32; 2] = [140.0, 240.0]
-// Startup only waits for what stands out from the square, in meters. The rest arrives while playing. Until then a near block shows its far version, and a far one its background mesh, which only `bairro` blocks have
 const STARTUP_NEAR: f32 = 140.0
 const STARTUP_FAR: f32 = 400.0
-// Traffic lives within 330 m and people within 190 m, so neither starts on ground that has not arrived
 const STARTUP_GROUND: f32 = 600.0
 const STARTUP_PLANTS: f32 = 300.0
 
@@ -1846,7 +1820,7 @@ priv fn traz_chao(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     j.assemble_north()
     let max: u32 = if j.pronto { 6 } else { 16 }
     while j.chao_pedido < max {
-        let k = j.m.falta(x, z, if j.ja_abriu { 1.0e9 } else { STARTUP_GROUND }) // farther ground would take the network from what startup waits for
+        let k = j.m.falta(x, z, if j.ja_abriu { 1.0e9 } else { STARTUP_GROUND })
         if k == SEM_CHUNK { break }
         j.chao_pedido += 1
         placa.Pagina.pede(PEDACO + k, "chao/${chunk_number(k)}.bin")
@@ -1873,7 +1847,6 @@ priv fn traz(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
                 let pc = if passo == 1 { q.longe } else { q.perto }
                 if passo == 1 && (q.perto.fase == .Pronta || !j.pronto && q.perto.fase != .Fora) && d < dispensa_longe(q.bairro) * near { continue }
                 if passo == 0 && pc.fase == .Fora && d < ate && !j.m.tem(q.x, q.z, q.r) { continue }
-                // Built before its ground arrives, a far block takes the coarse height and is downloaded again
                 if passo == 1 && pc.fase == .Fora && j.m.awaits(q.x, q.z, q.r) { continue }
                 if pc.fase == .Fora && d < ate && d / ate < melhor {
                     melhor = d / ate
@@ -2101,7 +2074,6 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
             assenta_mundo(mut j)
             return
         }
-        // On phones, streets and blocks only after this: when they went up together with the photos, Safari's peak was about 125 MB higher and it did not open sooner
         if !veste(mut j) {
             if j.can_assemble() { assemble(mut j) }
             return
@@ -2112,7 +2084,6 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     j.largura = w.to_f32() / std.f32.max(1.0, h.to_f32())
     let agora = placa.Pagina.data()
     j.sinal = (agora - std.f64.floor(agora / 46.0) * 46.0).to_f32()
-    // The world waits for the files, at startup and after a jump: what happens in it must not depend on how many frames they took. In a room it goes on, because the others do not wait
     let moves = j.pronto || j.ja_abriu && j.sala.on
     if dt0 >= 0.0 && moves && !j.character_freezes_world() { j.vida.relogio -= dt }
     if j.vida.relogio < 0.0 && j.pronto {
@@ -2128,7 +2099,6 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         povoa(mut j, false, Ceu.as(j.hora, 0.0).noite)
     }
     if j.pronto && j.vida.filling > 0 && (j.vida.traffic_in || j.elenco_aqui()) {
-        // On the cover the square fills in sight. While playing, vehicles only appear where the player is not looking
         j.vida.traffic_in = true
         let (hx, hz) = j.foco()
         for _ in 0..6u64 { if !j.vida.ninguem && !j.sala.calma() { povoa_veiculos(mut j, hx, hz, j.estado == NA_CAPA, Ceu.as(j.hora, 0.0).noite) } }
@@ -2141,7 +2111,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     if outran && j.stalled <= 0.3 && j.stalled + dt > 0.3 { placa.Pagina.texto(0, "Montando as ruas") }
     if !outran && j.stalled > 0.3 { placa.Pagina.texto(0, "") }
     j.stalled = if outran { j.stalled + dt } else { 0.0 }
-    if dt0 >= 0.0 && (j.estado != PARADO_ || j.sala.on) && (arrived || !j.pronto) && moves { mexe(mut j, dt) } else if j.estado == PARADO_ && j.pronto { j.guia_ate(dt) } // a rota marcada no mapa da pausa
+    if dt0 >= 0.0 && (j.estado != PARADO_ || j.sala.on) && (arrived || !j.pronto) && moves { mexe(mut j, dt) } else if j.estado == PARADO_ && j.pronto { j.guia_ate(dt) }
     let (x, z) = j.foco()
     if j.pronto {
         traz_chao(mut j)
@@ -2196,14 +2166,13 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
                 j.pede_carro(CG)
                 j.bosque.ask_far()
                 j.cid.ask_far_walls()
-                if !j.p.rapido { placa.Pagina.pede(21, "beira.bin") } // tufts and fallen leaves: nothing waits for them, so they must not take the network from what startup needs
+                if !j.p.rapido { placa.Pagina.pede(21, "beira.bin") }
                 placa.Pagina.pede(24, if j.p.rapido { "../arv/c/mesas.bin" } else { "../arv/m/mesas.bin" })
                 placa.Pagina.pede_pontos(WHOLE_MASK, "../data/mask.webp")
                 refine(mut j)
                 j.quadro = 0
-                // A primeira pose usa até 0,1 s para se assentar; com menos, o corpo aparece enterrado
                 for _ in 0..3u64 { mexe(mut j, 0.04) }
-            } else if j.estado == NA_CAPA { gira_na_capa(mut j, 0.0) } else { camera(mut j, 1.0) } // the first frame must not show the place it left
+            } else if j.estado == NA_CAPA { gira_na_capa(mut j, 0.0) } else { camera(mut j, 1.0) }
             if j.aquece == 0 { placa.Pagina.texto(0, "") }
         } else { placa.Pagina.texto(0, "Montando as ruas") }
     }
@@ -2485,7 +2454,6 @@ priv fn Jogo.guia_ate(mut j: Jogo, dt: f32) {
 @export("jogo_mapinha")
 pub fn onde_o_mapinha(h: u64, x: f32, y: f32, w: f32, a: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.mapinha = [x, y, w, a] } }
 
-/// Capa, jogando ou pausa. Ao sair da capa a câmera começa atrás do jogador, olhando para a Matriz.
 @export("jogo_estado")
 pub fn muda_estado(h: u64, k: u32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
@@ -2504,11 +2472,9 @@ pub fn muda_estado(h: u64, k: u32) {
     }
 }
 
-/// A capa saiu: daqui em diante nada pode parar um quadro.
 @export("jogo_abriu")
 pub fn abriu(h: u64) { std.hot.with_box_mut<Jogo, ()>(h) { j =>
         j.turnos.aberto = true
-        // The warm-up images lacked parts of the scene, and the eye must not start from them
         if j.junta.len() > 0 { j.junta[0].restart() }
     } }
 
@@ -2529,7 +2495,6 @@ pub fn perdoa(h: u64) {
     }
 }
 
-/// Faz aparecer um veículo na frente da câmera. Devolve falso enquanto o modelo dele não chegou.
 @export("jogo_surge")
 pub fn surge(h: u64, tipo: u32) -> u32 needs { placa.Pagina } {
     std.hot.with_box_mut<Jogo, u32>(h) { j =>

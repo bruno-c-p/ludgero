@@ -1,5 +1,3 @@
-// A WebGPU device that draws nothing and writes down, for every draw, everything that decides its result. Two backends that log the
-// same lines would draw the same picture.
 import { createHash } from 'node:crypto';
 import { registerHooks } from 'node:module';
 
@@ -16,7 +14,6 @@ export class FakeDevice {
     this.queue = { writeBuffer: (b, at, data, from = 0, n) => { const u = ArrayBuffer.isView(data) ? new Uint8Array(data.buffer, data.byteOffset + from, n ?? data.byteLength - from) : new Uint8Array(data, from, n); b.bytes.set(u, at); if (!b.uniform) this.log.push(`write ${b.name}@${at} ${hash(u)}`); }, writeTexture: (to, data) => this.log.push(`texture ${to.texture.name}.${to.mipLevel || 0} ${to.origin || ''} ${hash(new Uint8Array(data.buffer, data.byteOffset, data.byteLength))}`), submit: l => { for (const c of l) for (const f of c) f(); this.log.push('submit'); } };
   }
   name(kind) { return `${kind}${++this.made}`; }
-  // resources are named by what they are, not by when they were made, wherever the order of creation may differ
   createBuffer(d) { const b = { name: d.usage & GPUBufferUsage.UNIFORM ? 'uniform' : this.name('b'), uniform: !!(d.usage & GPUBufferUsage.UNIFORM), size: d.size, bytes: new Uint8Array(d.size), destroy() { this.dead = true; }, getMappedRange() { return this.bytes.buffer; }, unmap() {} }; return b; }
   createTexture(d) { const t = { name: this.name('t'), format: d.format, destroy() { this.dead = true; } }; t.createView = v => ({ texture: t, text: `${t.name} ${JSON.stringify(v || {})}` }); return t; }
   createSampler(d) { return new GPUSampler(d); } createShaderModule(d) { return { name: d.label || hash(d.code) }; }
@@ -32,7 +29,6 @@ export class FakeDevice {
         const draw = text => {
           const { pipeline: q, groups, index } = now, used = now.buffers.slice(0, q.slots), [uniforms, offsets] = groups[0]; const textures = groups[1]?.[0];
           const state = [text, q.text, now.view, used.map(([b, at]) => `${b.name}@${at}`).join(), index && text.startsWith('indexed') ? `${index[0].name} ${index[1]}` : '', textures ? textures.entries.map(e => e.resource.text).join() : ''].join(' | '), alive = [...used.map(([b]) => b), index?.[0], ...(textures?.entries || []).map(e => e.resource.texture)].filter(Boolean);
-          // the uniform buffer is filled just before the submit, so it is read then
           later.push(() => { const dead = alive.find(x => x.dead); log.push(`${state} | ${offsets ? uniforms.entries.map((e, i) => hash(e.resource.buffer.bytes.subarray(offsets[i], offsets[i] + e.resource.size))).join() : ''}${dead ? ` DEAD ${dead.name}` : ''}`); });
         };
         return { setPipeline: p => { now.pipeline = p; }, setBindGroup: (i, g, o) => { now.groups[i] = [g, o && [...o]]; }, setVertexBuffer: (i, b, at) => { now.buffers[i] = [b, at]; }, setIndexBuffer: (b, f) => { now.index = [b, f]; }, setViewport: (...v) => { now.view = v.join(); }, draw: (n, c = 1) => draw(`plain ${n}x${c}`), drawIndexed: (n, c, from) => draw(`indexed ${n}x${c}+${from}`), end() {} };

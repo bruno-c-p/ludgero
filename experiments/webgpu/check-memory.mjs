@@ -1,7 +1,3 @@
-// Where the GPU process keeps its memory, on each backend, through a session: opening, driving, changing size, travelling, resting and,
-// on WebGPU, losing the device. Each backend gets its own browser. macOS only, because it reads the system's own ledger (footprint).
-//   node experiments/webgpu/check-memory.mjs [--only=webgpu] [--query=...] [--short] [--size=1280x720] [--out=folder] [--save=folder]
-// --only takes a list, and webgpu+keepmodules opens WebGPU with ?keepmodules. --short stops after the first drive.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -14,7 +10,6 @@ import { ledger } from './play/ledger.mjs';
 const { values: o } = parseArgs({ options: { only: { type: 'string' }, short: { type: 'boolean' }, query: { type: 'string', default: '' }, size: { type: 'string', default: '1280x720' }, out: { type: 'string' }, save: { type: 'string', default: path.join(import.meta.dirname, 'out/memory') } } });
 if (process.platform !== 'darwin') throw new Error('this reads the memory ledger of macOS');
 const [width, height] = o.size.split('x').map(Number), rest = ms => new Promise(r => setTimeout(r, ms)), MB = { B: 2 ** -20, KB: 2 ** -10, MB: 1, GB: 1024 };
-/** Dirty memory of a process by category, in MB, as the system charges it. */
 function categories(pid) {
   const text = execFileSync('footprint', ['-p', String(pid)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }), all = {}, m = /Footprint: ([\d.]+) (KB|MB|GB)/.exec(text); let malloc = 0;
   for (const l of text.split('\n')) { const r = /^\s*([\d.]+) (B|KB|MB|GB)\s+[\d.]+ (?:B|KB|MB|GB)\s+[\d.]+ (?:B|KB|MB|GB)\s+\d+\s+(.+?)\s*$/.exec(l); if (!r || r[3] === 'TOTAL') continue; const v = r[1] * MB[r[2]]; if (/^MALLOC/.test(r[3])) malloc += v; else if (v >= 4) all[r[3]] = Math.round(v); }

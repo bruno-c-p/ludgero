@@ -1,11 +1,8 @@
-// Plays the real jogo.wasm in Node on backends with a fake GPU: the scripted session of provas/desenho, and then rain, a drive and the
-// inside of the car.
 import { FakeDevice, fakeCanvas } from './fake-gpu.mjs';
 import { banca, roteiro } from '../../../provas/desenho/banca.mjs';
 import { LISTS, readLists } from '../replay/lists.mjs';
 import { PROFILES } from '../shaders/capture.mjs';
 
-/** `each` runs after every frame. Resolves to the calls that threw. */
 export async function playHeadless(kinds, manifest, each) {
   const { CALLS } = await import('../replay/backend.mjs'), sides = kinds.map(Kind => new Kind(fakeCanvas(), new FakeDevice(), {}, manifest, PROFILES.desktop.defines)), failures = new Set(), real = WebAssembly.instantiate; let exports;
   WebAssembly.instantiate = async (module, { env }) => {

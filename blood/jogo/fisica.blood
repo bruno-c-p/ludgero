@@ -46,11 +46,8 @@ pub fn sinal(x: f32) -> f32 { if x > 0.0 { 1.0 } else if x < 0.0 { -1.0 } else {
 priv fn pneu(a: f32) -> f32 { std.f32.sin(1.5 * std.f32.atan2(11.0 * a, 1.0)) }
 
 const CARGA: f32 = 0.2
-/// How hard a slide closes by itself once the player lets go of the steering, in rad/s² of yaw per rad of drift. While they steer, only the tyres act.
 const HANDS_OFF: f32 = 9.0
 
-/// O pneu segura menos por quilo quanto mais carregado. `n` é a carga do eixo (1 é metade do carro) e `d` quanto dela passou para a roda de fora.
-/// Só para quem joga: o trânsito anda abaixo do limite, e a direção dele foi acertada sem isto.
 priv fn rende(squash: f32, n: f32, d: f32) -> f32 { 1.0f32 - CARGA * squash * (n * (1.0f32 + d * d) - 1.0) }
 
 pub fn Carrinho.sofre(mut c: Carrinho, d: f32) { c.dano = limita(c.dano + d / FROTA[c.tipo].resiste, 0.0, 1.0) }
@@ -150,12 +147,10 @@ priv fn Carrinho.rodar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, mut_: f32, 
     let ff: f32 = 0.0
     let ft: f32 = 0.0
     let frente = th > 0.0 && f > -0.5
-    // Near full steering lock, where a driver means to spin the car. A tap on the keys never gets here.
     let lock = limita((modulo(c.volante) - 0.35) * 5.0, 0.0, 1.0)
     let re = th < 0.0 && f < 0.6
     if frente {
         ft = c.motor(fi, f, th, vm) * (1.0f32 + fi.morro * limita(dh * 4.0, 0.0, 1.0)) * (if fora { std.f32.min(1.0, 0.8 * fi.piso * fi.piso) } else { 1.0f32 }) * (if c.corte > 0.0 { 0.1f32 } else { 1.0f32 })
-        // Dropping the clutch in first gear hits the driven tires harder than the engine alone can.
         if eu && c.marcha == 0 { ft *= 1.0f32 + fi.kick * lock * limita(1.5 - f * 0.12, 0.0, 1.0) }
     } else if re {
         ft = fi.acc * 1.1 * std.f32.max(0.0, 1.0f32 + f / 9.0) * th
@@ -183,7 +178,6 @@ priv fn Carrinho.rodar(mut c: Carrinho, fi: Ficha, dt: f32, mu: f32, mut_: f32, 
     let mf = std.f32.max(af * fi.frente * nf, LEAST_GRIP)
     let mt = std.f32.max(at * fi.tras * (1.0f32 - fi.alta * limita((f - 22.0) / 16.0, 0.0, 1.0)) * nt, LEAST_GRIP)
     ff = limita(ff, 0.0f32 - mf, mf)
-    // Driven tires asked for more than they hold spin, and a spinning tire barely grips sideways.
     let spin = if eu && !mao && frente { limita((ft / mt - 1.0) * 2.0, 0.0, 1.0) * lock } else { 0.0f32 }
     if !mao { ft = limita(ft, 0.0f32 - mt, mt) * (1.0f32 - 0.3 * spin) }
     let ul = f * cs + (l + a * w) * sn
@@ -616,7 +610,6 @@ pub fn Carrinho.mola(mut c: Carrinho, fi: Ficha, dt: f32, piso: u64, no: bool) {
     c.br = c.pr
 }
 
-/// Onde a roda `i` fica no carro: do meio dos eixos para a frente e do meio para a esquerda.
 priv fn canto_de(fi: Ficha, i: u64) -> (f32, f32) { (if i < 2 { fi.wb * 0.5 } else { fi.wb * -0.5 }, if i % 2 == 0 { fi.hx * 0.85 } else { fi.hx * -0.85 }) }
 
 priv fn Carrinho.plano(c: Carrinho, fi: Ficha, i: u64) -> f32 {
@@ -624,7 +617,6 @@ priv fn Carrinho.plano(c: Carrinho, fi: Ficha, i: u64) -> f32 {
     c.y + std.f32.tan(limita(c.pitch, -1.2, 1.2)) * e + std.f32.tan(limita(c.roll, -1.2, 1.2)) * l
 }
 
-/// O carro de um amigo só traz altura e inclinação: o chão de cada roda sai delas.
 pub fn Carrinho.no_plano(mut c: Carrinho, fi: Ficha) { for i in 0..4u64 { c.q[i] = c.plano(fi, i) } }
 
 pub fn Carrinho.descansa_molas(mut c: Carrinho) {
@@ -634,7 +626,6 @@ pub fn Carrinho.descansa_molas(mut c: Carrinho) {
     c.carga = [1.0f32; 4]
 }
 
-/// Uma mola por roda: o chão empurra o canto da carroceria que está em cima dela, e a roda nunca puxa o chão. Soma-se ao peso, que está em `mola`.
 pub fn Carrinho.suspende(mut c: Carrinho, fi: Ficha, dt: f32, no: bool) {
     if c.tomb != 0.0 || c.q[0] < -9000.0 {
         c.descansa_molas()
@@ -669,7 +660,6 @@ pub fn Carrinho.suspende(mut c: Carrinho, fi: Ficha, dt: f32, no: bool) {
     c.br = c.pr + (d[0] + d[2] - d[1] - d[3]) / 2.0 / (fi.hx * 1.7)
 }
 
-/// Quanto a roda `i` sai do plano em que o carro é desenhado: ela fica no chão até onde a mola alcança, e daí para baixo pende.
 pub fn Carrinho.roda_solta(c: Carrinho, fi: Ficha, i: u64) -> f32 {
     if c.tomb != 0.0 || c.q[0] < -9000.0 { return 0.0 }
     limita((if c.ar < 0.1 { std.f32.max(c.q[i], c.canto[i] - fi.curso) } else { c.canto[i] - fi.curso * 0.6 }) - c.plano(fi, i), -0.25, 0.25)

@@ -20,7 +20,6 @@ export function castRay({ T, o, cx, fi }, x, y, z, dx, dy, dz, tm) {
     for (let q = l; q < l - r; q++) { const k = o[q] * 9, ax = T[k + 3] - T[k], ay = T[k + 4] - T[k + 1], az = T[k + 5] - T[k + 2], bx = T[k + 6] - T[k], by = T[k + 7] - T[k + 1], bz = T[k + 8] - T[k + 2], px = dy * bz - dz * by, py = dz * bx - dx * bz, pz = dx * by - dy * bx, det = ax * px + ay * py + az * pz; if (Math.abs(det) < 1e-14) continue; const inv = 1 / det, sx = x - T[k], sy = y - T[k + 1], sz = z - T[k + 2], u = (sx * px + sy * py + sz * pz) * inv; if (u < 0 || u > 1) continue; const qx = sy * az - sz * ay, qy = sz * ax - sx * az, qz = sx * ay - sy * ax, v = (dx * qx + dy * qy + dz * qz) * inv; if (v < 0 || u + v > 1) continue; const t = (bx * qx + by * qy + bz * qz) * inv; if (t > 0 && t < tm) { tm = t; hitBack = det < 0 && t < .06 ? 1 : 0; } } }
   return tm;
 }
-/** With `panels`, only the corners of broad panels are written. Returns how many vertices those are. */
 export function occlude(M, axles, stride, panels = false) {
   let written = 0;
   const tri = (m, move) => { const r = new Float32Array(m.I.length * 3); for (let i = 0; i < m.I.length; i++) { const p = [m.P[m.I[i] * 3], m.P[m.I[i] * 3 + 1], m.P[m.I[i] * 3 + 2]]; r.set(move ? move(p) : p, i * 3); } return r; };
@@ -37,7 +36,6 @@ export function occlude(M, axles, stride, panels = false) {
     const measure = (i, q) => { let [a, r] = lookFrom(i, 1, q); if (r || a < .35) { const [b, s] = lookFrom(i, -1, q); if (!s && (r || b > a)) { a = b; r = 0; } if (a < .08) r = 1; } return [a, r]; };
     if (!panels) for (let i = 0; i < n; i++) [ao[i], bad[i]] = measure(i);
     for (let v = 0; v < 6; v++) { const S = new Float32Array(n), Q = new Uint16Array(n); for (let t = 0; t < m.I.length; t += 3) for (let e = 0; e < 3; e++) { const a = m.I[t + e], b = m.I[t + (e + 1) % 3]; if (bad[a] && !bad[b]) { S[a] += ao[b]; Q[a]++; } if (bad[b] && !bad[a]) { S[b] += ao[a]; Q[b]++; } } let fixed = 0; for (let i = 0; i < n; i++) if (bad[i] && Q[i]) { ao[i] = S[i] / Q[i]; bad[i] = 0; fixed++; } if (!fixed) break; }
-    // A triangle broader than the rays reach has corners that say nothing about its inside: a thin trim over them would darken the whole panel. Each corner takes the mean over the quarter of the triangle next to it, at uneven points that no row of ribs can match.
     const S = new Float32Array(n), Q = new Float32Array(n);
     for (let t = 0; t < m.I.length; t += 3) {
       const T = [0, 1, 2].map(k => m.I[t + k]), p = T.map(i => m.P.slice(i * 3, i * 3 + 3)), e = [0, 1, 2].map(k => [0, 1, 2].map(c => p[(k + 1) % 3][c] - p[k][c])), area = Math.hypot(e[0][1] * e[1][2] - e[0][2] * e[1][1], e[0][2] * e[1][0] - e[0][0] * e[1][2], e[0][0] * e[1][1] - e[0][1] * e[1][0]);
@@ -50,14 +48,13 @@ export function occlude(M, axles, stride, panels = false) {
   if (M.inteiro1 && M.inteiro2) matchFar(M.inteiro1, M.inteiro2, stride);
   return written;
 }
-/** The far mesh drops trims, ribs and the gaps between planks, and with them their shade. Each of its materials takes the mean occlusion of the same material in the near mesh, so the colour does not change with the distance. */
 function matchFar(near, far, stride) {
   const key = (m, i) => m.C[i * stride] << 16 | m.C[i * stride + 1] << 8 | m.C[i * stride + 2], means = m => { const R = new Map(); for (let t = 0; t < m.I.length; t += 3) { const [a, b, c] = [0, 1, 2].map(k => m.I[t + k]), u = [0, 1, 2].map(k => m.P[b * 3 + k] - m.P[a * 3 + k]), v = [0, 1, 2].map(k => m.P[c * 3 + k] - m.P[a * 3 + k]), s = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]), e = R.get(key(m, a)) || [0, 0]; e[0] += s * (m.C[a * stride + 3] + m.C[b * stride + 3] + m.C[c * stride + 3]); e[1] += s; R.set(key(m, a), e); } return R; };
   const A = means(near), B = means(far); for (let i = 0; i < far.P.length / 3; i++) { const a = A.get(key(far, i)), b = B.get(key(far, i)); if (a?.[1] && b?.[0]) far.C[i * stride + 3] = Math.min(255, Math.round(far.C[i * stride + 3] * a[0] / a[1] * b[1] / b[0])); }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { readVehicle, rewrite } = await import('./vehicle_file.mjs');
-  const panels = process.argv.includes('--panels'); // only the street file, and in it only the broad panels and the match of the far mesh
+  const panels = process.argv.includes('--panels');
   for (const name of process.argv.slice(2).filter(a => a !== '--panels')) {
     const F = (panels ? [name + '.bin'] : [name + '.bin', name + '.perto.bin']).map(a => [a, readVehicle(a)]), M = {}, L = F[0][1].J.L;
     for (const [, { J, body }] of F) for (const q of J.pecas) { const v = (T, i, n) => new T(body.buffer.slice(body.byteOffset + i, body.byteOffset + i + n * T.BYTES_PER_ELEMENT)), p = v(Int16Array, q.p, q.n * 4), r = v(Int16Array, q.q, q.n * 4), P = new Float32Array(q.n * 3), N = new Float32Array(q.n * 3); for (let i = 0; i < q.n; i++) for (let k = 0; k < 3; k++) { P[i * 3 + k] = p[i * 4 + k] / 32767 * L; N[i * 3 + k] = r[i * 4 + k] / 32767; } M[q.nome] = { P, N, C: body.subarray(q.c, q.c + q.n * 4), I: v(q.n < 65536 ? Uint16Array : Uint32Array, q.i, q.ni) }; }

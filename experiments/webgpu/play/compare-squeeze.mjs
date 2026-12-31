@@ -1,4 +1,3 @@
-// Runs in a blank page: the same photos squeezed by the page's WebGL code and by squeeze.mjs, then read back and compared texel by texel.
 import { Backend, openDevice } from '../replay/backend.mjs';
 import { Squeezer } from './squeeze.mjs';
 

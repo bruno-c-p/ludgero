@@ -1,9 +1,3 @@
-// Draws one real frame of the game with WebGL 2 and WebGPU and compares pictures and times. Run build-wgsl.mjs first.
-//   node experiments/webgpu/replay.mjs [--save=folder] [--rounds=6] [--frames=48] [--size=1280x720] [--scene="bairro à noite"] [--profile] [--cpu] [--route] [--backend=file] [--dawn=toggle,toggle] [--software]
-// --profile measures each WebGPU pass. --cpu lists the functions that take the JavaScript time of the WebGPU side.
-// --route plays a stretch of the game on both at once (walking, driving, night, rain) and compares pictures along the way.
-// --backend plays another version of replay/backend.mjs, to compare the two. --dawn turns on Dawn debug toggles, such as disable_robustness, to explain a result: never compare backends with it.
-// The game is the one in this checkout. Only the copy of ponte.js that this server hands out is changed.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,7 +7,6 @@ import { patchBridge } from './replay/bridge.mjs';
 import { PROFILES } from './shaders/capture.mjs';
 
 const HERE = import.meta.dirname, GAME = path.join(HERE, '../../game'), { values: o } = parseArgs({ options: { out: { type: 'string', default: path.join(HERE, 'out') }, save: { type: 'string', default: path.join(HERE, 'out/replay') }, rounds: { type: 'string', default: '6' }, frames: { type: 'string', default: '48' }, size: { type: 'string', default: '1280x720' }, scene: { type: 'string', default: 'bairro à noite' }, profile: { type: 'boolean' }, cpu: { type: 'boolean' }, route: { type: 'boolean' }, backend: { type: 'string' }, dawn: { type: 'string' }, software: { type: 'boolean' } } });
-// the same places as tests/quadros
 const SCENES = [{ nome: 'bairro à noite', x: -123.1, z: -429.7, yaw: .88, hora: 22 }, { nome: 'praça de dia', x: 41, z: -28, yaw: 1.4, hora: 15 }, { nome: 'avenida à noite', x: 60, z: -85, yaw: 2, hora: 22 }, { nome: 'praça na chuva', x: 41, z: -28, yaw: 1.4, hora: 15, rain: true }];
 const SCENE = SCENES.find(s => s.nome === o.scene); if (!SCENE) throw new Error(`unknown scene. There are: ${SCENES.map(s => s.nome).join(', ')}`);
 const [width, height] = o.size.split('x').map(Number), CLOCK = 1767182400000;
@@ -46,7 +39,6 @@ try {
     const { pictures, ...s } = await call('screens', o.software ? 3 : 24); report.screens = s; for (const [n, u] of Object.entries(pictures)) fs.writeFileSync(path.join(o.save, `${n}.png`), Buffer.from(u.split(',')[1], 'base64'));
     console.log(`same frame, final picture: ${say(s.result)}. WebGL against itself: ${say(s.noise)}`); if (stop(s)) process.exitCode = 1; if (s.result.off > .02 || s.result.bad) { console.error('the pictures differ by more than 2% of the pixels'); process.exitCode = 1; }
     const system = await browser.newBrowserCDPSession(), processes = async () => (await system.send('SystemInfo.getProcessInfo')).processInfo, gpuTime = async () => (await processes()).find(p => p.type === 'GPU').cpuTime * 1000,
-      // processor time of the whole machine, and the part that is ours, in ms
       usage = async () => { const cores = os.cpus().reduce((n, { times: t }) => [n[0] + t.user + t.nice + t.sys + t.irq, n[1] + t.user + t.nice + t.sys + t.irq + t.idle], [0, 0]), own = process.cpuUsage(); return { busy: cores[0], all: cores[1], ours: (await processes()).reduce((n, p) => n + p.cpuTime * 1000, 0) + (own.user + own.system) / 1000 }; },
       sides = { webgl: [], webgpu: [] };
     const from = await usage(); for (let i = 0; i < +o.rounds; i++) for (const side of i % 2 ? ['webgpu', 'webgl'] : ['webgl', 'webgpu']) { const from = await gpuTime(), r = await call('time', side, +o.frames), used = await gpuTime() - from; sides[side].push({ one: middle(r.one), p95: at(r.one, .95), cpu: middle(r.cpu), cpuP95: at(r.cpu, .95), cpuBatch: middle(r.cpuBatch), batch: middle(r.batch), empty: middle(r.empty), process: used / r.frames, count: r.count }); }

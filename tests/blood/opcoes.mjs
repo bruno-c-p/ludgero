@@ -1,4 +1,3 @@
-// Confere o menu Opções no jogo de verdade: cada escolha chega à placa de vídeo, ao ritmo dos quadros ou ao som, fica depois de recarregar, e quem nunca abriu Opções vê o padrão de sempre.
 import http from 'http'; import fs from 'fs'; import path from 'path'; import assert from 'assert/strict'; import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), RAIZ = path.resolve(process.env.RAIZ || new URL('../../game', import.meta.url).pathname), FOTOS = process.env.FOTOS;
 const TIPO = { html: 'text/html', js: 'text/javascript', json: 'application/json', wasm: 'application/wasm', webp: 'image/webp', css: 'text/css' };
@@ -7,7 +6,6 @@ await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const TOQUE = { viewport: { width: 750, height: 342 }, hasTouch: true, isMobile: true };
 
-// Anota o que o jogo pede à placa: lado das sombras, amostras das bordas, alcance da sombra, passadas de tela inteira e quadros, que são as voltas da tela em que ele desenhou. Malha não é pintada, que aqui não faz falta
 const espia = () => {
   const V = window.V = { lados: [], amostras: [], inteiros: 0, alcance: 0, telas: 0, desenhos: 0, quadros: 0, ganhos: [], tique: f => { const n = V.desenhos; f(performance.now()); if (V.desenhos !== n) V.quadros++; } }, G = WebGL2RenderingContext.prototype, olha = (k, f) => { const o = G[k]; G[k] = function (...a) { f(...a); return o.apply(this, a); }; };
   olha('texStorage3D', (a, n, f, w) => f === 0x81A5 && V.lados.push(w)); olha('renderbufferStorageMultisample', (a, n, f, w) => w > 8 && V.amostras.push(n)); olha('blitFramebuffer', () => V.inteiros++);
@@ -30,17 +28,14 @@ const opcoes = async p => { if (!await p.locator('#menu.on').count()) await p.ke
 const grupo = async (p, g) => { await opcoes(p); await p.locator(`[data-grupo=g-${g}]`).click(); };
 const escolhe = async (p, op, v) => { await grupo(p, 'graficos'); const r = p.locator(`.stepper:has([data-op=${op}])`), l = await r.locator('.seg button:not([hidden])').evaluateAll(l => l.map(b => +b.dataset.v)), falta = l.indexOf(v) - l.indexOf(await marcado(p, op)); if (!falta) await r.locator('.on').click(); for (let i = 0; i < Math.abs(falta); i++) await r.locator(falta > 0 ? '.next' : '.prev').click(); assert.equal(await marcado(p, op), v, op); }, marcado = (p, op) => p.locator(`[data-op=${op}] .on`).getAttribute('data-v').then(Number);
 const chave = async (p, k) => { await grupo(p, 'graficos'); await p.locator(`[data-efeito=${k}]`).click(); };
-/** O que o jogo faz com as escolhas: o menor número de passadas de tela entre 40 quadros, girando a câmera e na chuva, já que céu e sombra entram só em alguns. Antes espera a chuva encher: enquanto ela sobe, o céu é refeito e soma uma passada em todo quadro. */
 const ve = p => p.evaluate(async () => { T.e.jogo_estado(T.jogo, 1); T.e.jogo_tempo(T.jogo, 1, 15); let telas = 1e9; for (let i = 0; i < 440; i++) { T.e.jogo_olha(T.jogo, .06, 0); V.telas = 0; T.quadro(.03); if (i >= 400) telas = Math.min(telas, V.telas); if (i % 10 === 0) await new Promise(r => setTimeout(r)); } return { lado: V.lados.at(-1), amostras: V.amostras.at(-1), alcance: V.alcance, telas }; });
 const opt = p => p.evaluate(() => JSON.parse(localStorage.gtasl_opt || '{}')), PADRAO = { limite: 0, sombra: 1, longe: 2 };
 const menuNoPadrao = async p => { await opcoes(p); for (const [k, v] of Object.entries(PADRAO)) assert.equal(await marcado(p, k), v, k); assert.equal(await p.locator('#ops [data-q].on').getAttribute('data-q'), '1'); for (const c of await p.locator('[data-efeito]').all()) assert.equal(await c.isChecked(), true); assert.equal(await p.locator('#verfps').isChecked(), false); assert.equal(await p.locator('#volta').isHidden(), true); };
 
-/** Fakes a slow phone: the frame clock waits longer the larger the canvas is, `pixelMs` at full resolution. The GPU is still the computer's, so this checks the wiring in the real page, not how much a phone gains. */
 async function slowPhone(p, pixelMs = 32) {
   await p.addInitScript(ms => { window.PIXEL_MS = ms; window.requestAnimationFrame = f => setTimeout(() => V.tique(f), Math.max(8, 3 + PIXEL_MS * ((document.getElementById('tela')?.width || 0) / (window.FULL || 1e9)) ** 2)); }, pixelMs);
   const step = () => p.evaluate(() => document.getElementById('tela').width / FULL), play = async () => { await p.locator('#play:visible,#menu.pause #sai').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); };
   return { play,
-    // A device nobody measured opens one step down, so the full size comes from opening once without the automatic quality
     async start(q) { const open = async q => { await vai(p, '?mudo&dobra=0' + q); await p.waitForFunction('window.READY', null, { polling: 200 }); }; await open(q + '&auto=0'); const full = await p.evaluate(() => document.getElementById('tela').width); await open(q); await p.evaluate(w => { window.FULL = w; }, full); await play(); },
     reaches: (want, what) => p.waitForFunction(w => Math.abs(document.getElementById('tela').width / FULL - w) < .01, want, { polling: 50, timeout: 40e3 }).catch(async () => assert.fail(`${what}: expected ${want}, stayed at ${await step()}`)),
     async stays(want, seconds, what) { for (let i = 0; i < seconds * 4; i++) { await p.waitForTimeout(250); const s = await step(); assert.ok(Math.abs(s - want) < .01, `${what}: ${s}`); } } };
@@ -73,7 +68,6 @@ const CASOS = {
   },
   async 'limite de quadros, FPS e volume, com o jogo correndo'() {
     const j = await jogador(), { p } = j;
-    // Every turn is one refresh of a 143 Hz screen, 7 ms after the last, however long the machine took, and the GPU is never behind. Only the limit decides which refreshes draw.
     await p.addInitScript(() => { V.clock = 0; window.requestAnimationFrame = f => { V.clock ||= performance.now(); return setTimeout(() => V.tique(() => f(V.clock += 7)), 7); }; const G = WebGL2RenderingContext.prototype; G.getSyncParameter = () => G.SIGNALED; });
     const joga = async () => { await p.locator('#play:visible,#menu.pause #sai').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); }, ritmo = () => p.evaluate(async () => { const a = V.quadros, t = V.clock; while (V.clock < t + 1000) await new Promise(r => setTimeout(r, 7)); return (V.quadros - a) / (V.clock - t) * 1000; });
     await vai(p, ''); await p.waitForFunction('window.READY', null, { polling: 200 }); await joga(); const solto = await ritmo(); assert.equal(await p.locator('#fps').textContent(), '');
@@ -108,7 +102,6 @@ const CASOS = {
   },
   async 'automatic quality on a computer: goes down when it misses the limit of 30, never past half the resolution, and comes back'() {
     const j = await jogador({}, { gtasl_opt: JSON.stringify({ limite: 30, esc: 80 }) }), { p } = j;
-    // The scene shrinks inside a canvas that keeps its size, so the slow clock reads the size that ?fps shows. It counts simulated time, which runs faster than the real one, so a busy machine neither looks like a slow game nor runs out of time
     await p.addInitScript(() => { window.PIXEL_MS = 45; window.PAINTED = () => +(/ (\d+)×/.exec(document.body.textContent.match(/fps · \d+×/)?.[0] || '')?.[1] || 800); let clock = performance.now(); window.requestAnimationFrame = f => setTimeout(() => { clock += Math.max(12, 3 + PIXEL_MS * (PAINTED() / 800) ** 2); V.tique(() => f(clock)); }, 2); });
     const play = async () => { await p.locator('#play:visible,#menu.pause #sai').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); }, reaches = (w, what) => p.waitForFunction(w => PAINTED() === w, w, { polling: 100, timeout: 90e3 }).catch(async () => assert.fail(`${what}: expected ${w}, painted ${await p.evaluate(() => PAINTED())}`));
     const open = async () => { await vai(p, '?mudo&fps'); await p.waitForFunction('window.READY', null, { polling: 200 }); await play(); };
@@ -118,7 +111,6 @@ const CASOS = {
   async 'automatic quality is remembered: it survives a reload and a pause, with a keyboard and with a finger, and another option starts over'() {
     let j; for (const [device, settled] of [[{}, 576], [TOQUE, null]]) {
       if (j) await j.cx.close(); j = await jogador(device, { gtasl_opt: JSON.stringify({ limite: 30, ...device === TOQUE ? {} : { esc: 80 } }) }); const { p } = j;
-      // Simulated time, and always slow: 45 ms at the size the player chose. The size painted comes from ?fps
       await p.addInitScript(() => { const size = () => +(/ (\d+)×/.exec(document.body.textContent.match(/fps · \d+×/)?.[0] || '')?.[1] || 0); window.PAINTED = size; let clock = performance.now(), full = +localStorage.full || 0; window.requestAnimationFrame = f => setTimeout(() => { full = Math.max(full, size()); if (full) localStorage.full = full; clock += 3 + 45 * (full && size() ? size() / full : 1) ** 2; V.tique(() => f(clock)); }, 2); });
       const play = async () => { await p.locator('#play:visible,#menu.pause #sai').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); }, open = async () => { await vai(p, '?mudo&fps&dobra=0'); await p.waitForFunction('window.READY', null, { polling: 200 }); await play(); await p.waitForFunction('PAINTED()'); }, saved = () => p.evaluate(() => JSON.parse(localStorage.gtasl_auto || 'null')), painted = () => p.evaluate(() => PAINTED());
       await open(); await p.waitForFunction(() => JSON.parse(localStorage.gtasl_auto || 'null')?.step >= 2, null, { polling: 100, timeout: 60e3 }); const low = await painted(), was = await saved(); if (settled) assert.equal(low, settled);

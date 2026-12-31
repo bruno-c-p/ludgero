@@ -4,7 +4,6 @@ const TRAFFIC = 2, BIKES = 72, TRUCKS = 52, FUSCA = 2, DT = 1 / 30;
 let g; const V = (i, k) => g.e.jogo_veiculo(g.j, i, k), driven = () => Array.from({ length: g.n(14) }, (_, i) => i).filter(i => V(i, 4) === TRAFFIC && V(i, 3) < BIKES);
 const open = (x, z, data = 1.79e9) => { g = abreJogo({ data }); g.e.jogo_estado(g.j, 1); g.passo(); g.vai(x, z, 0, 15); };
 const second = () => { for (let u = 0; u < 30; u++) { g.e.jogo_perdoa(g.j); g.passo(DT); } };
-// Share of the time vehicles spent more than 60 s without leaving a 30 m radius, still or shuffling.
 const stuckShare = (seconds, counts) => {
   const since = new Map(); let total = 0, stuck = 0;
   for (let s = 0; s < seconds; s++) {
@@ -15,13 +14,11 @@ const stuckShare = (seconds, counts) => {
   return { total, share: 100 * stuck / total };
 };
 
-// Places where a truck wedged itself in a turn. The clock picks the vehicle models.
 for (const [x, z, k] of [[-494, 518.3, 9], [483.3, 18, 15], [859.6, 177.6, 16]]) test(`trucks get through the tight turns near (${x}, ${z})`, t => {
   open(x, z, 1.79e9 + k * 977); const { total, share } = stuckShare(330, i => V(i, 3) >= TRUCKS); t.diagnostic(`${share.toFixed(1)}% of ${total} truck-seconds`);
   assert.ok(total > 300, `only ${total} truck-seconds: the case proves nothing`); assert.ok(share < 10, `trucks spent ${share.toFixed(1)}% of the time more than 60 s without leaving 30 m`);
 });
 
-// One run says little, because any change reshuffles the traffic: four clocks on each of two corners.
 test('an abandoned car on a corner rarely holds anyone beside it for a minute', t => {
   const stays = [];
   for (const [x, z, yaw, px, pz] of [[205.6, 89.5, 3.19, 200, -59], [-205.1, 642.6, .95, -141.1, 644]]) for (let k = 0; k < 4; k++) {

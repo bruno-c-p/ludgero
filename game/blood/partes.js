@@ -72,7 +72,7 @@ export async function measureParts({ enterPlay, e, jogo, canvas, gl, version, en
   const sampleFrames = s => new Promise(r => { let n = 0, t = 0, c = 0; const e0 = stallCount(); onFrame((dt, js) => { t += dt; c += js; n++; if (t > s * 1000) { onFrame(null); r([n * 1000 / t, c / n, (stallCount() - e0) * 1000 / t]); } }); }), T = PARTS.map(p => [p[0]]), resolution = `${canvas.width}×${canvas.height}`;
   await na(enterPlay);
   for (const [place, x, z, yaw, hora] of PLACES) {
-    await na(() => e.jogo_vai(jogo, x, z, yaw, hora)); for (let i = 0; i < 100 && (await espera(.1), n(GAME.placeReady) !== 1); i++); await espera(5); // o primeiro desenho de cada programa trava: fora da conta
+    await na(() => e.jogo_vai(jogo, x, z, yaw, hora)); for (let i = 0; i < 100 && (await espera(.1), n(GAME.placeReady) !== 1); i++); await espera(5);
     for (const [i, [part, r]] of PARTS.entries()) { status.textContent = `Medindo ${place}: ${part} (${i + 1} de ${PARTS.length})`; applyRule(r); await espera(.8); const [f, c, q] = await sampleFrames(2.5); T[i].push(oneDecimal(f), oneDecimal(c), oneDecimal(q)); applyRule(null); if (r?.escala) setScale(baseScale); save({ T, parou: `${place}, ${part}`, versao: version, fim: 0 }); }
   }
   const note = `${resolution} · sombra ${shadowSize}`; save({ T, nota: note, versao: version, fim: 1 }); panel.style.display = 'block'; showResults(panel, T, note, version); window.PARTES_ = T;

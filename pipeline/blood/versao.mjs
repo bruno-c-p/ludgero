@@ -1,8 +1,4 @@
 import fs from 'fs'; import path from 'path'; import { createHash } from 'crypto'; import { fileURLToPath } from 'url'; import { packs } from './packs.mjs'; import { protoModule } from './contract.mjs'; import { readoutsModule } from './readouts.mjs'; import { GENERATED, blank, isStamped } from './adopt.mjs'; import { staleWasm } from './built.mjs';
-// Writes proto.js, readouts.js, the packs and somas.js, and keeps hashes out of the files git keeps.
-//   --confere   writes nothing and fails when something is out of date. Checks jogo.wasm too
-//   --publish   also fills in the hash of every ?v=, the import map and the preload list. Only for a folder that will be published and never committed
-//   --no-wasm   for checks that never open the game: somas.js gets no hash for jogo.wasm. With --confere, checks only what git keeps
 const has = o => process.argv.includes(o), CHECK = has('--confere'), PUBLISH = has('--publish'), NO_WASM = has('--no-wasm'), stale = [];
 const fail = l => { console.error(l.join('\n')); process.exit(1); };
 if (!NO_WASM) { const why = staleWasm(); if (why) fail([why]); }
@@ -23,7 +19,6 @@ const STAMPED = [...listFiles('blood').filter(f => /\.(js|css)$/.test(f)), 'inde
 const js = d => listFiles(d).filter(f => f.endsWith('.js')).map(f => `../${d}/${f}`), MODULES = ['js', 'js/frota', 'js/som'].flatMap(js), importMap = Object.fromEntries(MODULES.map(u => [u, `${u}?v=${hash(path.join(B, u))}`]));
 importMap['../js/pedalada.js'] = `./pedalada.js?v=${hash(B + 'pedalada.js')}`;
 const PRE = /<!--pre-->.*?<!--\/pre-->/s, IMPORT_MAP = /<script type="importmap">.*?<\/script>/s;
-// everything imported at startup, all at once: without this the browser finds each module only after reading the one that imports it
 function preloaded() {
   const seen = new Set(), visit = f => { if (seen.has(f)) return; seen.add(f); for (const m of read(f).matchAll(/(?:^|[;\s])(?:import|export)\s[^;'"()]*?from\s*'([^'?]+)[^']*'/g)) { const u = path.resolve(path.dirname(f), m[1]), rel = path.relative(B, u); visit(importMap[rel] ? path.resolve(B, importMap[rel].split('?')[0]) : u); } };
   visit(B + 'ponte.js'); for (const f of ['mudanca.js', 'menu.js']) visit(GAME + 'js/' + f);

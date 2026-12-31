@@ -2,7 +2,7 @@ import { createRequire } from 'module';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright');
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
 let ruins = 0; const confere = (ok, nome, mais = '') => { console.log(ok ? 'ok' : 'RUIM', nome, mais); if (!ok) ruins++; }, sala = 'destroi-' + (1000 + Math.random() * 9000 | 0), hexa = n => (n >>> 0).toString(16);
-const SEM_PARABRISA = 1 << 29, QUEIMADO = 1 << 30, X = 30, Z = -45, CLEAR_ROAD = [-274.155, -565.515, -2.299]; // far from the wrecks of the first crashes, which decide what the next car hits
+const SEM_PARABRISA = 1 << 29, QUEIMADO = 1 << 30, X = 30, Z = -45, CLEAR_ROAD = [-274.155, -565.515, -2.299];
 const semFrente = n => [0, 3, 6].some(k => (n >> k & 7) >= 3), SEM_VIDRO_E = 1 << 25;
 async function entra(n) {
   const p = await (await b.newContext({ viewport: { width: 900, height: 560 } })).newPage(); p.on('pageerror', x => { ruins++; console.log('ERRO', n, String(x).slice(0, 300)); });

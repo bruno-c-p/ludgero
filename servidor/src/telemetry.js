@@ -1,5 +1,3 @@
-// These names stay in Portuguese because something outside this file depends on them: JSON fields, values and error codes (the page and the query),
-// SQL tables and columns (stored data), `guarda` and `resumo` (RPC between Worker and object, which can run different versions during a deploy), routes and env names.
 import { DurableObject } from 'cloudflare:workers';
 import { isValidEnvironment } from './environment.js';
 import { readVisit, summarizeVisits } from './visits.js';
@@ -54,7 +52,6 @@ export class TelemetryStore extends DurableObject {
     return accepted;
   }
 
-  /** False when too many arrive in a minute. Reports can arrive out of order, so an older one never replaces a newer one. */
   async keepVisit({ id, ms, data }) {
     const now = Date.now(), minute = Math.floor(now / 60e3), day = Math.floor(now / HOUR / 24); if (minute !== this.visitMinute) { this.visitMinute = minute; this.visitsReceived = 0; }
     if (++this.visitsReceived > MAX_VISITS_PER_MINUTE) return false;
@@ -98,7 +95,6 @@ const reply = (status, data, extra) => Response.json(data, { status, headers: { 
 const digest = async t => crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
 const store = env => env.TELEMETRIA.get(env.TELEMETRIA.idFromName('unica'));
 
-/** The JSON body of a request from the game's own page, or the answer that refuses it. */
 async function readBody(req, url) {
   if (req.method !== 'POST') return { refusal: reply(405, { erro: 'metodo' }) };
   if (URL.parse(req.headers.get('Origin') || '')?.host !== url.host) return { refusal: reply(403, { erro: 'origem' }) };

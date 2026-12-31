@@ -3,7 +3,6 @@ namespace jogo
 const FOLHA_CIDADE: (u64, u64) = (60000, 100000)
 const FOLHA_CHAO: (u64, u64) = (20000, 72000)
 const GRANDE: u64 = 4
-/// Folha com até tantos pontos guarda cada índice em 2 bytes em vez de 4. O 65535 é proibido: para a placa, ele corta o triângulo.
 const CURTA: u64 = 65535
 pub const DA_CIDADE: u64 = 0xFFFF
 
@@ -89,7 +88,6 @@ struct Folha_ { nv: u64, ni: u64, vao: u32, vbo: u32, ibo: u32, largo: u64, v: L
 const PASSO_CIDADE: u64 = 6
 
 pub struct Folhas {
-    /// how many hidden indices are worth drawing to save one more range
     pub gap: u32 = 1800, campos: u64, passo: u64, l: Vec<Folha_>,
     pub mudou: u32
 }

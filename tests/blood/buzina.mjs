@@ -1,5 +1,3 @@
-// Aperta H de verdade em cada tipo de veículo e escuta o que sai para a caixa de som: notas, começo, fim, volume e ?mudo.
-// node tests/blood/buzina.mjs [pasta]   com a pasta, grava ali um WAV de cada um. RAIZ=outra/game escuta outra versão do jogo.
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module';
 import { FROTA } from '../../game/js/frota/catalogo.js';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), R = process.env.RAIZ || path.resolve(import.meta.dirname, '../../game'), PASTA = process.argv[2];
@@ -9,7 +7,6 @@ await new Promise(r => s.on('listening', r));
 let ruins = 0; const confere = (ok, nome, mais = '') => { console.log(ok ? 'ok' : 'RUIM', nome, mais); if (!ok) ruins++; };
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 
-// escuta a saída, e cala o motor e o ambiente para sobrar só a buzina
 const ESCUTA = () => {
   localStorage.gtasl_som = JSON.stringify({ amb: 0, gente: 0 }); window.OUVIDO = []; window.CONTEXTOS = 0;
   const C = window.AudioContext; window.AudioContext = class extends C { constructor(...a) { super(...a); window.CONTEXTOS++; window.CTX = this; } };
@@ -25,7 +22,6 @@ const PREPARA = `(async()=>{window.PARADO=1;window.KEYS={keydown:0,keyup:0};for(
 await T.pronto();T.e.jogo_estado(T.jogo,1);T.e.jogo_rua_vazia(T.jogo);window.passa=async s=>{const fim=performance.now()+s*1000;let a=performance.now();while(a<fim){await dorme(8);const t=performance.now();T.quadro(Math.min(.05,(t-a)/1000));a=t}};window.ate=async(s,f)=>{for(let i=0;i<s*10&&!f();i++)await passa(.1)}})()`;
 async function abre(q) { const p = await b.newPage({ viewport: { width: 320, height: 180 } }); p.on('pageerror', e => confere(false, 'erro na página', String(e).slice(0, 300))); await p.addInitScript(ESCUTA); await p.goto(`http://127.0.0.1:${s.address().port}/blood/?teste&escala=.2${q}`); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 120000, polling: 300 }); await p.evaluate(PREPARA); await p.mouse.click(160, 90); await p.evaluate('passa(.3)'); return p; }
 
-// longe da cidade. Traffic does come by there and honks, so PREPARA empties the streets for good: only what the test asks for appears
 const entra = (p, tipo) => p.evaluate(async tipo => {
   const V = (i, k) => T.e.jogo_veiculo(T.jogo, i, k), meu = () => { for (let i = 0; i < T.n(T.GAME.vehicleCount); i++) if (V(i, T.VEHICLE.driver) === 1) return V(i, T.VEHICLE.model); return -1; };
   for (let vez = 0; vez < 12; vez++) {
@@ -34,11 +30,10 @@ const entra = (p, tipo) => p.evaluate(async tipo => {
     for (let i = 0; i < 80 && !T.e.jogo_surge(T.jogo, tipo); i++) await passa(.1);
     let i = T.n(T.GAME.vehicleCount) - 1; while (i > 0 && V(i, T.VEHICLE.model) !== tipo) i--;
     for (const lado of [1, -1]) { const y = V(i, T.VEHICLE.heading), a = 2 * lado; T.e.jogo_vai(T.jogo, V(i, T.VEHICLE.x) + a * Math.cos(y), V(i, T.VEHICLE.z) - a * Math.sin(y), 0, 15); await passa(.2); T.e.jogo_carro(T.jogo); await ate(4, () => T.n(T.GAME.onFoot) === 0); if (T.n(T.GAME.onFoot) === 0) break; }
-    if (T.n(T.GAME.onFoot) === 0 && meu() === tipo) { for (let i = 0; i < 60; i++) { await dorme(8); T.quadro(1 / 60); } await passa(1); return true; } // a second of game time for the door to shut, however slow the machine, and one more for its sound to end
+    if (T.n(T.GAME.onFoot) === 0 && meu() === tipo) { for (let i = 0; i < 60; i++) { await dorme(8); T.quadro(1 / 60); } await passa(1); return true; }
   }
   return false;
 }, tipo);
-// quem dirige morre no segundo tiro e cai na buzina por 4 s
 const BALEIA = async tipo => {
   const V = (i, k) => T.e.jogo_veiculo(T.jogo, i, k), j = T.jogo; if (T.n(T.GAME.onFoot) === 0) { T.e.jogo_carro(j); await ate(3, () => T.n(T.GAME.onFoot) !== 0); }
   T.e.jogo_vai(j, 900, 960, 0, 15); await T.pronto(); await passa(.5); for (let i = 0; i < 80 && !T.e.jogo_surge(j, tipo + 256); i++) await passa(.1);
@@ -53,15 +48,12 @@ async function escuta(p, faz) {
   const f = q => { const u = Buffer.from(q, 'base64'); return new Float32Array(u.buffer.slice(u.byteOffset, u.byteOffset + u.length)); }, E = f(l), D = f(r);
   return { sr, E, D, m: E.map((v, i) => (v + D[i]) / 2), aperta: de - t0, solta: ate - t0 };
 }
-// The game hears a key in the next frame. Frames keep running while the key travels from here to the page, and its time is taken just before the frame that hears it:
-// with no frames in between, a slow machine left the horn sounding after the release, or silent after the press.
 async function key(p, type, seconds) {
   const seen = await p.evaluate(t => KEYS[t], type), heard = p.evaluate(async ([type, seen, seconds]) => { let at; do { await dorme(8); at = CTX.currentTime; T.quadro(1 / 60); } while (KEYS[type] === seen); await passa(seconds); return at; }, [type, seen, seconds]);
   await p.keyboard[type === 'keydown' ? 'down' : 'up']('KeyH'); return heard;
 }
 const grava = p => escuta(p, async () => [await key(p, 'keydown', 1.4), await key(p, 'keyup', .9)]);
 const forca = (g, a, z) => { let q = 0, n = 0; for (let i = Math.max(0, a * g.sr | 0); i < z * g.sr && i < g.m.length; i++, n++) q += g.E[i] ** 2 + g.D[i] ** 2; return 10 * Math.log10(q / 2 / Math.max(1, n) + 1e-12); };
-// potência em cada Hz inteiro, num segundo de som com janela de Hann
 function espectro(g, a, z) {
   const de = Math.round((g.solta - 1.05) * g.sr), P = [];
   for (let f = a; f <= z; f++) { const c = 2 * Math.cos(2 * Math.PI * f / g.sr); let x = 0, y = 0; for (let i = 0; i < g.sr; i++) { const v = g.m[de + i] * (.5 - .5 * Math.cos(2 * Math.PI * i / g.sr)) + c * x - y; y = x; x = v; } P.push([f, 10 * Math.log10(x * x + y * y - c * x * y + 1e-12)]); }
@@ -70,7 +62,6 @@ function espectro(g, a, z) {
 function notas(g, a, z) { const P = espectro(g, a, z).sort((p, q) => q[1] - p[1]), l = []; for (const [f, v] of P) if (v > P[0][1] - 14 && l.every(q => Math.abs(q - f) > 25)) l.push(f); return l.sort((p, q) => p - q); }
 function wav(nome, g) { const n = g.E.length, d = Buffer.alloc(44 + n * 4); d.write('RIFF'); d.writeUInt32LE(36 + n * 4, 4); d.write('WAVEfmt ', 8); d.writeUInt32LE(16, 16); d.writeUInt16LE(1, 20); d.writeUInt16LE(2, 22); d.writeUInt32LE(g.sr, 24); d.writeUInt32LE(g.sr * 4, 28); d.writeUInt16LE(4, 32); d.writeUInt16LE(16, 34); d.write('data', 36); d.writeUInt32LE(n * 4, 40); for (let i = 0; i < n; i++) { d.writeInt16LE(Math.max(-1, Math.min(1, g.E[i])) * 32767 | 0, 44 + i * 4); d.writeInt16LE(Math.max(-1, Math.min(1, g.D[i])) * 32767 | 0, 46 + i * 4); } fs.mkdirSync(PASTA, { recursive: true }); fs.writeFileSync(path.join(PASTA, nome + '.wav'), d); }
 
-// faixa: onde só cabem as notas de base, sem os harmônicos; notas: o que se espera ouvir, com 5% de folga
 const CASOS = [['passeio', 'gol', [300, 700], [420, 507]], ['fusca', 'fusca', [380, 800], [498, 595]], ['moto', 'titan', [380, 1000], [640]], ['caminhao', 'l1620', [140, 330], [185, 233]]];
 const p = await abre('&som'); await p.waitForFunction('window.OUVINDO', null, { timeout: 30000 }); await p.evaluate(`import('../js/audio.js').then(a=>a.audio.pronto)`);
 const niveis = {};

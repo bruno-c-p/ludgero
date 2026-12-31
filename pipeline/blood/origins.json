@@ -258,6 +258,16 @@
         "pipeline/gerador/js/shop_window.js"
       ]
     },
+    "doorsteps.mjs": {
+      "outputs": [
+        "blood/jogo/doorsteps.blood"
+      ],
+      "rebuild": "node pipeline/blood/doorsteps.mjs",
+      "reads": [
+        "blood/jogo/comercio.blood",
+        "blood/jogo/treino.blood"
+      ]
+    },
     "yards.mjs": {
       "outputs": [
         "blood/jogo/patios.blood"

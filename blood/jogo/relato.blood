@@ -112,7 +112,6 @@ priv fn Carrinho.raspando(c: Carrinho) -> f32 {
     if c.emp > FROTA[c.tipo].graspa && c.rapidez() > 1.5 { 0.6 } else { 0.0 }
 }
 
-/// Quanto a boca de alguém está aberta pela voz que toca agora, de 0 a 1; negativo quando a fala acabou.
 @export("jogo_boca")
 pub fn boca_de(h: u64, id: f32, v: f32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
@@ -134,7 +133,6 @@ pub fn piso_ali(h: u64, x: f32, z: f32) -> u32 { std.hot.with_box_mut<Jogo, u32>
 @export("jogo_altura")
 pub fn altura_ali(h: u64, x: f32, z: f32) -> f32 { std.hot.with_box_mut<Jogo, f32>(h) { j => j.m.chao(x, z) } }
 
-/// Até que parte do caminho entre dois pontos dá para ir sem parede: 1 quando está livre.
 @export("jogo_parede")
 pub fn parede_entre(h: u64, x0: f32, y0: f32, z0: f32, x1: f32, y1: f32, z1: f32) -> f32 {
     std.hot.with_box_mut<Jogo, f32>(h) { j =>

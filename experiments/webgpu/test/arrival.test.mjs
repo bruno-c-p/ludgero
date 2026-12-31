@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Arrival } from '../replay/arrival.mjs';
 
-/** Plays an arrival at `ms` a frame. `pending(f)` is what the game says at frame f, and `ready` the frame at which it is done. */
 const play = (ms, ready, pending, frames = 2000) => { const a = new Arrival('the square', 0); for (let f = 0; f < frames; f++) if (a.see({ frame: f, now: f * ms, ready: f >= ready, pending: pending(f), phase: 3 })) return f; return -1; };
 test('a slow machine arrives, however long it takes', () => { for (const ms of [16, 1500, 8000]) assert.equal(play(ms, 45, f => 150 - 3 * f), 45); });
 test('one slow file does not count as stuck', () => assert.equal(play(16, 700, f => f < 100 ? 9 : 1), 700));

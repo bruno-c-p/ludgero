@@ -1,4 +1,3 @@
-// The visit report without a browser: the inline script of index.html and its worker run with a clock the test moves, and the server's own rules read what they send. node --test tests/blood/visit.mjs
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import vm from 'node:vm';
 import { createPace } from '../../game/blood/pace.js'; import { createGpuTimer } from '../../game/blood/gpu_time.js'; import { gpuModel } from '../../game/blood/ambiente.js'; import { readVisit, summarizeVisits, STAGES } from '../../servidor/src/visits.js';
 
@@ -6,7 +5,6 @@ const HTML = fs.readFileSync(new URL('../../game/blood/index.html', import.meta.
 const LOADING = ['pagina', 'compilado', 'nascido', 'mundo', 'fotos', 'cidade', 'aberto'];
 
 const SEEN = '"visto"', newDevice = () => Object.defineProperties({}, { getItem: { value(k) { return this[k] ?? null; } }, setItem: { value(k, v) { this[k] = v; } }, removeItem: { value(k) { delete this[k]; } } });
-/** `choice` undefined is a device that never saw the notice. `stored` is the device, to open a second visit on it. */
 function open({ nav = {}, choice = SEEN, keepalive = true, status = 204, stored = newDevice() } = {}) {
   if (choice !== undefined && choice !== null) stored.gtasl_telemetria = choice;
   let t = 40, stuck = false; const sent = [], heard = {}, timers = [], channels = [], inbox = []; let worker = null;

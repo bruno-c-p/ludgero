@@ -7,7 +7,6 @@ const a = fresh(); hello(a, 0); hello(a, 1, { n: 'a'.repeat(15) + '\u{1F600}' })
 const k = fresh(); hello(k, 0, { k: 'segredo-0' }); hello(k, 1, { k: 'segredo-1' }); k.manda(0, { t: 'e', ms: 1, p: [0, 0, 0, 0, 'walk', 0, 0, 0, 0, 0], c: [] }); hello(k, 2); const leaks = k.saida.some(q => q[1].includes('segredo'));
 const fits = constante('MAX_CARROS') > constante('MAX_JOGADORES');
 const { FROTA } = await import('../../game/js/frota/catalogo.js'), free = !['p', 'v'].some(n => Object.hasOwn(FROTA, n));
-// largest possible attachment: Cloudflare accepts up to 2048 bytes under the old limit and 16384 under today's
 const num = -9999.123456789012, attachment = JSON.stringify({ i: 6, n: '\u{1F600}'.repeat(8), a: 14, p: [num, num, num, num, 'swim', num, num, num, 'x'.repeat(24), 3, 'x'.repeat(24), num, num, num, num], k: 'é'.repeat(24), em: 1e13 }), bytes = Buffer.byteLength(attachment);
 relata([
   ['S-HORA', hour >= 0 && hour < 24 ? 'PROVED' : 'LATENT', 'LATENT', `the room's hour stays between 0 and 24 (with h: -5 on joining, the room keeps ${hour})`],

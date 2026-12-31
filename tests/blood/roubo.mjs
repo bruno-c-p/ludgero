@@ -8,7 +8,6 @@ const CENAS = [
 ];
 const SEM_CAMINHO = 'nenhum dos carros tinha caminho até a porta';
 const VEZES = +(process.argv[2] || 2);
-// Each press goes only to the target: the player slides off its bumper, and a car waiting ahead can become the nearest one, whose driver would come out instead.
 const srv = http.createServer((q, r) => {
   let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html';
   const f = path.join(RAIZ, u); if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }

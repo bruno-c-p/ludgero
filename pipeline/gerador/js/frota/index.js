@@ -69,7 +69,7 @@ function asInstanced(o) {
   o.key += 'i'; o.vp = 'attribute vec4 iA,iB; attribute vec3 iC; varying vec4 vA_,vB_; varying vec3 vC_;' + o.vp; o.vb += 'vA_=iA; vB_=iB; vC_=iC;'; o.fp = o.fp.replace('uniform vec3 uC,uC2;', '').replace('uniform float uBr,uHL,uRe,uDmg,uSi,uIda,uMet;', 'uniform float uBr,uHL,uRe,uDmg;').replace('uniform vec4 uPlaca;', '');
   for (const k in o) if (k[0] === 'f' || k === 'semLuz') o[k] = o[k].replace(/\b(uC2|uC|uSi|uPlaca|uIda|uMet)\b/g, n => QUEUE[n].replace('PLW_', `${(1 / PX).toFixed(4)},${(1 / PY).toFixed(4)}`)); o.fp = 'varying vec4 vA_,vB_; varying vec3 vC_;' + o.fp;
 }
-export const parkedMat = (u, type) => { const m = mat(u, type, 1); m.forceSinglePass = true; return m; }; // double-sided glass would take two draws
+export const parkedMat = (u, type) => { const m = mat(u, type, 1); m.forceSinglePass = true; return m; };
 let noise = null; const NOISE = () => { if (noise) return noise; const n = 64, d = new Uint8Array(n ** 3); let s = 90017; for (let i = 0; i < d.length; i++) { s = Math.imul(s ^ s >>> 15, 1 | s) + 0x6D2B79F5 | 0; d[i] = (s ^ s >>> 14) >>> 24; } const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return noise = { value: t }; };
 export function mat(u, type, join) {
   u.uRuido = NOISE();
@@ -107,7 +107,6 @@ async function bring(v, strict) {
   for (let n = 0; ; n++) try { await lower(v.nome); READY.add(v.nome); mark('veículo ' + v.nome); v.ok(); return; } catch (e) { if (strict) { delete LOADING[v.nome]; v.erro(e); return; } console.warn('fleet: ' + e.message); if (n > 5) { delete LOADING[v.nome]; v.ok(); return; } await sleeps(3000 * 2 ** n); }
 }
 const dress = (name, part, n) => { const g = pieceOf(name, part); g.dispose(); for (const k in n.attributes) g.setAttribute(k, n.attributes[k]); g.setIndex(n.index); g.boundingSphere = n.boundingSphere; g.boundingBox = n.boundingBox; };
-// the same numbers in another mesh: each piece needs its own copy on the GPU, otherwise releasing one erases the other
 const copy = g => { const n = new THREE.BufferGeometry(), b = a => a.isInterleavedBufferAttribute ? new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(a.data.array, a.data.stride), a.itemSize, a.offset, a.normalized) : new THREE.BufferAttribute(a.array, a.itemSize, a.normalized); for (const k in g.attributes) n.setAttribute(k, b(g.attributes[k])); n.setIndex(b(g.index)); n.boundingSphere = g.boundingSphere; n.boundingBox = g.boundingBox; return n; };
 function noDetail(name) {
   const G = piecesOf(name); if (!FROTA[name].moto) { for (const k of ['corpo', 'roda', 'vidro']) dress(name, k + 0, copy(G[k + 1])); for (const k of ['interior0', 'volante0', 'limpador0']) if (G[k]) dress(name, k, emptyGeo()); return; }

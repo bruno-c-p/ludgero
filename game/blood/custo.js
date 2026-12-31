@@ -1,6 +1,3 @@
-// Quanto a placa gasta com cada parte do quadro, em ms: ?custo. Ao contrário de ?partes, não conta quadros por segundo: pinta vários quadros seguidos,
-// espera a placa terminar e divide o tempo, então serve também onde o jogo já bate no limite da tela. São vários de uma vez porque o relógio do Safari só anda de 1 em 1 ms. Cada linha é comparada com o quadro inteiro medido logo antes e logo depois,
-// porque o aparelho quente vai ficando mais lento. A imagem sai errada de propósito enquanto mede. Só é baixado quando pedido.
 const wait = s => new Promise(r => setTimeout(r, s * 1000)), oneDecimal = x => x.toFixed(1).replace('.', ',');
 const PLACES = [['avenida à noite', 29.5, -70.3, -2.29, 22], ['praça de dia', 41, -28, 0, 15]];
 const BATCH = 4, PAIRS = 8, MIN_PAIRS = 4, ENOUGH_MS = 1600, REBUILD = [3, 10];

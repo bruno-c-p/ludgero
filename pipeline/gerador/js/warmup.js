@@ -4,8 +4,6 @@ export function warmer(R, sc, cam, rt) {
   return {
     passa() { const target = R.getRenderTarget(); R.setRenderTarget(rt); for (const o of [...sc.children]) if (!seenOnes.has(o)) { seenOnes.add(o); R.compile(o, cam, sc); const l = o.material?.userData?.liso; if (l && !seenOnes.has(l)) { seenOnes.add(l); R.compile(new THREE.Mesh(o.geometry, l.mat), cam, sc); } } R.setRenderTarget(target); },
     texturas() { const send = v => { if (v?.isTexture && !v.isRenderTargetTexture && v.image && !R.properties.get(v).__webglInit) R.initTexture(v); }; sc.traverse(o => { for (const m of [o.material].flat()) if (m) { for (const k in m) send(m[k]); const u = R.properties.get(m).uniforms; for (const k in u) send(u[k]?.value); } }); },
-    // Compiling is not enough: the GPU only builds the real program on the first draw with that material and mesh format, and that stops the game for about 50 ms at
-    // the spot on the road where the thing appears. Here, behind the loading screen, one triangle is drawn for each combination in the scene, in the view and in the shadow.
     rehearse() {
       const shape = m => { let k = m.type + m.customProgramCacheKey(); for (const n in m) { const v = m[n]; if (typeof v === 'boolean' || n === 'side' || n === 'shadowSide' || n === 'blending' || n === 'alphaTest') k += '|' + v; else if (v?.isTexture) k += '|' + n + v.colorSpace; } return k + (m.isShaderMaterial ? m.uuid : '') + !!m.clearcoat; };
       const um = new Map(), undo = [], put = (o, k, v) => { const has = Object.hasOwn(o, k), a = o[k]; undo.push(() => { if (has) o[k] = a; else delete o[k]; }); o[k] = v; };

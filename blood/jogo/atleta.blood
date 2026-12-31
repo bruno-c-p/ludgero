@@ -47,7 +47,6 @@ pub struct Atleta {
     drunk: bool = false
     emp: f32 = 0.0
     salta: f32 = 0.0, passa: f32 = 0.0, pub away: bool = false
-    /// How much the ground rises per meter along x and z, eased. Zero in the air.
     slope: [f32; 2] = [0.0f32; 2]
 }
 
@@ -68,7 +67,6 @@ priv fn sob_o_pe(m: Mundo, w: Paredes, perto: [u32], x: f32, z: f32, y: f32) -> 
     h
 }
 
-/// The terrain's rise per meter along x and z. Zero for whoever stands on something else: a bridge, a car, a stair.
 priv fn Atleta.ground_slope(a: Atleta, m: Mundo) -> [f32; 2] {
     if a.firme || modulo(a.y - m.chao(a.x, a.z)) > 0.25 { return [0.0f32; 2] }
     let (x, y, z) = m.inclina(a.x, a.z, 0.3)
@@ -766,7 +764,6 @@ priv fn Atleta.pesa(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32],
         a.dy += a.dv * e
     }
     a.dy = limita(a.dy, -0.30, 0.06)
-    // Filtering the slope itself would leave the feet and the body behind the ground by speed times slope: only what the slope does not explain (curbs, steps) is eased.
     let slope = a.ground_slope(m)
     for i in 0..2u64 { a.slope[i] = chega(a.slope[i], slope[i], 14.0, dt) }
     if modulo(a.degrau) < 0.45 { a.de = limita(a.de - a.degrau + (a.slope[0] * a.vx + a.slope[1] * a.vz) * dt, -0.22, 0.22) }

@@ -1,5 +1,3 @@
-// The horn stops when its key is released, the page loses focus, is hidden or paused, even when no frame is drawn, and works again afterwards.
-// node tests/blood/horn_release.mjs   RAIZ=other/game tests another version of the game
 import { spawn } from 'child_process'; import http from 'http'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { createRequire } from 'module';
 import { FROTA } from '../../game/js/frota/catalogo.js';
 const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), ROOT = path.resolve(process.env.RAIZ || path.resolve(import.meta.dirname, '../../game'));
@@ -10,12 +8,10 @@ let bad = 0; const check = (ok, name, more = '') => { console.log(ok ? 'ok' : 'R
 const ARGS = ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'], b = await chromium.launch({ args: ARGS });
 
 const URL_ = `http://127.0.0.1:${server.address().port}/blood/?teste&som&escala=.2`;
-// Listens to what goes to the speakers. The engine, the city and the people are silent, so only the horn is left.
 const listen = () => {
   localStorage.gtasl_som = JSON.stringify({ amb: 0, gente: 0 });
   const W = window.AudioWorkletNode, connect = AudioNode.prototype.connect; window.AudioWorkletNode = class extends W { constructor(...a) { super(...a); this.muted = true; } };
   AudioNode.prototype.connect = function (d, ...a) { if (this.muted) return d; if (d instanceof AudioDestinationNode) { const n = window.EAR = new AnalyserNode(d.context, { fftSize: 16384 }); connect.call(this, n); } return connect.call(this, d, ...a); };
-  /** Level in dB of the last third of a second. It needs no frame, so it also works on a hidden page. */
   window.level = () => { const d = new Float32Array(EAR.fftSize); EAR.getFloatTimeDomainData(d); return 10 * Math.log10(d.reduce((s, v) => s + v * v, 0) / d.length + 1e-12); };
 };
 const cx = await b.newContext({ viewport: { width: 640, height: 360 } }); cx.setDefaultTimeout(60e3); await cx.addInitScript(listen);
@@ -29,7 +25,6 @@ const prepare = async () => {
   window.spawn = async type => { const had = new Set(Array.from({ length: T.n(T.GAME.vehicleCount) }, (_, i) => V(i, T.VEHICLE.id))); for (let i = 0; i < 80 && !T.e.jogo_surge(T.jogo, type); i++) await steps(3); return Array.from({ length: T.n(T.GAME.vehicleCount) }, (_, i) => V(i, T.VEHICLE.id)).find(q => !had.has(q)); };
 };
 const model = n => Object.keys(FROTA).indexOf(n), wait = t => new Promise(r => setTimeout(r, t)), level = (q = p) => q.evaluate('level()'), dB = v => v.toFixed(0) + ' dB';
-/** Frames run by themselves, or not at all. */
 const frames = on => p.evaluate(on => { window.PARADO = on ? 0 : 1; }, on);
 
 const board = async type => {
@@ -38,7 +33,6 @@ const board = async type => {
     for (const a of [2, -2]) { if (T.n(T.GAME.onFoot) === 0) break; const i = find(id), y = V(i, T.VEHICLE.heading); T.e.jogo_vai(T.jogo, V(i, T.VEHICLE.x) + a * Math.cos(y), V(i, T.VEHICLE.z) - a * Math.sin(y), 0, 15); await steps(6); T.e.jogo_carro(T.jogo); await steps(150, () => T.n(T.GAME.onFoot) === 0); }
   } await steps(40); return T.n(T.GAME.onFoot) === 0;
 };
-/** Loads the game, wakes the sound with a click and leaves the player at the wheel, with frames running. */
 async function start(q, click) {
   await until(q, 'window.T?.jogo'); await q.evaluate(prepare); await click(); await q.evaluate("import('../js/audio.js').then(a => a.audio.pronto).then(() => 1)");
   check(await q.evaluate(board, model('gol')), 'got into the car'); await q.evaluate('window.PARADO=0'); await wait(1500);
@@ -46,7 +40,6 @@ async function start(q, click) {
 async function until(q, what) { for (const end = Date.now() + 120e3; !await q.evaluate(`!!(${what})`); await wait(100)) if (Date.now() > end) throw new Error(`never happened: ${what}`); }
 await start(p, () => p.mouse.click(320, 180));
 
-/** Holds the horn until it sounds. Without that, silence afterwards would prove nothing. */
 async function honk(name, q = p) { await q.keyboard.down('KeyH'); await wait(1200); const loud = await level(q); check(loud > -35, `${name}: the horn sounds while held`, dB(loud)); return loud; }
 async function quiet(name, loud, q = p) { await wait(1500); const now = await level(q); check(now < loud - 25, name, `${dB(loud)} held, ${dB(now)} after`); }
 async function again(name, q = p) { const loud = await honk(`${name}, pressing again`, q); await q.keyboard.up('KeyH'); await quiet(`${name}, releasing again`, loud, q); }
@@ -57,7 +50,6 @@ loud = await honk('focus'); await frames(false); await p.evaluate(() => { dispat
 
 loud = await honk('pause'); await p.keyboard.press('KeyP'); await quiet('pausing stops it', loud); await p.keyboard.up('KeyH'); await p.locator('#sai').click(); await p.waitForFunction("document.body.classList.contains('jogando')"); await quiet('and leaving the pause does not bring it back', loud); await again('after the pause');
 
-// Another driver, slumped on the horn for 4 s of game time, which does not pass while no frame is drawn.
 {
   await frames(false); const ok = await p.evaluate(async type => {
     const j = T.jogo; T.e.jogo_carro(j); await steps(120, () => T.n(T.GAME.onFoot) !== 0); T.e.jogo_vai(j, 900, 960, 0, 15); await T.pronto(); await steps(15); const id = await spawn(type + 256); T.e.jogo_tecla(j, 20, 1); T.quadro(.01); T.e.jogo_tecla(j, 20, 0);
@@ -67,7 +59,6 @@ loud = await honk('pause'); await p.keyboard.press('KeyP'); await quiet('pausing
 }
 await b.close();
 
-// A tab that really is hidden. Playwright keeps every page visible and focused, so this Chrome is opened without it.
 {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'horn-')), chrome = spawn(chromium.executablePath(), ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--no-default-browser-check', '--use-mock-keychain', '--mute-audio', '--window-size=640,480', ...ARGS, 'about:blank'], { stdio: 'ignore' }), closed = new Promise(r => chrome.on('exit', r));
   let lost; const gone = new Promise((_, no) => { lost = why => no(new Error(why)); }); gone.catch(() => { }); chrome.on('exit', (code, signal) => lost(`Chrome exited: ${signal ?? code}`));

@@ -1,4 +1,3 @@
-// Sessions and failures with a controlled clock and database: the routes in src/telemetry.js run in this process, with Node's SQLite in place of the Durable Object.
 import { test, beforeEach, after } from 'node:test'; import assert from 'node:assert/strict'; import { existsSync } from 'node:fs'; import { registerHooks } from 'node:module'; import { DatabaseSync } from 'node:sqlite';
 registerHooks({ resolve: (u, c, next) => u === 'cloudflare:workers' ? { url: 'data:text/javascript,export class DurableObject{constructor(c,e){this.ctx=c;this.env=e}}', shortCircuit: true } : next(u, c) });
 crypto.subtle.timingSafeEqual ??= (a, b) => Buffer.from(a).equals(Buffer.from(b));

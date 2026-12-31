@@ -3,7 +3,6 @@ namespace jogo
 const PASTO: f32 = 90.0
 const SOME_VACA: f32 = 330.0
 const VE_VACA: f32 = 300.0
-// Farther than this a cow uses its coarse mesh, with points merged by cells of COW_CELL meters
 const COARSE_COW: f32 = 40.0
 const COW_CELL: f32 = 0.12
 const CHEIO_VACA: u64 = 26

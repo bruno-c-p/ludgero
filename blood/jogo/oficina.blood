@@ -374,7 +374,6 @@ pub fn Jogo.neons(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl }
 
 const LENTE: f32 = 46.0
 
-/// Põe o carro inteiro no vão que os painéis da página deixam livre. Se uma parede não deixa recuar, a lente abre o que faltou.
 pub fn Jogo.olha_a_oficina(mut j: Jogo, v: Carrinho, dt: f32) {
     let fi = FROTA[v.tipo]
     if j.e.parado > 4.0 {
@@ -395,13 +394,11 @@ pub fn Jogo.olha_a_oficina(mut j: Jogo, v: Carrinho, dt: f32) {
     j.orbita_em([v.x - std.f32.cos(j.e.yaw) * lado, v.y + std.f32.max(0.2, fi.h * 0.42 - baixa), v.z + std.f32.sin(j.e.yaw) * lado], d, 2.0, dt)
 }
 
-/// Até onde a câmera recua, partindo do meio do carro, sem bater em nada.
 priv fn Jogo.folga_da_oficina(mut j: Jogo, v: Carrinho, yaw: f32, d: f32) -> f32 {
     j.cid.paredes.perto(v.x, v.z, d + 0.5, mut j.perto)
     j.recua([v.x, v.y + 0.7, v.z], yaw, -0.20, d)
 }
 
-/// Abre (1) ou fecha (0) a oficina no veículo que o jogador dirige. Devolve o número do modelo mais um, 0 se não deu e 99 se ainda está andando.
 @export("jogo_oficina")
 pub fn abre_oficina(h: u64, sim: u32) -> u32 {
     std.hot.with_box_mut<Jogo, u32>(h) { j =>
@@ -437,7 +434,6 @@ pub fn abre_oficina(h: u64, sim: u32) -> u32 {
     }
 }
 
-/// O vão livre para o carro na oficina, em frações da tela: meio (`x`, `y`), largura e altura.
 @export("jogo_oficina_vao")
 pub fn poe_no_vao(h: u64, x: f32, y: f32, l: f32, a: f32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j => j.ofi_quer = [limita(x, 0.1, 0.9), limita(y, 0.1, 0.9), limita(l, 0.2, 1.0), limita(a, 0.2, 1.0)] }
@@ -463,7 +459,6 @@ priv fn parte_de(fi: Ficha, k: u32) -> ([f32; 3], bool) {
     }
 }
 
-/// Na oficina: onde uma parte do veículo aparece na tela, para a página pôr o ponto em cima. Devolve x * 4096 + y, os dois de 0 a 4095 a partir do canto de cima à esquerda; -1 se não dá para ver.
 @export("jogo_parte")
 pub fn onde_a_parte(h: u64, k: u32) -> f64 {
     std.hot.with_box_mut<Jogo, f64>(h) { j =>
@@ -495,7 +490,6 @@ pub fn onde_a_parte(h: u64, k: u32) -> f64 {
     }
 }
 
-/// Do veículo que o jogador dirige: 0 modelo, 1 `ka`, 2 `kb`, 3 cor, 4 se é moto (1) ou caminhão (2), 5 a oficina está aberta, 6 metros do assoalho ao chão, 7 quanto raspa, 8 se tem estrago para consertar.
 @export("jogo_kit_de")
 pub fn kit_de(h: u64, k: u32) -> f64 {
     std.hot.with_box_mut<Jogo, f64>(h) { j =>
@@ -520,7 +514,6 @@ pub fn kit_de(h: u64, k: u32) -> f64 {
     }
 }
 
-/// Bota as peças no veículo que o jogador dirige. Só com a oficina aberta.
 @export("jogo_kit")
 pub fn bota_kit(h: u64, ka: u32, kb: u32, cor: u32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
@@ -537,7 +530,6 @@ pub fn bota_kit(h: u64, ka: u32, kb: u32, cor: u32) {
     }
 }
 
-/// Conserta o veículo que o jogador dirige: motor, lataria, vidros e as peças que caíram. Só com a oficina aberta.
 @export("jogo_conserta")
 pub fn conserta(h: u64) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
@@ -578,7 +570,6 @@ priv fn Jogo.vaga_livre(mut j: Jogo, tipo: u64) -> (f32, f32, f32) {
     (x + s * 6.0, z + c * 6.0, j.e.yaw + 1.57)
 }
 
-/// Traz da garagem um carro guardado, para perto de quem joga. Zero enquanto o modelo dele não chegou.
 @export("jogo_traz")
 pub fn traz_da_garagem(h: u64, tipo: u32, ka: u32, kb: u32, cor: u32, lata: u32, wear: u32) -> u32 needs { placa.Pagina } {
     std.hot.with_box_mut<Jogo, u32>(h) { j =>

@@ -4,7 +4,6 @@ import path from 'node:path';
 import { RAIZ } from './raiz.mjs';
 import { muta } from './muta.mjs';
 
-// Without an argument it reads game/, where git keeps every ?v= empty. For the published form: node provas/desenho/hashes.mjs "$(node pipeline/blood/game_at.mjs HEAD)"
 const GAME = process.argv.slice(2).find(x => !x.startsWith('--')) || path.join(RAIZ, 'game');
 const M = muta({
   S1: ['somas.js', "export const WASM = '", "export const WASM = '0"],

@@ -1,5 +1,3 @@
-// Builds a copy of the engine that can also say what it knows about culling: the files in engine/ go at the end of the files with
-// the same names in blood/jogo. Needs Blood 0.0.28 and LLVM 20, like pipeline/blood/compila.sh. Writes out/culling/jogo.wasm.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -8,10 +6,8 @@ import path from 'node:path';
 
 const HERE = import.meta.dirname, BLOOD = path.join(HERE, '../../../blood'), ADDED = path.join(HERE, 'engine');
 
-/** blood/.blood is the compiler's own database. */
 const source = f => f.split(path.sep)[0] !== '.blood';
 
-/** Returns the path of the wasm. An earlier build of the same sources is used again. */
 export function buildEngine(out) {
   const hash = createHash('sha256'); for (const root of [BLOOD, ADDED]) for (const f of fs.readdirSync(root, { recursive: true }).sort()) if (source(f) && /\.(blood|lock)$/.test(f)) hash.update(f).update(fs.readFileSync(path.join(root, f)));
   const key = hash.digest('hex'), wasm = path.join(out, 'jogo.wasm'), stamp = path.join(out, 'jogo.key');

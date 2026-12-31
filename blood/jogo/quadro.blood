@@ -127,6 +127,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     j.bosque.fina = if j.botao[0] > 0.0 { j.botao[0] } else if j.peso > 2.5 { FINA_FRACO } else { FINA }
     j.bosque.perto = if j.botao[1] > 0.0 { j.botao[1] } else if j.peso > 2.5 { PERTO_FRACO_ } else { PERTO }
     j.tabela[65 * 4 + 2] = j.bosque.fina
+    j.tabela[65 * 4 + 3] = j.p.photo_z
     j.grava(1, c.sol[0], c.sol[1], c.sol[2], c.noite)
     j.tinta(2, c.cor, 1.0)
     j.tinta(3, c.nevoa, c.densa)
@@ -432,7 +433,7 @@ pub fn Jogo.vive_eu(mut j: Jogo, inteiro: bool, dt: f32) {
     let mira = j.apontando()
     let alto = p.no_ar && p.y - j.m.pisa(p.x, p.z, p.y + 0.3) > 0.25
     let faz: Estado_ = if !inteiro { .Parado } else if p.vence.jeito != .Nenhum { .Passa } else if p.nada { .Nada } else if alto { .Ar } else if mira { .Mira } else if v > (if j.quer_andar { 0.25f32 } else if p.calma { 0.4 } else { 1.1f32 }) { .Anda } else { .Parado }
-    let o = Ato { faz, v, pitch: j.e.pitch, soco: if j.pol.arma { 9.0 } else { j.pol.soco }, canhota: j.pol.canhota, ocupada: j.corpo.fe > 0.1 || j.corpo.fd > 0.1, solto: !inteiro, arma: p.arma, freia: p.freia, dor: if j.pol.dor > 0.0 { (1.0f32 - j.pol.dor) / 2.0 } else { 9.0 }, dor_x: 0.25, dor_z: -0.6, tiro: j.pol.tiro }
+    let o = Ato { faz, v, pitch: j.e.pitch, soco: if j.pol.arma { 9.0 } else { j.pol.soco }, canhota: j.pol.canhota, ocupada: j.corpo.fe > 0.1 || j.corpo.fd > 0.1, solto: !inteiro, arma: p.arma, freia: p.freia, dor: if j.pol.dor > 0.0 { (1.0f32 - j.pol.dor) / 2.0 } else { 9.0 }, dor_x: 0.25, dor_z: -0.6, tiro: j.pol.tiro, tipsy: j.tonto() }
     if faz == .Passa {
         let (jeito, borda) = p.apoio()
         o.jeito = jeito
@@ -466,7 +467,8 @@ priv fn Jogo.vive_perto(mut j: Jogo, p: Alguem, dt: f32) {
     j.cid.paredes.perto(p.x, p.z, 1.8, mut j.perto)
     let (jeito, borda) = if p.solta == 1 { apoio_de_longe(j.m, j.cid.paredes, j.perto, j.carros, p.x, p.y, p.z, p.yaw) } else { (Passagem.Nenhum, [0.0f32; 3]) }
     let faz: Estado_ = if p.solta == 2 { .Nada } else if jeito != .Nenhum { .Passa } else if p.solta == 1 { .Ar } else if aponta { .Mira } else if p.sv > 0.25 { .Anda } else if p.prosa { .Conversa } else { .Parado }
-    let o = Ato { faz, v: p.sv / p.s, pitch: p.aponta, soco: p.golpe, canhota: p.canhota, ocupada: p.corpo.fe > 0.1, solto: false, vez: p.vez, fone: j.gente.jeitos[p.lin].fone && p.faz != .Papel, acena: j.gente.jeitos[p.lin].acena && p.corpo.fe < 0.1 && p.corpo.fd < 0.1, dist: p.dist, dor: p.dor, dor_x: p.dor_x, dor_z: p.dor_z, tiro: p.atirou, jeito, borda }
+    let friendly = p.dor > 5.0 && !(p.pm && (j.pol.estrelas > 0 || j.pol.fim > 0.0))
+    let o = Ato { faz, v: p.sv / p.s, pitch: p.aponta, soco: p.golpe, canhota: p.canhota, ocupada: p.corpo.fe > 0.1, solto: false, vez: p.vez, fone: j.gente.jeitos[p.lin].fone && p.faz != .Papel, acena: friendly && j.gente.jeitos[p.lin].acena && p.corpo.fe < 0.1 && p.corpo.fd < 0.1, dist: p.dist, dor: p.dor, dor_x: p.dor_x, dor_z: p.dor_z, tiro: p.atirou, jeito, borda }
     j.povo.at[k].a.vive(j.gente, j.m, j.cid.paredes, j.perto, Pessoa { x: p.x, y: p.y, z: p.z, yaw: p.yaw, calma: p.sv < 2.2 }, o, dt, mut j.vida.so)
     for i in 0..OSSOS * 4 { j.gente.pronta[i] = j.povo.at[k].a.qf[i] }
     j.gente.pronta_r = j.povo.at[k].a.rf
@@ -772,6 +774,7 @@ priv fn sombra_parada(mut j: Jogo, k: u64, x: f32, z: f32, onde: u64, cabe: u64)
     let acabou = v >= nq + nb
     if acabou {
         j.folhas.quer(j.longe.vaga, j.longe.fatias.ini[COMUM], j.longe.fatias.quantos(COMUM, 0))
+        j.north_houses_in_shadow(m)
         if k < 2 {
             for i in 0..j.ruas3d.len() {
                 let q = j.ruas3d[i]
@@ -976,9 +979,9 @@ priv fn box_from(c: Caixa) -> f32 { BOX_FROM * (if c.y1 - c.y0 > TALL { 2.5 } el
 const PAREDE_CURTA: f32 = 45.0
 
 @derive(Copy)
-enum Distancia { Tudo, Perto, Longe }
+pub enum Distancia { Tudo, Perto, Longe }
 
-priv fn Distancia.tem(t: Distancia, d: f32) -> bool {
+pub fn Distancia.tem(t: Distancia, d: f32) -> bool {
     match t {
         .Tudo => true
         .Perto => d <= PAREDE_CURTA
@@ -1065,7 +1068,10 @@ priv fn quadras(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, g: u64, t: Distancia
         }
         j.por_obra(i, g, n, x, z, t)
     }
-    if g == COMUM { block_boxes(mut j, pl, x, z, t) }
+    if g == COMUM {
+        block_boxes(mut j, pl, x, z, t)
+        j.north_houses(pl, x, z, t)
+    }
 }
 
 /// The plain boxes of the blocks with no mesh yet. A range may run over blocks out of sight, never over one that already shows its mesh.
@@ -1168,13 +1174,12 @@ priv fn Relevo.altura(r: Relevo, x: f32, z: f32, x0: f32, z0: f32, lado: f32) ->
     (a - 1.0 - lado * 0.02, b + (if longe > 1140.0 { 12.5f32 } else { 0.1 }))
 }
 
-const LADO_SUL: f32 = LADO_Z - LADO_X
+const GROUND_ROOT: f32 = 2048.0
 
 priv fn terreno(mut j: Jogo, pl: [f32; 24], x: f32, z: f32) needs { placa.Gl } {
     j.chao_n.clear()
     if j.relevo.l.len() == 0 && j.pronto { j.relevo = Relevo.de(j.m) }
-    ladrilha(mut j.chao_n, j.relevo, j.oculto, pl, x, z, X0, Z0, LADO_X, 1.6 / j.peso)
-    for k in 0..4u64 { ladrilha(mut j.chao_n, j.relevo, j.oculto, pl, x, z, X0 + k.to_f32() * LADO_SUL, Z0 + LADO_X, LADO_SUL, 1.6 / j.peso) }
+    for b in 0..(LADO_Z / GROUND_ROOT).to_u64() { for a in 0..(LADO_X / GROUND_ROOT).to_u64() { ladrilha(mut j.chao_n, j.relevo, j.oculto, pl, x, z, X0 + a.to_f32() * GROUND_ROOT, Z0 + b.to_f32() * GROUND_ROOT, GROUND_ROOT, 1.6 / j.peso) } }
     placa.Gl.liga_vao(j.p.grade)
     placa.Gl.liga_buffer(placa.VBO, j.chao_buf)
     placa.Gl.dados_f(placa.VBO, j.chao_n, placa.MUDA)

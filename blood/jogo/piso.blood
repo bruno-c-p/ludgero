@@ -16,7 +16,7 @@ const STARTUP_PAVEMENT: f32 = 160.0
 pub const PARTE_DO_PISO: u32 = 100000
 
 pub struct Piso {
-    partes: Vec<Parte_>
+    partes: Vec<Parte_>, town_parts: u64
     pub vindo: u32
     pub abrindo: bool
     pub startup: bool = true
@@ -28,11 +28,11 @@ pub struct Piso {
     larg: Vec<u64>
     dorme: u32
     fazendo: u64, cru: Vec<u8>, malha: Malha
-    dono: u32, trinca: u32, praca: u32, letra: u32, lombada: u32
+    dono: u32, owner_rows: i32, trinca: u32, praca: u32, letra: u32, lombada: u32
     pub quintal: u32
 }
 
-pub fn Piso.novo() -> Piso { Piso { partes: [], vindo: 0, abrindo: true, placas: [], quadrados: [], prontas: [], folhas: [], progs: [], ate: [], keep: [], postes: [], larg: [], dorme: 0, fazendo: NAO, cru: [], malha: Malha.nova(), dono: 0, trinca: 0, praca: 0, letra: 0, lombada: 0, quintal: 0 } }
+pub fn Piso.novo() -> Piso { Piso { partes: [], town_parts: 0, vindo: 0, abrindo: true, placas: [], quadrados: [], prontas: [], folhas: [], progs: [], ate: [], keep: [], postes: [], larg: [], dorme: 0, fazendo: NAO, cru: [], malha: Malha.nova(), dono: 0, owner_rows: 0, trinca: 0, praca: 0, letra: 0, lombada: 0, quintal: 0 } }
 
 pub fn Piso.liga(mut p: Piso) needs { placa.Gl, placa.Pagina } {
     for k in 0..COUROS {
@@ -60,7 +60,8 @@ priv fn mapa(d: [u8], base: u64, j: Json, nome: str, volta_: i32, perto: bool) -
     let dois = j.num(j.em(q, "c")) == 2.0
     let niveis: i32 = if perto { 1 } else { 9 }
     let um = nome == "letra"
-    let t = textura_2d(if um { placa.R8 } else if dois { placa.RG8 } else { placa.RGBA8 }, w, h, niveis, volta_)
+    let room = j.num(j.em(q, "room")).to_i32()
+    let t = textura_2d(if um { placa.R8 } else if dois { placa.RG8 } else { placa.RGBA8 }, w, h + room, niveis, volta_)
     if perto {
         placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
         placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
@@ -81,23 +82,40 @@ pub fn Piso.le(mut p: Piso, move d: Vec<u8>) -> u32 needs { placa.Gl } {
     let n = u32le(d, 0).to_u64()
     let base = 4 + n
     let j = le_indice(d[4..4 + n])
-    for _ in 0..j.num(j.em(0, "partes")).to_u64() { p.partes.push(Parte_ { d: [], pedida: false }) }
-    for q in j.itens(j.em(0, "blocos")) {
-        let v = j.nums(j.em(q, "c"))
-        p.quadrados.push([])
-        p.placas.push(Placa_ {
-            k: j.num(j.em(q, "k")).to_u64(), caixa: Caixa { x0: v[0], x1: v[1], y0: v[2], y1: v[3], z0: v[4], z1: v[5] }
-            parte: j.num(j.em(q, "p")).to_u64(), at: j.num(j.em(q, "at")).to_u64(), t: j.num(j.em(q, "t")).to_u64(), nv: j.num(j.em(q, "nv")).to_u64(), ni: j.num(j.em(q, "ni")).to_u64(), vaga: Vaga {}, curta: false
-        })
-    }
-    p.postes = j.nums(j.em(0, "postes"))
+    p.add_index(j)
+    p.town_parts = p.partes.len()
     for w in j.nums(j.em(0, "larg")) { p.larg.push(w.to_u64()) }
+    p.owner_rows = j.num(j.em(j.em(j.em(0, "mapas"), "dono"), "h")).to_i32()
     p.dono = mapa(d, base, j, "dono", placa.BORDA, true)
     p.trinca = mapa(d, base, j, "trinca", placa.REPETE, false)
     p.praca = mapa(d, base, j, "praca", placa.BORDA, false)
     p.letra = mapa(d, base, j, "letra", placa.BORDA, false)
     p.lombada = mapa(d, base, j, "lombada", placa.REPETE, false)
     mapa(d, base, j, "ruido", placa.REPETE, false)
+}
+
+pub fn Piso.add_north(mut p: Piso, d: [u8]) needs { placa.Gl } {
+    let n = u32le(d, 0).to_u64()
+    let j = le_indice(d[4..4 + n])
+    p.add_index(j)
+    let q = j.em(j.em(0, "mapas"), "dono")
+    placa.Gl.liga_tex(0, placa.T2, p.dono)
+    placa.Gl.sobe_tex(placa.T2, 0, p.owner_rows, j.num(j.em(q, "w")).to_i32(), j.num(j.em(q, "h")).to_i32(), placa.RGBA, pedaco(d, 4 + n, j, q))
+    p.dorme = 0
+}
+
+priv fn Piso.add_index(mut p: Piso, j: Json) {
+    let first = p.partes.len()
+    for _ in 0..j.num(j.em(0, "partes")).to_u64() { p.partes.push(Parte_ { d: [], pedida: false }) }
+    for q in j.itens(j.em(0, "blocos")) {
+        let v = j.nums(j.em(q, "c"))
+        p.quadrados.push([])
+        p.placas.push(Placa_ {
+            k: j.num(j.em(q, "k")).to_u64(), caixa: Caixa { x0: v[0], x1: v[1], y0: v[2], y1: v[3], z0: v[4], z1: v[5] }
+            parte: first + j.num(j.em(q, "p")).to_u64(), at: j.num(j.em(q, "at")).to_u64(), t: j.num(j.em(q, "t")).to_u64(), nv: j.num(j.em(q, "nv")).to_u64(), ni: j.num(j.em(q, "ni")).to_u64(), vaga: Vaga {}, curta: false
+        })
+    }
+    p.postes.append_copy(j.nums(j.em(0, "postes")))
 }
 
 @overflow(wrap)
@@ -269,7 +287,7 @@ pub fn Piso.traz(mut p: Piso, x: f32, z: f32, n: u64) -> bool needs { placa.Gl, 
         if falta != NAO && p.vindo < VINDO {
             p.partes[falta].pedida = true
             p.vindo += 1
-            placa.Pagina.pede(PARTE_DO_PISO + falta.to_u32(), "piso/$falta.bin")
+            placa.Pagina.pede(PARTE_DO_PISO + falta.to_u32(), if falta < p.town_parts { "piso/$falta.bin" } else { "north/pavement/${falta - p.town_parts}.bin" })
         } else if qual == NAO { return false }
         if qual != NAO { p.comeca(qual) }
     }

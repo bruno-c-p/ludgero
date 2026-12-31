@@ -73,6 +73,24 @@ priv fn Noite.casas(n: Noite, de: u64, ate: u64) -> Vec<u16> {
     id
 }
 
+const POLE_ARM: f32 = 2.0
+
+pub fn Noite.add_poles(mut n: Noite, poles: [f32]) needs { placa.Gl } {
+    for k in 0..poles.len() / 6 {
+        let q = k * 6
+        if n.postes.len() >= CASAS_LUZ * FILEIRAS_LUZ { break }
+        let (x, y, z) = (poles[q] + poles[q + 3] * POLE_ARM, poles[q + 1] + 7.62, poles[q + 2] + poles[q + 4] * POLE_ARM)
+        n.postes.push(Lampada { x, y, z, tipo: 0, forca: 0.85f32 + 0.3 * poles[q + 5] })
+        for w in [x, y - 0.1, z, 0.0f32] { n.claroes.push(w) }
+        for w in [x, z] { n.manchas.push(w) }
+    }
+    for t in [n.tex, n.outro] { if t != 0 { placa.Gl.apaga_tex(t) } }
+    n.tex = 0
+    n.outro = 0
+    n.x0 = 1.0e9
+    n.feitas = CASAS_LUZ
+}
+
 priv fn Noite.mapa_novo(n: Noite) -> u32 needs { placa.Gl } {
     let lado = CASAS_LUZ.to_i32()
     let t = textura_2d(placa.RGBA16UI, lado, (CASAS_LUZ + FILEIRAS_LUZ).to_i32(), 1, placa.BORDA)
@@ -83,7 +101,7 @@ priv fn Noite.mapa_novo(n: Noite) -> u32 needs { placa.Gl } {
         let p = n.postes[i]
         v[i * 4] = inteiro((p.x - X0) * 8.0, 65535.0)
         v[i * 4 + 1] = inteiro((p.y + 100.0) * 64.0, 65535.0)
-        v[i * 4 + 2] = inteiro((p.z - Z0) * 6.0, 65535.0)
+        v[i * 4 + 2] = inteiro((p.z - Z0) * 4.0, 65535.0)
         v[i * 4 + 3] = p.tipo.to_u16() << 14 | inteiro(p.forca * 8000.0, 16383.0)
     }
     placa.Gl.sobe_tex_u(placa.T2, 0, lado, lado, FILEIRAS_LUZ.to_i32(), placa.RGBA_INTEIRO, v)

@@ -12,7 +12,7 @@ import { leOpcoes, gravaOpcoes, ladoDaSombra, bordasAceitas, ritmoDaTela, ligaAj
 import { ligaSala } from './sala.js?v=';
 import { abre as abreApertado } from '../js/aperto.js';
 import { pergunta } from '../js/dialogo.js';
-import { queda, anota, perdeu, confere as confereDiario, conta as contaPlaca } from './diario.js?v=';
+import { recoveredCrash as queda, startJournal, gpuLost, checkPreviousRun, trackGpuMemory } from './diario.js?v=';
 import { createPace } from './pace.js?v=';
 import { createGpuTimer } from './gpu_time.js?v=';
 import { TOUCH, LIGHT, SMALL, ULTRA } from './drawing.js?v=';
@@ -39,8 +39,8 @@ const diga = (i, s) => {
 const SAIU = document.querySelector('script[src^="ponte.js"]')?.src.split('v=')[1] || '', DEDO = TOUCH;
 const cedo = [], tel = Object.fromEntries(['erro', 'parou', 'perdeu'].map(n => [n, (...a) => { if (cedo.length < 20 && coleta()) cedo.push([n, a]); }]));
 for (const n of ['error', 'unhandledrejection']) addEventListener(n, v => tel.erro(v));
-const situacao = () => ({ etapa: window.READY ? { play: 'jogando', pause: 'pausa' }[comando.estado()] || 'menu' : e ? 'montando' : 'baixando', fase, aparelho: ANDROID ? 'android' : DEDO ? 'toque' : 'computador', q: Q, fps: rendeu.quadros / rendeu.seg, baixo: rendeu.baixo, wasm: e?.memory.buffer.byteLength / 1048576, placa: placar ? placar.s.malhas + placar.s.fotos + placar.s.alvos : undefined, pico: placar?.s.pico });
- if (DEDO) await confereDiario(SAIU);
+const situacao = () => ({ etapa: window.READY ? { play: 'jogando', pause: 'pausa' }[comando.estado()] || 'menu' : e ? 'montando' : 'baixando', fase, aparelho: ANDROID ? 'android' : DEDO ? 'toque' : 'computador', q: Q, fps: rendeu.quadros / rendeu.seg, baixo: rendeu.baixo, wasm: e?.memory.buffer.byteLength / 1048576, placa: placar ? placar.totals.meshes + placar.totals.textures + placar.totals.targets : undefined, pico: placar?.totals.peak });
+ if (DEDO) await checkPreviousRun(SAIU);
 const GL_ATTRIBUTES = { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' };
 const remote = qs.get('render') === 'worker' ? await (await import('./glremote.js?v=')).openRemote(tela, GL_ATTRIBUTES) : null; if (remote) tela = remote.tela;
 const gl = remote?.gl || tela.getContext('webgl2', GL_ATTRIBUTES);
@@ -53,7 +53,7 @@ const PLACA = nomeDaPlaca(gl), ANDROID = /Android/i.test(navigator.userAgent) ||
 let perdida = false;
 const recovery = openRecovery(() => sessionStorage, /** @type {PerformanceNavigationTiming | undefined} */ (performance.getEntriesByType('navigation')[0])?.type === 'reload'); let lastPlace = null, nextSample = 0, roomToRejoin = recovery.room;
 const perdeuPlaca = () => {
-  if (perdida) return; perdida = true; morreu = 1; const atras = document.hidden; perdeu(atras); tel.perdeu(atras); visit?.lost(atras);
+  if (perdida) return; perdida = true; morreu = 1; const atras = document.hidden; gpuLost(atras); tel.perdeu(atras); visit?.lost(atras);
   const reloads = recovery.fail(window.READY ? { place: lastPlace, room: sala ? sala.suspend() : roomToRejoin } : undefined);
   falha_(reloads ? 'A placa de vídeo do aparelho parou. Abrindo de novo…' : 'A placa de vídeo parou de novo. Fecha outras abas e programas pesados antes de tentar.');
   if (!reloads) { document.exitPointerLock?.(); const b = Object.assign(document.createElement('button'), { id: 'retry', className: 'botao', textContent: 'Tentar de novo', onclick: () => location.reload() }); b.style.marginTop = '1.4em'; $('load').after(b); b.focus(); return; }
@@ -70,8 +70,8 @@ window.PLACA = () => `${PLACA}${ULTRA ? ' · ultra leve' : FRACO ? ' · luz curt
 // Valor "flat" sai do primeiro vértice do triângulo. O padrão do WebGL é o último, e aí o Safari copia os índices a cada pedaço desenhado: foi o que fechava a página no jogo normal. ?pv=0 deixa no padrão, para comparar
 { const pv = qs.get('pv') !== '0' && gl.getExtension('WEBGL_provoking_vertex'); if (pv) pv.provokingVertexWEBGL(pv.FIRST_VERTEX_CONVENTION_WEBGL); }
 const atributo = poupa(gl, !(qs.get('sem') || '').split(',').includes('poupa'));
-const counter = DEDO ? contaPlaca(gl) : null, placar = counter && { s: counter.s, para: () => { if (custo_) counter.para(); } }; let quadros = 0, fase = -1;
-const marca = placar ? anota(SAIU, () => ({ etapa: window.READY ? comando?.estado() === 'play' ? 'jogando' : 'no menu, cidade pronta' : ditos[0] || (e ? 'cidade montada, preparando os desenhos' : 'baixando o programa'), fase, faltam, quadros, malhas: Math.round(placar.s.malhas), fotos: Math.round(placar.s.fotos), alvos: Math.round(placar.s.alvos), pico: Math.round(placar.s.pico), wasm: e ? Math.round(e.memory.buffer.byteLength / 1048576) : 0, tela: `${TELA.w}×${TELA.h}, desenha ${tela.width}×${tela.height}`, comprime: comprime(), placa: PLACA })) : () => {};
+const counter = DEDO ? trackGpuMemory(gl) : null, placar = counter && { totals: counter.totals, para: () => { if (custo_) counter.stop(); } }; let quadros = 0, fase = -1;
+const marca = placar ? startJournal(SAIU, () => ({ etapa: window.READY ? comando?.estado() === 'play' ? 'jogando' : 'no menu, cidade pronta' : ditos[0] || (e ? 'cidade montada, preparando os desenhos' : 'baixando o programa'), fase, faltam, quadros, malhas: Math.round(placar.totals.meshes), fotos: Math.round(placar.totals.textures), alvos: Math.round(placar.totals.targets), pico: Math.round(placar.totals.peak), wasm: e ? Math.round(e.memory.buffer.byteLength / 1048576) : 0, tela: `${TELA.w}×${TELA.h}, desenha ${tela.width}×${tela.height}`, comprime: comprime(), placa: PLACA })) : () => {};
 // The GPU went away during the color test: perdeuPlaca() reopens the page, so startup waits here for the page to go away
 if (!CENA) throw await new Promise(() => { });
 gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);

@@ -145,10 +145,10 @@ test('642acac5: a dica do grau fala no botão a quem joga no dedo, e em Shift a 
 
 test('2f1a8037: se a página fechou no meio do benchmark, o gráfico escolhido fica como estava', async () => {
   const guarda = {}; poe('localStorage', guarda); poe('location', new URL('http://localhost/blood/'));
-  const { confere } = await importa('game/blood/diario.js');
+  const { checkPreviousRun } = await importa('game/blood/diario.js');
   await paraTodo(100, s => ({ q: s.inteiro(1, 2), esc: s.um([.5, .75, 1]), vezes: 1, meio: s.sim(), medidas: s.inteiro(1, 9) }), async ({ q, esc, vezes, meio, medidas }) => {
     guarda.ludgero_blood_diario = JSON.stringify({ saiu: 0, vezes, etapa: 'jogando', seg: 40 }); guarda.gtasl_opt = JSON.stringify({ q, esc }); guarda.gtasl_blood_partes = JSON.stringify({ T: Array(medidas).fill([1]), fim: !meio });
-    await confere('v'); const o = JSON.parse(guarda.gtasl_opt);
+    await checkPreviousRun('v'); const o = JSON.parse(guarda.gtasl_opt);
     if (meio) assert.deepEqual(o, { q, esc }, `quem pesou foi o teste, e o gráfico ficou ${JSON.stringify(o)}`); else assert.equal(o.q, 0, 'queda fora do benchmark não baixou o gráfico: o caso não prova nada');
   });
 });

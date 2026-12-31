@@ -56,10 +56,10 @@ test('f4a33ff9: com o filtro, a placa desenha vendo o mesmo que sem ele, e pedid
 });
 
 test('f4a33ff9: parar de contar a memória devolve os métodos que havia, e o filtro segue valendo', async () => {
-  const { cacheGlState } = await importa('game/blood/poupa.js'), { conta } = await novoModulo('game/blood/diario.js');
+  const { cacheGlState } = await importa('game/blood/poupa.js'), { trackGpuMemory } = await novoModulo('game/blood/diario.js');
   const p = placa(); for (const k of ['bufferData', 'renderbufferStorage', 'renderbufferStorageMultisample', 'bindRenderbuffer', 'deleteRenderbuffer']) p.gl[k] = () => { };
-  cacheGlState(p.gl, true); const antes = { ...p.gl }, c = conta(p.gl); assert.ok(Object.keys(antes).some(k => p.gl[k] !== antes[k]), 'o caso não prova nada');
-  c.para(); for (const k in antes) assert.equal(p.gl[k], antes[k], `${k} não voltou a ser o que era`);
+  cacheGlState(p.gl, true); const antes = { ...p.gl }, c = trackGpuMemory(p.gl); assert.ok(Object.keys(antes).some(k => p.gl[k] !== antes[k]), 'o caso não prova nada');
+  c.stop(); for (const k in antes) assert.equal(p.gl[k], antes[k], `${k} não voltou a ser o que era`);
 });
 
 test('f4a33ff9: o lugar de cada número do programa é perguntado à placa uma vez só', () => paraTodo(100, s => ({ pedidos: s.lista(2, 40, s => [s.inteiro(1, 3), s.um(['uA', 'uB', 'uC', 'uSome'])]) }), ({ pedidos }) => {
@@ -108,10 +108,10 @@ test('be7332ee: placa desligada com a página na frente conta como queda; com el
   Object.defineProperty(globalThis, 'localStorage', { value: guardado, configurable: true }); Object.assign(globalThis, { location: new URL('http://localhost/blood/'), document: { hidden: false }, innerWidth: 800, innerHeight: 400 });
   const antes = [globalThis.addEventListener, globalThis.setInterval]; globalThis.addEventListener = (t, f) => (ouve[t] ||= []).push(f); globalThis.setInterval = f => relogios.push(f);
   try {
-    const d = await novoModulo('game/blood/diario.js'); d.anota('v', () => ({ etapa: 'jogando' })); assert.equal(typeof d.perdeu, 'function', 'a página não anota quando o aparelho desliga a placa'); d.perdeu(atras);
+    const d = await novoModulo('game/blood/diario.js'); d.startJournal('v', () => ({ etapa: 'jogando' })); assert.equal(typeof d.gpuLost, 'function', 'a página não anota quando o aparelho desliga a placa'); d.gpuLost(atras);
     for (const x of depois) { if (x === 'relógio') { agora += 500; relogios.forEach(f => f()); } else { document.hidden = x === 'some' || x === 'pagehide'; for (const f of ouve[x === 'some' || x === 'volta' ? 'visibilitychange' : x] || []) f({ persisted: true }); } }
-    const outra = await novoModulo('game/blood/diario.js'); await outra.confere('v');
-    assert.equal(!!outra.queda, !atras, atras ? 'com a página atrás de outra coisa, contou como queda' : 'a placa parou na frente de quem joga e a página seguinte não sabe');
+    const outra = await novoModulo('game/blood/diario.js'); await outra.checkPreviousRun('v');
+    assert.equal(!!outra.recoveredCrash, !atras, atras ? 'com a página atrás de outra coisa, contou como queda' : 'a placa parou na frente de quem joga e a página seguinte não sabe');
     assert.equal(JSON.parse(guardado.gtasl_opt).q, atras ? q : 0, 'o gráfico da próxima abertura está errado');
   } finally { [globalThis.addEventListener, globalThis.setInterval] = antes; }
 }));

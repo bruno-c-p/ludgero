@@ -44,8 +44,9 @@ pub struct Atleta {
     um: u64 = NAO, uf: f32 = 0.0, ufim: f32 = 0.0, uv: f32 = 1.0
     pico: f32 = 31.0, sant: f32 = 9.0, socos: u64 = 0
     sac: [f32; 3] = [0.0f32; 3], vsac: [f32; 3] = [0.0f32; 3], dant: f32 = 9.0
+    drunk: bool = false
     emp: f32 = 0.0
-    salta: f32 = 0.0, passa: f32 = 0.0, drunk: bool = false
+    salta: f32 = 0.0, passa: f32 = 0.0
     /// How much the ground rises per meter along x and z, eased. Zero in the air.
     slope: [f32; 2] = [0.0f32; 2]
 }

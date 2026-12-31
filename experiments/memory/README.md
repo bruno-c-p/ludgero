@@ -198,3 +198,22 @@ Every one of the hundred sounds was built as a 32-bit `AudioBuffer` at Jogar. On
 - People at half the side, 11 MB: the whole scene is drawn on the character screen with the same stack of people, so a sharper copy for that screen alone needs its own draw of the player. Not done.
 - The far mesh of a `bairro` block between 350 m and 620 m: not done. The block's collision and its far detail come with that mesh.
 
+## What the page process is made of
+
+A memory dump of the browser (`Tracing.requestMemoryDump`, detailed) three minutes into a session as a weak phone, with the page process at 248 MB, and the same dump two minutes into a session with `?mudo`, which never loads the sound, at 159 MB:
+
+| What | With sound | Without | Could it shrink |
+| --- | --- | --- | --- |
+| WebAssembly memory of the game | 64 MB | 58 MB | not from the page: it only grows, and what fills it was not looked at |
+| ArrayBuffers | 34 to 42 MB | 9 MB | 16 MB are the 16-bit samples and 8 to 18 MB the sounds built at the moment. The other 9 MB are files on their way to the game |
+| sound nodes, outside the samples (`malloc` 31 MB more, and 26 MB more in the browser's own vectors) | 57 MB | 0 | the largest piece nobody has touched. The game makes about 290 nodes at Jogar (165 gains, 45 filters, 40 panners, two reverbs, six engines) with some 680 parameters, and they are kept whether they sound or not. Not measured: how much of it a silent node costs |
+| JavaScript heaps, page and workers | 17 MB | 10 MB | 7 MB are the sound's worklets |
+| other `malloc` of the page: WebGL calls on their way, DOM, fonts | 32 MB | 32 MB | not looked at |
+| the browser's own collected heap (DOM and WebGL objects) | 10 MB | 9 MB | no |
+| shared with the GPU process: the buffers WebGL calls travel in, 16 MB each, two at three minutes and three at five | part of 21 MB | part of 21 MB | they are the browser's. Smaller uploads at a time might keep it at one |
+| tiles and pictures of the page itself | 3 MB | 3 MB | no |
+
+Decoded pictures are zero in steady state: the game's photos live on the GPU. Compiled code does not show as an entry of its own above 1.5 MB.
+
+So sound is about 90 MB of the 250, and two thirds of that are the nodes and not the samples. Half of 250 is not within reach: without any sound at all the page is 159 MB. Making the voices when a sound needs one, and letting idle ones go, is where the next round should look, for up to 50 MB.
+

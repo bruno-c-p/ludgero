@@ -1,27 +1,11 @@
 # Mudanças
 
-## Próxima versão
-
-**Segunda missão: A Fuga da Mimosa**
-- Quem termina A Cuca e o Sino encontra serviço novo no Quiosque da praça: a Mimosa, a vaca do seu Arno, fugiu de madrugada.
-- Leva o milho até a Rua Padre Roher, solta o drone, acha a Mimosa do alto e traz ela a pé, sem correr. Vaca assustada azeda o leite, e o final muda.
-- Terminar pela primeira vez paga R$ 200, uma vez só. Essa é só jogando sozinho.
-
-**A Cuca e o Sino no celular**
-- A missão agora aparece no topo da lista do quiosque. Antes ela ficava escondida embaixo das bebidas.
-- O título da missão não cobre mais as falas nem os botões, e a Dona Zélia avisa onde tem uma moto.
-
 ## 0.5.0 (30/12/2026)
 
 **Garagem de verdade**
 - Agora dá para comprar carro, moto e caminhão com o dinheiro do jogo: entra no veículo, abre a oficina e vai na aba Garagem. Ele fica guardado, com tudo que tu mexer, e volta quando tu abrir o jogo de novo.
 - Mexer continua de graça, mas só o que é teu fica na garagem. Quem já tinha carro guardado não perde nenhum.
 - Na sala todo mundo começa com R$ 200. O teu dinheiro de quando joga sozinho fica guardado e volta quando tu sair.
-
-**Primeira missão: A Cuca e o Sino**
-- A Dona Zélia, do Quiosque da praça, precisa de uma cuca pra festa. Procura o M verde no mapa, chega no quiosque, aperta E e escolhe a missão.
-- São três paradas: Museu da Colonização, Reinaldão e Igreja Matriz. Cada uma tem seu tempo, e batida amassa a encomenda.
-- Terminar pela primeira vez, jogando sozinho, paga R$ 150, uma vez só. Quem perde ou desiste recomeça no quiosque, e dá pra repetir quando quiser. O jogo livre continua igual.
 
 **Chuva que muda a direção**
 - Com chuva o asfalto vai ficando liso no primeiro minuto: o carro freia mais longe e segura menos na curva. Estrada de chão vira barro e fica bem pior. Quando para de chover, a pista seca aos poucos.

@@ -55,7 +55,6 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/policia.blood` | crime, stars, patrol cars, officers, punching, pistol, health and waking up afterwards |
 | `jogo/rota.blood` | shortest path along the streets, used by the patrol cars |
 | `jogo/entrega.blood` | motorcycle delivery: restaurants, customer draw, deadline, tip, backpack and arrow |
-| `jogo/mission.blood` | the campaign missions, each unlocked by the one before: lines, reward, failure and retry. In "A Cuca e o Sino" each stop is a delivery with a fixed customer. In "A Fuga da Mimosa" the player finds a cow with the drone and walks her home; `vacas.blood` moves her, and a fright changes the ending. Each pays once, outside rooms, and `game/blood/mission_reward.js` remembers that in one key per mission, apart from the money |
 | `jogo/drone.blood` | launching, flying, returning to the hand, and the arm poses |
 | `jogo/relato.blood` | what the page needs to know to play sound (`game/blood/som.js` uses the current game's sounds) |
 | `jogo/equilibrio.blood`, `motos.blood` | leaning, wheelies, falling and the rider's body |

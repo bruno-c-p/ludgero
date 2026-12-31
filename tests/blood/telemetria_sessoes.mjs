@@ -6,7 +6,7 @@ const fecha = () => { try { process.kill(-srv.pid); } catch { } fs.rmSync(PASTA,
 for (let i = 0; ; i++) { if (await fetch(BASE + '/sala/').then(r => r.ok, () => false)) break; if (i > 160) throw new Error('o servidor não abriu: rode npm ci em servidor/'); await dorme(250); }
 const b = await chromium.launch(), DIA = 864e5, dia = t => new Date(t).toISOString().slice(0, 10);
 
-const PAGINA = '<!doctype html><title>x</title><script type="module">import { liga } from "/blood/telemetria.js"; const q = new URLSearchParams(location.search); window.tel = liga({ versao: q.get("v"), diz: () => ({ etapa: "jogando", fase: 4, aparelho: "computador", q: 1 }), ambiente: JSON.parse(q.get("a") || "{}") }); window.PRONTA = 1;</script>';
+const PAGINA = '<!doctype html><title>x</title><script type="module">import { startTelemetry } from "/blood/telemetria.js"; const q = new URLSearchParams(location.search); window.tel = startTelemetry({ version: q.get("v"), readState: () => ({ etapa: "jogando", fase: 4, aparelho: "computador", q: 1 }), environment: JSON.parse(q.get("a") || "{}") }); window.PRONTA = 1;</script>';
 const fila = (p, tipo) => p.evaluate(t => Object.keys(localStorage).filter(k => k.startsWith('ludgero_tel_' + t)).length, tipo);
 const ate = async (p, tipo, n) => { for (let i = 0; i < 100; i++) { if (await fila(p, tipo) === n) return; await dorme(50); } assert.fail(`esperava ${n} em ${tipo}, há ${await fila(p, tipo)}`); };
 const mostra = (p, v) => p.evaluate(v => { Object.defineProperty(document, 'hidden', { value: !v, configurable: true }); dispatchEvent(new Event('visibilitychange')); }, v);

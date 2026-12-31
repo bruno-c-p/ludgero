@@ -247,8 +247,8 @@ test('02298b17: nenhuma árvore some de perto, com qualquer peso de malha', () =
 });
 
 test('74b56d85: cada parte que o ?partes desliga é reconhecida entre os programas do jogo', () => {
-  const { fontes } = gravaPlaca(), js = le('game/blood/partes.js').toString(), quem = new Function(/^const quem = .*;$/m.exec(js)[0] + ' return quem;')();
-  const partes = [...new Set([...js.matchAll(/sem\('([^']+)'\)/g)].map(m => m[1]))], achou = new Set([...fontes.values()].map(([v]) => quem([...v.matchAll(/layout\(location=\d+\) in \w+ (\w+)/g)].map(m => m[1]).join(','), v)));
+  const { fontes } = gravaPlaca(), js = le('game/blood/partes.js').toString(), quem = new Function(/^const classify = .*;$/m.exec(js)[0] + ' return classify;')();
+  const partes = [...new Set([...js.matchAll(/without\('([^']+)'\)/g)].map(m => m[1]))], achou = new Set([...fontes.values()].map(([v]) => quem([...v.matchAll(/layout\(location=\d+\) in \w+ (\w+)/g)].map(m => m[1]).join(','), v)));
   assert.ok(partes.includes('prédio') && fontes.size > 10, 'sem partes ou sem programas: o caso não prova nada');
   assert.deepEqual(partes.filter(q => !achou.has(q)), [], 'partes que o ?partes não desliga, porque não reconhece o programa delas');
 });

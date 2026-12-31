@@ -1,79 +1,79 @@
 import { GAME } from '../js/readouts.js';
-const espera = s => new Promise(r => setTimeout(r, s * 1000)), v1 = x => x.toFixed(1).replace('.', ',');
-const LUGARES = [['avenida à noite', 29.5, -70.3, -2.29, 22], ['praça de dia', 41, -28, 0, 15]];
-const sem = (...l) => ({ some: d => !d.s && l.includes(d.q) });
-const PARTES = [
+const espera = s => new Promise(r => setTimeout(r, s * 1000)), oneDecimal = x => x.toFixed(1).replace('.', ',');
+const PLACES = [['avenida à noite', 29.5, -70.3, -2.29, 22], ['praça de dia', 41, -28, 0, 15]];
+const without = (...l) => ({ some: d => !d.s && l.includes(d.q) });
+const PARTS = [
   ['tudo ligado', null],
   ['só os pedidos, 1 triângulo cada', { um: true }],
   ['sem pintar os pontos', { tesoura: true }],
   ['sombra vazia, mapa refeito', { some: d => d.s }],
-  ['sem prédios', sem('prédio')],
-  ['sem ruas e calçadas', sem('rua')],
-  ['sem terreno', sem('terreno')],
-  ['sem árvores de perto', sem('árvore')],
-  ['sem arbustos e cercas vivas', sem('planta')],
-  ['sem árvores de longe', sem('retrato')],
-  ['sem objetos da rua', sem('objeto')],
-  ['sem gente e bichos', sem('gente')],
-  ['sem carros', sem('carro')],
+  ['sem prédios', without('prédio')],
+  ['sem ruas e calçadas', without('rua')],
+  ['sem terreno', without('terreno')],
+  ['sem árvores de perto', without('árvore')],
+  ['sem arbustos e cercas vivas', without('planta')],
+  ['sem árvores de longe', without('retrato')],
+  ['sem objetos da rua', without('objeto')],
+  ['sem gente e bichos', without('gente')],
+  ['sem carros', without('carro')],
   ['imagem com 4x os pontos', { escala: 2 }],
   ['sem limite de fila', { fila: true }],
   ['tudo ligado, no fim', null],
 ];
-const quem = (l, v) => { const a = l.replace(/^aL,/, 'aP,'); return a === 'aP,aN,aC,aU,aW' || a === 'aP,aN,aT,aC,aU,aW' ? 'prédio' : a === 'aP,aI' ? 'terreno' : a === 'aP,aN,aT,aC,aW' ? 'carro' : a === 'aP,aI,aG' && /uJ\.x-12/.test(v) ? 'retrato' : a === 'aP,aN,aC,aU,aI,aG' ? 'árvore' : /aX/.test(a) ? 'gente' : a === 'aP,aN,aT,aC,aU,aW,aI,aG' ? /float s8\(/.test(v) ? 'planta' : 'objeto' : /aI|aG/.test(a) ? 'planta' : /^aP,aN(,aC|,aA|$)/.test(a) ? 'rua' : ''; };
-let saindo = false;
-const K = 'gtasl_blood_partes', guarda = d => { if (saindo) return; try { localStorage.setItem(K, JSON.stringify(d)); } catch { } }, le = () => { try { return JSON.parse(localStorage.getItem(K)); } catch { return null; } };
-const dobra = () => { if (!document.body.classList.contains('dedo')) return ''; let r; try { r = JSON.parse(localStorage.getItem('gtasl_ritmo')); } catch { } const f = x => Math.round(1000 / x); return (document.body.dataset.dobra ? ' · medido com meio quadro' : '') + (r?.sem && r?.com ? ` · Jogando: ${f(r.sem)} fps com quadro inteiro, ${f(r.com)} com meio, ficou no ${r.liga ? 'meio' : 'inteiro'}` : ''); };
-export const vai = medindo => { const u = new URL(location.href); if (medindo) guarda({ ...le(), fim: 1 }); saindo = true; u.searchParams.delete('sala'); for (const k of ['partes', 'custo']) u.searchParams.delete(k); if (medindo) u.searchParams.set('custo', 'benchmark'); location.replace(u.href); };
-const botao = (t, f) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.style.cssText = 'position:static;width:auto;height:auto;margin:0 0 0 8px;padding:9px 14px;border:0;border-radius:6px;background:#f4eee1;color:#0d0f11;font:600 13px/1 system-ui,sans-serif;cursor:pointer'; b.onclick = f; return b; };
-const abre = () => { const c = document.createElement('div'); c.dataset.medida = ''; c.style.cssText = 'position:fixed;inset:auto 0 0 0;z-index:99;background:#0b0f14;color:#fff;font:12px/1.4 system-ui,sans-serif;padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));max-height:100%;overflow:auto'; document.body.append(c); return c; };
-const CABS = { partes: [['fps', ...LUGARES.flatMap(l => [l[0], 'jogo ms', 'espera'])], 'Cada linha: quadros por segundo com aquela parte desligada. Jogo: ms do processador por quadro. Espera: vezes por segundo em que a tela pediu um quadro e a placa ainda devia três.'],
-  custo: [['', ...LUGARES.flatMap(l => [`${l[0]}, fps`, 'ms', 'diferença'])], 'Fps: quantos quadros por segundo daria sem o limite da tela. Ms: tempo até a placa terminar um quadro. Diferença: no tempo, contra tudo ligado.'] };
-function mostra(caixa, T, nota, versao, volta = () => vai(false), tipo = 'partes') {
-  const [cab, texto] = CABS[tipo] || CABS.partes;
-  caixa.textContent = ''; caixa.style.inset = '0'; if (window.TELA?.h < 400) caixa.style.font = '11px/1.35 system-ui,sans-serif'; const q = document.createElement('table'); q.style.cssText = 'border-spacing:0;font-variant-numeric:tabular-nums';
-  for (const [i, l] of [cab, ...T].entries()) { const r = q.insertRow(); l.forEach((s, k) => { const c = r.insertCell(); c.textContent = s; c.style.cssText = `padding:0 10px 0 0;${k ? 'text-align:right;' : ''}${i ? '' : 'font-weight:700'}`; }); }
-  const bs = document.createElement('div'), meio = document.createElement('div'); meio.style.cssText = 'display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px'; bs.style.cssText = 'flex:1 1 130px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px 0'; bs.append(botao('Voltar pro jogo', volta), botao('Medir de novo', () => vai(true))); meio.append(q, bs);
-  const p = document.createElement('div'); p.style.marginTop = '6px'; p.textContent = `${texto} ${nota} · Blood ${versao} · Manda um print deste quadro.`; caixa.append(meio, p);
+const classify = (l, v) => { const a = l.replace(/^aL,/, 'aP,'); return a === 'aP,aN,aC,aU,aW' || a === 'aP,aN,aT,aC,aU,aW' ? 'prédio' : a === 'aP,aI' ? 'terreno' : a === 'aP,aN,aT,aC,aW' ? 'carro' : a === 'aP,aI,aG' && /uJ\.x-12/.test(v) ? 'retrato' : a === 'aP,aN,aC,aU,aI,aG' ? 'árvore' : /aX/.test(a) ? 'gente' : a === 'aP,aN,aT,aC,aU,aW,aI,aG' ? /float s8\(/.test(v) ? 'planta' : 'objeto' : /aI|aG/.test(a) ? 'planta' : /^aP,aN(,aC|,aA|$)/.test(a) ? 'rua' : ''; };
+let leaving = false;
+const K = 'gtasl_blood_partes', save = d => { if (leaving) return; try { localStorage.setItem(K, JSON.stringify(d)); } catch { } }, load = () => { try { return JSON.parse(localStorage.getItem(K)); } catch { return null; } };
+const frameDoublingNote = () => { if (!document.body.classList.contains('dedo')) return ''; let r; try { r = JSON.parse(localStorage.getItem('gtasl_ritmo')); } catch { } const f = x => Math.round(1000 / x); return (document.body.dataset.dobra ? ' · medido com meio quadro' : '') + (r?.sem && r?.com ? ` · Jogando: ${f(r.sem)} fps com quadro inteiro, ${f(r.com)} com meio, ficou no ${r.liga ? 'meio' : 'inteiro'}` : ''); };
+export const reloadPage = measuring => { const u = new URL(location.href); if (measuring) save({ ...load(), fim: 1 }); leaving = true; u.searchParams.delete('sala'); for (const k of ['partes', 'custo']) u.searchParams.delete(k); if (measuring) u.searchParams.set('custo', 'benchmark'); location.replace(u.href); };
+const createButton = (t, f) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.style.cssText = 'position:static;width:auto;height:auto;margin:0 0 0 8px;padding:9px 14px;border:0;border-radius:6px;background:#f4eee1;color:#0d0f11;font:600 13px/1 system-ui,sans-serif;cursor:pointer'; b.onclick = f; return b; };
+const openPanel = () => { const c = document.createElement('div'); c.dataset.measurement = ''; c.style.cssText = 'position:fixed;inset:auto 0 0 0;z-index:99;background:#0b0f14;color:#fff;font:12px/1.4 system-ui,sans-serif;padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));max-height:100%;overflow:auto'; document.body.append(c); return c; };
+const HEADERS = { partes: [['fps', ...PLACES.flatMap(l => [l[0], 'jogo ms', 'espera'])], 'Cada linha: quadros por segundo com aquela parte desligada. Jogo: ms do processador por quadro. Espera: vezes por segundo em que a tela pediu um quadro e a placa ainda devia três.'],
+  custo: [['', ...PLACES.flatMap(l => [`${l[0]}, fps`, 'ms', 'diferença'])], 'Fps: quantos quadros por segundo daria sem o limite da tela. Ms: tempo até a placa terminar um quadro. Diferença: no tempo, contra tudo ligado.'] };
+function showResults(panel, T, note, version, onBack = () => reloadPage(false), kind = 'partes') {
+  const [header, text] = HEADERS[kind] || HEADERS.partes;
+  panel.textContent = ''; panel.style.inset = '0'; if (window.TELA?.h < 400) panel.style.font = '11px/1.35 system-ui,sans-serif'; const q = document.createElement('table'); q.style.cssText = 'border-spacing:0;font-variant-numeric:tabular-nums';
+  for (const [i, l] of [header, ...T].entries()) { const r = q.insertRow(); l.forEach((s, k) => { const c = r.insertCell(); c.textContent = s; c.style.cssText = `padding:0 10px 0 0;${k ? 'text-align:right;' : ''}${i ? '' : 'font-weight:700'}`; }); }
+  const buttons = document.createElement('div'), content = document.createElement('div'); content.style.cssText = 'display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px'; buttons.style.cssText = 'flex:1 1 130px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px 0'; buttons.append(createButton('Voltar pro jogo', onBack), createButton('Medir de novo', () => reloadPage(true))); content.append(q, buttons);
+  const p = document.createElement('div'); p.style.marginTop = '6px'; p.textContent = `${text} ${note} · Blood ${version} · Manda um print deste quadro.`; panel.append(content, p);
 }
-export function ultima(versao) {
-  const d = le(); if (!d?.T) return; if (!d.fim) guarda({ ...d, fim: 1 }); const c = abre();
+export function showLastResults(version) {
+  const d = load(); if (!d?.T) return; if (!d.fim) save({ ...d, fim: 1 }); const c = openPanel();
   const u = new URL(location.href); if (u.searchParams.has('custo')) { u.searchParams.delete('custo'); history.replaceState(null, '', u.href); }
-  mostra(c, d.T, d.nota || `A página fechou sozinha depois de: ${d.parou}`, d.versao || versao, () => c.remove(), d.tipo);
+  showResults(c, d.T, d.nota || `A página fechou sozinha depois de: ${d.parou}`, d.versao || version, () => c.remove(), d.tipo);
 }
-function faixa() {
-  document.getElementById('menu').inert = true; const caixa = abre(), diz = document.createElement('span'); caixa.style.display = 'flex'; caixa.style.alignItems = 'center'; caixa.style.justifyContent = 'space-between'; diz.textContent = 'Benchmark: esperando a cidade abrir';
-  caixa.append(diz, botao('Parar', () => { const d = le(); if (d?.T && !d.fim) guarda({ ...d, nota: `Parado depois de: ${d.parou}${dobra()}`, fim: 1 }); vai(false); })); return [caixa, diz];
+function openBanner() {
+  document.getElementById('menu').inert = true; const panel = openPanel(), status = document.createElement('span'); panel.style.display = 'flex'; panel.style.alignItems = 'center'; panel.style.justifyContent = 'space-between'; status.textContent = 'Benchmark: esperando a cidade abrir';
+  panel.append(status, createButton('Parar', () => { const d = load(); if (d?.T && !d.fim) save({ ...d, nota: `Parado depois de: ${d.parou}${frameDoublingNote()}`, fim: 1 }); reloadPage(false); })); return [panel, status];
 }
-export function telaDoCusto(versao, cena) {
-  const [caixa, diz] = faixa(); let comecou = false; navigator.wakeLock?.request('screen').catch(() => { });
+export function createCostScreen(version, sceneNote) {
+  const [panel, status] = openBanner(); let started = false; navigator.wakeLock?.request('screen').catch(() => { });
   return {
-    passo(t) { diz.textContent = t; if (!comecou) { comecou = true; guarda({ T: [], parou: 'começar', tipo: 'custo', versao, fim: 0 }); } },
-    salva(T, parou) { guarda({ T, parou, tipo: 'custo', versao, fim: 0 }); },
-    fim(T, nota) { nota = cena() + 'tela ' + nota + dobra(); guarda({ T, nota, tipo: 'custo', versao, fim: 1 }); caixa.style.display = 'block'; mostra(caixa, T, nota, versao, undefined, 'custo'); },
+    step(t) { status.textContent = t; if (!started) { started = true; save({ T: [], parou: 'começar', tipo: 'custo', versao: version, fim: 0 }); } },
+    save(T, lastStep) { save({ T, parou: lastStep, tipo: 'custo', versao: version, fim: 0 }); },
+    finish(T, note) { note = sceneNote() + 'tela ' + note + frameDoublingNote(); save({ T, nota: note, tipo: 'custo', versao: version, fim: 1 }); panel.style.display = 'block'; showResults(panel, T, note, version, undefined, 'custo'); },
   };
 }
-export async function mede({ entra, e, jogo, tela, gl, versao, faz, ouve, escala, base, espera: esperas, fila }) {
-  const n = k => e.jogo_numero(jogo, k), na = f => new Promise(r => faz(() => { f(); r(); })), d = { s: false, t: false, q: '' }, nomes = new WeakMap(); let regra = null, alvo = null, lado = [0, 0], mapa = 0;
-  const nomeia = p => { if (!p) return ''; let a = nomes.get(p); if (a === undefined) { const v = gl.getShaderSource(gl.getAttachedShaders(p)[0]) || ''; nomes.set(p, a = quem([...v.matchAll(/layout\(location=\d+\) in \w+ (\w+)/g)].map(m => m[1]).join(','), v)); } return a; };
-  const olha = () => { d.s = !!alvo && lado[0] === lado[1] && lado[0] >= 512; if (d.s) mapa = lado[0]; d.t = !!alvo && !d.s && lado[0] < tela.width; };
-  const antes = (o, k, f) => { const v = o[k].bind(o); o[k] = (...a) => { if (f(...a) !== false) return v(...a); }; };
-  antes(gl, 'useProgram', p => { d.q = nomeia(p); }); antes(gl, 'bindFramebuffer', (t, f) => { if (t !== gl.READ_FRAMEBUFFER) { alvo = f; olha(); } }); antes(gl, 'viewport', (x, y, w, h) => { lado = [w, h]; olha(); });
-  const passa = () => !(regra?.some?.(d) && !(alvo === null && lado[0] === tela.width));
-  const desenho = (k, um) => { const v = gl[k].bind(gl); gl[k] = (...a) => { if (passa()) v(...(regra?.um ? um(a) : a)); }; };
-  desenho('drawElements', a => [a[0], 3, a[2], a[3]]); desenho('drawArrays', a => [a[0], a[1], 3]); desenho('drawElementsInstanced', a => [a[0], 3, a[2], a[3], 1]); desenho('drawArraysInstanced', a => [a[0], a[1], 3, 1]);
-  antes(gl, 'clear', () => !regra?.limpa?.(d));
-  const md = gl.getExtension('WEBGL_multi_draw'); if (md) { const v = md.multiDrawElementsWEBGL.bind(md); md.multiDrawElementsWEBGL = (m, c, co, ...r) => { if (passa()) v(m, regra?.um ? new Int32Array(c.length).fill(3) : c, co, ...r); }; }
-  const muda = r => { regra = r; fila(!!r?.fila); if (r?.tesoura) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); } else gl.disable(gl.SCISSOR_TEST); if (r?.escala) escala(base * r.escala); };
-  const velho = le(); if (velho && !velho.fim && velho.T) { guarda({ ...velho, fim: 1 }); mostra(abre(), velho.T, `A página fechou sozinha depois de: ${velho.parou}`, velho.versao || versao); return; }
-  const [caixa, diz] = faixa();
+export async function measureParts({ enterPlay, e, jogo, canvas, gl, version, enqueue, onFrame, setScale, baseScale, stallCount, setUnlimitedQueue }) {
+  const n = k => e.jogo_numero(jogo, k), na = f => new Promise(r => enqueue(() => { f(); r(); })), d = { s: false, t: false, q: '' }, names = new WeakMap(); let rule = null, framebuffer = null, viewport = [0, 0], shadowSize = 0;
+  const nameProgram = p => { if (!p) return ''; let a = names.get(p); if (a === undefined) { const v = gl.getShaderSource(gl.getAttachedShaders(p)[0]) || ''; names.set(p, a = classify([...v.matchAll(/layout\(location=\d+\) in \w+ (\w+)/g)].map(m => m[1]).join(','), v)); } return a; };
+  const updatePass = () => { d.s = !!framebuffer && viewport[0] === viewport[1] && viewport[0] >= 512; if (d.s) shadowSize = viewport[0]; d.t = !!framebuffer && !d.s && viewport[0] < canvas.width; };
+  const wrap = (o, k, f) => { const v = o[k].bind(o); o[k] = (...a) => { if (f(...a) !== false) return v(...a); }; };
+  wrap(gl, 'useProgram', p => { d.q = nameProgram(p); }); wrap(gl, 'bindFramebuffer', (t, f) => { if (t !== gl.READ_FRAMEBUFFER) { framebuffer = f; updatePass(); } }); wrap(gl, 'viewport', (x, y, w, h) => { viewport = [w, h]; updatePass(); });
+  const shouldDraw = () => !(rule?.some?.(d) && !(framebuffer === null && viewport[0] === canvas.width));
+  const wrapDraw = (k, toSingle) => { const v = gl[k].bind(gl); gl[k] = (...a) => { if (shouldDraw()) v(...(rule?.um ? toSingle(a) : a)); }; };
+  wrapDraw('drawElements', a => [a[0], 3, a[2], a[3]]); wrapDraw('drawArrays', a => [a[0], a[1], 3]); wrapDraw('drawElementsInstanced', a => [a[0], 3, a[2], a[3], 1]); wrapDraw('drawArraysInstanced', a => [a[0], a[1], 3, 1]);
+  wrap(gl, 'clear', () => !rule?.limpa?.(d));
+  const md = gl.getExtension('WEBGL_multi_draw'); if (md) { const v = md.multiDrawElementsWEBGL.bind(md); md.multiDrawElementsWEBGL = (m, c, co, ...r) => { if (shouldDraw()) v(m, rule?.um ? new Int32Array(c.length).fill(3) : c, co, ...r); }; }
+  const applyRule = r => { rule = r; setUnlimitedQueue(!!r?.fila); if (r?.tesoura) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); } else gl.disable(gl.SCISSOR_TEST); if (r?.escala) setScale(baseScale * r.escala); };
+  const previous = load(); if (previous && !previous.fim && previous.T) { save({ ...previous, fim: 1 }); showResults(openPanel(), previous.T, `A página fechou sozinha depois de: ${previous.parou}`, previous.versao || version); return; }
+  const [panel, status] = openBanner();
   try { await navigator.wakeLock?.request('screen'); } catch { }
   while (!window.READY) await espera(.1);
-  const quadros = s => new Promise(r => { let n = 0, t = 0, c = 0; const e0 = esperas(); ouve((dt, js) => { t += dt; c += js; n++; if (t > s * 1000) { ouve(null); r([n * 1000 / t, c / n, (esperas() - e0) * 1000 / t]); } }); }), T = PARTES.map(p => [p[0]]), pontos = `${tela.width}×${tela.height}`;
-  await na(entra);
-  for (const [nome, x, z, yaw, hora] of LUGARES) {
+  const sampleFrames = s => new Promise(r => { let n = 0, t = 0, c = 0; const e0 = stallCount(); onFrame((dt, js) => { t += dt; c += js; n++; if (t > s * 1000) { onFrame(null); r([n * 1000 / t, c / n, (stallCount() - e0) * 1000 / t]); } }); }), T = PARTS.map(p => [p[0]]), resolution = `${canvas.width}×${canvas.height}`;
+  await na(enterPlay);
+  for (const [place, x, z, yaw, hora] of PLACES) {
     await na(() => e.jogo_vai(jogo, x, z, yaw, hora)); for (let i = 0; i < 100 && (await espera(.1), n(GAME.placeReady) !== 1); i++); await espera(5); // o primeiro desenho de cada programa trava: fora da conta
-    for (const [i, [parte, r]] of PARTES.entries()) { diz.textContent = `Medindo ${nome}: ${parte} (${i + 1} de ${PARTES.length})`; muda(r); await espera(.8); const [f, c, q] = await quadros(2.5); T[i].push(v1(f), v1(c), v1(q)); muda(null); if (r?.escala) escala(base); guarda({ T, parou: `${nome}, ${parte}`, versao, fim: 0 }); }
+    for (const [i, [part, r]] of PARTS.entries()) { status.textContent = `Medindo ${place}: ${part} (${i + 1} de ${PARTS.length})`; applyRule(r); await espera(.8); const [f, c, q] = await sampleFrames(2.5); T[i].push(oneDecimal(f), oneDecimal(c), oneDecimal(q)); applyRule(null); if (r?.escala) setScale(baseScale); save({ T, parou: `${place}, ${part}`, versao: version, fim: 0 }); }
   }
-  const nota = `${pontos} · sombra ${mapa}`; guarda({ T, nota, versao, fim: 1 }); caixa.style.display = 'block'; mostra(caixa, T, nota, versao); window.PARTES_ = T;
+  const note = `${resolution} · sombra ${shadowSize}`; save({ T, nota: note, versao: version, fim: 1 }); panel.style.display = 'block'; showResults(panel, T, note, version); window.PARTES_ = T;
 }

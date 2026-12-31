@@ -46,9 +46,9 @@ function passo(gl, atributo, o, [k, x, y, z, w]) {
 const objetos = p => { const o = (n, i) => ({ n: n + i, feito: [] }), l = (n, q) => Array.from({ length: q }, (_, i) => o(n, i)); return { fotos: l('foto', 3), buffers: l('buffer', 3), programas: l('programa', 2), numeros: l('número', 3), malhas: l('malha', 2).map(m => ({ ...m, m: p.malha() })) }; };
 
 test('f4a33ff9: com o filtro, a placa desenha vendo o mesmo que sem ele, e pedido repetido não sai', async () => {
-  const { poupa } = await importa('game/blood/poupa.js'); let poupadas = 0;
+  const { cacheGlState } = await importa('game/blood/poupa.js'); let poupadas = 0;
   await paraTodo(600, s => s.lista(10, 80, s => [s.um([...FEITOS, 'desenha', 'liga foto']), s.inteiro(0, 5), s.inteiro(0, 5), s.inteiro(0, 5), s.inteiro(0, 9)]), passos => {
-    const [com, sem] = [true, false].map(ligada => { const p = placa(), atributo = poupa(p.gl, ligada), o = objetos(p); for (const q of [...passos, ['desenha']]) passo(p.gl, atributo, o, q); return p; });
+    const [com, sem] = [true, false].map(ligada => { const p = placa(), atributo = cacheGlState(p.gl, ligada), o = objetos(p); for (const q of [...passos, ['desenha']]) passo(p.gl, atributo, o, q); return p; });
     com.desenhos.forEach((d, i) => assert.deepEqual(d, sem.desenhos[i], `o desenho ${i} viu outra coisa`));
     assert.deepEqual(com.redundantes, [], 'saiu para a placa um pedido repetido'); poupadas += sem.chamadas.length - com.chamadas.length;
   });
@@ -56,10 +56,10 @@ test('f4a33ff9: com o filtro, a placa desenha vendo o mesmo que sem ele, e pedid
 });
 
 test('f4a33ff9: parar de contar a memória devolve os métodos que havia, e o filtro segue valendo', async () => {
-  const { poupa } = await importa('game/blood/poupa.js'), { conta } = await novoModulo('game/blood/diario.js');
+  const { cacheGlState } = await importa('game/blood/poupa.js'), { trackGpuMemory } = await novoModulo('game/blood/diario.js');
   const p = placa(); for (const k of ['bufferData', 'renderbufferStorage', 'renderbufferStorageMultisample', 'bindRenderbuffer', 'deleteRenderbuffer']) p.gl[k] = () => { };
-  poupa(p.gl, true); const antes = { ...p.gl }, c = conta(p.gl); assert.ok(Object.keys(antes).some(k => p.gl[k] !== antes[k]), 'o caso não prova nada');
-  c.para(); for (const k in antes) assert.equal(p.gl[k], antes[k], `${k} não voltou a ser o que era`);
+  cacheGlState(p.gl, true); const antes = { ...p.gl }, c = trackGpuMemory(p.gl); assert.ok(Object.keys(antes).some(k => p.gl[k] !== antes[k]), 'o caso não prova nada');
+  c.stop(); for (const k in antes) assert.equal(p.gl[k], antes[k], `${k} não voltou a ser o que era`);
 });
 
 test('f4a33ff9: o lugar de cada número do programa é perguntado à placa uma vez só', () => paraTodo(100, s => ({ pedidos: s.lista(2, 40, s => [s.inteiro(1, 3), s.um(['uA', 'uB', 'uC', 'uSome'])]) }), ({ pedidos }) => {
@@ -108,22 +108,22 @@ test('be7332ee: placa desligada com a página na frente conta como queda; com el
   Object.defineProperty(globalThis, 'localStorage', { value: guardado, configurable: true }); Object.assign(globalThis, { location: new URL('http://localhost/blood/'), document: { hidden: false }, innerWidth: 800, innerHeight: 400 });
   const antes = [globalThis.addEventListener, globalThis.setInterval]; globalThis.addEventListener = (t, f) => (ouve[t] ||= []).push(f); globalThis.setInterval = f => relogios.push(f);
   try {
-    const d = await novoModulo('game/blood/diario.js'); d.anota('v', () => ({ etapa: 'jogando' })); assert.equal(typeof d.perdeu, 'function', 'a página não anota quando o aparelho desliga a placa'); d.perdeu(atras);
+    const d = await novoModulo('game/blood/diario.js'); d.startJournal('v', () => ({ etapa: 'jogando' })); assert.equal(typeof d.gpuLost, 'function', 'a página não anota quando o aparelho desliga a placa'); d.gpuLost(atras);
     for (const x of depois) { if (x === 'relógio') { agora += 500; relogios.forEach(f => f()); } else { document.hidden = x === 'some' || x === 'pagehide'; for (const f of ouve[x === 'some' || x === 'volta' ? 'visibilitychange' : x] || []) f({ persisted: true }); } }
-    const outra = await novoModulo('game/blood/diario.js'); await outra.confere('v');
-    assert.equal(!!outra.queda, !atras, atras ? 'com a página atrás de outra coisa, contou como queda' : 'a placa parou na frente de quem joga e a página seguinte não sabe');
+    const outra = await novoModulo('game/blood/diario.js'); await outra.checkPreviousRun('v');
+    assert.equal(!!outra.recoveredCrash, !atras, atras ? 'com a página atrás de outra coisa, contou como queda' : 'a placa parou na frente de quem joga e a página seguinte não sabe');
     assert.equal(JSON.parse(guardado.gtasl_opt).q, atras ? q : 0, 'o gráfico da próxima abertura está errado');
   } finally { [globalThis.addEventListener, globalThis.setInterval] = antes; }
 }));
 
-test('a851241f: depois de Parar, o que a medida ainda grava não faz parecer que a página fechou sozinha', () => paraTodo(100, s => ({ antes: s.inteiro(1, 4), depois: s.lista(1, 6, s => s.um(['passo', 'salva', 'fim'])) }), async ({ antes, depois }) => {
+test('a851241f: depois de Parar, o que a medida ainda grava não faz parecer que a página fechou sozinha', () => paraTodo(100, s => ({ antes: s.inteiro(1, 4), depois: s.lista(1, 6, s => s.um(['step', 'save', 'finish'])) }), async ({ antes, depois }) => {
   const guardado = {}, botoes = [], el = () => { const o = { style: {}, dataset: {}, append() { }, insertRow: () => el(), insertCell: () => el() }; botoes.push(o); return o; }; let foi = '';
   Object.defineProperty(globalThis, 'localStorage', { value: { getItem: k => guardado[k] ?? null, setItem: (k, v) => { guardado[k] = String(v); } }, configurable: true }); Object.defineProperty(globalThis, 'navigator', { value: {}, configurable: true });
   Object.assign(globalThis, { window: globalThis, document: { createElement: el, getElementById: el, body: { append() { }, dataset: {}, classList: { contains: () => false } } }, location: { href: 'http://localhost/blood/?custo=benchmark', replace: u => { foi = u; } } });
-  const t = (await novoModulo('game/blood/partes.js')).telaDoCusto('v', () => ''), lido = () => JSON.parse(guardado.gtasl_blood_partes);
-  t.passo('medindo'); for (let i = 0; i < antes; i++) t.salva([['linha', i]], 'linha ' + i); assert.equal(lido().fim, 0, 'o caso não prova nada');
+  const t = (await novoModulo('game/blood/partes.js')).createCostScreen('v', () => ''), lido = () => JSON.parse(guardado.gtasl_blood_partes);
+  t.step('medindo'); for (let i = 0; i < antes; i++) t.save([['linha', i]], 'linha ' + i); assert.equal(lido().fim, 0, 'o caso não prova nada');
   botoes.find(b => b.textContent === 'Parar').onclick(); assert.ok(foi && !/custo/.test(foi), 'o caso não prova nada: não voltou pro jogo');
-  for (const [i, k] of depois.entries()) { if (k === 'passo') t.passo('x'); else if (k === 'salva') t.salva([['depois', i]], 'depois'); else t.fim([['depois', i]], 'x'); assert.equal(lido().fim, 1, `parou o Benchmark e o "${k}" que ainda veio fez parecer que a página fechou`); }
+  for (const [i, k] of depois.entries()) { if (k === 'step') t.step('x'); else if (k === 'save') t.save([['depois', i]], 'depois'); else t.finish([['depois', i]], 'x'); assert.equal(lido().fim, 1, `parou o Benchmark e o "${k}" que ainda veio fez parecer que a página fechou`); }
 }));
 
 const soma = (f, n) => createHash('sha256').update(le(f)).digest('hex').slice(0, n);

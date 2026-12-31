@@ -19,10 +19,10 @@ test('palavra digitada não faz aparecer veículo, não muda o tempo nem a polí
 }));
 
 test('be7332ee: nenhuma tabela de números fica no texto, e cada leitura dá o mesmo valor', async () => {
-  const { tiraTabelas } = await importa('game/blood/tabelas.js'), N = { float: 1, vec2: 2, vec3: 3, vec4: 4 };
+  const { extractTables } = await importa('game/blood/tabelas.js'), N = { float: 1, vec2: 2, vec3: 3, vec4: 4 };
   await paraTodo(400, s => ({ tabelas: Array.from({ length: s.inteiro(1, 4) }, (_, k) => { const tipo = s.um(Object.keys(N)); return { nome: 'T' + k, tipo, l: Array.from({ length: s.inteiro(1, 34) }, () => N[tipo] > 1 && s.sim(.2) ? [s.inteiro(-9, 9) / 4] : Array.from({ length: N[tipo] }, () => s.inteiro(-99, 99) / 8)) }; }) }), ({ tabelas }) => {
     const num = v => Number.isInteger(v) ? v + '.' : String(v), f = '#version 300 es\n' + tabelas.map(({ nome, tipo, l }) => `const ${tipo} ${nome}[${l.length}]=${tipo}[${l.length}](${l.map(v => tipo === 'float' ? num(v[0]) : `${tipo}(${v.map(num).join()})`).join()});\n`).join('') + 'void main(){' + tabelas.map(t => `usa(${t.nome}[i]);`).join('') + '}';
-    const [g, T] = tiraTabelas(f); assert.doesNotMatch(g, /const\s+(float|vec\d)\s+\w+\s*\[/); assert.ok(g.startsWith('#version 300 es\n')); assert.equal(T.length, tabelas.length);
+    const [g, T] = extractTables(f); assert.doesNotMatch(g, /const\s+(float|vec\d)\s+\w+\s*\[/); assert.ok(g.startsWith('#version 300 es\n')); assert.equal(T.length, tabelas.length);
     for (const { nome, tipo, l } of tabelas) { const t = T.find(t => t.nome === 'tab_' + nome), n = N[tipo]; assert.ok(g.includes(n === 1 ? `usa(tab_${nome}[int(i)>>2][int(i)&3])` : `usa(tab_${nome}[i])`)); l.forEach((v, i) => assert.deepEqual(t.v.slice(i * n, i * n + n), v.length === n ? v : Array(n).fill(v[0]))); }
   });
 });

@@ -25,7 +25,7 @@ import { finish, stage } from './loading.js?v=';
 import { abriu, busca, chegaram, existe, programa, received, VERSAO } from './rede.js?v=';
 import { openRecovery } from './recovery.js?v=';
 import { waitNotice } from './waiting.js?v=';
-import { compressorDe, semCompressao, warmCompressor } from './aperta.js?v=';
+import { compressorDe, linkOnce, semCompressao, warmCompressor } from './aperta.js?v=';
 window.VIVA = 1; const nasceu = performance.now(), visit = window.VISIT; visit?.mark('pagina'); try { delete sessionStorage.ludgero_volta; } catch { }
 let tela = document.getElementById('tela'); const /** @type {{ has(name: string): boolean, get(name: string): any }} */ qs = new URLSearchParams(location.search), ditos = [];
 let morreu = 0, parou = false;
@@ -94,7 +94,7 @@ const LEVA = 8e6; let subindo = 0; const conta_ = d => { subindo += d.byteLength
 const cerca = () => { const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (s) s.pesa = subindo; subindo = 0; cercas.push(s); gl.flush(); };
 const poeNaFila = f => { fila.push(f); acorda(); };
 const entrega = (id, b) => { if (naAbertura(id) && ++baixados === 19) nota('mundo'); esperam.push([id, b]); acorda(); };
-const acolhe = () => { e.jogo_baixou(jogo, baixados); for (let i = 0; i < esperam.length && vindo < 4;) { const [id, b] = esperam[i]; if (!e.jogo_aceita(jogo, id)) { i++; continue; } esperam.splice(i, 1); vindo++; Promise.resolve(typeof b === 'function' ? b() : b).then(b => b instanceof Blob ? b.arrayBuffer() : b).then(a => poeNaFila(() => { vindo--; const d = new Uint8Array(a), n = d.length, p = e.blood_alloc(PEDACO, 16) >>> 0; for (let k = 0; !k || k < n; k += PEDACO) { const m = Math.min(PEDACO, n - k); u8(p, m).set(d.subarray(k, k + m)); e.jogo_chegou(jogo, id, n, p, m); } e.blood_free(p, PEDACO); release(a); })).catch(x => { vindo--; falha(id)(x); }); } };
+const acolhe = () => { e.jogo_baixou(jogo, baixados); for (let i = 0; i < esperam.length && vindo < 4;) { const [id, b] = esperam[i]; if (!e.jogo_aceita(jogo, id)) { i++; continue; } esperam.splice(i, 1); vindo++; Promise.resolve(typeof b === 'function' ? b() : b).then(b => b instanceof Blob ? b.arrayBuffer() : b).then(a => poeNaFila(() => { vindo--; const d = new Uint8Array(a), n = d.length, p = e.blood_alloc(PEDACO, 16) >>> 0; for (let k = 0; !k || k < n; k += PEDACO) { const m = Math.min(PEDACO, n - k); u8(p, m).set(d.subarray(k, k + m)); e.jogo_chegou(jogo, id, n, p, m); } e.blood_free(p, PEDACO); release(a); })).catch(x => { vindo--; falha(x); }); } };
 const desaperta = async b => { const u = URL.createObjectURL(b); try { return await abreApertado(u); } finally { URL.revokeObjectURL(u); } };
 const infla = async b => { try { const c = new Uint8Array(await b.slice(0, 2).arrayBuffer()); if (c[0] !== 31 || c[1] !== 139) return b; const r = await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).blob(); return new DataView(await b.slice(-4).arrayBuffer()).getUint32(0, true) === r.size ? r : b; } catch { return b; } };
 const solta = async (b, aqui) => await fora('dado', b) || aqui(b);
@@ -110,8 +110,9 @@ const SILENCE = 20000;
 const fora = (o, b) => { if (soDados && o === 'foto') return null; const w = ajudantes.reduce((a, x) => !a || x.n < a.n ? x : a, null); return w ? new Promise(ok => { const k = ++pedida; w.n++; pedidas.set(k, { w, ok, silence: o !== 'foto' ? setTimeout(dispensa, SILENCE, 0) : 0 }); w.postMessage([k, o, b], o === 'caps' ? [b.buffer] : []); }) : null; };
 /** @type {WebAssembly.Module | null} */
 let program = null; let capBytes = 0, capsFound = null; const lend = w => { if (WEAK_PHONE) w.postMessage([0, 'lean']); if (program) try { w.postMessage([0, 'program', program]); w.capable = true; } catch { } };
-const findCapsHere = d => { const p = e.blood_alloc(d.byteLength, 16) >>> 0; f32(p, d.length).set(d); e.jogo_find_caps(p, d.length); e.blood_free(p, d.byteLength); return capsFound; };
-const giveCaps = (id, d) => { const n = d.length, p = e.blood_alloc(Math.max(4, n * 4), 16) >>> 0; f32(p, n).set(d); e.jogo_capped(jogo, id, p, n); e.blood_free(p, Math.max(4, n * 4)); };
+const lendBytes = (d, use) => { const n = Math.max(4, d.byteLength), p = e.blood_alloc(n, 16) >>> 0; u8(p, d.byteLength).set(new Uint8Array(d.buffer, d.byteOffset, d.byteLength)); use(p, d.length); e.blood_free(p, n); };
+const findCapsHere = d => { lendBytes(d, (p, n) => e.jogo_find_caps(p, n)); return capsFound; };
+const giveCaps = (id, d) => lendBytes(d, (p, n) => e.jogo_capped(jogo, id, p, n));
 async function findCaps(id, d) { let r = null; if (capBytes < 8e6 && ajudantes.some(w => w.capable)) { capBytes += d.byteLength; r = await fora('caps', d.slice()); capBytes -= d.byteLength; } poeNaFila(() => giveCaps(id, r ? new Float32Array(r) : findCapsHere(d))); }
 const abre = async b => { const t = performance.now(), i = await fora('foto', b) || await createImageBitmap(b, OPCAO); if (T && !window.READY) { T.soma.abrir = (T.soma.abrir || 0) + performance.now() - t; T.fotos = (T.fotos || 0) + 1; T.pontos = (T.pontos || 0) + i.width * i.height; } return i; };
 const CABEM = 2048 * 4096, espera = []; let abertos_ = 0, abertas = 0;
@@ -124,12 +125,10 @@ const CEU = `#version 300 es
 precision highp float;precision highp int;uniform highp sampler2D uF;out uvec4 o;
 uint um(ivec2 q){vec3 c=texelFetch(uF,q,0).rgb;float m=max(max(c.r,c.g),max(c.b,1e-5));int x=int(floatBitsToUint(m)>>23)-111;float e=exp2(float(24-x));if(floor(m*e+.5)>511.){x++;e*=.5;}uvec3 v=uvec3(floor(c*e+.5));return uint(x)<<27|v.b<<18|v.g<<9|v.r;}
 void main(){ivec2 q=ivec2(gl_FragCoord.xy)*ivec2(4,1);o=uvec4(um(q),um(q+ivec2(1,0)),um(q+ivec2(2,0)),um(q+ivec2(3,0)));}`;
-let ceu = null;
 function apertaCeu(t, w, h) {
   if (semPilha) return; const era = { p: gl.getParameter(gl.CURRENT_PROGRAM), j: gl.getParameter(gl.VIEWPORT), a: gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING) }, n = gl.createTexture(), m = gl.createTexture(), a = gl.createFramebuffer(), b = gl.createBuffer();
-  if (!ceu) { ceu = gl.createProgram(); for (const [k, s] of [[gl.VERTEX_SHADER, '#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID<<1&2,gl_VertexID&2)*2.-1.,0.,1.);}'], [gl.FRAGMENT_SHADER, CEU]]) { const x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(ceu, x); } gl.linkProgram(ceu); }
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, w / 4, h); gl.bindFramebuffer(gl.FRAMEBUFFER, a); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, m, 0);
-  gl.bindTexture(gl.TEXTURE_2D, O[t]); gl.useProgram(ceu); gl.viewport(0, 0, w / 4, h); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindTexture(gl.TEXTURE_2D, O[t]); gl.useProgram(linkOnce(gl, CEU)); gl.viewport(0, 0, w / 4, h); gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b); gl.bufferData(gl.PIXEL_PACK_BUFFER, w * h * 4, gl.STREAM_COPY); gl.readPixels(0, 0, w / 4, h, gl.RGBA_INTEGER, gl.UNSIGNED_INT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
   gl.bindTexture(gl.TEXTURE_2D, n); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGB9_E5, w, h);
   for (const [k, q] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, q);
@@ -141,12 +140,13 @@ const daRoupa = u => (celular || Q < 2) && u.replace(/gente\/(?=n?\d\d\.webp$)/,
 const semPilha = off('pilha');
 const relevo = new Set();
 const acaba = b => { const { solta } = b, s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), ate = performance.now() + 1000; b.close(); gl.flush(); const ve = () => { if (s && gl.getSyncParameter(s, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() < ate) return void setTimeout(ve, 4); gl.deleteSync(s); solta(); }; setTimeout(ve); };
+const mipmapped = () => { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (aniso) gl.texParameteri(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4); };
 const sobe = (id, t, fmt, dona = O[t]) => b => poeNaFila(() => {
   if (O[t] !== dona) { acaba(b); subiu(id); return; }
   const fica = id >= 200 && id < 400 || id === 139 || id === 140 || id === 141 || id === 142 || id === 145 || !semPilha && (id === 143 || id === 149 || id === 166 || id === 181 || id >= 545 && id < 548 || isYard(id));
-  if (fica && compressor?.(O[t], b, fmt === gl.SRGB8_ALPHA8, id === 145 || id === 181 || id === 541 || id >= 200 && relevo.has(id))) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (aniso) gl.texParameteri(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4); acaba(b); subiu(id); return; }
+  if (fica && compressor?.(O[t], b, fmt === gl.SRGB8_ALPHA8, id === 145 || id === 181 || id === 541 || id >= 200 && relevo.has(id))) { mipmapped(); acaba(b); subiu(id); return; }
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, O[t]); const n = Math.floor(Math.log2(Math.max(b.width, b.height))) + 1; gl.texStorage2D(gl.TEXTURE_2D, n, fmt, b.width, b.height); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, fmt === gl.RG8 ? gl.RG : gl.RGBA, gl.UNSIGNED_BYTE, b); acaba(b); gl.generateMipmap(gl.TEXTURE_2D);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (aniso) gl.texParameteri(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4); subiu(id);
+  mipmapped(); subiu(id);
 });
 function compressPhoto(t, w, h, color, pair) {
   if (!compressor || semPilha) return; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, O[t]);
@@ -158,10 +158,10 @@ const quartos = (us, id, t, fmt, dona = O[t]) => { let n = 0; return Promise.all
   const { width: L } = b, foi = O[t] !== dona;
   if (!foi) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, O[t]); if (!n) gl.texStorage2D(gl.TEXTURE_2D, Math.log2(L) + 2, fmt, L * 2, L * 2); gl.texSubImage2D(gl.TEXTURE_2D, 0, (k & 1) * L, (k >> 1) * L, fmt === gl.RG8 ? gl.RG : gl.RGBA, gl.UNSIGNED_BYTE, b); }
   acaba(b); if (++n < 4) return;
-  if (!foi) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (aniso) gl.texParameteri(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4); if (isYard(id)) compressPhoto(t, L * 2, L * 2, false, true); } subiu(id);
+  if (!foi) { gl.generateMipmap(gl.TEXTURE_2D); mipmapped(); if (isYard(id)) compressPhoto(t, L * 2, L * 2, false, true); } subiu(id);
 })))); };
 const celular = SMALL, encolhe = k => async b => { if (k < 2) return b; const c = await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', resizeWidth: b.width / k, resizeHeight: b.height / k, resizeQuality: 'medium' }); b.close(); return c; };
-const falha = id => x => { console.error(x); if (!window.READY) { diga(0, 'Não consegui baixar uma parte da cidade. Recarrega a página.'); parou = true; } else painel?.toast('Uma imagem não chegou. Recarrega a página.', 8); };
+const falha = x => { console.error(x); if (!window.READY) { diga(0, 'Não consegui baixar uma parte da cidade. Recarrega a página.'); parou = true; } else painel?.toast('Uma imagem não chegou. Recarrega a página.', 8); };
 let pulando = false;
 const corta = ['postes', 'farois', 'brilho', 'pocas', 'mescla'].filter(off).map(x => `#define SEM_${x.toUpperCase()}\n`).join('');
 const juntos = gl.getExtension('WEBGL_multi_draw'), recorta = gl.getExtension('EXT_clip_control'); let contrario = 0;
@@ -223,13 +223,13 @@ const lugares = new WeakMap(), /** @type {EngineImports} */ env = {
   gl_liga: x => gl.enable(x), gl_desliga: x => gl.disable(x), gl_face: x => gl.cullFace(x), gl_sentido: x => { contrario = x && recorta ? 1 : 0; recorta?.clipControlEXT(recorta.LOWER_LEFT_EXT, contrario ? recorta.ZERO_TO_ONE_EXT : recorta.NEGATIVE_ONE_TO_ONE_EXT); gl.clearDepth(contrario ? 0 : 1); gl.depthFunc(contrario ? gl.GEQUAL : gl.LEQUAL); return contrario; }, gl_escreve_z: x => gl.depthMask(!!x), gl_mistura: (a, b) => gl.blendFuncSeparate(a, b, gl.ONE, b === 1 ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA), gl_empurra_z: (a, b) => contrario ? gl.polygonOffset(-a, -b) : gl.polygonOffset(a, b), gl_janela: (x, y, w, h) => gl.viewport(x, y, w, h), gl_limpa: b => gl.clear(b),
   gl_varios: (p, n) => varios(p, n, gl.UNSIGNED_INT), gl_varios_curtos: (p, n) => varios(p, n, gl.UNSIGNED_SHORT),
   gl_elementos: (n, off, c) => pulando || gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_INT, off, c), gl_elementos_curtos: (n, off, c) => pulando || gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, off, c), gl_ponto_do_alvo: () => { const u = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, u); return u[3]; }, gl_pontos: (m, n) => pulando || gl.drawArrays(m, 0, n),
-  pagina_pede: (id, p, n) => { const [u, porta] = str(p, n).split('+'), r = porta && recorte(porta); busca(u).then(b => /^(piso|detalhe|north\/pavement)\//.test(u) ? b : () => solta(b, u.endsWith('.perto.bin') ? desaperta : infla)).then(async b => { const c = await r; entrega(id, c ? async () => { const d = await b(), porta = await solta(c, desaperta).catch(() => null); return porta ? comRecorte(d, porta) : d; } : b); }).catch(falha(id)); },
+  pagina_pede: (id, p, n) => { const [u, porta] = str(p, n).split('+'), r = porta && recorte(porta); busca(u).then(b => /^(piso|detalhe|north\/pavement)\//.test(u) ? b : () => solta(b, u.endsWith('.perto.bin') ? desaperta : infla)).then(async b => { const c = await r; entrega(id, c ? async () => { const d = await b(), porta = await solta(c, desaperta).catch(() => null); return porta ? comRecorte(d, porta) : d; } : b); }).catch(falha); },
   pagina_fotos: () => faltam,
-  pagina_pede_foto: (id, p, n, t, f) => { faltam++; const [u, smaller] = str(p, n).split('#'), q = [0, 1, 2, 3].map(k => u.replace('.webp', `.${k}.webp`)); if (q[0] !== u && q.every(existe)) return void quartos(q, id, t, f).catch(falha(id)); foto(qualFoto(u), +smaller || 1).then(sobe(id, t, f)).catch(falha(id)); },
-  pagina_abre_foto: (id, p, n, t, f, k, r) => { faltam++; if (r) relevo.add(id); const b = new Blob([u8(p, n).slice()]); naVez(b, b => abre(b).then(encolhe(k))).then(sobe(id, t, f)).catch(falha(id)); },
+  pagina_pede_foto: (id, p, n, t, f) => { faltam++; const [u, smaller] = str(p, n).split('#'), q = [0, 1, 2, 3].map(k => u.replace('.webp', `.${k}.webp`)); if (q[0] !== u && q.every(existe)) return void quartos(q, id, t, f).catch(falha); foto(qualFoto(u), +smaller || 1).then(sobe(id, t, f)).catch(falha); },
+  pagina_abre_foto: (id, p, n, t, f, k, r) => { faltam++; if (r) relevo.add(id); const b = new Blob([u8(p, n).slice()]); naVez(b, b => abre(b).then(encolhe(k))).then(sobe(id, t, f)).catch(falha); },
   pagina_find_caps: (id, p, n) => { findCaps(id, f32(p, n).slice()); }, pagina_caps_found: (p, n) => { capsFound = f32(p, n).slice(); },
   pagina_abre: (id, p, n) => { const b = new Blob([u8(p, n)]); entrega(id, () => solta(b, infla)); },
-  pagina_pede_pontos: (id, p, n) => { busca(str(p, n)).then(abre).then(b => { const c = new OffscreenCanvas(b.width, b.height), g = /** @type {OffscreenCanvasRenderingContext2D} */ (c.getContext('2d', { willReadFrequently: true })); g.drawImage(b, 0, 0); entrega(id, new Uint8Array(g.getImageData(0, 0, b.width, b.height).data.buffer)); }).catch(falha(id)); },
+  pagina_pede_pontos: (id, p, n) => { busca(str(p, n)).then(abre).then(b => { const c = new OffscreenCanvas(b.width, b.height), g = /** @type {OffscreenCanvasRenderingContext2D} */ (c.getContext('2d', { willReadFrequently: true })); g.drawImage(b, 0, 0); entrega(id, new Uint8Array(g.getImageData(0, 0, b.width, b.height).data.buffer)); }).catch(falha); },
   pagina_texto: (id, p, n) => diga(id, str(p, n)), pagina_celular: () => +celular, pagina_joins_draws: () => +!!juntos, pagina_agora: () => performance.now(), pagina_cabe: () => +(window.READY || subindo < LEVA), pagina_data: () => Date.now() / 1000,
   pagina_relato: (k, p, n) => k === 5 ? painel?.marcas(marcas_ = Array.from(f32(p, n))) : k === 4 ? painel?.recebe(f32(p, n)) : k === 3 ? mapa?.rota(f32(p, n)) : k === 2 ? sala?.placas(f32(p, n)) : som?.recebe(k, f32(p, n)), pagina_envia: (p, n) => sala?.envia(str(p, n)),
 };
@@ -293,7 +293,7 @@ for (const b of document.querySelectorAll('button[data-k]')) {
 new MutationObserver(() => { if (document.body.dataset.m45 !== 'arma' || !document.body.classList.contains('jogando')) semMira(); }).observe(document.body, { attributes: true, attributeFilter: ['data-m45', 'class'] });
 mapa = ligaMapa({ nomes: i => sala?.nome(i) || 'amigo', vai: comando.vai, marca: (x, z) => fila.push(() => e.jogo_destino(jogo, x ?? 0, z ?? 0, x === undefined ? 0 : 1)), onde: () => { const n = k => e.jogo_numero(jogo, k), marcas = []; for (let i = 4; i < marcas_.length; i += 3) marcas.push(marcas_.slice(i, i + 3)); return { x: n(GAME.x), z: n(GAME.z), yaw: n(GAME.heading), marcas, lojas }; } });
 $('menu').addEventListener('aba', v => mapa.abre(v.detail === 'mpa')); $('mm').addEventListener('click', () => comando.pausa('mpa'));
-const letras = new TextEncoder(), recado = s => fila.push(() => { const b = letras.encode(s), p = e.blood_alloc(b.length, 16) >>> 0; u8(p, b.length).set(b); e.jogo_recado(jogo, p, b.length); e.blood_free(p, b.length); });
+const letras = new TextEncoder(), recado = s => fila.push(() => lendBytes(letras.encode(s), (p, n) => e.jogo_recado(jogo, p, n)));
 const readPlace = () => { const n = k => e.jogo_numero(jogo, k); return { x: n(GAME.x), y: n(GAME.y), z: n(GAME.z), yaw: n(GAME.heading), hour: n(GAME.hour), rain: n(GAME.rainTarget), standing: n(GAME.onFoot) === 1 && n(GAME.fallen) === 0 }; };
 const goTo = p => e.jogo_vai(jogo, p.x, p.z, p.yaw, p.hour), tellOnCover = t => { document.querySelector('.so-pronta').textContent = t; };
 let sentBack = false;

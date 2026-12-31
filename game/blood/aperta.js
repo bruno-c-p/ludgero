@@ -56,7 +56,7 @@ export function blocosASTC(d, w, h) {
 
 const PROOF = '#version 300 es\nprecision highp float;uniform sampler2D uF;uniform int uC;out vec4 o;void main(){o=texelFetch(uF,ivec2(gl_FragCoord.xy),0);if(uC>0)o.rgb=mix(o.rgb*12.92,1.055*pow(max(o.rgb,vec3(1e-6)),vec3(1./2.4))-.055,step(.0031308,o.rgb));}', SCREEN = '#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID<<1&2,gl_VertexID&2)*2.-1.,0.,1.);}';
 const linked = new WeakMap();
-function linkOnce(gl, source) {
+export function linkOnce(gl, source) {
   let own = linked.get(gl); if (!own) linked.set(gl, own = new Map()); let p = own.get(source); if (p) return p; own.set(source, p = gl.createProgram());
   for (const [t, s] of [[gl.VERTEX_SHADER, SCREEN], [gl.FRAGMENT_SHADER, source]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); return p;
 }

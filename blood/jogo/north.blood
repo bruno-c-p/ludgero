@@ -85,6 +85,7 @@ pub fn Jogo.assemble_north(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
         _ => {
             j.north.json = Json { texto: [], nos: [] }
             j.m.north = true
+            j.carta.stale = true
             j.vida.x = 1.0e9
             j.lamp_x = 1.0e9
         }

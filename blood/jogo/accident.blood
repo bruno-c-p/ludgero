@@ -173,17 +173,17 @@ priv fn Jogo.look_at_cars(mut j: Jogo) {
         let q = j.mots[k]
         let d = hip(c.x - x, c.z - z)
         let hurt = c.dano > 0.35 || c.tomb != 0.0
-        if !wreck && (!q.lane || q.idle < (if hurt { 60.0f32 } else { 150.0f32 }) || d < 40.0 || k == j.meu || c.owned) { continue }
-        if q.lane && q.idle > 200.0 && d > 40.0 && !j.visto(c.x, c.z) {
+        if q.lane && q.idle > 200.0 && d > 40.0 && k != j.meu && (wreck || !c.owned) && !j.visto(c.x, c.z) {
             if j.clear_away(k) { i = k }
             continue
         }
+        if !wreck && (FROTA[c.tipo].moto || !q.lane || q.idle < (if hurt { 60.0f32 } else { 150.0f32 }) || d < 40.0 || k == j.meu || c.owned) { continue }
         let s = j.scene_at(c.x, c.y, c.z)
         if s == NAO { continue }
         j.accidents.scenes[s].seen = j.accidents.clock
         if wreck { j.accidents.scenes[s].serious = true }
         if c.queima() { j.accidents.scenes[s].burning = true }
-        if q.lane && !FROTA[c.tipo].caminhao {
+        if q.lane && !FROTA[c.tipo].caminhao && !FROTA[c.tipo].moto {
             let old = j.accidents.scenes[s]
             if !old.blocks || j.unit(old.car) == NAO { j.accidents.scenes[s].car = c.num }
             j.accidents.scenes[s].blocks = true
@@ -368,7 +368,7 @@ pub fn Jogo.attend(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: f32) -> b
         let stop: f32 = if passes { 0.0 } else { 12.0 }
         if passes && far < 24.0 { q.near += dt }
         let gap: f32 = if q.duty == .Tow { 0.6 } else { 3.0 }
-        let there = if passes { (ahead < 0.0f32 - FROTA[c.tipo].hz - hz - gap && far < 24.0) || q.near > (if q.duty == .Tow { 16.0f32 } else { 10.0f32 }) && c.rapidez() < 1.0 && (q.duty != .Tow || far < 13.0) } else { far < stop + 1.0 || (q.halt > 3.0 && far < 45.0) }
+        let there = if passes { (ahead < 0.0f32 - FROTA[c.tipo].hz - hz - gap && far < 24.0) || (q.duty == .Tow && ahead < -3.0 && far < 13.0 && c.rapidez() < 0.6) || q.near > (if q.duty == .Tow { 16.0f32 } else { 10.0f32 }) && c.rapidez() < 1.0 && (q.duty != .Tow || far < 13.0) } else { far < stop + 1.0 || (q.halt > 3.0 && far < 45.0) }
         if there {
             q.errand = .Working
             q.work = 0.0

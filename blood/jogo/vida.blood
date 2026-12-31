@@ -104,7 +104,7 @@ pub fn Vida.escolhe_caminhoes(mut v: Vida, x: f32, z: f32, weak: bool, segundos:
 
 priv fn Jogo.outro_caminhao(mut j: Jogo, no_transito: f32) -> u64 {
     let rodando: f32 = 0.0
-    for c in j.carros { if c.dono == .Transito && FROTA[c.tipo].caminhao { rodando += 1.0 } }
+    for i in 0..j.carros.len() { if j.carros[i].dono == .Transito && FROTA[j.carros[i].tipo].caminhao && j.mots[i].duty == .Nothing { rodando += 1.0 } }
     if rodando >= std.f32.max(2.0, std.f32.round(no_transito * CAMINHOES)) { return NAO }
     let n = j.vida.caminhoes.len()
     let ultimo = NAO
@@ -114,7 +114,7 @@ priv fn Jogo.outro_caminhao(mut j: Jogo, no_transito: f32) -> u64 {
         if !j.tem[k] { continue }
         ultimo = k
         let ja = false
-        for c in j.carros { if c.tipo == k { ja = true } }
+        for i in 0..j.carros.len() { if j.carros[i].tipo == k && j.mots[i].duty == .Nothing { ja = true } }
         if !ja { return k }
     }
     ultimo
@@ -268,7 +268,7 @@ priv fn tira_veiculos(mut j: Jogo, x: f32, z: f32) -> (f32, u64) {
             j.some(i)
             continue
         }
-        if v.dono == .Transito && d < 330.0 { na_rua += 1.0 }
+        if v.dono == .Transito && d < 330.0 && q.duty == .Nothing { na_rua += 1.0 }
         if q.vaga > 0 && q.vaga < DA_PRACA && d < 230.0 { parados += 1 }
         i += 1
     }

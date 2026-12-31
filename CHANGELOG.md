@@ -15,7 +15,7 @@
 - Se tu se esconder no meio da quadra, a viatura para na rua mais perto e os policiais vêm a pé.
 
 **Acidentes**
-- Carro destruído, moto caída no meio da rua ou gente atropelada agora chama socorro: vem uma Kombi ambulância e uma viatura, com luz e sirene, e depois um guincho leva o carro embora na prancha.
+- Carro destruído ou gente atropelada agora chama socorro: vem uma Kombi ambulância e uma viatura, com luz e sirene, e depois um guincho leva o carro embora na prancha.
 - Quem vem atrás reduz, espera, buzina e contorna quando dá. A fila se desfaz quando a pista abre.
 - Quem passa na calçada para um pouco para olhar, e sai correndo se pegar fogo ou explodir.
 - Carro largado no meio da pista por muito tempo o guincho leva. O que é teu na garagem só vai se estiver destruído, e dá para trazer de volta.

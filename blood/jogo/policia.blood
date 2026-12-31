@@ -494,7 +494,9 @@ pub fn Jogo.persegue(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: f32) {
         q.waits = 0.0
     } else if c.rapidez() < 4.0 { q.waits += dt }
     let still = !de_carro || pv < 2.0
-    if still && ((d < 20.0 && modulo(c.vf) < 5.0) || (d < WALKS_IN && q.waits > 12.0 && modulo(c.vf) < 5.0)) {
+    let floor = if q.re > 0.0 { j.m.piso_de(c.x, c.z, c.y) } else { 1 }
+    let wedged = q.re > 0.0 && d < 60.0 && (floor < 1 || floor > 3)
+    if still && (wedged || (d < 20.0 && modulo(c.vf) < 5.0) || (d < WALKS_IN && q.waits > 12.0 && modulo(c.vf) < 5.0)) {
         j.let_out(mut c, mut q)
         return
     }

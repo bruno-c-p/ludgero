@@ -1,5 +1,5 @@
 import { GAME, VEHICLE } from '../../game/js/readouts.js';
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import { abre, g, officers, V } from './cidade.mjs'; import { meu, monta } from './pista.mjs';
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { abre, anda, g, officers, V } from './cidade.mjs'; import { meu, monta } from './pista.mjs';
 
 const THIN_WALLS = [[70.174, -171.377, -.715], [-29.891, -363.487, .851], [-85.353, -388.136, 2.422], [-65.376, -453.328, -.712], [-143.639, -417.072, -2.304], [-141.529, -109.579, .846], [313.142, -234.276, 2.446], [314.234, -348.045, 1.006]];
 const FUSCA = 2, HALF = .78, DT = 1 / 30, step = seconds => { for (let t = 0; t < seconds; t += DT) { g.e.jogo_perdoa(g.j); g.e.jogo_simula(g.j, DT); } };
@@ -34,6 +34,17 @@ test('"Ir pra lá" onto a building puts the player outside it', () => {
     const d = Math.hypot(g.n(GAME.x) - p[0], g.n(GAME.z) - p[1]); if (d > .1) inside.push(`${x}, ${z}: a wall pushed the player ${d.toFixed(2)} m`);
   }
   assert.deepEqual(inside, []);
+});
+
+test('"Ir pra lá" to a shop arrives where the player can use it', t => {
+  abre(); if (!g.textos[13]) anda(20); const bad = [], at = () => [g.n(GAME.x), g.n(GAME.y), g.n(GAME.z)], shops = g.textos[13].split('\n').filter(Boolean).map(l => l.split('\t')).map(([x, z, , name], i) => ({ i, x: +x, z: +z, name }));
+  for (const s of shops) {
+    g.e.jogo_destino(g.j, s.x, s.z, 1); g.e.jogo_ir(g.j); g.passo(.05); g.pronto(); const a = at(); anda(15); const pushed = Math.hypot(g.n(GAME.x) - a[0], g.n(GAME.z) - a[2]), near = g.n(GAME.nearShop);
+    g.vai(s.x, s.z, 0, 15); anda(10); const b = at(), blocked = [.4, .8, 1.2, 1.6].filter(up => g.e.jogo_parede(g.j, a[0], a[1] + up, a[2], b[0], b[1] + up, b[2]) < 1);
+    const why = [near !== s.i && `out of reach, near shop ${near}`, pushed > .1 && `a wall pushed the player ${pushed.toFixed(2)} m`, Math.hypot(b[0] - s.x, b[2] - s.z) > 1.2 && 'its point is inside something', Math.abs(a[1] - b[1]) > .9 && `${(a[1] - b[1]).toFixed(2)} m above its point`, blocked.length && `something stands between, ${blocked} m up`].filter(Boolean);
+    if (why.length) bad.push(`${s.name} at ${s.x}, ${s.z}: ${why.join(', ')}`);
+  }
+  t.diagnostic(`${shops.length} shops`); assert.ok(shops.length >= 30, `only ${shops.length} shops: the case proves nothing`); assert.deepEqual(bad, []);
 });
 
 test('570c4930: no officer is let out of a patrol car through a wall', t => {

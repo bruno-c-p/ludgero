@@ -118,7 +118,7 @@ const CASOS = {
   },
   async 'balcão: Fechar mostra a tecla ou o botão do aparelho em uso, e ele fecha'() {
     const j = await jogador({}, '&teste'), { p } = j, aberto = () => p.locator('#balcao').isVisible(), tecla = () => p.locator('#balcaox kbd:visible').allInnerTexts(), abre = async f => { await f(); await p.locator('#balcao').waitFor({ timeout: 10e3 }); }, fecha = () => p.locator('#balcao').waitFor({ state: 'hidden', timeout: 10e3 });
-    await p.evaluate(async () => { T.e.jogo_estado(T.jogo, 1); T.e.jogo_vai(T.jogo, -9.7, -74.2, 0, 15); window.PARADO = 0; }); await p.locator('#chega').waitFor({ timeout: 30e3 });
+    await p.evaluate(async () => { T.e.jogo_estado(T.jogo, 1); T.e.jogo_vai(T.jogo, -6.4, -77.7, 0, 15); window.PARADO = 0; }); await p.locator('#chega').waitFor({ timeout: 30e3 });
     await abre(() => aperta(p, 'KeyE')); assert.deepEqual(await tecla(), ['E']); await aperta(p, 'KeyE'); await fecha(); await abre(() => p.evaluate(() => aperta(2))); assert.deepEqual(await tecla(), ['B']); await p.evaluate(() => aperta(1)); await fecha(); assert.equal(await aberto(), false); return j;
   },
   async 'gamepad: a short Start pauses even while the GPU is behind'() {

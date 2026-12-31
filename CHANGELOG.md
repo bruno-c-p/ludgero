@@ -11,6 +11,12 @@
 
 ## 0.5.0 (30/12/2026)
 
+**Salas de 32**
+- Cada sala agora cabe 32 pessoas. Quem está perto aparece com o mesmo detalhe de antes, e quem está longe continua no mapa e na lista.
+- A lista da sala mostra todo mundo que entrou e quantas vagas sobraram.
+- Com muita gente na mesma direção, só aparecem os nomes que dá para ler, começando por quem está mais perto.
+- Quem entrou enquanto tu estava em outra aba não aparece mais dentro da igreja quando tu volta, e a hora da sala fica certa na hora.
+
 **Garagem de verdade**
 - Agora dá para comprar carro, moto e caminhão com o dinheiro do jogo: entra no veículo, abre a oficina e vai na aba Garagem. Ele fica guardado, com tudo que tu mexer, e volta quando tu abrir o jogo de novo.
 - Mexer continua de graça, mas só o que é teu fica na garagem. Quem já tinha carro guardado não perde nenhum.

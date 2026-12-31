@@ -8,7 +8,7 @@ export const patchBridge = (source, options) => change(source, [
 
 export const patchForPlay = (source, options) => change(source, [
   ['const gl = remote?.gl ||', `const webgpu = await (await import('/webgpu/play/start.mjs')).start(tela, ${JSON.stringify(options)}), gl = webgpu?.gl || remote?.gl ||`],
-  ['poupa(gl, !(', 'poupa(gl, !webgpu && !('],
+  ['poupa(gl, !', 'poupa(gl, !webgpu && !'],
   ['compressorDe(gl, gl.compressor)', 'webgpu ? webgpu.compressor : compressorDe(gl, gl.compressor)'],
   ...source.includes('buildEarly') ? [['ajudantes.forEach(lend); await buildEarly(program);', 'ajudantes.forEach(lend); if (!webgpu) await buildEarly(program);']] : [],
   ['return !!window.PARADO || cercas.length < 2;', 'return !!window.PARADO || !webgpu?.busy() && cercas.length < 2;'],

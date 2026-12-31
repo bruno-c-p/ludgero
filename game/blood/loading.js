@@ -1,4 +1,4 @@
-const TOUCH = matchMedia('(pointer:coarse)').matches || new URLSearchParams(location.search).has('toque');
+import { TOUCH } from './drawing.js?v=';
 /** @type {[name: string, seconds: number, text: string][]} */
 const STAGES = [
   ['game', 3, 'Baixando o jogo'],

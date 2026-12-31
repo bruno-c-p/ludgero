@@ -1,6 +1,6 @@
-import { SMALL } from './drawing.js?v=';
+import { SMALL, off } from './drawing.js?v=';
 import { SOMAS, CEDO, CEDO_CELULAR, CEDO_COMPUTADOR, WASM } from './somas.js?v=';
-const base = new URL('.', import.meta.url), qs = new URLSearchParams(location.search), sem = (qs.get('sem') || '').split(',');
+const base = new URL('.', import.meta.url);
 const somas = new Map(); for (const [pasta, l] of Object.entries(SOMAS)) for (const x of l.split('|')) { const [n, s] = x.split(' '); somas.set(pasta + n, s); }
 export const VERSAO = WASM, existe = u => somas.has(u);
 const endereco = u => { const s = somas.get(u); return new URL(s ? u + '?v=' + s : u, base); };
@@ -30,7 +30,7 @@ async function vigia(u, o, usa) {
   } finally { abertos.delete(a); }
 }
 const PRIMEIROS = new Set([CEDO, CEDO_CELULAR, CEDO_COMPUTADOR].flat().flatMap(x => x.split(/[|;]/)));
-const gemeo = (() => { try { new DecompressionStream('brotli'); } catch { return u => u; } return u => { const g = u.replace(/\.(bin|json)$/, '.b.bin'); return !sem.includes('brotli') && somas.has(g) ? g : u; }; })();
+const gemeo = (() => { try { new DecompressionStream('brotli'); } catch { return u => u; } return u => { const g = u.replace(/\.(bin|json)$/, '.b.bin'); return !off('brotli') && somas.has(g) ? g : u; }; })();
 async function baixa(u, k = 0, urge = URGE) {
   let cortes = 0;
   for (; ; k++) try {
@@ -48,11 +48,11 @@ const traz = c => c.l.length === 1 ? baixa(c.l[0].u).then(c.l[0].ok, c.l[0].nao)
 const comeca = c => { indo++; traz(c).then(() => { indo--; faltam[c.g]--; ultimo = performance.now(); anda(); }); };
 const anda = () => { while (indo < JUNTOS && espera.length) { const c = espera[0]; if (faltam.slice(0, c.g).some(n => n > 2)) return; espera.shift(); comeca(c); } };
 export function busca(u, k = 0) { const c = adiantados.get(u); if (!c || k) return baixa(u, k); adiantados.delete(u); return c.p; }
-if (!sem.includes('cedo')) {
+if (!off('cedo')) {
   const celular = SMALL, so = celular ? CEDO_CELULAR : CEDO_COMPUTADOR;
   for (const [letra, turnos] of /** @type {[string, string[]][]} */ ([['D', CEDO], [celular ? 'L' : 'P', so]])) turnos.forEach((x, g) => { if (x) x.split(';').forEach((t, i) => {
     const l = t.split('|').map(u => { const a = /** @type {{ u: string, p: Promise<Blob>, ok: (b: Blob) => void, nao: (x: unknown) => void }} */ ({ u }); a.p = new Promise((ok, nao) => { a.ok = ok; a.nao = nao; }); a.p.catch(() => { }); adiantados.set(u, a); return a; });
-    for (const c of l.length > 1 && sem.includes('pacotes') ? l.map(a => [a]) : [l]) { espera.push({ l: c, g, nome: `pac/${letra}${g}.${i}.bin` }); faltam[g]++; }
+    for (const c of l.length > 1 && off('pacotes') ? l.map(a => [a]) : [l]) { espera.push({ l: c, g, nome: `pac/${letra}${g}.${i}.bin` }); faltam[g]++; }
   }); });
   espera.sort((a, b) => a.g - b.g);
 }

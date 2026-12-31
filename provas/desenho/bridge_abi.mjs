@@ -18,7 +18,7 @@ const M = muta({
   A5: ['painel.js', 'const $ = i => document', 'e.jogo_que_nao_ha(jogo); const $ = i => document'],
   A6: ['painel.js', 'const $ = i => document', 'e.jogo_abriu(jogo, 1); const $ = i => document'],
   A7: ['painel.js', 'const $ = i => document', 'e.jogo_abriu(0); const $ = i => document'],
-  A8: ['ponte.js', "if ((qs.get('sem')", "// if ((qs.get('sem')"],
+  A8: ['ponte.js', "if (off('longe')", "// if (off('longe')"],
   A9: ['painel.js', 'const $ = i => document', 'e.jogo_numero(jogo, 77); const $ = i => document'],
 });
 const EXPECTED = M.espera({ A1: 'PROVED', A2: 'PROVED', A3: 'PROVED', A5: 'PROVED', A6: 'PROVED', A7: 'PROVED', A8: 'PROVED', A9: 'PROVED' });

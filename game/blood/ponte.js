@@ -15,7 +15,7 @@ import { pergunta } from '../js/dialogo.js';
 import { recoveredCrash as queda, startJournal, gpuLost, checkPreviousRun, trackGpuMemory } from './diario.js?v=';
 import { createPace } from './pace.js?v=';
 import { createGpuTimer } from './gpu_time.js?v=';
-import { TOUCH, LIGHT, SMALL, ULTRA } from './drawing.js?v=';
+import { TOUCH, LIGHT, SMALL, ULTRA, off } from './drawing.js?v=';
 import { adaptResolution, COMPUTER_STEPS, PHONE_STEPS, WEAK_STEPS, rateOf60, firstStep, profileKey } from './resolution.js?v=';
 import { nomeDaPlaca, formatoDaCena, placaFraca, pinta } from './aparelho.js?v=';
 import { extractTables, uploadTables } from './tabelas.js?v=';
@@ -66,7 +66,7 @@ const FRACO = qs.has('fraco') ? qs.get('fraco') !== '0' : LIGHT || ULTRA || ANDR
 const WEAK_PHONE = DEDO && FRACO, release = a => { if (WEAK_PHONE) (a.buffer || a).transfer?.(0); };
 window.PLACA = () => `${PLACA}${ULTRA ? ' · ultra leve' : FRACO ? ' · luz curta' : ''} · cor ${CENA?.cor === gl.R11F_G11F_B10F ? 'R11F' : 'RGBA16F'} ${BORDAS}x · compressão ${comprime()} · ${recusados.length ? recusados.length + ' desenhos recusados: ' + recusados[0] : 'nenhum desenho recusado'}${remote ? remote.gl ? ' · desenho em um worker' : ' · worker recusado: ' + remote.reason : ''}`;
 { const pv = gl.getExtension('WEBGL_provoking_vertex'); if (pv) pv.provokingVertexWEBGL(pv.FIRST_VERTEX_CONVENTION_WEBGL); }
-const atributo = poupa(gl, !(qs.get('sem') || '').split(',').includes('poupa'));
+const atributo = poupa(gl, !off('poupa'));
 const counter = DEDO ? trackGpuMemory(gl) : null, placar = counter && { totals: counter.totals, para: () => { if (custo_) counter.stop(); } }; let quadros = 0, fase = -1;
 const marca = placar ? startJournal(SAIU, () => ({ etapa: window.READY ? comando?.estado() === 'play' ? 'jogando' : 'no menu, cidade pronta' : ditos[0] || (e ? 'cidade montada, preparando os desenhos' : 'baixando o programa'), fase, faltam, quadros, malhas: Math.round(placar.totals.meshes), fotos: Math.round(placar.totals.textures), alvos: Math.round(placar.totals.targets), pico: Math.round(placar.totals.peak), wasm: e ? Math.round(e.memory.buffer.byteLength / 1048576) : 0, tela: `${TELA.w}×${TELA.h}, desenha ${tela.width}×${tela.height}`, comprime: comprime(), placa: PLACA })) : () => {};
 if (!CENA) throw await new Promise(() => { });
@@ -103,7 +103,7 @@ const comRecorte = (b, c) => new Blob([Uint32Array.of(0x53415544, b.size ?? b.by
 /** @type {ImageBitmapOptions} */
 const OPCAO = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }, pedidas = new Map(); const ajuda = qs.get('ajudantes') || (DEDO || qs.has('leve') ? '1d' : '3'), soDados = ajuda.endsWith('d'); let ajudantes = [], pedida = 0, vagas = Math.min(8, parseInt(ajuda) || 0);
 function dispensa(ficam = Math.min(1, vagas)) { vagas = ficam; for (const w of ajudantes.splice(ficam)) { w.terminate(); for (const [k, x] of pedidas) if (x.w === w) { clearTimeout(x.silence); pedidas.delete(k); x.ok(null); } } }
-if (window.Worker && !(qs.get('sem') || '').split(',').includes('ajudantes')) try {
+if (window.Worker && !off('ajudantes')) try {
   for (let k = vagas; k--;) { const w = /** @type {Worker & { n: number, capable?: boolean }} */ (new Worker(new URL('./ajudantes.js?v=', import.meta.url))); w.n = 0; w.onmessage = ({ data: [k, r] }) => { if (!k) { if (ajudantes.length < vagas) { ajudantes.push(w); lend(w); } else w.terminate(); return; } w.n--; const x = pedidas.get(k); if (!x) return; clearTimeout(x.silence); pedidas.delete(k); x.ok(r); }; w.onerror = () => dispensa(0); }
 } catch { ajudantes = []; }
 const SILENCE = 20000;
@@ -138,7 +138,7 @@ function apertaCeu(t, w, h) {
 }
 let Q = Math.min(2, Math.max(0, +((queda ? 0 : qs.get('q')) ?? opt.q) | 0));
 const daRoupa = u => (celular || Q < 2) && u.replace(/gente\/(?=n?\d\d\.webp$)/, 'gente/m/'), qualFoto = u => { const m = daRoupa(u); return m && existe(m) ? m : u; };
-const semPilha = (qs.get('sem') || '').split(',').includes('pilha');
+const semPilha = off('pilha');
 const relevo = new Set();
 const acaba = b => { const { solta } = b, s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), ate = performance.now() + 1000; b.close(); gl.flush(); const ve = () => { if (s && gl.getSyncParameter(s, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() < ate) return void setTimeout(ve, 4); gl.deleteSync(s); solta(); }; setTimeout(ve); };
 const sobe = (id, t, fmt, dona = O[t]) => b => poeNaFila(() => {
@@ -163,7 +163,7 @@ const quartos = (us, id, t, fmt, dona = O[t]) => { let n = 0; return Promise.all
 const celular = SMALL, encolhe = k => async b => { if (k < 2) return b; const c = await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', resizeWidth: b.width / k, resizeHeight: b.height / k, resizeQuality: 'medium' }); b.close(); return c; };
 const falha = id => x => { console.error(x); if (!window.READY) { diga(0, 'Não consegui baixar uma parte da cidade. Recarrega a página.'); parou = true; } else painel?.toast('Uma imagem não chegou. Recarrega a página.', 8); };
 let pulando = false;
-const corta = (qs.get('sem') || '').split(',').filter(x => /^(postes|farois|brilho|pocas|mescla)$/.test(x)).map(x => `#define SEM_${x.toUpperCase()}\n`).join('');
+const corta = ['postes', 'farois', 'brilho', 'pocas', 'mescla'].filter(off).map(x => `#define SEM_${x.toUpperCase()}\n`).join('');
 const juntos = gl.getExtension('WEBGL_multi_draw'), recorta = gl.getExtension('EXT_clip_control'); let contrario = 0;
 const medido = guarda.get('blood_partes', null), interrompido = !!medido?.T && !medido.fim;
 const custo_ = qs.has('custo') && !interrompido ? await import('./custo.js?v=') : null;
@@ -238,7 +238,7 @@ const downloading = setInterval(() => stage('game', null, megabytes()), 250); pr
 e = /** @type {any} */ (await WebAssembly.instantiate(program, { env: /** @type {any} */ (env) })).exports; e.__wasm_call_ctors?.(); nota('compilado'); jogo = e.jogo_novo(); await programs.until(0);
 if (gl.isContextLost()) await new Promise(() => { });
 programs.until(SCENE).then(() => acorda()); nota('nascido'); e.jogo_forma(jogo, +guarda.get('forma', 0) || 0); const WEIGHT = +qs.get('peso') || (FRACO ? 4 : DEDO || qs.has('leve') ? 2 : 1); e.jogo_peso(jogo, WEIGHT); e.jogo_first_body(jogo, currentBody(guarda)); if (WEAK_PHONE) e.jogo_weak_phone(jogo, 1); if (ULTRA) e.jogo_simple_shadows(jogo, 1);
-  if ((qs.get('sem') || '').split(',').includes('longe')) e.jogo_sem_longe(jogo); if ((qs.get('sem') || '').split(',').includes('perto')) e.jogo_sem_perto(jogo); if ((qs.get('sem') || '').split(',').includes('guarda')) e.jogo_sem_guarda(jogo); if ((qs.get('sem') || '').split(',').includes('oculto')) e.jogo_sem_oculto(jogo, 1);
+  if (off('longe')) e.jogo_sem_longe(jogo); if (off('perto')) e.jogo_sem_perto(jogo); if (off('guarda')) e.jogo_sem_guarda(jogo); if (off('oculto')) e.jogo_sem_oculto(jogo, 1);
 const TESTE = qs.has('teste') && ['localhost', '127.0.0.1'].includes(location.hostname), MEDE = qs.has('medir'), dedo = DEDO;
 const poeQ = () => e.jogo_qualidade(jogo, Math.min(Q, step.quality, dedo && !window.READY ? 1 : 2));
 const ESCALA_CEL = .675, MAXIMO_CEL = 1.5, BASE = () => Math.min(devicePixelRatio, 2), porCento = x => Math.min(100, Math.round(x * BASE() / devicePixelRatio * 100));

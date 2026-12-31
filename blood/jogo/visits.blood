@@ -34,7 +34,7 @@ pub struct Gate { pub road: u64, pub d: f32, pub side: f32, pub hours: Hours }
 
 pub struct Town { pub gates: Vec<Gate>, pub works: Vec<bool>, near: Vec<u64>, inside: Vec<f32>, turn: u64, gets_up: [f32; 20], pub bag: u32, walks: Vec<Vec<f32>>, so: Sorte, visitors: Sorte, wait: u32, x: f32, z: f32, crowd: f32 }
 
-pub fn Town.new() -> Town { Town { gates: [], works: [], near: [], inside: [], turn: 0, gets_up: [0.0f32; 20], bag: 0, walks: [], so: Sorte { s: 31337 }, visitors: Sorte { s: 377 }, wait: SETTLES_IN, x: 1.0e9, z: 0.0, crowd: 0.0 } }
+pub fn Town.new() -> Town { Town { gates: [], works: [], near: [], inside: [], turn: 0, gets_up: [0.0f32; 20], bag: 0, walks: [], so: Sorte { s: 31337 }, visitors: Sorte { s: 58 }, wait: SETTLES_IN, x: 1.0e9, z: 0.0, crowd: 0.0 } }
 
 pub fn Visit.number(v: Visit) -> f32 {
     match v {

@@ -299,6 +299,7 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
         let cr = std.f32.sqrt(std.f32.max(0.0, 1.0f32 - igual * igual))
         let la = modulo(igual) * o.hx + cr * o.hz
         let lo = modulo(igual) * o.hz + cr * o.hx
+        if q.re > 0.0 && q.px < 1.0e8 && c.vf < -0.3 && o.dono == .Transito && f < 0.0 && 0.0f32 - f - v.hz - lo < 0.8 + vf * vf / 12.0 && l < v.hx + la + 0.1 { atras = true }
         if o.dono == .Ninguem && o.v < 0.5 && f < v.hz + lo - 1.0 {
             let folga = 0.0f32 - f - v.hz - lo
             if folga < -0.5 { if l < v.hx + la + 1.2 { ombro = true } } else if folga < 0.8 + vf * vf / 12.0 && l < v.hx + la + 0.1 { atras = true }

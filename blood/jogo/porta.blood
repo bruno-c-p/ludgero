@@ -150,6 +150,7 @@ pub struct Embarque {
     pub tem: bool = false, pub i: u64 = 0, pub passo: Passo_ = .Anda, p: [[f32; 2]; 6] = [[0.0f32; 2]; 6], n: u64 = 0, k: u64 = 0
     t: f32 = 0.0, total: f32 = 0.0, pub s: f32 = 0.0, lado: f32 = 1.0, corre: bool = false, pub tomei: bool = false, solto: [bool; 2] = [false; 2], preso: bool = false
     saiu: [u32; 2] = [0u32; 2], anchor: [f32; 2] = [0.0f32; 2]
+    seat: u64 = 0
 }
 
 const T_MACA: f32 = 0.20
@@ -266,6 +267,48 @@ pub fn Jogo.vai_ate(mut j: Jogo, c: u64) {
     j.carros[c].mao = true
     j.pol.arma = false
     j.embarque = e
+}
+
+priv fn Jogo.vao_do(j: Jogo, v: Carrinho, e: Embarque, s: f32, hq: f32) -> Pose_ {
+    let fi = FROTA[v.tipo]
+    if e.seat == 0 { j.no_vao(v, s, e.lado, fi.banco, true, hq) } else { j.no_vao(v, s, e.lado, fi.caronas[e.seat - 1], false, hq) }
+}
+
+const STILL: f32 = 1.0
+
+priv fn Jogo.passenger_side(mut j: Jogo, i: u64, seat: u64) -> f32 {
+    let v = j.carros[i]
+    let fi = FROTA[v.tipo]
+    if seat != 1 || fi.moto || v.rapidez() > STILL || modulo(v.roll) > 0.6 { return 0.0 }
+    let lado: f32 = if fi.caronas[0][0] < 0.0 { -1.0 } else { 1.0 }
+    if j.ao_pe(i, (fi.hx + 0.65) * lado, fi.caronas[0][2]).2 { lado } else { 0.0 }
+}
+
+pub fn Jogo.board_beside(mut j: Jogo, i: u64, seat: u64) -> bool {
+    let lado = j.passenger_side(i, seat)
+    if lado == 0.0 { return false }
+    let e = Embarque { tem: true, i, lado, seat }
+    if !j.traca(mut e, i) { return false }
+    j.pol.arma = false
+    j.embarque = e
+    true
+}
+
+pub fn Jogo.leave_beside(mut j: Jogo, i: u64) -> bool {
+    let seat = j.lugar
+    let lado = j.passenger_side(i, seat)
+    if lado == 0.0 { return false }
+    let v = j.carros[i]
+    j.carona = .None
+    j.corpo = Corpo { av: j.av }
+    j.eu = Pessoa { x: v.x, y: v.y, z: v.z, yaw: v.yaw }
+    j.embarque = Embarque { tem: true, i, passo: .Desce, s: 1.0, lado, seat }
+    let q = j.vao_do(v, j.embarque, 1.0, 1.0)
+    let o = ao_lado(v, q.x, q.z)
+    j.eu.x = o[0]
+    j.eu.z = o[1]
+    j.eco(PORTA, v.x, v.y + 1.0, v.z, 0.0)
+    true
 }
 
 pub fn Jogo.desiste_do_roubo(mut j: Jogo) {
@@ -403,7 +446,7 @@ pub fn Jogo.posa_embarque(mut j: Jogo) -> bool {
     let v = j.carros[e.i]
     let hq = j.gente.av[j.av].hq
     if e.passo == .Senta || e.passo == .Desce {
-        let q = j.no_vao(v, e.s, e.lado, FROTA[v.tipo].banco, true, hq)
+        let q = j.vao_do(v, e, e.s, hq)
         j.gente.posa_montado(j.av, 1.0, q.t, lugar(0.0, v.y - j.eu.y + v.bh + v.regulado().0 * e.s, 0.0, 0.0, 0.0, 0.0), 0)
         return true
     }
@@ -544,7 +587,13 @@ pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
         return
     }
     e.total += dt
-    if (v.dono != .Ninguem && !saindo) || v.morreu() || j.caido > 0.0 || j.pol.fim > 0.0 || v.rapidez() > 5.0 || e.total > 12.0 {
+    if e.seat > 0 && !saindo && e.passo != .Anda && v.dono == .Amigo && v.rapidez() > STILL {
+        j.embarque.tem = false
+        j.sit_beside(e.i, e.seat)
+        return
+    }
+    let lost = if e.seat == 0 { v.dono != .Ninguem } else { v.dono != .Amigo || !j.seat_is_free(e.i, e.seat) }
+    if (lost && !saindo) || v.morreu() || j.caido > 0.0 || j.pol.fim > 0.0 || v.rapidez() > 5.0 || e.total > 12.0 {
         j.embarque.tem = false
         j.eu.y = j.pisa_em(j.eu.x, j.eu.z, j.eu.y)
         return
@@ -631,7 +680,7 @@ pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
         }
         .Chega => {
             j.carros[e.i].abre_porta(e.lado, 1.0, 0.5)
-            let q = j.no_vao(v, 0.0, e.lado, FROTA[v.tipo].banco, true, 1.0)
+            let q = j.vao_do(v, e, 0.0, 1.0)
             if j.caminha(ao_lado(v, q.x, q.z), std.f32.min(2.2f32 + v.rapidez(), 5.2), dt) {
                 e.t = 0.0
                 e.s = 0.0
@@ -639,12 +688,12 @@ pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
             }
         }
         .Senta => {
-            e.s = std.f32.min(1.0, e.s + dt / (if e.lado > 0.0 { T_SENTA } else { 1.05f32 }))
+            e.s = std.f32.min(1.0, e.s + dt / (if e.lado > 0.0 || e.seat > 0 { T_SENTA } else { 1.05f32 }))
             j.carros[e.i].abre_porta(e.lado, 1.0, 0.05)
         }
         .Desce => {
             j.carros[e.i].abre_porta(e.lado, limita(e.t / 0.3, 0.0, 1.0), 0.35)
-            if e.t > 0.22 { e.s = std.f32.max(0.0, e.s - dt / (if e.lado > 0.0 { T_DESCE } else { 1.05f32 })) }
+            if e.t > 0.22 { e.s = std.f32.max(0.0, e.s - dt / (if e.lado > 0.0 || e.seat > 0 { T_DESCE } else { 1.05f32 })) }
             if e.s <= 0.0 {
                 e.t = 0.0
                 e.passo = .Larga
@@ -674,7 +723,7 @@ pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
     }
     j.embarque = e
     if e.passo == .Senta || e.passo == .Desce {
-        let q = j.no_vao(v, e.s, e.lado, FROTA[v.tipo].banco, true, 1.0)
+        let q = j.vao_do(v, e, e.s, 1.0)
         let o = ao_lado(v, q.x, q.z)
         j.eu.vx = 0.0
         j.eu.vz = 0.0
@@ -684,7 +733,7 @@ pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
         j.eu.yaw = volta(v.yaw + q.d)
         if e.passo == .Senta && e.s >= 1.0 {
             j.embarque.tem = false
-            j.toma(e.i)
+            if e.seat == 0 { j.toma(e.i) } else { j.sit_beside(e.i, e.seat) }
         }
     } else if e.passo != .Anda { j.eu.y = chega(j.eu.y, j.pisa_em(j.eu.x, j.eu.z, v.y), 14.0, dt) }
     j.leva_refem(0, sentado)

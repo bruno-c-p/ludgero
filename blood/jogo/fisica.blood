@@ -680,6 +680,9 @@ pub fn Carrinho.sorteia(mut c: Carrinho) -> f32 {
 }
 
 pub const ARMA_PULO: f32 = 0.13
+const EASE_OFF: f32 = 12.0
+const BRAKE: f32 = 9.0
+const STROLL_BRAKE: f32 = 4.6
 
 @derive(Copy)
 pub struct Pessoa {
@@ -714,8 +717,8 @@ pub fn Pessoa.guia(mut p: Pessoa, dx: f32, dz: f32, sp: f32, dt: f32) {
     }
     let s = std.f32.min(p.vs, v + 1.6)
     if sp > 0.1 { p.calma = s < 2.2 && sp < 2.2 }
-    let a: f32 = if s < alvo { if p.calma { 6.5 } else if s < 3.0 { 17.0 } else { 7.5 } } else if s > 4.0 { 12.0 } else if p.calma && sp <= 0.1 { 4.6 } else { 17.0 }
-    p.freia = if sp > 0.1 { 0.0 } else if s > 4.0 { (s * s - 16.0) / 24.0 + 16.0 / 34.0 } else { s * s / 34.0 }
+    let a: f32 = if s < alvo { if p.calma { 6.5 } else if s < 3.0 { 17.0 } else { 7.5 } } else if s > 4.0 { EASE_OFF } else if sp > 0.1 { 17.0 } else if p.calma { STROLL_BRAKE } else { BRAKE }
+    p.freia = if sp > 0.1 { 0.0 } else if s > 4.0 { (s * s - 16.0) / (2.0 * EASE_OFF) + 8.0 / BRAKE } else { s * s / (2.0f32 * (if p.calma { STROLL_BRAKE } else { BRAKE })) }
     s += limita(alvo - s, a * dt * -1.0, a * dt)
     p.vs = s
     let (sy, cy) = std.f32.sin_cos(p.yaw)

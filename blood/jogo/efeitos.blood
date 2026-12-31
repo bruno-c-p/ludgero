@@ -286,7 +286,8 @@ priv fn Jogo.brilhos(mut j: Jogo) {
         let (s, c) = std.f32.sin_cos(v.yaw)
         let a = std.f32.sin(j.tempo * 13.0) > 0.0
         let l: f32 = if a { 0.21 } else { -0.21 }
-        let cor: [f32; 3] = if a { [1.0, 0.05, 0.04] } else { [0.08, 0.16, 1.0] }
+        if v.tows() && !a { continue }
+        let cor: [f32; 3] = if v.tows() { [1.0, 0.5, 0.04] } else if a { [1.0, 0.05, 0.04] } else { [0.08, 0.16, 1.0] }
         for (tam, forca) in [(1.1f32, 0.10f32), (4.5f32, 0.022f32)] { for q in [v.x + c * l - s * 0.1, v.y + v.bh + FROTA[v.tipo].h + 0.08, v.z - s * l - c * 0.1, tam, cor[0], cor[1], cor[2], 0.0f32 - forca * noite] { j.efeitos.copias.push(q) } }
     }
     if j.drone.est != .Guardado && !j.drone.filma() && j.drone.acesa() { for q in [j.drone.x, j.drone.y, j.drone.z, 0.7f32, 0.9f32, 1.0f32, 0.95f32, -0.07f32 * noite] { j.efeitos.copias.push(q) } }

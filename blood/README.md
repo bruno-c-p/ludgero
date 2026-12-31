@@ -55,6 +55,7 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/carta.blood` | the corner minimap and the street name |
 | `jogo/policia.blood` | crime, stars, patrol cars, officers, punching, pistol, health and waking up afterwards |
 | `jogo/chase.blood` | how an officer on foot gets around buildings: one search shared by all officers spreads from the player, a fixed amount per frame, and each officer follows the straightened path. An officer with no way to the player gives up, and walks back to the nearest patrol car that is standing still |
+| `jogo/accident.blood` | what happens after a crash: twice a second it looks for wrecks, people knocked down and cars left in a lane, and sends an ambulance, a patrol car and a tow truck, which are ordinary traffic that follows `Ruas.leads` to the scene. Whoever simulates the wreck simulates the response, so a room needs no message for it |
 | `jogo/rota.blood` | shortest path along the streets, used by the patrol cars |
 | `jogo/entrega.blood` | motorcycle delivery: restaurants, customer draw, deadline, tip, backpack and arrow |
 | `jogo/drone.blood` | launching, flying, returning to the hand, and the arm poses |

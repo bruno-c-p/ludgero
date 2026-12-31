@@ -1047,7 +1047,7 @@ priv fn Jogo.conta_rua(mut j: Jogo, mut o: Vec<u8>, t: f64, ms: f64, perto: f32)
         poe_lista(mut o, a[0..12], 2)
         escreve(mut o, ",$marcas,")
         poe_lista(mut o, a[12..15], 2)
-        if inteiro { escreve(mut o, ",{\"c\":${c.cor},\"g\":${j.mots[i].gente},\"d\":$dono${if dono > 2 { ",\"f\":1" } else { "" }}${if c.ka | c.kb != 0 { ",\"ka\":${c.ka},\"kb\":${c.kb}" } else { "" }}${if c.lata != 0 { ",\"l\":${c.lata}" } else { "" }}}") }
+        if inteiro { escreve(mut o, ",{\"c\":${c.cor},\"g\":${j.mots[i].gente},\"d\":$dono${if dono > 2 || j.mots[i].duty != .Nothing { ",\"f\":1" } else { "" }}${if c.ka | c.kb != 0 { ",\"ka\":${c.ka},\"kb\":${c.kb}" } else { "" }}${if c.lata != 0 { ",\"l\":${c.lata}" } else { "" }}}") }
         o.push(']')
         n += 1
         f.f = a
@@ -1470,15 +1470,19 @@ priv fn Jogo.tira_podres(mut j: Jogo, t: f64) {
         if !c.sala || c.longe > 0 || c.dono == .Jogador || !c.morreu() || i == j.meu || j.mots[i].fixo > 0 || (j.embarque.tem && j.embarque.i == i) { continue }
         let k = j.sala.fio_de(c.nid)
         if j.sala.fios[k].podre == 0.0 { j.sala.fios[k].podre = t }
-        if t - j.sala.fios[k].podre < 45000.0 { continue }
-        let v: Vec<u8> = []
-        escreve(mut v, "{\"t\":\"x\",\"id\":")
-        poe_nid(mut v, c.nid)
-        v.push('}')
-        j.conta_sala(v)
+        if j.mots[i].towed > 0 || t - j.sala.fios[k].podre < (if j.mots[i].lane { 200000.0f64 } else { 45000.0 }) { continue }
+        j.scrap(i)
         j.some(i)
         return
     }
+}
+
+pub fn Jogo.scrap(mut j: Jogo, i: u64) {
+    let v: Vec<u8> = []
+    escreve(mut v, "{\"t\":\"x\",\"id\":")
+    poe_nid(mut v, j.carros[i].nid)
+    v.push('}')
+    j.conta_sala(v)
 }
 
 priv fn Jogo.mudei(mut j: Jogo, t: f64, perto: f32) -> bool {

@@ -104,7 +104,7 @@ pub fn Vida.escolhe_caminhoes(mut v: Vida, x: f32, z: f32, weak: bool, segundos:
 
 priv fn Jogo.outro_caminhao(mut j: Jogo, no_transito: f32) -> u64 {
     let rodando: f32 = 0.0
-    for c in j.carros { if c.dono == .Transito && FROTA[c.tipo].caminhao { rodando += 1.0 } }
+    for i in 0..j.carros.len() { if j.carros[i].dono == .Transito && FROTA[j.carros[i].tipo].caminhao && j.mots[i].duty == .Nothing { rodando += 1.0 } }
     if rodando >= std.f32.max(2.0, std.f32.round(no_transito * CAMINHOES)) { return NAO }
     let n = j.vida.caminhoes.len()
     let ultimo = NAO
@@ -114,7 +114,7 @@ priv fn Jogo.outro_caminhao(mut j: Jogo, no_transito: f32) -> u64 {
         if !j.tem[k] { continue }
         ultimo = k
         let ja = false
-        for c in j.carros { if c.tipo == k { ja = true } }
+        for i in 0..j.carros.len() { if j.carros[i].tipo == k && j.mots[i].duty == .Nothing { ja = true } }
         if !ja { return k }
     }
     ultimo
@@ -141,7 +141,7 @@ priv fn reparte(l: [u64], u: f32, f: f32, tem: [bool]) -> u64 {
 
 pub fn Ficha.segunda_cor(f: Ficha, cor: u32) -> u32 {
     for k in 0..f.nc.to_u64() { if f.cores[k] == cor { return f.dentro[k] } }
-    0x1B1C1E
+    if cor == AMBULANCE_WHITE { AMBULANCE_WHITE } else { 0x1B1C1E }
 }
 
 pub fn cor_nova(tipo: u64, carros: [Carrinho], mut so: Sorte) -> u32 {
@@ -263,12 +263,12 @@ priv fn tira_veiculos(mut j: Jogo, x: f32, z: f32) -> (f32, u64) {
         let v = j.carros[i]
         let d = hip(v.x - x, v.z - z)
         let q = j.mots[i]
-        let fora = if i == j.meu || v.owned || v.sala || v.longe > 0 || v.dono == .Jogador || v.dono == .Policia { false } else if v.dono == .Morador { d > 190.0 || (q.passa.some && !j.visto(v.x, v.z)) } else if v.dono == .Transito { d > 330.0 || (urbano && j.ruas.juntas && d > 235.0 && !j.visto(v.x, v.z)) || (d > 90.0 && q.preso > 9.0 && !j.visto(v.x, v.z)) || (d > 120.0 && v.morreu()) } else if q.vaga > 0 { d > 230.0 } else { d > 320.0 }
+        let fora = if q.on_call() { d > 450.0 } else if i == j.meu || v.owned || v.sala || v.longe > 0 || v.dono == .Jogador || v.dono == .Policia { false } else if v.dono == .Morador { d > 190.0 || (q.passa.some && !j.visto(v.x, v.z)) } else if v.dono == .Transito { d > 330.0 || (urbano && j.ruas.juntas && d > 235.0 && !j.visto(v.x, v.z)) || (d > 90.0 && q.preso > 9.0 && !j.visto(v.x, v.z)) || (d > 120.0 && v.morreu()) } else if q.vaga > 0 { d > 230.0 } else { d > 320.0 }
         if fora {
             j.some(i)
             continue
         }
-        if v.dono == .Transito && d < 330.0 { na_rua += 1.0 }
+        if v.dono == .Transito && d < 330.0 && q.duty == .Nothing { na_rua += 1.0 }
         if q.vaga > 0 && q.vaga < DA_PRACA && d < 230.0 { parados += 1 }
         i += 1
     }
@@ -283,7 +283,7 @@ pub fn povoa_veiculos(mut j: Jogo, x: f32, z: f32, cheio: bool, noite: f32) {
     if j.tempo > j.vida.troca {
         for k in 0..j.carros.len() {
             let v = j.carros[k]
-            if v.dono != .Transito || !FROTA[v.tipo].caminhao || v.sala || v.longe > 0 || v.morreu() || hip(v.x - x, v.z - z) < 50.0 || j.visto(v.x, v.z) || j.sala.amigo_perto(v.x, v.z, 235.0) { continue }
+            if v.dono != .Transito || !FROTA[v.tipo].caminhao || j.mots[k].duty != .Nothing || v.sala || v.longe > 0 || v.morreu() || hip(v.x - x, v.z - z) < 50.0 || j.visto(v.x, v.z) || j.sala.amigo_perto(v.x, v.z, 235.0) { continue }
             j.some(k)
             j.vida.troca = j.tempo + DESCE_CAMINHAO
             break
@@ -466,6 +466,12 @@ pub fn Jogo.bateu(mut j: Jogo, i: u64, v: f32) {
     }
 }
 
+priv fn Jogo.stands_in_the_way(j: Jogo, i: u64) -> bool {
+    let c = j.carros[i]
+    if c.dono == .Jogador || c.dono == .Amigo { return false }
+    c.morreu() || (c.sirene && c.dono == .Transito) || (c.dono == .Policia && j.mots[i].dentro == 0)
+}
+
 pub fn transita(mut j: Jogo, dt: f32) -> f32 {
     let (x, y, z) = j.onde_esta()
     let n = j.carros.len()
@@ -473,7 +479,8 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
     j.vida.search.next_frame()
     let vs: Vec<Vulto> = Vec.with_capacity(n)
     for i in 0..n { vs.push(vulto_de(j.carros[i], j.mots[i])) }
-    for i in 0..n { if (j.mots[i].morto(j.carros[i]) && !j.carros[i].entrando) || (vs[i].dono == .Morador && vs[i].v < 0.5) { vs[i].dono = .Ninguem } }
+    for i in 0..n { if (j.mots[i].morto(j.carros[i]) && !j.carros[i].entrando) || (vs[i].dono == .Morador && vs[i].v < 0.5) || (vs[i].v < 0.5 && j.stands_in_the_way(i)) { vs[i].dono = .Ninguem } }
+    if j.accidents.towing { for i in 0..n { if j.mots[i].towed > 0 { vs[i].x = 1.0e9 } } }
     let gente: Vec<f32> = []
     if j.em() == .None {
         for v in [x, z, y] { gente.push(v) }
@@ -506,14 +513,18 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
             if d0 < 90.0 { j.rastro(i, dt) }
             continue
         }
-        if c.dorme() { continue }
+        if j.mots[i].towed > 0 || c.dorme() { continue }
         let d = d0
         if c.morreu() && c.dono != .Jogador {
             c.pe = 0.0
             c.mao = true
         } else if j.mots[i].morto(c) { j.sem_motorista(mut c, i, dt) } else if c.dono == .Transito {
             let m = j.mots[i]
-            dirige(mut c, mut m, i, vs, gente, j.ruas, j.m, j.cid.paredes, mut j.vida.so, mut j.vida.search, d < 130.0, j.sinal, dt, mut j.perto)
+            if m.duty == .Nothing { dirige(mut c, mut m, i, vs, gente, j.ruas, j.m, j.cid.paredes, mut j.vida.so, mut j.vida.search, d < 130.0, j.sinal, dt, mut j.perto) } else if j.attend(mut c, mut m, dt) {
+                let ahead = vs.clone()
+                if m.errand == .Coming { for k in 0..n { if ahead[k].dono == .Transito && ahead[k].v < 0.5 { ahead[k].dono = .Ninguem } } }
+                dirige(mut c, mut m, i, ahead, gente, j.ruas, j.m, j.cid.paredes, mut j.accidents.so, mut j.vida.search, d < 130.0, j.sinal, dt, mut j.perto)
+            }
             j.mots[i] = m
         }
         if c.dono == .Morador && !c.morreu() {
@@ -551,7 +562,7 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
     for i in 0..n {
         for k in i + 1..n {
             let junto = if FROTA[j.carros[i].tipo].caminhao || FROTA[j.carros[k].tipo].caminhao { 12.0f32 } else { 6.0f32 }
-            if modulo(j.carros[i].x - j.carros[k].x) > junto || modulo(j.carros[i].z - j.carros[k].z) > junto { continue }
+            if modulo(j.carros[i].x - j.carros[k].x) > junto || modulo(j.carros[i].z - j.carros[k].z) > junto || j.mots[i].towed > 0 || j.mots[k].towed > 0 { continue }
             let a = j.carros[i]
             let b = j.carros[k]
             if a.dorme() && b.dorme() { continue }
@@ -573,5 +584,6 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
         }
     }
     j.joga_para_fora()
+    j.carry_wrecks(dt)
     forte
 }

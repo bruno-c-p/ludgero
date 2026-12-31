@@ -7,7 +7,7 @@ pub enum Estado_ { Parado, Conversa, Anda, Ar, Nada, Mira, Passa }
 pub struct Ato { pub faz: Estado_, pub v: f32, pub pitch: f32, pub soco: f32, pub canhota: bool, pub ocupada: bool, pub solto: bool, pub vez: f32 = 0.0, pub fone: bool = false, pub acena: bool = false, pub dist: f32 = 99.0
     pub arma: f32 = 0.0, pub freia: f32 = 0.0, pub dor: f32 = 9.0, pub dor_x: f32 = 0.0, pub dor_z: f32 = 0.0
     pub inclina: f32 = 0.0, pub recua: f32 = 0.0, pub agacha: f32 = 0.0, pub torce: f32 = 0.0
-    pub tiro: f32 = 9.0, pub jeito: Passagem = .Nenhum, pub borda: [f32; 3] = [0.0f32; 3] }
+    pub tipsy: f32 = 0.0, pub tiro: f32 = 9.0, pub jeito: Passagem = .Nenhum, pub borda: [f32; 3] = [0.0f32; 3] }
 
 @derive(Copy)
 pub struct Pe {
@@ -44,6 +44,7 @@ pub struct Atleta {
     um: u64 = NAO, uf: f32 = 0.0, ufim: f32 = 0.0, uv: f32 = 1.0
     pico: f32 = 31.0, sant: f32 = 9.0, socos: u64 = 0
     sac: [f32; 3] = [0.0f32; 3], vsac: [f32; 3] = [0.0f32; 3], dant: f32 = 9.0
+    drunk: bool = false
     emp: f32 = 0.0
     salta: f32 = 0.0, passa: f32 = 0.0, pub away: bool = false
     /// How much the ground rises per meter along x and z, eased. Zero in the air.
@@ -201,14 +202,14 @@ priv fn Atleta.muda(mut a: Atleta, k: u64, t: f32) {
 
 priv fn Atleta.anda(mut a: Atleta, g: Gente, v: f32, dt: f32, re: f32) {
     let hq = g.av[a.av].hq
-    let dis = v > 4.4 || (a.gg > 0.02 && v > 3.6 && a.n2 == DISPARA)
-    a.n1 = if dis { CORRE_ } else if v < 0.75 { DEVAGAR } else { 2 }
-    a.n2 = if dis { DISPARA } else { CORRE_ }
+    let dis = !a.drunk && (v > 4.4 || (a.gg > 0.02 && v > 3.6 && a.n2 == DISPARA))
+    a.n1 = if a.drunk { DRUNK } else if dis { CORRE_ } else if v < 0.75 { DEVAGAR } else { 2 }
+    a.n2 = if a.drunk { DRUNK } else if dis { DISPARA } else { CORRE_ }
     let c1 = g.qual(a.av, a.n1)
     let c2 = g.qual(a.av, a.n2)
     let d1 = g.passos[c1].n.to_f32() / g.passos[c1].fps
     let d2 = g.passos[c2].n.to_f32() / g.passos[c2].fps
-    let k = if dis { suave(3.6, 6.2, v) } else { suave(1.9, 2.7, v) }
+    let k = if a.drunk { 0.0f32 } else if dis { suave(3.6, 6.2, v) } else { suave(1.9, 2.7, v) }
     a.gg = k
     let passo = mistura(g.passos[c1].v * hq / g.passos[c1].hq * d1, g.passos[c2].v * hq / g.passos[c2].hq * d2, k)
     let t = mistura(d1, d2, k)
@@ -286,7 +287,8 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
             a.ph = if a.pe[0].lz > a.pe[1].lz { meio } else { meio + 0.5 }
         }
         a.vv = chega(if a.vv < 0.2 { std.f32.min(o.v, 1.2) } else { a.vv }, o.v, 12.0, dt)
-        a.muda(1, if ant == .Ar { 0.16 } else { 0.2 })
+        a.drunk = g.drunk != NAO && o.tipsy > (if a.drunk { 0.15f32 } else { 0.2 }) && a.vv < (if a.drunk { 2.4f32 } else { 1.9 })
+        a.muda(if a.drunk { 4 } else { 1 }, if ant == .Ar { 0.16 } else if a.drunk { 0.4 } else { 0.2 })
         a.anda(g, std.f32.max(0.25, a.vv), dt, 1.0)
         if o.fone && a.vv < 1.8 {
             let _ = g.amostra(g.qual(a.av, FONE), a.tempo, hq, mut a.ti)
@@ -376,7 +378,7 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
     if vivo {
         let c1 = g.qual(a.av, a.n1)
         let c2 = g.qual(a.av, a.n2)
-        a.g.passo(dt, a.tempo, a.v, a.ph, g.ciclos[c1], g.ciclos[c2], a.gg, if anda { 1.0 } else { 0.0 }, if em_pe && a.gw <= 0.0 { if o.ocupada { 0.4 } else { 1.0 } } else { 0.0 }, mut so)
+        a.g.passo(dt, a.tempo, a.v, a.ph, g.ciclos[c1], g.ciclos[c2], a.gg, if anda && !a.drunk { 1.0 } else { 0.0 }, if em_pe && a.gw <= 0.0 { if o.ocupada { 0.4 } else { 1.0 } } else { 0.0 }, mut so)
     } else {
         a.g.an = 0.0
         a.g.pa = 0.0
@@ -942,8 +944,8 @@ pub fn Atleta.assume(mut a: Atleta, g: Gente, c: Corpo, v: f32) {
 
 pub fn Atleta.devolve(a: Atleta, g: Gente, mut c: Corpo) {
     if a.faz == .Anda {
-        c.b = a.n1
-        c.tb = a.ph * g.dura(a.av, a.n1)
+        c.b = if a.drunk { 2 } else { a.n1 }
+        c.tb = a.ph * g.dura(a.av, c.b)
     } else if a.roda {
         c.b = a.c
         c.tb = a.t

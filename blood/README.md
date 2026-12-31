@@ -247,10 +247,12 @@ People move with captured clips, all in `game/gente/gente.bin`: 18 per sex with 
 | walks, jog, idle, talking, phone, waving, sitting | Microsoft Rocketbox, listed in `CLIPS` in `pipeline/avatars.py` | MIT, `game/gente/LICENSE-Rocketbox.md` |
 | `dispara` (running flat out) | Rocketbox `f_run_fast_01` and `m_run_fast_01` | MIT |
 | `freia` (stopping from a run) and `para` (from a walk) | Rocketbox `m_run_stop` and `m_walk_stop` | MIT |
+| walking drunk, in `game/gente/porre.bin` | Rocketbox `f_walk_drunk` and `m_walk_drunk` | MIT |
 | `socos`, `pulo`, `costas`, `brucos`, `nada` | CMU 143_23, 16_01, 140_08, 139_16 and 126_10, in the BVH conversion of Bruce Hahne | free use, mocap.cs.cmu.edu |
 | `salto` (leaping while running) | CMU 49_05, same conversion | free use, mocap.cs.cmu.edu |
 
 - `salto`, `freia` and `para` also exist mirrored. The game makes the twins when it opens (`finish_acts`), so they do not travel.
+- `porre.bin` is a file of its own, 7 KB, made by `movements.py` too. The game asks for it at the first drink (`bring_drunk_walk`, in `jogo/bebida.blood`), so nothing waits for it. Until it arrives, and at a run, the usual gaits play. Someone drunk also walks when not holding Shift, instead of jogging (`easy_pace`).
 - A stop follows the ground: the frame comes from how far the body still has to go (`begin_stop` and `um_quadro`, in `jogo/atleta.blood`), and it starts with whichever twin has its legs closest to the current stride.
 - A knee bends around the thigh's own hinge (`knee_side`, in `jogo/passo.blood`). Taking the direction from where the thigh points makes the knee flip when the leg is almost straight.
 

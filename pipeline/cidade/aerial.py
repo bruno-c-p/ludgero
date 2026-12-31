@@ -6,7 +6,7 @@ FILE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'aeri
 COLOR_CONF, SHAPE = .3, .6
 def _cover(cor, mat):
     c = [min(232, max(56, round(int(cor[i:i + 2], 16) / 8) * 8)) for i in (1, 3, 5)]; k = f"visto{c[0]:02x}{c[1]:02x}{c[2]:02x}{mat[:1]}"; TEL.setdefault(k, (c[0] << 16 | c[1] << 8 | c[2], 'telha' if mat == 'ceramica' else 'fibro')); return k
-TALL, TOWN_NEIGHBORS, TOWN_STREET, SLENDER, SHED = 9, 10, 40, 3, .4
+TALL, TOWN_NEIGHBORS, TOWN_STREET, SLENDER, SHED = 9, 10, 40, 2, .4
 def in_town(W, i):
     from district import segment_distance
     q = np.array(W.b[i][3], float); near = sum(math.hypot(b[3][0] - q[0], b[3][1] - q[1]) < 60 for b in W.b); return near >= TOWN_NEIGHBORS and any(segment_distance(q, v['P']) < TOWN_STREET for v in W.roads if v['urban'] and len(v['P']) > 1)

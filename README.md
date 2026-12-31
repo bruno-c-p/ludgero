@@ -116,7 +116,7 @@ Terrain and satellite data are downloaded the first time. How the map was extend
 | `cidade/aerial.py` | the state survey's height and roof for each building. It ignores a reading of 9 m or more that the footprint, the street and the neighbors do not support |
 | `cidade/gaps.py` | finds map buildings that a block replaced without building anything there and writes the `q_z_gap*.py` blocks that fill them. Then run `rural.py gera` with those names, from `pipeline/cidade` |
 | `cidade/pitches.py` | fits each sports pitch inside its outline, away from buildings, and writes the `q_z_pitch*.py` blocks and `blood/jogo/pitches.blood`, which keeps trees off them. Then run `assemble.py` for each block |
-| `repair_blocks.mjs` | applies to the finished blocks the rules for stairs, fences and plants, for the blocks whose street sheets are not in the repository. Run it after building blocks, and then `blood/world.mjs`. A second run changes nothing |
+| `repair_blocks.mjs` | applies to the finished blocks the rules for stairs, fences and plants, for the blocks whose street sheets are not in the repository. Run it after building blocks, and then `slopes.sh`. A second run changes nothing |
 
 ## Tests
 

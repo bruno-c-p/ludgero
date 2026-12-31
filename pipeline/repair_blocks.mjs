@@ -8,23 +8,33 @@ const STEP = .28, SILL = .02, STEEP = .2, SIDE = .15, FENCE = [-.35, .12], GROUN
 export function readBlock(file) {
   let b = gunzipSync(file); if (b.toString('latin1', 0, 4) === 'PLN1') b = unpack(b);
   const n = b.readUInt32LE(0), block = JSON.parse(b.subarray(4, 4 + n)), start = 4 + n, take = (T, at, count) => new T(b.buffer.slice(b.byteOffset + start + at, b.byteOffset + start + at + count * T.BYTES_PER_ELEMENT));
-  if (!block.comum) return { block };
+  if (!block.comum) return { block, body: b.subarray(start) };
   for (const g of meshes(block)) { g.data = { i: take(g.n < 65536 ? Uint16Array : Uint32Array, g.i, g.t) }; for (const [q, [T, width]] of Object.entries(COLUMNS)) g.data[q] = take(T, g[q], g.n * width); }
   return { block };
 }
 
-export function writeBlock({ block }) {
+export function writeBlock({ block, body }) {
+  if (body) return joined(block, [body]);
   const queues = { p: [], N: [], c: [], u: [], k: [], i: [] }, sizes = { p: 0, N: 0, c: 0, u: 0, k: 0, i: 0 }, seen = new Map(), list = meshes(block);
   const places = list.map(g => Object.fromEntries(Object.keys(queues).map(q => { const a = g.data[q], bytes = Buffer.from(a.buffer, a.byteOffset, a.byteLength), key = q + bytes.toString('latin1'); if (!seen.has(key)) { seen.set(key, sizes[q]); queues[q].push(bytes); sizes[q] += bytes.length; } return [q, seen.get(key)]; })));
   const parts = [], starts = {}; let at = 0; for (const q in queues) { const gap = (4 - at % 4) % 4; parts.push(Buffer.alloc(gap), ...queues[q]); starts[q] = at + gap; at += gap + sizes[q]; }
   list.forEach((g, i) => { for (const q in queues) g[q] = starts[q] + places[i][q]; });
+  return joined(block, parts);
+}
+
+export function withoutBases(block) {
+  delete block.base_at;
+  for (const w of block.obras) { w.malhas = w.malhas.filter(g => !g.base); delete w.base; if (w.own_solids !== undefined) w.solidos.length = w.own_solids; }
+}
+
+function joined(block, parts) {
   let text = Buffer.from(JSON.stringify(block, (key, value) => key === 'data' ? undefined : value)); text = Buffer.concat([text, Buffer.alloc((4 - text.length % 4) % 4, 32)]); const head = Buffer.alloc(4); head.writeUInt32LE(text.length);
   return pack(Buffer.concat([head, text, ...parts]));
 }
 
 const meshes = block => [...block.obras.flatMap(w => w.malhas.filter(g => g.de === undefined)), ...block.comum], shellOf = w => w.malhas.find(g => g.de === undefined && !g.base);
 const axes = w => { const l = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]); return [(w.b[0] - w.a[0]) / l, (w.b[1] - w.a[1]) / l]; };
-const content = ({ block }) => JSON.stringify(block, function (key, value) { return this.data && key !== 'data' && (key === 'i' || key in COLUMNS) ? 0 : ArrayBuffer.isView(value) ? Buffer.from(value.buffer, value.byteOffset, value.byteLength).toString('base64') : value; }), sameContent = (a, b) => content(readBlock(a)) === content(readBlock(b));
+const content = ({ block, body }) => (body?.toString('latin1') ?? '') + JSON.stringify(block, function (key, value) { return this.data && key !== 'data' && (key === 'i' || key in COLUMNS) ? 0 : ArrayBuffer.isView(value) ? Buffer.from(value.buffer, value.byteOffset, value.byteLength).toString('base64') : value; }), sameContent = (a, b) => content(readBlock(a)) === content(readBlock(b));
 const toWorld = (w, x, z) => { const [e, s] = axes(w); return [w.a[0] + e * x - s * z, w.a[1] + s * x + e * z]; }, toLocal = (w, X, Z) => { const [e, s] = axes(w), x = X - w.a[0], z = Z - w.a[1]; return [x * e + z * s, z * e - x * s]; };
 const position = (g, i) => [0, 1, 2].map(k => g.m[k] + g.data.p[i + g.n * k] / 65535 * g.e[k]), material = (g, i) => g.T[g.data.k[i]][0], quantized = (g, k, v) => Math.round((v - g.m[k]) / g.e[k] * 65535);
 
@@ -111,33 +121,37 @@ const glassSeed = n => { const hash = v => { const s = Math.sin(v) * 43758.5453;
 
 const table = readFileSync(new URL('blood/jogo/pitches.blood', ROOT), 'utf8'), pitches = [...table.matchAll(/^ {4}\[([-\d., ]+)\],$/gm)].map(m => m[1].split(',').map(Number));
 const onPitch = (x, z) => pitches.some(([X, Z, e, s, hx, hz]) => Math.abs((x - X) * e + (z - Z) * s) < hx && Math.abs((z - Z) * e - (x - X) * s) < hz);
-function newBodies() {
-  const list = JSON.parse(readFileSync(new URL('lista.json', BLOCKS))).filter(q => q && q.nome?.startsWith('z_gap'));
-  return list.flatMap(q => q.obras.filter(w => !w.cola).flatMap(w => w.solidos.filter(s => s[5] > 1.5).map(s => ({ w, s }))));
+function plantRule() {
+  const cells = new Map(), size = 16, list = JSON.parse(readFileSync(new URL('lista.json', BLOCKS))).filter(q => q && q.nome);
+  for (const q of list) for (const w of q.obras) for (const s of w.solidos) {
+    if (s[5] <= 1.5 || Math.min(s[1] - s[0], s[3] - s[2]) < 1.2) continue;
+    const gap = q.nome.startsWith('z_gap') ? .4 : 0, box = [s[0] - gap, s[1] + gap, s[2] - gap, s[3] + gap], corners = [[0, 2], [1, 2], [1, 3], [0, 3]].map(([i, j]) => toWorld(w, box[i], box[j])), [x, z] = [0, 1].map(k => corners.map(c => Math.floor(c[k] / size)));
+    for (let i = Math.min(...x); i <= Math.max(...x); i++) for (let j = Math.min(...z); j <= Math.max(...z); j++) { const k = i + ',' + j; (cells.get(k) || cells.set(k, []).get(k)).push([w, box]); }
+  }
+  return (x, z) => onPitch(x, z) || (cells.get(Math.floor(x / size) + ',' + Math.floor(z / size)) || []).some(([w, b]) => { const [u, v] = toLocal(w, x, z); return u > b[0] && u < b[1] && v > b[2] && v < b[3]; });
 }
 
-function cleanPlants(block, bodies, count) {
-  let changed = 0; const blocked = (x, z) => onPitch(x, z) || bodies.some(({ w, s }) => { const [u, v] = toLocal(w, x, z); return u > s[0] - .4 && u < s[1] + .4 && v > s[2] - .4 && v < s[3] + .4; });
+function cleanPlants(block, blocked, count) {
+  let changed = 0;
   for (const w of block.obras) { const kept = w.plantas.filter(t => !blocked(...toWorld(w, t[1], t[2]))); changed += w.plantas.length - kept.length; w.plantas = kept; }
   count.plants += changed; return changed;
 }
 
-function cleanLoosePlants(bodies) {
+function cleanLoosePlants(blocked) {
   const files = ['mato.bin', 'far_plants.bin'].map(f => new URL(f, BLOOD)), plants = readPlants(...files.map(f => readFileSync(f))); let gone = 0;
-  const blocked = (x, z) => onPitch(x, z) || bodies.some(({ w, s }) => { const [u, v] = toLocal(w, x, z); return u > s[0] - .4 && u < s[1] + .4 && v > s[2] - .4 && v < s[3] + .4; });
   plants.squares = plants.squares.map(q => { const kept = []; for (let at = 0; at < q.plants.length; at += 14) { if (blocked(q.plants.readFloatLE(at), q.plants.readFloatLE(at + 4))) gone++; else kept.push(q.plants.subarray(at, at + 14)); } return { ...q, plants: Buffer.concat(kept) }; }).filter(q => q.plants.length);
   if (gone) { const { near, far } = splitPlants(plants); writeFileSync(files[0], near); writeFileSync(files[1], far); }
   return gone;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const bodies = newBodies(), count = { retired: 0, raised: 0, opened: 0, glass: 0, plants: 0 }, changed = [], check = process.argv.includes('--check'); let same = 0, total = 0;
+  const blocked = plantRule(), count = { retired: 0, raised: 0, opened: 0, glass: 0, plants: 0 }, changed = [], check = process.argv.includes('--check'); let same = 0, total = 0;
   for (const f of readdirSync(BLOCKS).filter(f => f.endsWith('.bin')).sort()) {
-    const file = readFileSync(new URL(f, BLOCKS)), read = readBlock(file); if (!read.block.comum) continue; total++;
+    const file = readFileSync(new URL(f, BLOCKS)), read = readBlock(file); total++;
     if (check) { same += sameContent(writeBlock(read), file); continue; }
-    const near = bodies.filter(({ w }) => Math.hypot(w.a[0] - (read.block.obras[0]?.a[0] ?? 1e9), w.a[1] - (read.block.obras[0]?.a[1] ?? 1e9)) < 900), street = f.startsWith('b_') || !f.startsWith('z_') && read.block.obras.some(w => w.nome.startsWith('frente '));
-    if (retire(f.slice(0, -4), read.block, count) + (street ? entrances(read.block, count) : 0) + glazing(read.block, count) + cleanPlants(read.block, f.startsWith('z_pitch') ? [] : near, count)) { writeFileSync(new URL(f, BLOCKS), writeBlock(read)); changed.push(f.slice(0, -4)); }
+    const street = read.block.comum && !f.startsWith('z_') && (f.startsWith('b_') || read.block.obras.some(w => w.nome.startsWith('frente ')));
+    if ((read.block.comum ? retire(f.slice(0, -4), read.block, count) + glazing(read.block, count) : 0) + (street ? entrances(read.block, count) : 0) + cleanPlants(read.block, blocked, count)) { if (read.block.comum) withoutBases(read.block); writeFileSync(new URL(f, BLOCKS), writeBlock(read)); changed.push(f.slice(0, -4)); }
   }
   if (check) { console.log(same, 'of', total, 'blocks come back identical'); process.exit(same === total ? 0 : 1); }
-  console.log(changed.length, 'blocks repaired', count, 'loose plants removed', cleanLoosePlants(bodies)); if (changed.length) execFileSync(process.execPath, [fileURLToPath(new URL('blocks.mjs', import.meta.url)), ...changed], { stdio: ['ignore', 'ignore', 'inherit'] });
+  console.log(changed.length, 'blocks repaired', count, 'loose plants removed', cleanLoosePlants(blocked)); if (changed.length) for (const step of ['foundations.mjs', 'blocks.mjs']) execFileSync(process.execPath, [fileURLToPath(new URL(step, import.meta.url)), ...changed], { stdio: ['ignore', 'ignore', 'inherit'] });
 }

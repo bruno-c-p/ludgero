@@ -26,11 +26,15 @@
 - No almoço, na entrada da aula e no fim da tarde a rua enche de verdade, e no meio da manhã fica calma.
 - No balcão tem fila que anda. Quem compra sai com a sacola ou senta numa mesa do quiosque, e no bar o pessoal fica com o copo na mão. Os bancos da praça trocam de gente.
 - O Bar Menegasso, a Academia da SC-108 e as fábricas mais longe também recebem gente.
+- A praça mostra a hora: vazia de manhã cedo, cheia na frente da igreja no almoço, com rodinhas de conversa até o começo da noite e sem ninguém de madrugada.
+- Em sala, teus amigos veem a mesma sacola e o mesmo copo que tu vê na mão das pessoas.
 
 **Ninguém fica parado do teu lado**
 - Ciclista não trava mais na praça: desvia de quem está na frente e segue.
 - Se tu ficar parado no meio da rua, carro, moto e caminhão esperam um pouco e desviam de ti.
 - Quem anda a pé olha antes de atravessar, e o motorista freia pra quem vai passar.
+- Bem menos gente é atropelada. Quem chega na esquina vira na calçada em vez de cortar pelo meio do cruzamento, desvia de carro parado e só atravessa quando dá. O motorista olha pra trás antes de dar ré.
+- Bicicleta não te empurra mais pela praça.
 
 **Ir direto pelo mapa**
 - Ir direto pra um comércio ou uma academia te deixa na porta ou no balcão, de frente pra ele, já podendo usar. Antes tu chegava a 5 m, longe demais pra comprar na maioria deles, e no Bar da esquina do outro lado da cerca.

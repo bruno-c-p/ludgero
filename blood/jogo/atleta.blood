@@ -18,7 +18,7 @@ pub struct Pe {
 }
 
 @derive(Copy)
-struct Pisada { q: [f32; 4], q0: [f32; 4], t: [f32; 3], a: [f32; 3], d: [f32; 3], b: [f32; 3], k: [f32; 3], la: f32, lb: f32 }
+struct Pisada { q: [f32; 4], q0: [f32; 4], t: [f32; 3], d: [f32; 3], b: [f32; 3], la: f32, lb: f32 }
 
 @derive(Copy)
 pub struct Ginga {
@@ -204,8 +204,8 @@ priv fn Atleta.anda(mut a: Atleta, g: Gente, v: f32, dt: f32, re: f32) {
     let dis = v > 4.4 || (a.gg > 0.02 && v > 3.6 && a.n2 == DISPARA)
     a.n1 = if dis { CORRE_ } else if v < 0.75 { DEVAGAR } else { 2 }
     a.n2 = if dis { DISPARA } else { CORRE_ }
-    let c1 = g.lista(a.av, a.n1)
-    let c2 = g.lista(a.av, a.n2)
+    let c1 = g.qual(a.av, a.n1)
+    let c2 = g.qual(a.av, a.n2)
     let d1 = g.passos[c1].n.to_f32() / g.passos[c1].fps
     let d2 = g.passos[c2].n.to_f32() / g.passos[c2].fps
     let k = if dis { suave(3.6, 6.2, v) } else { suave(1.9, 2.7, v) }
@@ -213,18 +213,18 @@ priv fn Atleta.anda(mut a: Atleta, g: Gente, v: f32, dt: f32, re: f32) {
     let passo = mistura(g.passos[c1].v * hq / g.passos[c1].hq * d1, g.passos[c2].v * hq / g.passos[c2].hq * d2, k)
     let t = mistura(d1, d2, k)
     let x = v * t / passo
-    let e = limita(std.f32.sqrt(x), 0.3, if dis { mistura(1.3, 1.06, k) } else { mistura(1.25, 1.3, k) })
+    let e = limita(std.f32.sqrt(x), 0.3, if dis { mistura(1.3, 1.2, k) } else { mistura(1.25, 1.3, k) })
     a.ph = fase(a.ph + re * dt * x / e / t)
     a.ct = [0.0f32; 2]
     a.rb = g.amostra(c1, a.ph * d1, hq, mut a.b)
     a.apoia(g, c1, 1.0f32 - k)
-    let sola = g.sola_de(a.av, a.n1)
+    let sola = g.av[a.av].sola[a.n1]
     if k > 0.001 {
         let r = g.amostra(c2, a.ph * d2, hq, mut a.ti)
         a.apoia(g, c2, k)
         for i in 0..OSSOS { poe_giro(mut a.b, i, mistura_giro(le_giro(a.b, i), le_giro(a.ti, i), k)) }
         for m in 0..3u64 { a.rb[m] = mistura(a.rb[m], r[m], k) }
-        sola = mistura(sola, g.sola_de(a.av, a.n2), k)
+        sola = mistura(sola, g.av[a.av].sola[a.n2], k)
     }
     let m = std.f32.max(0.0, e - 1.0) * 0.05
     a.rb[1] -= sola + m
@@ -256,7 +256,7 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
     let mira = faz == .Mira && a.v > 0.35
     let em_pe = faz == .Parado || faz == .Conversa
     if !em_pe { a.roda = false }
-    if a.um != NAO && !em_pe && !(a.um == FREIA || a.um == FREIA_2) { a.um = NAO }
+    if a.um != NAO && !em_pe && !a.freando() { a.um = NAO }
     if faz == .Ar {
         if novo {
             a.co = suave(1.0, 5.0, a.v)
@@ -267,12 +267,9 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
     } else if novo && ant == .Ar {
         a.dv -= limita(0.0f32 - a.vy, 0.0, 13.0) * (if anda || a.vy < -7.0 { 0.62f32 } else { 0.55 })
         if em_pe { a.faz_um(PULO_, 26.0, 42.0, 1.1) }
-        if anda { a.ph = if a.frente { 0.55 } else { 0.05 } }
+        if anda { a.ph = if a.frente { 0.05 } else { 0.55 } }
     }
-    if anda && o.freia > 0.35 && a.vv > 3.4 && a.um == NAO && a.gw <= 0.0 {
-        let k = if a.ph > 0.3 && a.ph < 0.8 { FREIA_2 } else { FREIA }
-        a.faz_um(k, g.quadro_a(k, FREOU - o.freia), 66.0, 1.35)
-    }
+    if anda && o.freia > 0.04 && a.vv > 0.9 && a.um == NAO && a.gw <= 0.0 { a.begin_stop(g, o.freia) }
     if a.freando() && anda && o.freia <= 0.0 { a.um = NAO }
     if a.um != NAO && (anda || em_pe) {
         a.um_quadro(g, o, dt)
@@ -289,7 +286,7 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
         a.muda(1, if ant == .Ar { 0.16 } else { 0.2 })
         a.anda(g, std.f32.max(0.25, a.vv), dt, 1.0)
         if o.fone && a.vv < 1.8 {
-            let _ = g.amostra(g.lista(a.av, FONE), a.tempo, hq, mut a.ti)
+            let _ = g.amostra(g.qual(a.av, FONE), a.tempo, hq, mut a.ti)
             for i in 11..15u64 { poe_giro(mut a.b, i, le_giro(a.ti, i)) }
             for i in 38..OSSOS { poe_giro(mut a.b, i, le_giro(a.ti, i)) }
         }
@@ -332,7 +329,7 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
                 a.muda(100 + a.nc % 1000, if a.roda { 0.6 } else { 0.4 })
                 a.roda = true
             }
-            a.rb = g.amostra(g.lista(a.av, a.c), a.t, hq, mut a.b)
+            a.rb = g.amostra(g.qual(a.av, a.c), a.t, hq, mut a.b)
             a.rb[1] -= g.av[a.av].sola[a.c]
         } else {
             let pose = if faz == .Nada {
@@ -341,7 +338,7 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
                 a.ph = (a.ph + dt * (0.20f32 + o.v * 0.18)) % 2.0
                 let l = g.av[a.av].medidas()
                 pose_nada(a.ph, a.nado, a.tempo, l[0] + l[1] + l[2])
-            } else if faz == .Mira { pose_mira(o.pitch) } else if faz == .Passa { pose_passando(o.jeito, o.borda) } else { pose_ar(a.vy, a.co, a.frente, a.tempo) }
+            } else if faz == .Mira { pose_mira(o.pitch) } else if faz == .Passa { pose_passando(o.jeito, o.borda) } else { pose_ar(a.vy, a.co, !a.frente, a.tempo) }
             a.muda(if faz == .Nada { 10 } else if faz == .Mira { 11 } else if faz == .Passa { 14 } else { 12 }, if faz == .Nada { 0.4 } else if faz == .Mira { 0.25 } else { 0.12 })
             a.codigo(pose, novo || faz == .Nada || faz == .Passa, dt)
             a.rb = g.converte(a.av, a.a, mut a.b)
@@ -349,12 +346,13 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
                 let r = g.ato(BRACADA, a.ph * g.atos[BRACADA].n.to_f32(), a.av, -0.1, mut a.ti)
                 r[1] += 1.29
                 poe_giro(mut a.ti, 0, junta_giro(giro_no(0, -0.13), le_giro(a.ti, 0)))
-                a.junta_ti(r, suave(0.0, 1.0, a.nado))
+                a.junta_ti(r, suave(0.0, 1.0, a.nado), suave(0.0, 1.0, a.nado))
             } else if faz == .Ar {
                 let u = limita((5.2f32 - a.vy) / 10.4, 0.0, 1.0)
                 let k = if a.co < 0.45 { PULO_ } else if a.frente { SALTO } else { SALTO_2 }
-                let r = g.ato(k, if k == PULO_ { mistura(12.0, 26.0, u) } else { mistura(9.0, 27.0, u) }, a.av, 0.1, mut a.ti)
-                a.junta_ti(r, 1.0f32 - suave(6.0, 9.0, 0.0f32 - a.vy))
+                let r = g.ato(k, if k == PULO_ { mistura(12.0, 26.0, u) } else { mistura(4.0, 19.0, u) }, a.av, 0.1, mut a.ti)
+                let w = 1.0f32 - suave(6.0, 9.0, 0.0f32 - a.vy)
+                a.junta_ti(r, w, if k == PULO_ { w } else { w * LEAP_ARMS })
             }
         }
     }
@@ -372,8 +370,8 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
     a.rf = a.r
     let vivo = !o.solto && (anda || mira || em_pe || faz == .Mira)
     if vivo {
-        let c1 = g.lista(a.av, a.n1)
-        let c2 = g.lista(a.av, a.n2)
+        let c1 = g.qual(a.av, a.n1)
+        let c2 = g.qual(a.av, a.n2)
         a.g.passo(dt, a.tempo, a.v, a.ph, g.ciclos[c1], g.ciclos[c2], a.gg, if anda { 1.0 } else { 0.0 }, if em_pe && a.gw <= 0.0 { if o.ocupada { 0.4 } else { 1.0 } } else { 0.0 }, mut so)
     } else {
         a.g.an = 0.0
@@ -486,12 +484,36 @@ priv fn Atleta.soltas(mut a: Atleta, g: Gente, alvo: f32, anda: bool) {
     }
 }
 
-priv fn Atleta.junta_ti(mut a: Atleta, r: [f32; 3], w: f32) {
-    for i in 0..OSSOS { poe_giro(mut a.b, i, mistura_giro(le_giro(a.b, i), le_giro(a.ti, i), w)) }
+const LEAP_ARMS: f32 = 0.45
+
+priv fn Atleta.junta_ti(mut a: Atleta, r: [f32; 3], w: f32, arms: f32) {
+    for i in 0..OSSOS { poe_giro(mut a.b, i, mistura_giro(le_giro(a.b, i), le_giro(a.ti, i), if i > 6 && i < 15 { arms } else { w })) }
     for m in 0..3u64 { a.rb[m] = mistura(a.rb[m], r[m], w) }
 }
 
-const FREOU: f32 = -0.62
+const STOP_RATE: f32 = 1.7
+
+priv fn Atleta.begin_stop(mut a: Atleta, g: Gente, left: f32) {
+    let k = if a.vv > 2.2 { FREIA } else { PARA }
+    let size = g.av[a.av].hq / g.atos[k].hq
+    if left > g.atos[k].d[0] * size * -1.0 { return }
+    let from = g.quadro_a(k, 0.0f32 - left / size)
+    let best = k
+    let close: f32 = -1.0
+    for twin in [k, if k == FREIA { FREIA_2 } else { PARA_2 }] {
+        let _ = g.ato(twin, from, a.av, 0.2, mut a.ti)
+        let like: f32 = 0.0
+        for i in [15u64, 16, 19, 20] {
+            let (p, q) = (le_giro(a.ti, i), le_giro(a.q, i))
+            like += modulo(p[0] * q[0] + p[1] * q[1] + p[2] * q[2] + p[3] * q[3])
+        }
+        if like > close {
+            close = like
+            best = twin
+        }
+    }
+    a.faz_um(best, from, g.atos[best].n.to_f32() - 2.0, 1.25)
+}
 
 priv fn Atleta.faz_um(mut a: Atleta, k: u64, de: f32, ate: f32, v: f32) {
     a.um = k
@@ -502,21 +524,30 @@ priv fn Atleta.faz_um(mut a: Atleta, k: u64, de: f32, ate: f32, v: f32) {
     a.muda(2000 + a.nc % 1000, 0.13)
 }
 
-priv fn Atleta.freando(a: Atleta) -> bool { a.um == FREIA || a.um == FREIA_2 }
+priv fn Atleta.freando(a: Atleta) -> bool { a.um == FREIA || a.um == FREIA_2 || a.um == PARA || a.um == PARA_2 }
 
 priv fn Atleta.um_quadro(mut a: Atleta, g: Gente, o: Ato, dt: f32) {
-    if a.freando() && o.freia > 0.02 {
-        a.uf = std.f32.max(a.uf + dt * 6.0, g.quadro_a(a.um, FREOU - o.freia))
-    } else { a.uf += dt * QPS * a.uv }
+    let stops = a.freando()
+    let size = g.av[a.av].hq / g.atos[a.um].hq
+    if stops && o.freia > 0.02 { a.uf += limita(g.quadro_a(a.um, 0.0f32 - o.freia / size) - a.uf, dt * 6.0, dt * QPS * STOP_RATE) } else { a.uf += dt * QPS * a.uv }
     a.vv = 0.0
     a.gg = 0.0
     a.rb = g.ato(a.um, a.uf, a.av, 0.2, mut a.b)
-    let n = g.atos[a.um].n
-    let i = std.num.min(a.uf.to_u64(), n - 1)
     a.ct = [0.0f32; 2]
+    if stops {
+        let i = std.num.min((a.uf + 0.5).to_u64(), g.atos[a.um].n - 1)
+        a.rb[2] += limita(g.atos[a.um].d[i] * size + o.freia, -0.35, 0.1)
+        for l in 0..2u64 { a.ct[l] = g.atos[a.um].ap[i * 2 + l] }
+    }
     if a.uf >= a.ufim {
         a.um = NAO
-        a.roda = false
+        a.roda = stops
+        if stops {
+            a.c = PARADO
+            a.t = 0.0
+            a.nc += 1
+            a.muda(100 + a.nc % 1000, 0.5)
+        }
     }
 }
 
@@ -572,7 +603,7 @@ priv fn Atleta.briga(mut a: Atleta, g: Gente, o: Ato, dt: f32) {
     let t = o.soco - BATE
     let f = if t < 0.0 { a.pico + t * QPS * 1.75 } else { a.pico + 11.0 * (1.0f32 - std.f32.exp(t * -4.6)) + std.f32.sin(a.tempo * 4.2) * 0.6 * suave(0.2, 0.6, t) }
     let r = g.ato(SOCOS, f, a.av, 1.0, mut a.ti)
-    if parado { a.junta_ti(r, w) } else { cola_parte(mut a.b, a.ti, 3, w) }
+    if parado { a.junta_ti(r, w, w) } else { cola_parte(mut a.b, a.ti, 3, w) }
 }
 
 pub fn Atleta.vai_junto(mut a: Atleta, p: Pessoa, da: f32) {
@@ -673,7 +704,7 @@ priv fn Atleta.le_pe(a: Atleta, g: Gente, c: u64) -> Pisada {
     let q = junta_giro(w2, le_giro(a.qf, c + 2))
     let d = roda_v(q, g.preso(a.av, c + 3))
     let to = mais_v(h, mais_v(j, t))
-    Pisada { q, q0: q, t: to, a: to, d, b: mais_v(to, d), k: j, la: tam_v(j), lb: tam_v(t) }
+    Pisada { q, q0: q, t: to, d, b: mais_v(to, d), la: tam_v(j), lb: tam_v(t) }
 }
 
 priv fn Atleta.estende(mut a: Atleta, g: Gente, c: u64, p: Pisada) {
@@ -685,11 +716,8 @@ priv fn Atleta.estende(mut a: Atleta, g: Gente, c: u64, p: Pisada) {
     d = e
     let u = vez_v(t, 1.0f32 / d)
     let ca = limita((p.la * p.la + d * d - p.lb * p.lb) / (2.0 * p.la * d), -1.0, 1.0)
-    let n = menos_v(p.k, vez_v(u, dot_v(p.k, u)))
-    n = mais_v(n, [u[0] * u[2] * -0.03, u[1] * u[2] * -0.03, (1.0f32 - u[2] * u[2]) * 0.03])
-    n = vez_v(n, std.f32.sqrt(1.0f32 - ca * ca) / (tam_v(n) + 1.0e-9))
-    let k = vez_v(mais_v(vez_v(u, ca), n), p.la)
     let w1 = junta_giro(w, le_giro(a.qf, c))
+    let k = vez_v(mais_v(vez_v(u, ca), vez_v(knee_side(w1, u), std.f32.sqrt(1.0f32 - ca * ca))), p.la)
     let v1 = junta_giro(giro_entre(roda_v(w1, g.preso(a.av, c + 1)), k), w1)
     let w2 = junta_giro(v1, le_giro(a.qf, c + 1))
     let v2 = junta_giro(giro_entre(roda_v(w2, g.preso(a.av, c + 2)), menos_v(t, k)), w2)
@@ -742,7 +770,7 @@ priv fn Atleta.pesa(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32],
     let af = a.ax * sy + a.az * cy
     let al = a.ax * cy - a.az * sy
     let ca = limita(a.v * a.giro, -16.0, 16.0)
-    let f1 = limita(af * 0.030, -0.24, 0.22) * (1.0f32 - 0.75 * a.gw) * (if a.dant < 0.8 { 0.45f32 } else { 1.0 })
+    let f1 = limita(af * 0.030, -0.24, 0.22) * (1.0f32 - 0.75 * a.gw) * (if a.dant < 0.8 { 0.45f32 } else if a.freando() { 0.3 } else { 1.0 })
     let f2 = limita((if modo == 2 { ca } else { al * 0.5 }) * 0.026, -0.30, 0.30)
     a.ux += ((f1 - a.lx) * 121.0 - 19.25 * a.ux) * std.f32.min(dt, 0.04)
     a.lx = limita(a.lx + a.ux * dt, -0.32, 0.3)
@@ -893,9 +921,9 @@ priv fn Atleta.pesa(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32],
 }
 
 pub fn Atleta.assume(mut a: Atleta, g: Gente, c: Corpo, v: f32) {
-    a.r = g.amostra(g.lista(a.av, c.b), c.tb, g.av[a.av].hq, mut a.q)
-    a.r[1] -= g.sola_de(a.av, c.b)
-    if c.b <= CORRE_ && v > 0.25 {
+    a.r = g.amostra(g.qual(a.av, c.b), c.tb, g.av[a.av].hq, mut a.q)
+    a.r[1] -= g.av[a.av].sola[c.b]
+    if is_gait(c.b) && v > 0.25 {
         a.ph = c.tb / g.dura(a.av, c.b)
         a.ph -= std.f32.floor(a.ph)
         a.vv = v

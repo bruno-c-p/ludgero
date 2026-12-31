@@ -1826,7 +1826,7 @@ priv fn miudezas(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, vidro: bool) needs 
     }
     for i in 0..j.carros.len() {
         let v = j.carros[i]
-        if !v.pm || hip(v.x - x, v.z - z) > 260.0 || !ve_bola(pl, v.x, v.y + 1.4, v.z, 1.5) { continue }
+        if !v.has_light_bar() || hip(v.x - x, v.z - z) > 260.0 || !ve_bola(pl, v.x, v.y + 1.4, v.z, 1.5) { continue }
         let m = vezes(casco_de(v), lugar(0.0, FROTA[v.tipo].h + 0.02, 0.0, 0.0, 0.0, 0.0))
         let a = std.f32.sin(j.tempo * 13.0) > 0.0
         miudo(mut j, "suporte", m, um)

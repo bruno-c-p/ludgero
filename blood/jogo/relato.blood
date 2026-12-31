@@ -59,7 +59,7 @@ pub fn Jogo.relata(mut j: Jogo) needs { placa.Pagina } {
         let v = j.carros[i]
         for q in [
             v.num.to_f32(), v.tipo.to_f32(), v.x, v.y, v.z, v.yaw, v.rapidez(), modulo(v.pe), v.rpm(), v.derrapa,
-            if v.dono == .Ninguem { 0.0 } else if v.dono == .Jogador { 1.0 } else { 2.0 }, v.ar, if v.pegou { 1.0 } else { 0.0 }, v.raspando(), j.mots[i].buzina, if v.dorme() { 1.0 } else { 0.0 }, if v.sirene { 1.0 } else { 0.0 }, (v.kb >> 29).to_f32(), 0.0, 0.0,
+            if v.dono == .Ninguem { 0.0 } else if v.dono == .Jogador { 1.0 } else { 2.0 }, v.ar, if v.pegou { 1.0 } else { 0.0 }, v.raspando(), j.mots[i].buzina, if v.dorme() { 1.0 } else { 0.0 }, if v.wails() { 1.0 } else { 0.0 }, (v.kb >> 29).to_f32(), 0.0, 0.0,
         ] { r.push(q) }
     }
     for p in j.povo.l {
@@ -158,4 +158,9 @@ pub fn Jogo.livre_entre(j: Jogo, a: [f32; 3], b: [f32; 3], passo: f32) -> f32 {
         }
     }
     1.0
+}
+
+@export("jogo_walled")
+pub fn walled(h: u64, ax: f32, az: f32, bx: f32, bz: f32) -> u32 {
+    std.hot.with_box_mut<Jogo, u32>(h) { j => if j.livre_entre([ax, j.m.altura(ax, az) + 1.2, az], [bx, j.m.altura(bx, bz) + 1.2, bz], 0.1) < 1.0 { 1 } else { 0 } }
 }

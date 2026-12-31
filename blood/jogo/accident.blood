@@ -1,0 +1,477 @@
+namespace jogo
+
+const SURVEY: f32 = 0.5
+const SCENES: u64 = 3
+const SAME_PLACE: f32 = 25.0
+const FAR_OFF: f32 = 1.0e9
+pub const AMBULANCE: u64 = 22
+pub const TOW_TRUCK: u64 = 62
+pub const AMBULANCE_WHITE: u32 = 0xF4F5F1
+pub const TOW_YELLOW: u32 = 0xE3A80F
+
+@derive(Copy, Eq)
+pub enum Duty { Nothing, Ambulance, Patrol, Tow }
+
+@derive(Copy, Eq)
+pub enum Errand { Coming, Working, Leaving }
+
+@derive(Copy)
+pub struct Scene {
+    pub on: bool = false, pub id: u32 = 0, pub x: f32 = 0.0, pub y: f32 = 0.0, pub z: f32 = 0.0
+    since: f32 = 0.0, seen: f32 = 0.0, serious: bool = false, blocks: bool = false, burning: bool = false, car: u32 = 0, blocked: f32 = -9.0
+    sent: [u32; 3] = [0u32; 3], done: [bool; 3] = [false, false, false], tow_after: f32 = 0.0, onlookers: u32 = 0
+}
+
+pub struct Accidents { pub scenes: Vec<Scene>, clock: f32, survey: f32, so: Sorte, id: u32, pub towing: bool }
+
+pub fn Accidents.none() -> Accidents { Accidents { scenes: Vec.filled(SCENES, Scene {}), clock: 0.0, survey: 0.0, so: Sorte { s: 90210 }, id: 0, towing: false } }
+
+pub struct Lead { id: u32, road: u64, d: f32, dir: f32, far: Vec<f32> }
+
+pub fn Motorista.on_call(q: Motorista) -> bool { q.duty != .Nothing && q.errand != .Leaving }
+
+pub fn Carrinho.tows(c: Carrinho) -> bool { c.tipo == TOW_TRUCK && c.cor == TOW_YELLOW }
+
+pub fn Carrinho.has_light_bar(c: Carrinho) -> bool { c.pm || (c.tipo == AMBULANCE && c.cor == AMBULANCE_WHITE) }
+
+pub fn Carrinho.wails(c: Carrinho) -> bool { c.sirene && !c.tows() && (c.dono == .Policia || c.rapidez() > 0.6) }
+
+priv fn Duty.index(k: Duty) -> u64 {
+    match k {
+        .Patrol => 1
+        .Tow => 2
+        _ => 0
+    }
+}
+
+pub fn Duty.number(k: Duty) -> f64 {
+    match k {
+        .Nothing => 0.0
+        .Ambulance => 1.0
+        .Patrol => 2.0
+        .Tow => 3.0
+    }
+}
+
+pub fn Errand.number(k: Errand) -> f64 {
+    match k {
+        .Coming => 0.0
+        .Working => 1.0
+        .Leaving => 2.0
+    }
+}
+
+priv fn Ruas.lead_to(r: Ruas, id: u32, x: f32, z: f32) -> Lead {
+    let (road, d, _) = r.perto_de_carro(x, z)
+    let l = Lead { id, road, d, dir: 1.0, far: Vec.filled(r.pontas.len(), FAR_OFF) }
+    if road == NAO { return l }
+    let u = r.ruas[road]
+    let (px, pz, tx, tz) = u.em(d)
+    let both = !u.canteiro && !u.ring
+    if both && (x - px) * (0.0f32 - tz) + (z - pz) * tx < 0.0 { l.dir = -1.0 }
+    let open: Vec<(f32, u32)> = []
+    for (e, along) in [(0u64, d), (1u64, u.len - d)] {
+        if e == 1 && !both { continue }
+        let cost = along + (if (e == 0) == (l.dir > 0.0) { 0.0f32 } else { 150.0f32 })
+        let n = r.no[road * 2 + e]
+        if cost >= l.far[n.to_u64()] { continue }
+        l.far[n.to_u64()] = cost
+        empilha(mut open, cost, n)
+    }
+    while open.len() > 0 {
+        let (c, n) = menor(mut open)
+        if c > l.far[n.to_u64()] || c > 1500.0 { continue }
+        for q in r.pontas[n.to_u64()] {
+            let i = (q / 2).to_u64()
+            let e = (q % 2).to_u64()
+            if i == road || !serve(r.ruas[i]) || ((r.ruas[i].canteiro || r.ruas[i].ring) && e == 0) { continue }
+            let o = r.no[i * 2 + 1 - e]
+            let far = c + r.ruas[i].len
+            if far < l.far[o.to_u64()] {
+                l.far[o.to_u64()] = far
+                empilha(mut open, far, o)
+            }
+        }
+    }
+    l
+}
+
+pub fn Ruas.way(r: Ruas, lead: u32, i: u64, end: u64) -> f32 {
+    let l = r.leads[lead.to_u64() - 1]
+    if i == l.road { return if end == 0 { l.d } else { r.ruas[i].len - l.d } }
+    r.ruas[i].len + l.far[r.no[i * 2 + 1 - end].to_u64()]
+}
+
+pub fn Jogo.scare(mut j: Jogo, x: f32, z: f32, r: f32) {
+    for q in 0..j.povo.l.len() {
+        let p = j.povo.l[q]
+        if p.pm || p.faz == .Caido || p.faz == .Amigo || p.longe > 0 || hip(p.x - x, p.z - z) > r { continue }
+        if p.faz != .Foge && j.accidents.so.u() < 0.5 { j.eco(SUSTO, p.x, p.y + 1.6, p.z, p.id.to_f32()) }
+        p.faz = .Foge
+        p.foge = 6.0f32 + j.accidents.so.u() * 4.0
+        p.lider = 0
+        p.watches = false
+        p.alarm = true
+        p.tx = x
+        p.tz = z
+        j.povo.l[q] = p
+    }
+}
+
+priv fn Jogo.in_lane(j: Jogo, c: Carrinho) -> bool {
+    let floor = j.m.piso_de(c.x, c.z, c.y)
+    if floor < 1 || floor > 3 { return false }
+    let (k, _, off) = j.ruas.perto_de_carro(c.x, c.z)
+    k != NAO && off < j.ruas.ruas[k].larg / 2.0 - 1.0
+}
+
+priv fn Jogo.at_home(j: Jogo, i: u64) -> bool {
+    let k = j.mots[i].fixo.to_u64()
+    k > 0 && hip(FIXOS[k - 1].0 - j.carros[i].x, FIXOS[k - 1].1 - j.carros[i].z) < 4.0
+}
+
+priv fn Jogo.scene_at(mut j: Jogo, x: f32, y: f32, z: f32) -> u64 {
+    let free = NAO
+    for k in 0..SCENES {
+        let s = j.accidents.scenes[k]
+        if s.on && hip(s.x - x, s.z - z) < SAME_PLACE { return k }
+        if !s.on && free == NAO { free = k }
+    }
+    if free == NAO {
+        for k in 0..SCENES {
+            let s = j.accidents.scenes[k]
+            if s.done[0] && s.done[1] && (s.done[2] || !s.blocks) { free = k }
+        }
+    }
+    if free == NAO { return NAO }
+    j.accidents.id += 1
+    j.accidents.scenes[free] = Scene { on: true, id: j.accidents.id, x, y, z, since: j.accidents.clock, seen: j.accidents.clock }
+    free
+}
+
+pub fn Jogo.scene_of(j: Jogo, id: u32) -> u64 {
+    for k in 0..SCENES { if j.accidents.scenes[k].on && j.accidents.scenes[k].id == id { return k } }
+    NAO
+}
+
+priv fn Jogo.look_at_cars(mut j: Jogo) {
+    let (x, _, z) = j.onde_esta()
+    let i: u64 = 0
+    while i < j.carros.len() {
+        let k = i
+        i += 1
+        let wreck = j.carros[k].morreu()
+        if j.carros[k].longe > 0 || j.carros[k].dono == .Jogador || j.carros[k].entrando || j.carros[k].fundo || j.mots[k].on_call() || j.mots[k].towed > 0 { continue }
+        if !wreck && (j.carros[k].dono != .Ninguem || j.mots[k].vaga > 0) || j.carros[k].rapidez() > 0.5 { continue }
+        let c = j.carros[k]
+        if hip(c.x - j.mots[k].idle_x, c.z - j.mots[k].idle_z) > 0.6 {
+            j.mots[k].idle_x = c.x
+            j.mots[k].idle_z = c.z
+            j.mots[k].idle = 0.0
+            j.mots[k].lane = !(!wreck && j.at_home(k)) && j.in_lane(c)
+        } else { j.mots[k].idle += SURVEY }
+        let q = j.mots[k]
+        let d = hip(c.x - x, c.z - z)
+        let hurt = c.dano > 0.35 || c.tomb != 0.0
+        if !wreck && (!q.lane || q.idle < (if hurt { 60.0f32 } else { 150.0f32 }) || d < 40.0 || k == j.meu || c.owned) { continue }
+        if q.lane && q.idle > 200.0 && d > 40.0 && !j.visto(c.x, c.z) {
+            if j.clear_away(k) { i = k }
+            continue
+        }
+        let s = j.scene_at(c.x, c.y, c.z)
+        if s == NAO { continue }
+        j.accidents.scenes[s].seen = j.accidents.clock
+        if wreck { j.accidents.scenes[s].serious = true }
+        if c.queima() { j.accidents.scenes[s].burning = true }
+        if q.lane && !FROTA[c.tipo].caminhao {
+            let old = j.accidents.scenes[s]
+            if !old.blocks || j.unit(old.car) == NAO { j.accidents.scenes[s].car = c.num }
+            j.accidents.scenes[s].blocks = true
+            j.accidents.scenes[s].blocked = j.accidents.clock
+        }
+    }
+}
+
+priv fn Jogo.look_at_people(mut j: Jogo) {
+    for i in 0..j.povo.l.len() {
+        let p = j.povo.l[i]
+        if p.faz != .Caido || p.longe > 0 || p.preso || p.some || p.vida >= 30.0 { continue }
+        let s = j.scene_at(p.x, p.y, p.z)
+        if s == NAO { continue }
+        j.accidents.scenes[s].seen = j.accidents.clock
+        j.accidents.scenes[s].serious = true
+    }
+}
+
+priv fn Jogo.gather_onlookers(mut j: Jogo, k: u64) {
+    let s = j.accidents.scenes[k]
+    let watching: u32 = 0
+    for p in j.povo.l { if p.watches && p.scene == s.id { watching += 1 } }
+    for i in 0..j.povo.l.len() {
+        if watching >= 4 || j.accidents.scenes[k].onlookers >= 12 { return }
+        let p = j.povo.l[i]
+        let d = hip(p.x - s.x, p.z - s.z)
+        if p.faz != .Calcada || p.longe > 0 || p.scene == s.id || d < 5.0 || d > 26.0 || modulo(p.y - s.y) > 4.0 { continue }
+        j.povo.l[i].scene = s.id
+        if j.accidents.so.u() > 0.7 { continue }
+        j.povo.l[i].watches = true
+        j.povo.l[i].conversa = false
+        j.povo.l[i].espera = 6.0f32 + j.accidents.so.u() * 8.0
+        j.povo.l[i].tx = s.x
+        j.povo.l[i].tz = s.z
+        j.accidents.scenes[k].onlookers += 1
+        watching += 1
+    }
+}
+
+priv fn Jogo.unit(j: Jogo, num: u32) -> u64 {
+    for i in 0..j.carros.len() { if j.carros[i].num == num { return i } }
+    NAO
+}
+
+priv fn Jogo.answer_scene(mut j: Jogo, k: u64) {
+    let s = j.accidents.scenes[k]
+    for n in 0..3u64 {
+        if s.sent[n] == 0 || s.done[n] { continue }
+        let i = j.unit(s.sent[n])
+        if i == NAO || !j.mots[i].on_call() || j.mots[i].morto(j.carros[i]) || j.carros[i].morreu() { s.done[n] = true }
+    }
+    let busy = false
+    for n in 0..3u64 { if s.sent[n] != 0 && !s.done[n] { busy = true } }
+    if j.accidents.clock - s.seen > 3.0 && !busy {
+        j.accidents.scenes[k] = Scene {}
+        return
+    }
+    let age = j.accidents.clock - s.since
+    if s.done[2] && s.blocks && s.tow_after == 0.0 { s.tow_after = j.accidents.clock + 45.0 }
+    if s.done[2] && s.blocks && j.accidents.clock > s.tow_after {
+        s.done[2] = false
+        s.sent[2] = 0
+        s.tow_after = 0.0
+    }
+    if j.pol.estrelas > 0 && s.sent[1] == 0 { s.done[1] = true }
+    let present = j.accidents.clock - s.seen < 1.0
+    if s.serious && present && age > 3.0 && s.sent[0] == 0 && !s.done[0] { j.send(mut s, k, .Ambulance) }
+    if s.serious && present && age > 6.0 && s.sent[1] == 0 && !s.done[1] { j.send(mut s, k, .Patrol) }
+    if s.blocks && s.sent[2] == 0 && !s.done[2] && (!s.serious || age > 30.0 && s.done[0] || age > 75.0) { j.send(mut s, k, .Tow) }
+    j.accidents.scenes[k] = s
+    if s.serious && !s.burning && age > 1.5 && age < 180.0 { j.gather_onlookers(k) }
+}
+
+priv fn Jogo.send(mut j: Jogo, mut s: Scene, k: u64, duty: Duty) {
+    let model = if duty == .Ambulance { AMBULANCE } else if duty == .Tow { TOW_TRUCK } else { FUSCA }
+    if !j.tem[model] || j.vida.ruas.len() == 0 || !j.vida.traffic_in { return }
+    for v in j.carros {
+        if v.longe == 0 || !v.sirene || v.tipo != model || v.dono != .Transito { continue }
+        let d = hip(v.x - s.x, v.z - s.z)
+        if d < 60.0 { s.done[duty.index()] = true }
+        if d < 300.0 { return }
+    }
+    while j.ruas.leads.len() <= k { j.ruas.leads.push(Lead { id: 0, road: NAO, d: 0.0, dir: 1.0, far: [] }) }
+    if j.ruas.leads[k].id != s.id { j.ruas.leads[k] = j.ruas.lead_to(s.id, s.x, s.z) }
+    if j.ruas.leads[k].road == NAO { return }
+    let (x, _, z) = j.onde_esta()
+    let best: (f32, u64, f32, f32) = (900.0, NAO, 0.0, 1.0)
+    for _ in 0..24u64 {
+        let i = j.vida.ruas[j.accidents.so.ate(j.vida.ruas.len())]
+        if i == j.ruas.leads[k].road { continue }
+        let d = j.accidents.so.u() * j.ruas.ruas[i].len
+        for dir in [1.0f32, -1.0] {
+            if dir < 0.0 && (j.ruas.ruas[i].canteiro || j.ruas.ruas[i].ring) { continue }
+            let end: u64 = if dir > 0.0 { 1 } else { 0 }
+            let cost = (if dir > 0.0 { j.ruas.ruas[i].len - d } else { d }) + j.ruas.leads[k].far[j.ruas.no[i * 2 + end].to_u64()]
+            if cost < best.0 && cost > 80.0 {
+                let (px, pz, _, _) = j.ruas.ruas[i].em(d)
+                let e = hip(px - x, pz - z)
+                if e < 100.0 || e > 300.0 || (e < 208.0 && j.visto(px, pz)) || j.sala.amigo_perto(px, pz, 100.0) || j.tem_perto(px, pz, 14.0) { continue }
+                best = (cost, i, d, dir)
+            }
+        }
+    }
+    let (_, road, d, dir) = best
+    if road == NAO { return }
+    let (px, pz, tx, tz) = j.ruas.ruas[road].em(d)
+    let o = j.ruas.ruas[road].faixa_de()
+    j.numero_carro += 1
+    let c = Carrinho { x: px - tz * dir * o, z: pz + tx * dir * o, yaw: std.f32.atan2(tx * dir, tz * dir), tipo: model, dono: .Transito, vx: tx * dir * 8.0, vz: tz * dir * 8.0, num: j.numero_carro, sorte: j.numero_carro, sirene: true, pm: duty == .Patrol }
+    c.cor = if duty == .Patrol { 0xF2F2F0 } else if duty == .Tow { TOW_YELLOW } else { AMBULANCE_WHITE }
+    c.assenta(j.m, j.cid.paredes)
+    let seed = (j.accidents.so.u() * 60000.0).to_u32()
+    s.sent[duty.index()] = c.num
+    j.entra_carro(c, Motorista { rua: road, d, dir, vmax: 12.0, sorte: j.accidents.so.u(), gy: c.yaw, gente: seed, long: FROTA[model].hz > 2.9, dentro: if duty == .Patrol { 2 } else { 0 }, duty, call: s.id, lead: k.to_u32() + 1 })
+}
+
+pub fn Jogo.watch_accidents(mut j: Jogo, dt: f32) {
+    if j.vida.ninguem || j.sala.calma() { return }
+    j.accidents.clock += dt
+    j.accidents.survey -= dt
+    if j.accidents.survey > 0.0 { return }
+    j.accidents.survey = SURVEY
+    for k in 0..SCENES {
+        if j.accidents.clock - j.accidents.scenes[k].blocked > 4.0 { j.accidents.scenes[k].blocks = false }
+        j.accidents.scenes[k].burning = false
+    }
+    j.look_at_cars()
+    j.look_at_people()
+    for k in 0..SCENES {
+        let s = j.accidents.scenes[k]
+        if !s.on { continue }
+        if s.burning { j.scare(s.x, s.z, 14.0) }
+        j.answer_scene(k)
+    }
+}
+
+pub fn Jogo.models_for_accidents(mut j: Jogo) needs { placa.Pagina } {
+    for k in 0..SCENES {
+        let s = j.accidents.scenes[k]
+        if s.on && s.serious { j.pede_carro(AMBULANCE) }
+        if s.on && s.blocks { j.pede_carro(TOW_TRUCK) }
+    }
+}
+
+priv fn Motorista.leave(mut q: Motorista, mut c: Carrinho) {
+    q.errand = .Leaving
+    q.lead = 0
+    q.prox = NAO
+    q.vmax = 10.0
+    q.susto = 0.0
+    c.sirene = false
+}
+
+pub fn Jogo.attend(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: f32) -> bool {
+    if q.errand == .Leaving { return true }
+    let k = j.scene_of(q.call)
+    if k == NAO {
+        q.leave(mut c)
+        return true
+    }
+    let s = j.accidents.scenes[k]
+    let n = q.duty.index()
+    q.work += dt
+    if q.errand == .Coming {
+        q.halt = if c.rapidez() < 0.6 { q.halt + dt } else { 0.0 }
+        let (x, z, hz) = (s.x, s.z, 2.0f32)
+        if q.duty == .Tow {
+            let w = j.unit(s.car)
+            if w == NAO || (!s.blocks && j.mots[w].towed == 0) {
+                q.leave(mut c)
+                return true
+            }
+            x = j.carros[w].x
+            z = j.carros[w].z
+            hz = FROTA[j.carros[w].tipo].hz
+        }
+        let (sn, co) = std.f32.sin_cos(c.yaw)
+        let ahead = (x - c.x) * sn + (z - c.z) * co
+        let far = hip(x - c.x, z - c.z)
+        let passes = q.duty != .Patrol
+        let stop: f32 = if passes { 0.0 } else { 12.0 }
+        if passes && far < 24.0 { q.near += dt }
+        let gap: f32 = if q.duty == .Tow { 0.6 } else { 3.0 }
+        let there = if passes { (ahead < 0.0f32 - FROTA[c.tipo].hz - hz - gap && far < 24.0) || q.near > (if q.duty == .Tow { 16.0f32 } else { 10.0f32 }) && c.rapidez() < 1.0 } else { far < stop + 1.0 || (q.halt > 3.0 && far < 45.0) }
+        if there {
+            q.errand = .Working
+            q.work = 0.0
+        } else if q.work > 120.0 {
+            q.leave(mut c)
+            return true
+        } else {
+            q.vmax = if passes { std.f32.min(12.0, 4.5f32 + std.f32.max(0.0, far - 20.0) * 0.4) } else { std.f32.min(13.0, 1.5f32 + std.f32.sqrt(5.0f32 * std.f32.max(0.0, far - stop))) }
+            q.susto = std.f32.max(q.susto, 0.2)
+            return true
+        }
+    }
+    c.pe = if c.vf > 0.4 { -0.8 } else { 0.0 }
+    c.mao = c.rapidez() < 1.5
+    let over = match q.duty {
+        .Ambulance => q.work > 22.0
+        .Patrol => q.work > 35.0 && (s.done[2] || !s.blocks || j.tow_here(s)) || q.work > 110.0
+        _ => j.load_wreck(c, q, s)
+    }
+    if !over { return false }
+    if q.duty == .Ambulance { j.take_body(s) }
+    j.accidents.scenes[k].done[n] = true
+    q.leave(mut c)
+    true
+}
+
+priv fn Jogo.tow_here(j: Jogo, s: Scene) -> bool {
+    let i = if s.sent[2] == 0 { NAO } else { j.unit(s.sent[2]) }
+    i != NAO && j.mots[i].near > 0.0
+}
+
+priv fn Jogo.take_body(mut j: Jogo, s: Scene) { for i in 0..j.povo.l.len() { if j.povo.l[i].faz == .Caido && j.povo.l[i].vida <= 0.0 && j.povo.l[i].longe == 0 && hip(j.povo.l[i].x - s.x, j.povo.l[i].z - s.z) < SAME_PLACE { j.povo.l[i].some = true } } }
+
+priv fn Jogo.load_wreck(mut j: Jogo, c: Carrinho, q: Motorista, s: Scene) -> bool {
+    let w = NAO
+    for i in 0..j.carros.len() { if j.mots[i].towed == c.num { w = i } }
+    if w != NAO { return j.mots[w].hooked >= 1.0 }
+    w = j.unit(s.car)
+    if w == NAO || j.carros[w].longe > 0 || j.carros[w].dono == .Jogador || j.carros[w].entrando || q.work > 20.0 { return true }
+    if q.work < 2.5 || c.rapidez() > 0.1 { return false }
+    let v = j.carros[w]
+    let (sn, co) = std.f32.sin_cos(c.yaw)
+    let (dx, dz) = (v.x - c.x, v.z - c.z)
+    j.carros[w].dono = .Ninguem
+    j.carros[w].vx = 0.0
+    j.carros[w].vz = 0.0
+    j.mots[w].towed = c.num
+    j.mots[w].hooked = 0.0
+    j.mots[w].hook = [dx * co - dz * sn, v.y - c.y, dx * sn + dz * co, volta(v.yaw - c.yaw)]
+    j.accidents.towing = true
+    false
+}
+
+pub fn Jogo.carry_wrecks(mut j: Jogo, dt: f32) {
+    if !j.accidents.towing { return }
+    j.accidents.towing = false
+    for w in 0..j.carros.len() {
+        if j.mots[w].towed == 0 { continue }
+        j.accidents.towing = true
+        let t = j.unit(j.mots[w].towed)
+        if t == NAO || j.carros[t].longe > 0 {
+            let _ = j.clear_away(w)
+            return
+        }
+        j.mots[w].hooked = std.f32.min(1.0, j.mots[w].hooked + dt / 7.0)
+        let h = j.mots[w].hook
+        let u = j.mots[w].hooked
+        let along = macia(u)
+        let up = macia(limita(u * 1.8, 0.0, 1.0))
+        let bed = FROTA[TOW_TRUCK].cacamba
+        let turned: f32 = if modulo(h[3]) > 1.5708 { if h[3] > 0.0 { 3.1415927 } else { -3.1415927 } } else { 0.0 }
+        let truck = j.carros[t]
+        let m = casco_de(truck)
+        let swing = if h[2] > 0.0 { std.f32.sin(u * 3.1415927) * (if h[0] < 0.0 { -2.8f32 } else { 2.8f32 }) } else { 0.0f32 }
+        let p: [f32; 3] = [mistura(h[0], 0.0, along) + swing, mistura(h[1], bed[3], up), mistura(h[2], (bed[1] + bed[2]) / 2.0, along)]
+        let v = j.carros[w]
+        v.x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]
+        v.y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]
+        v.z = m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]
+        v.yaw = volta(truck.yaw + mistura(h[3], turned, along))
+        let facing: f32 = if turned == 0.0 { 1.0 } else { -1.0 }
+        v.pitch = mistura(v.pitch, truck.pitch * facing, along)
+        v.roll = mistura(v.roll, truck.roll * facing, along)
+        v.vx = truck.vx
+        v.vz = truck.vz
+        v.vy = 0.0
+        j.carros[w] = v
+    }
+}
+
+priv fn macia(x: f32) -> f32 { x * x * (3.0f32 - 2.0 * x) }
+
+pub fn Jogo.clear_away(mut j: Jogo, i: u64) -> bool {
+    if i == j.meu {
+        j.fresh_fusca()
+        return false
+    }
+    let fixo = j.mots[i].fixo.to_u64()
+    if j.carros[i].sala && j.sala.on { j.scrap(i) }
+    j.some(i)
+    if fixo > 0 {
+        let (x, z, yaw, _, _) = FIXOS[fixo - 1]
+        j.fixos[fixo - 1] = [x, z, yaw, 0.0]
+    }
+    true
+}

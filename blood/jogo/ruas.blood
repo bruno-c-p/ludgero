@@ -33,9 +33,10 @@ pub struct Ruas {
     pub ruas: Vec<Rua>, pub postes: Vec<f32>
     pub no: Vec<u32>, pub pontas: Vec<Vec<u32>>
     pub juntas: bool
+    pub leads: Vec<Lead>
 }
 
-pub fn Ruas.vazia() -> Ruas { Ruas { ruas: [], postes: [], no: [], pontas: [], juntas: true } }
+pub fn Ruas.vazia() -> Ruas { Ruas { ruas: [], postes: [], no: [], pontas: [], juntas: true, leads: [] } }
 
 pub fn Ruas.le(mut m: Mundo, j: Json) -> Ruas {
     for p in j.itens(j.em(0, "river")) { for k in 0..3u64 { m.rio.push(j.f(j.item(p, k))) } }

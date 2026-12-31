@@ -51,6 +51,7 @@ pub struct Alguem {
     pub vida: f32 = 60.0, pub pm: bool = false, pub mira: bool = false
     pub travou: f32 = 0.0, pub rodeio: f32 = 0.0
     pub caiu: bool = false
+    pub alarm: bool = false, pub watches: bool = false, pub scene: u32 = 0
 }
 
 pub struct Povo {
@@ -834,7 +835,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
             .Foge => {
                 p.foge -= dt
                 v = 5.2
-                ty = std.f32.atan2(dx, dz) + std.f32.sin(j.tempo * 0.7 + p.vez * 9.0) * 0.6 + p.rodeio
+                ty = (if p.alarm { std.f32.atan2(p.x - p.tx, p.z - p.tz) } else { std.f32.atan2(dx, dz) }) + std.f32.sin(j.tempo * 0.7 + p.vez * 9.0) * 0.6 + p.rodeio
                 p.rodeio = chega(p.rodeio, 0.0, 0.25, dt)
                 if p.foge <= 0.0 { p.retoma(j.ruas, mut j.vida.so) }
             }
@@ -861,7 +862,9 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
                 if p.espera > 0.0 {
                     p.espera -= dt
                     conversa = p.conversa
+                    if p.watches { ty = std.f32.atan2(p.tx - p.x, p.tz - p.z) }
                 } else {
+                    p.watches = false
                     p.d += p.dir * p.pv * dt
                     let len = j.ruas.ruas[p.rua].len
                     if p.d < 0.0 || p.d > len { vira_esquina(mut p, j.ruas, mut j.vida.so) }
@@ -1000,6 +1003,8 @@ priv fn vira_esquina(mut p: Alguem, r: Ruas, mut so: Sorte) {
 pub fn Alguem.retoma(mut p: Alguem, r: Ruas, mut so: Sorte) {
     let (k, d, _) = r.perto(p.x, p.z, true, NAO)
     p.espera = 0.0
+    p.alarm = false
+    p.watches = false
     p.lider = 0
     if hip(p.x, p.z + 30.0) < 75.0 || k == NAO {
         p.passeia_de(mut so)

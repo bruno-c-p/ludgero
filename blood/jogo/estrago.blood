@@ -82,6 +82,7 @@ pub fn Jogo.explode(mut j: Jogo, i: u64) {
         j.fere(q, 80.0f32 * k, x * e, z * e, false)
     }
     j.joga_corpos(c.x, c.z, ALCANCE_DA_EXPLOSAO)
+    j.scare(c.x, c.z, 24.0)
     j.tranco = std.f32.max(j.tranco, 0.6)
 }
 

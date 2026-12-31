@@ -1,7 +1,7 @@
 const wait = s => new Promise(r => setTimeout(r, s * 1000)), oneDecimal = x => x.toFixed(1).replace('.', ',');
 const PLACES = [['avenida à noite', 29.5, -70.3, -2.29, 22], ['praça de dia', 41, -28, 0, 15]];
 const BATCH = 4, PAIRS = 8, MIN_PAIRS = 4, ENOUGH_MS = 1600, REBUILD = [3, 10];
-const FLAT = 1, SHADOW = 2, FOG = 4, REFLECTION = 8, LAMPS = 16, TEXTURES = 32, LAMPS_ONLY = 64, HEADLIGHTS_ONLY = 128, SURFACES = 256;
+const FLAT = 1, SHADOW = 2, FOG = 4, REFLECTION = 8, LAMPS = 16, TEXTURES = 32;
 const without = (...l) => ({ some: d => d.c && l.includes(d.q) });
 const PARTS = [
   ['nada mudado', {}],
@@ -25,25 +25,6 @@ const PARTS = [
   ['com metade dos pontos', { escala: Math.SQRT1_2 }],
   ['com o dobro dos pontos', { escala: Math.SQRT2 }],
 ];
-const TRIALS = [
-  ['nada mudado', {}], ['pontos de uma cor só', { teste: FLAT }],
-  ['prédios de uma cor só', { teste: FLAT, de: 'prédio' }],
-  ['terreno de uma cor só', { teste: FLAT, de: 'terreno' }],
-  ['ruas de uma cor só', { teste: FLAT, de: 'rua' }],
-  ['árvores de perto de uma cor só', { teste: FLAT, de: 'árvore' }],
-  ['plantas de uma cor só', { teste: FLAT, de: 'planta' }],
-  ['árvores de longe de uma cor só', { teste: FLAT, de: 'retrato' }],
-  ['objetos da rua de uma cor só', { teste: FLAT, de: 'objeto' }],
-  ['carros de uma cor só', { teste: FLAT, de: 'carro' }],
-  ['gente de uma cor só', { teste: FLAT, de: 'gente' }],
-  ['céu de uma cor só', { teste: FLAT, de: 'céu' }],
-  ['sem ler a sombra', { teste: SHADOW }], ['sem névoa', { teste: FOG }], ['sem reflexo e luz do céu', { teste: REFLECTION }], ['sem postes e faróis', { teste: LAMPS }], ['sem fotos dos materiais', { teste: TEXTURES }],
-  ['sem fotos de rua, terreno e parede', { teste: SURFACES }],
-  ['sem postes', { teste: LAMPS_ONLY }], ['sem faróis', { teste: HEADLIGHTS_ONLY }],
-  ...['prédio', 'terreno', 'rua', 'árvore', 'planta', 'objeto', 'carro', 'gente'].map(q => [`${q}: 1 triângulo por desenho`, { um: true, de: q }]), ['sombra: 1 triângulo por desenho', { um: true, de: 'sombra' }], ['sombra vazia', { some: d => d.s }],
-  ['sem borda macia nas folhas', { firme: true }], ['1 triângulo por desenho', { um: true }], ['nada mudado, de novo', {}],
-];
-const TRIANGLE_PARTS = ['nada mudado', 'metade dos triângulos', 'um quarto dos triângulos', '1 triângulo por desenho', 'sem desenhar nada', 'sem pintar os pontos', 'sem pintar, metade dos triângulos', 'pontos de uma cor só', 'sombra vazia', 'sem suavizar as bordas', 'com metade dos pontos', 'com o dobro dos pontos', 'nada mudado, de novo'];
 const SHORT_PARTS = ['nada mudado', 'pontos de uma cor só', 'prédios de uma cor só', 'terreno de uma cor só', 'sem ler a sombra', 'sem postes e faróis', 'bordas com 4 amostras', 'sem pintar os pontos', 'sem desenhar nada', 'sombra vazia', 'sem os efeitos depois da cena', 'sem árvores de perto', 'sem plantas'];
 const classify = (l, v, f) => { const a = l.replace(/^aL,/, 'aP,'); return a === 'aP,aN,aC,aU,aW' || a === 'aP,aN,aT,aC,aU,aW' ? 'prédio' : a === 'aP,aI' ? 'terreno' : a === 'aP,aN,aT,aC,aW' ? 'carro' : a === 'aP,aI,aG' && /uJ\.x-12/.test(v) ? 'retrato' : a === 'aP,aN,aC,aU,aI,aG' ? 'árvore' : /aX/.test(a) ? 'gente' : a === 'aP,aN,aT,aC,aU,aW,aI,aG' ? /float s8\(/.test(v) ? 'planta' : 'objeto' : /aI|aG/.test(a) ? 'planta' : /^aP,aN(,aC|,aA|$)/.test(a) ? 'rua' : !a && /ceu|nuvem/i.test(f) ? 'céu' : ''; };
 const names = new WeakMap(), uniformLocations = new WeakMap();
@@ -53,8 +34,6 @@ export function instrument(f) {
   insertAfter(/float sombra\(vec3 P,vec3 N\)\{/, 'if((uTest&2)!=0)return 1.;'); insertAfter(/vec3 nevoa\(vec3 c,vec3 P\)\{/, 'if((uTest&4)!=0)return c;');
   insertAfter(/vec3 env\(vec3 d,float R\)\{/, 'if((uTest&8)!=0)return vec3(.2);'); insertAfter(/vec3 irr\(vec3 d\)\{/, 'if((uTest&8)!=0)return vec3(.2);');
   insertAfter(/void acesas\([^)]*\)\{E=Ef=B0=B1=vec3\(0\.\);/, 'if((uTest&16)!=0)return;');
-  f = f.replace('if(acende>0.&&k.x>=0', 'if((uTest&64)==0&&acende>0.&&k.x>=0').replace('int nf=int(uC[37].w+.5);', 'int nf=(uTest&128)!=0?0:int(uC[37].w+.5);');
-  insertAfter(/void esc[GL]?\(int l,vec2 p[^)]*\)\{/, 'if((uTest&256)!=0){mA=mB=vec4(.5);return;}'); insertAfter(/vec2 escL\(vec2 q\)\{/, 'if((uTest&256)!=0){mA=mB=vec4(.5);return vec2(.5);}');
   insertAfter(/void le\(int k,vec2 u\)\{/, 'if((uTest&32)!=0){mA=mB=vec4(.5);return;}'); insertAfter(/void esc_\(int l,vec2 p\)\{/, 'if((uTest&32)!=0){mA=mB=vec4(.5);return;}');
   return f.replace(/precision highp float;/, m => m + 'uniform highp int uTest;').replace(/void main\(\)/, 'void fullMain_()') + `\nvoid main(){if((uTest&1)!=0){${s[1]}=vec4(.2,.25,.3,1.);return;}fullMain_();}\n`;
 }
@@ -77,7 +56,6 @@ export async function measureGpuCost({ canvas, gl, version, renderFrame, goTo, e
   const wrapDraw = (k, toSingle, toFraction) => { const v = gl[k].bind(gl); gl[k] = (...a) => { if (shouldDraw()) v(...(k === 'drawArrays' ? a : drawsSingle() ? toSingle(a) : drawsFraction() ? toFraction(a) : a)); }; };
   wrapDraw('drawElements', a => [a[0], 3, a[2], a[3]], a => [a[0], reduced(a[1]), a[2], a[3]]); wrapDraw('drawArrays'); wrapDraw('drawElementsInstanced', a => [a[0], 3, a[2], a[3], 1], a => [a[0], reduced(a[1]), a[2], a[3], a[4]]); wrapDraw('drawArraysInstanced', a => [a[0], a[1], 3, 1], a => [a[0], a[1], reduced(a[2]), a[3]]);
   const md = gl.getExtension('WEBGL_multi_draw'); if (md) { const v = md.multiDrawElementsWEBGL.bind(md); md.multiDrawElementsWEBGL = (m, c, ...r) => { if (shouldDraw()) v(m, drawsSingle() ? new Int32Array(c.length).fill(3) : drawsFraction() ? Int32Array.from(c, reduced) : c, ...r); }; }
-  const enable = gl.enable.bind(gl); gl.enable = x => { if (!rule?.firme || x !== gl.SAMPLE_ALPHA_TO_COVERAGE) enable(x); };
   window.PARADO = 1; let timeStep = 1 / 60, cpuMs = 0; const pixel = new Uint8Array(4), paint = (n = 1) => { const t = performance.now(); for (let i = 0; i < n; i++) renderFrame(timeStep); cpuMs = (performance.now() - t) / n; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); return (performance.now() - t) / n; };
   const hiddenStyle = document.createElement('style'); hiddenStyle.textContent = 'body>:not(#game):not([data-measurement]),#game>:not(#tela){visibility:hidden!important}'; document.head.append(hiddenStyle);
   enterPlay();
@@ -92,7 +70,7 @@ export async function measureGpuCost({ canvas, gl, version, renderFrame, goTo, e
     for (let i = 0; i < pairs && (rebuild || i < MIN_PAIRS || t < ENOUGH_MS); i++) { const ruleFirst = i % 2 ? paintWithRule() : 0, c = paintFullFrame(), s = i % 2 ? ruleFirst : paintWithRule(); ms.push(s); ratios.push(s / c); t += (s + c) * batch; await wait(0); }
     await wait(.1); return [median(ms), median(ratios)];
   };
-  const mode = new URLSearchParams(location.search).get('custo'), parts = mode === 'triangulos' ? PARTS.filter(p => TRIANGLE_PARTS.includes(p[0])).sort((a, b) => TRIANGLE_PARTS.indexOf(a[0]) - TRIANGLE_PARTS.indexOf(b[0])).concat([['nada mudado, de novo', {}]]) : screen ? PARTS.filter(p => SHORT_PARTS.includes(p[0])) : mode === 'provas' ? TRIALS : PARTS, panel = document.createElement('div'); panel.style.cssText = 'position:fixed;inset:auto 0 0 0;z-index:99;background:#0b0f14;color:#fff;font:11px/1.35 system-ui,sans-serif;padding:8px 16px;max-height:100%;overflow:auto'; panel.dataset.measurement = ''; if (!screen) document.body.append(panel);
+  const parts = screen ? PARTS.filter(p => SHORT_PARTS.includes(p[0])) : PARTS, panel = document.createElement('div'); panel.style.cssText = 'position:fixed;inset:auto 0 0 0;z-index:99;background:#0b0f14;color:#fff;font:11px/1.35 system-ui,sans-serif;padding:8px 16px;max-height:100%;overflow:auto'; panel.dataset.measurement = ''; if (!screen) document.body.append(panel);
   const T = [['tudo ligado, no começo'], ...parts.map(p => [p[0]]), ['tudo ligado, no fim'], ['só o processador']], setStatus = t => screen ? screen.step(t) : panel.textContent = t, record = (i, m, difference) => T[i].push(oneDecimal(1000 / m), oneDecimal(m), difference);
   for (const [place, x, z, yaw, hour] of PLACES) {
     setStatus(`Medindo ${place}`); timeStep = 1 / 60; goTo(x, z, yaw, hour); for (let i = 0; i < 400; i++) { paint(); if (i % 5 === 0) await wait(0); }

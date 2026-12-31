@@ -40,7 +40,7 @@ Any program that does not translate fails the build. Any GLSL that the rewriter 
 
 - Coverage is what the scripted session asks for. A program that only appears elsewhere is not in the manifest, so a backend must treat an unknown hash as "use WebGL 2".
 - naga accepts shaders that browsers refuse. That is why `check-browser.mjs` exists, and it only covers Chromium.
-- Phones without a render format for multisampling (`SEM_AMOSTRAS`) and the debug switches of `ponte.js` (`?sem=`, `?prova=`, `?custo`) are not covered.
+- Phones without a render format for multisampling (`SEM_AMOSTRAS`) and the debug switches of `ponte.js` (`?sem=`, `?custo`) are not covered.
 
 ## Cull on the GPU
 

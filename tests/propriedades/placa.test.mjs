@@ -133,7 +133,7 @@ test('296f2af7: toda soma escrita num endereço da página é a do arquivo, e ne
   for (const f of textos) {
     const t = le(f).toString();
     for (const [, u, v] of t.matchAll(/([\w./-]+\.(?:js|css|bin|wasm))\?v=([0-9a-f]{6,})/g)) { const g = path.posix.join(path.posix.dirname(f), u); assert.ok(le(g), `${f} chama ${u}, que não existe`); assert.equal(v, soma(g, v.length), `${f}: a soma de ${u} é de outra versão`); somas++; }
-    if (f.startsWith('game/blood/')) for (const [, u] of t.matchAll(/(?:\bfrom |\bimport\(|new URL\()'(\.\/[\w.-]+\.js)'/g)) if (u !== './provas.js') assert.fail(`${f} chama ${u} sem a soma: o aparelho pode abrir o antigo`);
+    if (f.startsWith('game/blood/')) for (const [, u] of t.matchAll(/(?:\bfrom |\bimport\(|new URL\()'(\.\/[\w.-]+\.js)'/g)) assert.fail(`${f} chama ${u} sem a soma: o aparelho pode abrir o antigo`);
   }
   const { SOMAS, WASM } = await importa('game/blood/somas.js'); assert.equal(WASM, soma('game/blood/jogo.wasm', WASM.length), 'somas.js: o jogo.wasm é outro');
   for (const [pasta, l] of Object.entries(SOMAS)) for (const x of l.split('|')) { const [n, v] = x.split(' '), g = path.posix.join('game/blood', pasta + n); assert.ok(le(g), `somas.js tem ${pasta + n}, que não existe`); assert.equal(v, soma(g, v.length), `somas.js: a soma de ${pasta + n} é de outra versão`); somas++; }

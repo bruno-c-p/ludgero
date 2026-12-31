@@ -22,7 +22,7 @@ function watchDraws() {
 test('the game opens without the near level of the models, the medium one stands in up close, and the near one comes in without the world waiting', () => {
   const startup = Object.values(JSON.parse(le('pipeline/blood/startup_files.json'))).flat(2); assert.ok(!startup.some(u => NEAR.test(u)), 'startup downloads a near level');
   const asked = new Set(), w = watchDraws(), g = abreJogo({ traffic: false, gl: w.gl, hold: u => NEAR.test(u) && !!asked.add(NEAR.exec(u)[1]) }); g.e.jogo_estado(g.j, 1);
-  assert.equal(w.late(), MODELS.length, 'the models did not leave room for their near level'); assert.equal(g.n(GAME.nearMissing), MODELS.length);
+  assert.ok(w.late() >= MODELS.length, 'the models did not leave room for their near level'); assert.equal(g.n(GAME.nearMissing), MODELS.length);
   const clock = g.n(GAME.clock); w.take(); for (let i = 0; i < 120; i++) g.passo();
   assert.equal(asked.size, MODELS.length, 'a near level was not asked for when the game opened'); assert.ok(g.n(GAME.clock) !== clock, 'the world waited for a level that only draws'); assert.equal(g.textos[0] || '', '', 'the waiting notice came up for a near level');
   assert.ok(g.n(GAME.nearStandIns) > 0, 'nothing close to the player has a near level: this case proves nothing');

@@ -564,7 +564,12 @@ priv fn pose(mut j: Jogo, luz: f32) needs { placa.Gl } {
     }
     for q in j.caronas { todos.push(q) }
     let n = j.copias_gente.len() / 8
+    j.people_hidden = 0
     for av in 0..CORPOS {
+        if !j.gente.av[av].here {
+            for (qual, _, _) in todos { if qual == av { j.people_hidden += 1 } }
+            continue
+        }
         for nivel in 0..3u64 {
             let ini = n
             for (qual, dist, c) in todos {

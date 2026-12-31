@@ -4,7 +4,7 @@ const NA_CALCADA: [f32; 3] = [16.0, 32.0, 48.0]
 const PERTO_DA_PRACA: [f32; 3] = [5.0, 8.0, 16.0]
 const DE_BICI: [u64; 3] = [2, 4, 6]
 const NA_PRACA: [f32; 3] = [4.0, 8.0, 12.0]
-const COM_PAPEL: [u64; 3] = [13, 23, 36]
+pub const COM_PAPEL: [u64; 3] = [13, 23, 36]
 
 @derive(Copy, Eq)
 pub enum Faz { Calcada, Papel, Passeio, Foge, Caido, Policial, Amigo, Vizinho, Cliente }
@@ -52,14 +52,14 @@ pub struct Alguem {
     pub travou: f32 = 0.0, pub rodeio: f32 = 0.0
     pub caiu: bool = false
     pub alarm: bool = false, pub watches: bool = false, pub scene: u32 = 0
-    pub visit: Visit = .None, pub door: u64 = 0, pub step: u64 = 0, pub stay: f32 = 0.0, pub late: f32 = 0.0
+    pub visit: Visit = .None, pub door: u64 = 0, pub step: u64 = 0, pub stay: f32 = 0.0, pub late: f32 = 0.0, pub carries: Carries = .Nothing
 }
 
 pub struct Povo {
     pub l: Vec<Alguem>
     linhas: Vec<bool>
     pub id: u32
-    ate: Vec<f32>
+    pub ate: Vec<f32>
     pub at: Vec<Inteiro>
     pub gin: [f32; 20]
     pub tons: Vec<u32>
@@ -295,8 +295,7 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
     let molha = j.tempo_.chuva > 0.4
     let mass = Mass.at(j.hora)
     let da_praca = hip(x, z + 30.0)
-    let busy = bustle(j.hora)
-    let sleeps = asleep(j.hora)
+    let busy = bustle(j.hora, q)
     let max = (if da_praca < 130.0 { PERTO_DA_PRACA[q] } else { NA_CALCADA[q] }) * mistura(1.0, 0.4, noite) * (1.0f32 - j.tempo_.molhado * 0.6) * busy
     let surplus = if busy < 1.0 { j.town.crowd - max } else { 0.0f32 }
     let i: u64 = 0
@@ -321,9 +320,9 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
         if p.faz == .Calcada || p.faz == .Foge { na_calcada += 1.0 }
         if p.faz == .Passeio {
             na_praca += 1.0
-            if (noite > 0.8 || molha || sleeps || mass.sends_home()) && !p.embora && j.vida.so.u() < 0.03 { j.povo.l[i].embora = true }
+            if (noite > 0.8 || molha || asleep(j.hora) || mass.sends_home()) && !p.embora && j.vida.so.u() < 0.03 { j.povo.l[i].embora = true }
         }
-        if p.faz == .Papel && (noite > 0.8 && !PAPEIS[p.papel].noite || sleeps || molha && !PAPEIS[p.papel].seco) && j.vida.so.u() < 0.04 && !(sleeps && j.leave_by_door(i)) { j.povo.l[i].passeia_de(mut j.vida.so) }
+        if p.faz == .Papel && (noite > 0.8 && !PAPEIS[p.papel].noite || !post_kept(p.papel, j.hora) || molha && !PAPEIS[p.papel].seco) && j.vida.so.u() < 0.04 && !j.leave_by_door(i) { j.povo.l[i].passeia_de(mut j.vida.so) }
         i += 1
     }
     if j.sala.calma() { return }
@@ -336,6 +335,7 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
         let (px, pz, tx, tz) = j.ruas.ruas[r].em(d)
         let e = hip(px - x, pz - z)
         if e < (if cheio { 7.0f32 } else { 28.0f32 }) || e > 170.0 || (!cheio && e < 90.0 && j.visto(px, pz)) { continue }
+        if busy > 1.0 && e > 95.0 && j.town.so.u() < 0.7 { continue }
         let lado: f32 = if j.vida.so.u() < 0.5 { 1.0 } else { -1.0 }
         let o = (j.ruas.ruas[r].larg / 2.0 + 1.15) * lado
         if j.pisa_em(px - tz * o, pz + tx * o, ALTO) > j.m.pisa(px - tz * o, pz + tx * o, ALTO) + 0.4 { continue }
@@ -353,10 +353,8 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
     for k in 0..PAPEIS.len() {
         let f = PAPEIS[k]
         let d = hip(f.x - x, f.z - z)
-        if f.ordem >= COM_PAPEL[q] || (molha && !f.seco) || d > 130.0 || (noite > 0.8 && !f.noite) || sleeps || j.povo.ate[k] > j.tempo || !(cheio || d > 100.0 || (d > 9.0 && !j.visto(f.x, f.z))) { continue }
-        let tem = false
-        for p in j.povo.l { if (p.faz == .Papel && p.papel == k) || p.nid == (3u64 << 32) | k { tem = true } }
-        if tem || j.nova_pessoa(f.x, f.z) == 0 { continue }
+        if f.ordem >= COM_PAPEL[q] || (molha && !f.seco) || d > 130.0 || (noite > 0.8 && !f.noite) || !post_kept(k, j.hora) || j.povo.ate[k] > j.tempo || !(cheio || d > 100.0 || (d > 9.0 && !j.visto(f.x, f.z))) { continue }
+        if j.post_taken(k) || j.nova_pessoa(f.x, f.z) == 0 { continue }
         let i = j.povo.l.len() - 1
         j.povo.l[i].faz = .Papel
         j.povo.l[i].papel = k
@@ -369,7 +367,7 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
         j.povo.ate[k] = j.tempo + 90.0
     }
     if molha { return }
-    if da_praca > 130.0 || na_praca >= NA_PRACA[q] * (if noite > 0.8 || mass == .Seated { 0.3f32 } else { 1.0f32 }) * std.f32.min(busy, 1.0) || !(cheio || j.vida.so.u() < 0.22) { return }
+    if da_praca > 130.0 || na_praca >= NA_PRACA[q] * (if noite > 0.8 || mass == .Seated { 0.3f32 } else { 1.0f32 }) * std.f32.min(busy, 2.0) || !(cheio || j.vida.so.u() < 0.22) { return }
     if !cheio && (mass == .Leaving || mass == .Quiet && j.vida.so.u() < 0.4) {
         let (px, pz) = PORTA_DA_IGREJA[4]
         if hip(px - x, pz - z) < 14.0 || j.povo.someone_at(px, pz, 1.2) || j.nova_pessoa(px, pz) == 0 { return }
@@ -920,6 +918,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
             .Papel => {
                 ty = PAPEIS[p.papel].yaw
                 conversa = PAPEIS[p.papel].fala
+                if p.visit == .Seating { p.settle(dt) }
             }
             .Calcada => {
                 p.t -= dt
@@ -977,6 +976,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         }
         let (ax, az) = (p.x, p.z)
         let chao = p.y
+        if p.faz == .Papel && p.visit == .Seating && PAPEIS[p.papel].y == 0.0 { p.visit = .None }
         if p.faz == .Papel && PAPEIS[p.papel].y > 0.0 { chao = PAPEIS[p.papel].y } else if p.sv > 0.05 || p.nova {
             let runs = p.faz == .Foge || p.faz == .Policial
             let (sx, sz) = (p.x, p.z)
@@ -1019,7 +1019,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         if p.dist < 170.0 {
             p.prosa = conversa
             let fone = j.gente.jeitos[p.lin].fone && p.faz != .Papel && !conversa
-            if fone && p.sv > 0.25 && p.sv < 1.8 && p.dist > 22.0 { p.corpo.leva([0.0f32; 3], [-0.13, 1.56, 0.08], false, true, 0.0, 0.5, 8.0, dt) } else if p.faz != .Papel || p.sv > 0.25 { j.larga_papel(mut p.corpo, p.papel, dt) }
+            if p.carries == .Cup && p.sv < 0.25 && p.faz == .Calcada { p.holds_cup(j.tempo, dt) } else if fone && p.sv > 0.25 && p.sv < 1.8 && p.dist > 22.0 { p.corpo.leva([0.0f32; 3], [-0.13, 1.56, 0.08], false, true, 0.0, 0.5, 8.0, dt) } else if p.faz != .Papel || p.sv > 0.25 { j.larga_papel(mut p.corpo, p.papel, dt) }
             if p.sv > 0.25 { p.corpo.passeia(j.gente, p.sv, dt) } else if p.faz == .Papel { j.faz_papel(mut p.corpo, p.papel, p.s, p.vez, p.id.to_f32() * 1.7 % 9.0, dt) } else if conversa { p.corpo.conversa(j.gente, p.vez, j.tempo, dt, mut j.vida.so) } else if fone { p.corpo.fixo(FONE, false, 0.0, 0.0, dt, mut j.vida.so) } else { p.corpo.para(j.gente, dt, mut j.vida.so) }
             if p.pm {
                 p.mira = mira
@@ -1087,6 +1087,7 @@ pub fn Alguem.retoma(mut p: Alguem, r: Ruas, mut so: Sorte) {
     let (k, d, _) = r.perto(p.x, p.z, true, NAO)
     p.espera = 0.0
     p.visit = .None
+    p.carries = .Nothing
     p.alarm = false
     p.watches = false
     p.lider = 0

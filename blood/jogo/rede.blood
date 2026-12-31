@@ -973,7 +973,7 @@ pub fn Jogo.anima_vizinho(mut j: Jogo, mut p: Alguem, jx: f32, jz: f32, dt: f32)
     }
     j.queda_da_rede(mut p, jeito == 3.0, [f.a[6], if de == NAO { 0.0f32 } else { 0.9 }, f.a[8]], de, dt)
     p.prosa = jeito == 1.0
-    let papel = if p.nid >> 32 == 3 && (p.nid & 0xFFFFFFFF) < PAPEIS.len() { p.nid & 0xFFFFFFFF } else { NAO }
+    let papel = if p.nid >> 32 == 3 && (p.nid & 0xFFFFFFFF) < PAPEIS.len() { p.nid & 0xFFFFFFFF } else if jeito == 1.0 && p.sv < 0.25 && p.dist < 60.0 { post_at(p.x, p.z) } else { NAO }
     let no_papel = papel != NAO && p.sv < 0.25 && jeito != 3.0 && hip(PAPEIS[papel].x - p.x, PAPEIS[papel].z - p.z) < 0.4
     if papel != NAO && !no_papel { j.larga_papel(mut p.corpo, papel, dt) }
     if p.sv > 0.25 { p.corpo.passeia(j.gente, p.sv, dt) } else if no_papel { j.faz_papel(mut p.corpo, papel, p.s, PAPEIS[papel].vez, p.id.to_f32() * 1.7 % 9.0, dt) } else if jeito == 1.0 { p.corpo.conversa(j.gente, p.vez, j.tempo, dt, mut j.vida.so) } else { p.corpo.para(j.gente, dt, mut j.vida.so) }

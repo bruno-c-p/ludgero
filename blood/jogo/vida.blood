@@ -290,8 +290,8 @@ pub fn povoa_veiculos(mut j: Jogo, x: f32, z: f32, cheio: bool, noite: f32) {
             break
         }
     }
-    let no_transito = TRANSITO[qual] * (if urbano { 1.0f32 } else { 0.55f32 }) * mistura(1.0, 0.55, noite) * traffic_flow(j.hora)
-    if traffic_flow(j.hora) < 1.0 && na_rua > no_transito + 1.0 { j.send_a_car_home(x, z) }
+    let no_transito = TRANSITO[qual] * (if urbano { 1.0f32 } else { 0.55f32 }) * mistura(1.0, 0.55, noite) * traffic_flow(j.hora, qual)
+    if traffic_flow(j.hora, qual) < 1.0 && na_rua > no_transito + 1.0 { j.send_a_car_home(x, z) }
     if na_rua < no_transito { solta_um(mut j, x, z, cheio, if urbano && j.ruas.juntas { 215.0 } else { 300.0 }, no_transito) }
     for k in 0..4u64 { if parados + k < PARADOS[qual] { estaciona_um(mut j, x, z, cheio) } }
     for k in 0..VAGAS.len() {

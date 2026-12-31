@@ -1607,6 +1607,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
         placa.Gl.u4f(j.p.carro.ud, 0.0, 0.0, 0.0, 0.0)
         capacetes(mut j)
         j.desenha_entrega()
+        j.paint_carried()
     }
     miudezas(mut j, pl, x, z, vidro)
 }

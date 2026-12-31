@@ -5,7 +5,7 @@ import { places } from '../detail/places.mjs';
 
 const ROOT = new URL('../../', import.meta.url); process.env.LUDGERO_WASM ||= fileURLToPath(new URL('game/blood/jogo.wasm', ROOT));
 const { abreJogo } = await import('../../tests/propriedades/base.mjs');
-const CELL = .5, BLOCKED = -9000, ROOM = 2.4, STAND = 4, APART = .95;
+const CELL = .5, BLOCKED = -9000, APART = .95;
 const read = f => fs.readFileSync(new URL(f, ROOT), 'utf8');
 const shops = [...read('blood/jogo/comercio.blood').matchAll(/\(\.(\w+), "([^"]+)", (-?[\d.]+), (-?[\d.]+), ([\d.]+)\)/g)].map(m => ({ kind: { Bar: 'Bar', Loja: 'Shop', Restaurante: 'Restaurant' }[m[1]], name: m[2], x: +m[3], z: +m[4], trade: m[1] }));
 const gyms = [...new Map([...read('blood/jogo/treino.blood').matchAll(/Estacao \{ x: (-?[\d.]+), z: (-?[\d.]+),.*?onde: "([^"]+)"/g)].filter(m => m[3] !== 'Academia da praça').map(m => [m[3], { kind: 'Gym', name: m[3], x: +m[1], z: +m[2], trade: 'Academia' }])).values()];
@@ -73,9 +73,10 @@ for (const p of [...shops, ...gyms, ...named]) {
   if (path.length > 2 && !walk(path.at(-2), path.at(-1))) path.pop();
   const line = straighten(path), door = line.at(-1);
   const inTheWay = c => { for (let k = 1; k < line.length; k++) { const a = line[k - 1], b = line[k], ux = b.x - a.x, uz = b.z - a.z, t = Math.max(0, Math.min(1, ((c.x - a.x) * ux + (c.z - a.z) * uz) / Math.max(1e-6, ux * ux + uz * uz))); if (Math.hypot(a.x + ux * t - c.x, a.z + uz * t - c.z) < .5) return true; } return false; };
-  const spots = []; for (const c of [...spread(door, ROOM + 1.6, () => false).seen.values()].filter(c => c.closed && c.cost > .6 && ![1, 2, 3].includes(g.e.jogo_piso(g.j, c.x, c.z)) && !inTheWay(c)).sort((a, b) => Math.abs(a.cost - 1.6) - Math.abs(b.cost - 1.6))) {
-    if (spots.length < STAND && spots.every(s => Math.hypot(s.x - c.x, s.z - c.z) >= APART) && walk(door, c) && walk(c, door)) spots.push(c);
-  }
+  const LINE = p.kind === 'Shop' || p.kind === 'Restaurant', want = { School: 10, Works: 6, Bar: 7, Gym: 3 }[p.kind] ?? 5, spots = LINE ? [door] : [], apart = LINE ? .9 : APART, gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  const free = [...spread(door, p.kind === 'School' ? 9 : 6.5, () => false).seen.values()].filter(c => c.closed && c.cost > .6 && ![1, 2, 3].includes(g.e.jogo_piso(g.j, c.x, c.z)) && !inTheWay(c)), fits = (from, c) => spots.every(s => gap(s, c) >= apart) && walk(from, c) && walk(c, from);
+  if (LINE) for (let k = 1; k < want; k++) { const last = spots.at(-1), next = free.filter(c => gap(c, last) >= .9 && gap(c, last) <= 1.45 && fits(last, c)).sort((a, b) => gap(a, last) - gap(a, door) * .6 - gap(b, last) + gap(b, door) * .6)[0]; if (!next) break; spots.push(next); }
+  else for (const c of free.sort((a, b) => Math.abs(a.cost - 1.8) - Math.abs(b.cost - 1.8))) if (spots.length < want && fits(door, c)) spots.push(c);
   doors.push({ ...p, line, spots, far });
 }
 

@@ -4,7 +4,7 @@ import { FROTA } from '../../game/js/frota/catalogo.js'; import { CAR, JOLT, LIM
 import { feio } from './apelido.js'; import { indice, RENOVA } from './indice.js';
 export { PROTO };
 export const MAX_JOGADORES = 32, MAX_CARROS = 66, MAX_VIVOS = 6400;
-const VISTA = 350, LONGE = 180, ATIVO = 3000;
+const VISTA = 350, LONGE = 180, ATIVO = 7000;
 const ENTRA = 430, SAI = 520;
 export const NEAR = 200, MIDDLE = 900, MIDDLE_GAP = 200, FAR_GAP = 900;
 const gapAt = d => d <= NEAR ? 0 : d <= MIDDLE ? MIDDLE_GAP : FAR_GAP;
@@ -59,7 +59,7 @@ export class Sala extends DurableObject {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('.', '.'));
     /** @type {Map<string, LiveEntity>} */ this.vivos = new Map();
     this.visto = new Map(); this.olho = new Map(); this.rev = 0;
-    this.paces = new Map(); this.latest = new Map();
+    this.paces = new Map(); this.latest = new Map(); this.owedAt = 0; this.owing = false;
     /** @type {WeakMap<WebSocket, Budgets>} */ this.budgets = new WeakMap();
     if (this.todos.length) this.manda({ t: 'acordou' });
   }
@@ -94,6 +94,18 @@ export class Sala extends DurableObject {
   }
   catchUp(ws, from) {
     for (const w of this.todos) { const { i, away } = this.who(w), pace = this.paces.get(i)?.get(from); if (w !== ws && !away && pace?.behind) this.deliver(w, i, from, pace, Date.now(), [], [], []); }
+  }
+
+  deliverOwed(now) {
+    this.owedAt = now; let wait = Infinity; const listeners = this.todos, places = new Map(listeners.map(w => [this.who(w).i, this.who(w).p]));
+    for (const w of listeners) {
+      const { i, p, away } = this.who(w); if (away || !p) continue;
+      for (const [from, pace] of this.paces.get(i) ?? []) {
+        const q = places.get(from); if (!pace.behind || !q || !this.latest.has(from)) continue;
+        const left = pace.at + gapAt(flat(p[PLAYER.x], p[PLAYER.z], q[PLAYER.x], q[PLAYER.z])) - now; if (left <= 0) this.deliver(w, i, from, pace, now, [], [], []); else wait = Math.min(wait, left);
+      }
+    }
+    if (wait < Infinity && !this.owing) { this.owing = true; setTimeout(() => { this.owing = false; this.deliverOwed(Date.now()); }, wait + 5); }
   }
 
   budget(ws) { let b = this.budgets.get(ws); if (!b) this.budgets.set(ws, b = { hits: new Map() }); return b; }
@@ -197,17 +209,18 @@ export class Sala extends DurableObject {
     this.visto.set(eu.i, a); const u = here && nums(m.u || [], 0, 3), d = leDrone(m.d), head = `${JSON.stringify({ t: 'e', i: eu.i, ms, p }).slice(0, -1)},"c":[`, tail = `]${u ? `,"u":${JSON.stringify(u)}` : ''}${d ? `,"d":${JSON.stringify(d)}` : ''}`; this.latest.set(eu.i, { head, tail });
     this.olha(ws, eu, p, a); if (back) this.refresh(ws, eu, known); const V = Array.isArray(m.v) && m.v.length ? this.cidade(ws, eu, m.v.slice(0, LIMITS.live)) : [], R = [];
     if (Array.isArray(m.r)) for (const id of m.r.slice(0, LIMITS.gone)) { const k = this.vivos.get(id); if (k && k.dono === eu.i) { this.vivos.delete(id); R.push([id, k.sabe]); } }
-    const cars = sai.map(c => ({ c })), urgent = changed.length > 0; for (const w of this.todos) {
+    let held = false; const cars = sai.map(c => ({ c })), urgent = changed.length > 0; for (const w of this.todos) {
       if (w === ws) continue; const e = this.who(w), gone = R.filter(q => q[1].has(e.i)).map(q => q[0]);
       if (e.away) { try { if (urgent) w.send(`${head}${changed.map(c => JSON.stringify(c))}${tail}}`); if (gone.length) w.send(JSON.stringify({ t: 'some', ids: gone })); } catch { } continue; }
       const pace = this.pace(e.i, eu.i), known = V.filter(q => q.k.sabe.has(e.i)), near = at => flat(e.p[PLAYER.x], e.p[PLAYER.z], at[0], at[1]);
       if (!urgent && !gone.length && e.p && a - pace.at < gapAt(near([p[PLAYER.x], p[PLAYER.z]])) && !sai.some(c => near([c[CAR.x], c[CAR.z]]) <= NEAR) && !known.some(q => near(carAt(q.k)) <= NEAR)) {
-        pace.behind = true; for (const c of sai) pace.owed.add(c[CAR.id]); for (const q of known) pace.owed.add(q.v[0]); continue;
+        held = true; pace.behind = true; for (const c of sai) pace.owed.add(c[CAR.id]); for (const q of known) pace.owed.add(q.v[0]); continue;
       }
       for (const q of V) if (e.p && !q.k.sabe.has(e.i) && this.dista(e.p, q.k) < ENTRA) { q.k.sabe.add(e.i); known.push({ k: q.k, v: q.k.v }); }
       this.deliver(w, e.i, eu.i, pace, a, cars, known, gone);
     }
     if (Array.isArray(m.q)) { const q = m.q.slice(0, LIMITS.asks).filter(id => { const k = this.vivos.get(id); if (!k || k.dono === eu.i || k.x?.f || a - k.em < 1200) return false; k.dono = eu.i; k.em = a; return true; }); if (q.length) this.avisaDono(eu.i, q); }
+    if (a - this.owedAt > 100 || held && !this.owing) this.deliverOwed(a);
     if (a - this.rev > 1000) this.revisa();
   }
 

@@ -2,6 +2,12 @@
 
 ## Próxima versão
 
+**Sala cheia dura a noite toda**
+- Uma sala com 32 pessoas gasta bem menos da cota diária do servidor, então dá pra jogar por mais horas antes de as salas pararem.
+- O trânsito que o teu amigo simula anda mais liso na tua tela.
+- Dois carros empurrando o mesmo carro parado não ficam mais disputando ele.
+- Quem estava com o jogo aberto precisa recarregar a página pra entrar em sala.
+
 **Três serviços novos: caminhoneiro, taxista e guincheiro**
 - Agora dá pra ganhar a vida de quatro jeitos. Os pontos aparecem no mapa como Trabalho, e os serviços valem no jogo sozinho.
 - **Caminhoneiro:** pega um frete na expedição da Copobras, da Moldurarte, da Nutricol, da Recalplast, da Packform ou da Andriani e leva até um mercado, outra firma ou Braço do Norte. A firma empresta o caminhão. Freada forte, curva rápida e batida estragam a carga, e carga estragada paga menos. Espelho quebra bem mais fácil que fardo de plástico.

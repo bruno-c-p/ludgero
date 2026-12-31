@@ -9,6 +9,9 @@
 **Polícia**
 - Policial a pé que dá de cara com um prédio contorna e continua atrás de ti, em vez de ficar parado na parede.
 
+**Conexão lenta**
+- Quando tu corres mais rápido do que a cidade chega pela internet, o jogo espera e agora avisa: aparece "Carregando a cidade…" e some assim que dá pra seguir. Antes a tela só parava, parecendo travada.
+
 ## 0.5.0 (30/12/2026)
 
 **Garagem de verdade**

@@ -323,6 +323,8 @@ Nothing that depends on ground height can be assembled before `Mundo.tem` says t
 - A floor drawn 0.36 to 2.25 m above the ground, of 0.7 m² or more, holds whoever stands on it: porches, landings, raised yards. Lower slabs raise the ground itself (`Mundo.assoalha`).
 - Anything drawn between 0.45 and 1.5 m above the ground, 2 m or longer, that nothing stops yet, gets a box: gates, railings, corrals, the uphill side of a house. Lawn, lights, posts and plants do not.
 
+Nothing new stands within 1.6 m of a street, where vehicles and pedestrians go, nor on a parking spot of `patios.blood`: one car that no longer fits changes all the traffic that comes after it.
+
 ## Far versions
 
 - **Buildings.** Each block has a near mesh and a far one, and its triangles come in five size bands, dropped one by one with distance. Beyond `BOX_FROM` (`jogo/quadro.blood`) a building is its plain box, already on the GPU, even when the block's mesh is loaded.

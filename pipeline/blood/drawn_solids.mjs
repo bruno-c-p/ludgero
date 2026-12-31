@@ -2,13 +2,26 @@ import { readFileSync } from 'node:fs'; import { availableParallelism } from 'no
 const BLOCKS = new URL('../../game/arv/q/', import.meta.url), GRASS = 32, LIGHT = 23, FLAT = .8;
 const CELL = .125, BANDS = [.45, .6, .75, .9, 1.05, 1.2, 1.35, 1.5], GROUND_CELLS = 4, KEY = 65536;
 const GAP = 4, SHORTEST = 2, LOWEST = .7, HIGHEST = 2.3, STEP = .6, FITS = .45, REACH = .24, THIN = .6;
-const LEVEL = .97, SLAB = .36, SEAM = .22, CEILING = 2.25, HEAD = 1.7, SMALLEST = .7, NARROWEST = .25, SAME = .06, RISER = [.08, .36];
+const LEVEL = .97, SLAB = .36, SEAM = .22, CEILING = 2.25, HEAD = 1.7, SMALLEST = .7, NARROWEST = .25, SAME = .06, RISER = [.08, .36], CURB = 1.6, CAR = [1.2, 1.6];
 
 const cm = x => +x.toFixed(2), near = x => cm(Math.round(x * 20) / 20), bitCount = b => { let n = 0; for (; b; b &= b - 1) n++; return n; };
 const openBlock = name => { let b = readFileSync(new URL(name + '.bin', BLOCKS)); if (b[0] === 31) b = gunzipSync(b); return b.toString('latin1', 0, 4) === 'PLN1' ? unpack(b) : b; };
 const frameOf = ({ a, b }) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) + 1e-5; return { x: a[0], z: a[1], e: (b[0] - a[0]) / l, s: (b[1] - a[1]) / l }; };
 const toWorld = (f, u, v) => [f.x + f.e * u - f.s * v, f.z + f.s * u + f.e * v];
 const placement = M => { if (!M) return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]; if (M.length > 5) return M; const k = (M[3] || 0) & 3, l = M[4] ?? 1, c = [1, 0, -1, 0][k], s = [0, 1, 0, -1][k]; return [c * l, 0, s, M[0], 0, 1, 0, M[1], -s * l, 0, c, M[2]]; };
+
+class Clearings {
+  constructor(roads, spots) {
+    this.squares = new Map(); for (const [, width, , , bridge, , points] of roads) if (!bridge) { const p = points.flat(); for (let k = 0; k + 3 < p.length; k += 2) this.keep(p[k], p[k + 1], p[k + 2], p[k + 3], width / 2 + CURB); }
+    for (const [x, z, yaw] of spots) { const dx = Math.sin(yaw) * CAR[1], dz = Math.cos(yaw) * CAR[1]; this.keep(x - dx, z - dz, x + dx, z + dz, CAR[0]); }
+  }
+  keep(...line) {
+    const [x0, z0, x1, z1, reach] = line, at = v => Math.floor(v / 16);
+    for (let i = at(Math.min(x0, x1) - reach); i <= at(Math.max(x0, x1) + reach); i++) for (let j = at(Math.min(z0, z1) - reach); j <= at(Math.max(z0, z1) + reach); j++) { const key = i * 100003 + j; if (!this.squares.has(key)) this.squares.set(key, []); this.squares.get(key).push(line); }
+  }
+  near(x, z) { return (this.squares.get(Math.floor(x / 16) * 100003 + Math.floor(z / 16)) ?? []).some(([x0, z0, x1, z1, reach]) => { const l = (x1 - x0) ** 2 + (z1 - z0) ** 2 || 1, t = Math.max(0, Math.min(1, ((x - x0) * (x1 - x0) + (z - z0) * (z1 - z0)) / l)); return Math.hypot(x - x0 - (x1 - x0) * t, z - z0 - (z1 - z0) * t) < reach; }); }
+  touch(work, v) { const f = frameOf(work), n = Math.max(1, Math.ceil(Math.max(v[1] - v[0], v[3] - v[2]))); for (let a = 0; a <= n; a++) for (let b = 0; b <= n; b++) if (this.near(...toWorld(f, v[0] + (v[1] - v[0]) * a / n, v[2] + (v[3] - v[2]) * b / n))) return true; return false; }
+}
 
 function groundCache(frame) {
   const seen = new Map(), side = GROUND_CELLS * CELL;
@@ -135,21 +148,21 @@ function missing(work, cells, ground, shapes) {
   return found;
 }
 
-function readBlock(block) {
+function readBlock(block, clear) {
   const d = openBlock(block.nome), n = d.readUInt32LE(0), J = JSON.parse(d.subarray(4, 4 + n)), B = d.subarray(4 + n), own = new Shapes(); let followed = 0;
   const works = block.obras.map((work, index) => {
     const ground = groundCache(frameOf(work)), { cells, tops } = drawnCells({ J, B, index }, work, ground);
-    const solidos = work.solidos?.map(v => { const q = work.cola && v.length > 5 ? followGround(v, cells, ground) : v; if (q !== v) followed++; return q; }); for (const v of solidos ?? []) if (v.length > 5) own.add(work, v); return { solidos, cells, tops };
+    const solidos = work.solidos?.map(v => { const q = work.cola && v.length > 5 && !clear.touch(work, v) ? followGround(v, cells, ground) : v; if (q !== v) followed++; return q; }); for (const v of solidos ?? []) if (v.length > 5) own.add(work, v); return { solidos, cells, tops };
   });
-  return { followed, works: works.map(({ solidos, cells, tops }, index) => { const work = block.obras[index], f = frameOf(work), ground = groundCache(f), flat = floors(work, tops, ground, own); for (const v of flat) own.add(work, v); return { solidos, flat, cells: [...cells].filter(([, c]) => bitCount(c.bits) > 1 && c.top > LOWEST && !own.stop(...toWorld(f, c.i * CELL, c.j * CELL), ground(c.i * CELL, c.j * CELL), c.top)) }; }) };
+  return { followed, works: works.map(({ solidos, cells, tops }, index) => { const work = block.obras[index], f = frameOf(work), ground = groundCache(f), flat = floors(work, tops, ground, own).filter(v => !clear.touch(work, v)); for (const v of flat) own.add(work, v); return { solidos, flat, cells: [...cells].filter(([, c]) => bitCount(c.bits) > 1 && c.top > LOWEST && !own.stop(...toWorld(f, c.i * CELL, c.j * CELL), ground(c.i * CELL, c.j * CELL), c.top)) }; }) };
 }
 
-if (!isMainThread) { for (const k of workerData.mine) parentPort.postMessage([k, readBlock(workerData.blocks[k])]); }
+if (!isMainThread) { const clear = new Clearings(workerData.roads, workerData.spots); for (const k of workerData.mine) parentPort.postMessage([k, readBlock(workerData.blocks[k], clear)]); }
 
-export async function completeSolids(blocks) {
-  const shapes = new Shapes(), read = [], crew = Math.min(8, availableParallelism()), total = { followed: 0, floors: 0, added: 0 };
-  await Promise.all(Array.from({ length: crew }, (_, w) => new Promise((done, fail) => { const mine = blocks.map((_, k) => k).filter(k => k % crew === w); new Worker(new URL(import.meta.url), { workerData: { blocks, mine } }).on('message', ([k, r]) => { read[k] = r; }).on('error', fail).on('exit', done); })));
+export async function completeSolids(blocks, roads, spots) {
+  const shapes = new Shapes(), clear = new Clearings(roads, spots), read = [], crew = Math.min(8, availableParallelism()), total = { followed: 0, floors: 0, added: 0 };
+  await Promise.all(Array.from({ length: crew }, (_, w) => new Promise((done, fail) => { const mine = blocks.map((_, k) => k).filter(k => k % crew === w); new Worker(new URL(import.meta.url), { workerData: { blocks, roads, spots, mine } }).on('message', ([k, r]) => { read[k] = r; }).on('error', fail).on('exit', done); })));
   blocks.forEach((block, k) => { total.followed += read[k].followed; block.obras.forEach((work, n) => { const { solidos = [], flat } = read[k].works[n]; total.floors += flat.length; if (solidos.length + flat.length) work.solidos = [...solidos, ...flat]; for (const v of work.solidos ?? []) if (v.length > 5) shapes.add(work, v); }); });
-  blocks.forEach((block, k) => block.obras.forEach((work, n) => { const found = missing(work, new Map(read[k].works[n].cells), groundCache(frameOf(work)), shapes); if (!found.length) return; work.solidos = [...work.solidos ?? [], ...found]; for (const v of found) shapes.add(work, v); total.added += found.length; }));
+  blocks.forEach((block, k) => block.obras.forEach((work, n) => { const found = missing(work, new Map(read[k].works[n].cells), groundCache(frameOf(work)), shapes).filter(v => !clear.touch(work, v)); if (!found.length) return; work.solidos = [...work.solidos ?? [], ...found]; for (const v of found) shapes.add(work, v); total.added += found.length; }));
   return total;
 }

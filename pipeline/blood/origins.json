@@ -216,7 +216,8 @@
       ],
       "targets": {
         "game/arv/q/lista.json": "game/blood/quadras.json",
-        "game/arv/q/*.bin": "game/blood/quadras.json"
+        "game/arv/q/*.bin": "game/blood/quadras.json",
+        "blood/jogo/patios.blood": "game/blood/quadras.json"
       }
     },
     "nave.mjs": {

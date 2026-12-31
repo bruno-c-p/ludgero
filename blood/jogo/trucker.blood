@@ -140,7 +140,7 @@ pub fn Jogo.take_freight(mut j: Jogo, i: u64, n: u64) {
 
 pub fn cargo_loss(f: Ficha, feel: Feel, fragile: f32, roll: f32, dt: f32) -> f32 {
     let steady = 4.1f32 * f.ef / f.cg
-    let slide = std.f32.max(0.0, feel.brake - HARD_BRAKE) * 0.09 + std.f32.max(0.0, feel.lean - steady) * 0.12
+    let slide = std.f32.max(0.0, feel.brake - HARD_BRAKE) * 0.065 + std.f32.max(0.0, feel.lean - steady) * 0.12
     let tipping = if modulo(roll) > 0.5 { 0.3f32 } else { 0.0f32 }
     (std.f32.max(0.0, feel.crash - 0.09) * 0.6 + (slide + tipping) * dt) * fragile
 }

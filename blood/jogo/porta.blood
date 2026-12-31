@@ -180,16 +180,27 @@ priv fn Jogo.trecho_livre(mut j: Jogo, c: u64, a: [f32; 2], b: [f32; 2]) -> bool
 }
 
 priv fn Jogo.traca(mut j: Jogo, mut e: Embarque, c: u64) -> bool {
-    for inteiro in [true, false] { for folga in [0.46f32, 0.31] { if j.traca_a(mut e, c, folga, inteiro) { return true } } }
+    j.trace_from(mut e, c, [j.eu.x, j.eu.z])
+}
+
+priv fn Jogo.trace_from(mut j: Jogo, mut e: Embarque, c: u64, from: [f32; 2]) -> bool {
+    for inteiro in [true, false] { for folga in [0.46f32, 0.31] { if j.traca_a(mut e, c, from, folga, inteiro) { return true } } }
     false
 }
 
-priv fn Jogo.traca_a(mut j: Jogo, mut e: Embarque, c: u64, folga: f32, inteiro: bool) -> bool {
+pub fn Jogo.path_to_seat(mut j: Jogo, c: u64, side: f32, from: [f32; 2]) -> Vec<[f32; 2]> {
+    let e = Embarque { i: c, lado: side, seat: 1 }
+    let path: Vec<[f32; 2]> = []
+    if j.trace_from(mut e, c, from) { for k in 0..e.n { path.push(e.p[k]) } }
+    path
+}
+
+priv fn Jogo.traca_a(mut j: Jogo, mut e: Embarque, c: u64, from: [f32; 2], folga: f32, inteiro: bool) -> bool {
     let v = j.carros[c]
     let fi = FROTA[v.tipo]
     let (s, co) = std.f32.sin_cos(v.yaw)
-    let l = (j.eu.x - v.x) * co - (j.eu.z - v.z) * s
-    let f = (j.eu.x - v.x) * s + (j.eu.z - v.z) * co
+    let l = (from[0] - v.x) * co - (from[1] - v.z) * s
+    let f = (from[0] - v.x) * s + (from[1] - v.z) * co
     let fim: [f32; 2] = if fi.moto { [if v.dono == .Ninguem { 0.6f32 } else { 0.72 }, -0.12] } else { j.junto_da_porta(v.tipo, e.lado) }
     let hx = if fi.moto { 0.30f32 } else { fi.hx }
     e.p[0] = [l, f]
@@ -276,7 +287,7 @@ priv fn Jogo.vao_do(j: Jogo, v: Carrinho, e: Embarque, s: f32, hq: f32) -> Pose_
 
 const STILL: f32 = 1.0
 
-priv fn Jogo.passenger_side(mut j: Jogo, i: u64, seat: u64) -> f32 {
+pub fn Jogo.passenger_side(mut j: Jogo, i: u64, seat: u64) -> f32 {
     let v = j.carros[i]
     let fi = FROTA[v.tipo]
     if seat != 1 || fi.moto || v.rapidez() > STILL || modulo(v.roll) > 0.6 { return 0.0 }

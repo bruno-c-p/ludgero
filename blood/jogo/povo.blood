@@ -814,7 +814,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         p.dist = hip(dx, dz)
         p.visto = p.dist < 170.0 && (ve_bola(j.planos, p.x, p.y + 0.9, p.z, 1.1) || j.no_espelho(p.x, p.y + 0.9, p.z, 1.1))
         if p.preso {
-            if !(j.embarque.tem && (j.embarque.saiu[0] == p.id || j.embarque.saiu[1] == p.id)) {
+            if !j.rides_with(p.id) && !(j.embarque.tem && (j.embarque.saiu[0] == p.id || j.embarque.saiu[1] == p.id)) {
                 p.preso = false
                 p.banco.tem = false
                 p.nova = false

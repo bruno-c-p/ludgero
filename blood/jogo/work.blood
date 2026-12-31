@@ -11,7 +11,7 @@ const START_MARK: f32 = 92.0
 const TARGET_MARK: f32 = 95.0
 
 @derive(Copy, Eq)
-pub enum Trade { Off, Trucker }
+pub enum Trade { Off, Trucker, Taxi }
 
 pub struct Feel { pub crash: f32 = 0.0, pub brake: f32 = 0.0, pub lean: f32 = 0.0 }
 
@@ -23,10 +23,13 @@ pub struct Work {
     at: [f32; 2] = [0.0f32; 2], away: f32 = 0.0
     speed: f32 = 0.0, brake: f32 = 0.0, lean: f32 = 0.0, jolt: f32 = 0.0, told: f32 = 0.0, lost: f32 = 0.0
     look: f32 = 0.0
-    pub desk: Desk = Desk {}, pub haul: Haul = Haul {}
+    pub desk: Desk = Desk {}, pub haul: Haul = Haul {}, pub fare: Fare = Fare {}
 }
 
-pub fn put_workplaces(mut l: Vec<Ponto>) { put_gates(mut l) }
+pub fn put_workplaces(mut l: Vec<Ponto>) {
+    put_gates(mut l)
+    put_stand(mut l)
+}
 
 pub fn Jogo.put_work(j: Jogo, mut l: Vec<Opcao>, p: Ponto) {
     if j.sala.on || j.ent.on { return }
@@ -35,18 +38,21 @@ pub fn Jogo.put_work(j: Jogo, mut l: Vec<Opcao>, p: Ponto) {
         l.push(Opcao { codigo: QUIT, nome: j.work.trade.quit() })
         return
     }
-    j.put_freights(mut l, p)
+    if p.id == STAND_ID { j.put_taxi(mut l) } else { j.put_freights(mut l, p) }
 }
 
 priv fn Trade.quit(t: Trade) -> str {
     match t {
         .Trucker => "Desistir do frete"
+        .Taxi => "Encerrar o turno"
         .Off => ""
     }
 }
 
 pub fn Jogo.answer_work(mut j: Jogo, i: u64, code: u32) {
-    if code == QUIT { j.end_work("Serviço largado.") } else if code != CARRY_ON && j.work.trade == .Off && !j.ent.on && !j.sala.on { j.take_freight(i, (code - WORK).to_u64()) }
+    if code == QUIT { j.end_work(if j.work.trade == .Taxi { "Turno encerrado." } else { "Serviço largado." }) } else if code != CARRY_ON && j.work.trade == .Off && !j.ent.on && !j.sala.on {
+        if j.pontos[i].id == STAND_ID { j.take_taxi() } else { j.take_freight(i, (code - WORK).to_u64()) }
+    }
     j.fecha_balcao()
 }
 
@@ -73,6 +79,7 @@ pub fn Jogo.fresh_care(mut j: Jogo) {
 }
 
 pub fn Jogo.end_work(mut j: Jogo, message: str) {
+    if j.work.trade == .Taxi { j.drop_fare(false) }
     j.clear_target()
     j.work.trade = .Off
     j.work.card = ""
@@ -223,6 +230,7 @@ pub fn Jogo.step_work(mut j: Jogo, dt: f32) {
     let feel = j.feel(c, dt)
     match j.work.trade {
         .Trucker => j.step_freight(i, feel, dt)
+        .Taxi => j.step_taxi(i, feel, dt)
         .Off => {}
     }
     if j.work.trade == .Off || !j.work.guided { return }
@@ -235,6 +243,7 @@ pub fn Jogo.step_work(mut j: Jogo, dt: f32) {
 priv fn Trade.wrecked(t: Trade) -> str {
     match t {
         .Trucker => "O caminhão já era, e a carga foi junto."
+        .Taxi => "O táxi já era. Fim do turno."
         .Off => ""
     }
 }
@@ -248,8 +257,14 @@ pub fn Jogo.work_marks(j: Jogo, mut l: Vec<f32>) {
     for p in j.pontos { if p.ramo == .Trabalho { for v in [p.x, p.z, START_MARK + (p.id / 20 - 35).to_f32()] { l.push(v) } } }
 }
 
+pub fn Jogo.near_place(j: Jogo, x: f32, z: f32) -> bool {
+    let (a, _, b) = j.onde_esta()
+    hip(x - a, z - b) < 120.0
+}
+
 pub fn Jogo.models_for_work(mut j: Jogo) needs { placa.Pagina } {
     if j.sala.on || j.work.trade != .Off { return }
+    if j.near_place(STAND.1, STAND.2) { j.pede_carro(SANTANA) }
     for m in j.work.desk.models { if m != NAO { j.pede_carro(m) } }
 }
 
@@ -259,9 +274,10 @@ pub fn Jogo.measure_work(j: Jogo, k: u32) -> f64 {
     let w = j.work
     let (x, _, z) = j.onde_esta()
     match k {
-        180 => (match w.trade { // workTrade: 0 none, 1 trucker
+        180 => (match w.trade { // workTrade: 0 none, 1 trucker, 2 taxi
             .Off => 0.0f32
             .Trucker => 1.0f32
+            .Taxi => 2.0f32
         }).to_f64()
         181 => (if w.guided { w.x } else { 0.0f32 }).to_f64() // workX: where the job sends the player
         182 => (if w.guided { w.z } else { 0.0f32 }).to_f64() // workZ

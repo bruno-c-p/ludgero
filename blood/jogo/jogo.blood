@@ -2153,13 +2153,17 @@ priv fn conta_marcas(j: Jogo) needs { placa.Pagina } {
     placa.Pagina.relato(5, l)
 }
 
+pub fn Jogo.advance_clock(mut j: Jogo, dt: f32) {
+    let sol = sol_alto(j.hora)
+    let anda = mistura(1.0, 0.4, suave(-1.0, 4.0, sol) * (1.0f32 - suave(18.0, 26.0, sol)))
+    j.hora += dt / 200.0 * anda
+    if j.hora >= 24.0 { j.hora -= 24.0 }
+}
+
 priv fn mexe(mut j: Jogo, dt: f32) {
     j.tranco *= std.f32.max(0.0, 1.0f32 - 5.0 * dt)
     j.tempo += dt
-    let sol = sol_alto(j.hora)
-    let anda = mistura(1.0, 0.4, suave(-1.0, 4.0, sol) * (1.0f32 - suave(18.0, 26.0, sol)))
-    j.hora += dt / 200.0 * anda * (if j.estado == JOGANDO || j.sala.on { 1.0f32 } else { 0.2f32 })
-    if j.hora >= 24.0 { j.hora -= 24.0 }
+    j.advance_clock(dt * (if j.estado == JOGANDO || j.sala.on { 1.0f32 } else { 0.2f32 }))
     if j.tempo_.passa(dt, mut j.vida.so) { j.eco(TROVAO, 0.0, 0.0, 0.0, 0.0) }
     j.assopra(dt)
     if j.hora.to_u32() != j.sino {

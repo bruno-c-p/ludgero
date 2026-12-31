@@ -117,7 +117,7 @@ export const CASES = {
   },
   async theft(o) {
     const took = [], shown = [], t = new Session(o); await t.open(2); const [a, b] = t.players; for (const p of t.players) { p.g.vai(0, 0, 0); p.g.e.jogo_rua_vazia(p.g.j); } const start = a.roam(TOWN, 100); a.spawn(...start); b.g.vai(start[0] + 4, start[1] + 4, 0); for (const p of t.players) p.join(); t.play(2); let from = a, to = b;
-    for (let round_ = 0; round_ < 6; round_++) {
+    for (let round_ = 0; round_ < (o.thefts ?? 6); round_++) {
       const car = from.mine, id = from.V(car, VEHICLE.id); from.release(); from.g.e.jogo_carro(from.g.j); t.play(4); const own = from.cars.find(i => from.V(i, VEHICLE.id) === id), name = own === undefined ? 0 : from.V(own, VEHICLE.roomId), twin = to.cars.find(k => name && to.V(k, VEHICLE.roomId) === name); if (twin === undefined) break; const y = to.V(twin, VEHICLE.heading);
       const x = to.V(twin, VEHICLE.x) + 1.9 * cos(y), z = to.V(twin, VEHICLE.z) - 1.9 * sin(y); to.g.e.jogo_enfia(to.g.j, x, to.g.e.jogo_altura(to.g.j, x, z), z); t.play(.4); const began = t.now; let mine = 0, seen = 0; to.g.e.jogo_carro(to.g.j); for (let k = 0; k < 600 && !(mine && seen); k++) { t.frame(); if (!mine && to.mine >= 0) mine = t.now; const q = from.cars.find(i => from.V(i, VEHICLE.roomId) === name); if (mine && q !== undefined && from.V(q, VEHICLE.driver) === FRIEND) seen = t.now; } if (!mine || !seen) break; took.push(mine - began); shown.push(seen - mine); [from, to] = [to, from];
     } return { thefts: took.length, seconds: two(quantile(took, .5) / 1000), seenByOwnerAfterMs: round(quantile(shown, .5)), mostMs: round(max(...shown)) };

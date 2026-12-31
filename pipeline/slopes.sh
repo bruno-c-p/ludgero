@@ -6,8 +6,8 @@ PYTHON=${PYTHON:-python3}
 node pipeline/foundations.mjs
 node pipeline/detail.mjs
 names=$(ls game/arv/q/*.bin | sed 's#.*/##; s#[.]bin$##')
-for k in 0 1 2 3; do
-  node pipeline/blocks.mjs $(echo "$names" | awk "NR % 4 == $k") >/dev/null &
+for k in 0 1 2 3 4 5 6 7; do
+  node pipeline/blocks.mjs $(echo "$names" | awk "NR % 8 == $k") >/dev/null &
 done
 wait
 node pipeline/blocks.mjs $(echo "$names" | head -1) | tail -1

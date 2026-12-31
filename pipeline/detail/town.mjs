@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { execFileSync } from 'node:child_process'; import { heightAt, floorAt, X0, Z0 } from '../ground.mjs'; import { readPlants } from '../blood/split_plants.mjs'; import { Frame } from './mesh.mjs';
+import { readFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { execFileSync } from 'node:child_process'; import { heightAt, floorAt, X0, Z0 } from '../ground.mjs'; import { readPlants } from '../blood/split_plants.mjs'; import { Frame } from './mesh.mjs'; import { pieces, readWalls } from '../blood/drawn_solids.mjs';
 export { heightAt, floorAt };
 
 const GAME = new URL('../../game/', import.meta.url), CELL = 8, key = (i, j) => i * 100003 + j;
@@ -13,11 +13,12 @@ export const pavedAt = (x, z) => { lots ||= photo(); const u = Math.floor((x - L
 const ON_FOOT = new Set(['footway', 'path', 'steps', 'cycleway']);
 export const slopeAt = (x, z, r = 4) => Math.hypot(heightAt(x + r, z) - heightAt(x - r, z), heightAt(x, z + r) - heightAt(x, z - r)) / (2 * r);
 
+const NONE = []; let stamp = 0;
 class Cells {
   constructor() { this.m = new Map(); }
   add(x0, z0, x1, z1, item) { for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) { const k = key(i, j), l = this.m.get(k); if (l) l.push(item); else this.m.set(k, [item]); } }
   at(x, z) { return this.m.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) || []; }
-  *around(x, z, r) { const seen = new Set(); for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++) for (const v of this.m.get(key(i, j)) || []) if (!seen.has(v)) { seen.add(v); yield v; } }
+around(x, z, r) { const i0 = Math.floor((x - r) / CELL), i1 = Math.floor((x + r) / CELL), j0 = Math.floor((z - r) / CELL), j1 = Math.floor((z + r) / CELL); if (i0 === i1 && j0 === j1) return this.m.get(key(i0, j0)) || NONE; const out = [], turn = ++stamp; for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const v of this.m.get(key(i, j)) || NONE) if (v.stamp !== turn) { v.stamp = turn; out.push(v); } return out; }
 }
 
 const flat = p => typeof p[0] === 'number' ? p : p.flat();
@@ -64,8 +65,8 @@ export function fill(blocks) {
     for (const s of w.solidos) { const base = y ?? heightAt(...f.out((s[0] + s[1]) / 2, (s[2] + s[3]) / 2)); addSolid(f, s, base, { block: name, work: w }); }
     for (const t of w.plantas) addPlant(...f.out(t[1], t[2]), t[0]);
   }
-  const listed = JSON.parse(readFileSync(new URL('blood/quadras.json', GAME)));
-  for (const q of listed) for (const w of q.obras) { const f = Frame.of(w); for (const v of w.solidos || []) if (v.length > 6) { const up = v.slice(7).map(h => h / 100); addSolid(f, [...v.slice(0, 4), v[4] + Math.min(0, ...up), v[5] + Math.max(0, ...up)], w.y ?? 0, { block: q.nome, listed: true }); } }
+  const listed = JSON.parse(readFileSync(new URL('blood/quadras.json', GAME))); for (const [c, w, boxes] of readWalls(readFileSync(new URL('blood/far_walls.bin', GAME)))) (listed[c].obras[w].solidos ||= []).push(...boxes);
+  for (const q of listed) for (const w of q.obras) { const f = Frame.of(w); for (const v of w.solidos || []) if (Math.min(v[1] - v[0], v[3] - v[2]) < .6 || v.length > 6) for (const s of pieces(v)) if (Math.min(s[1] - s[0], s[3] - s[2]) < .6) addSolid(f, s, w.y ?? 0, { block: q.nome, listed: true }); }
   const raw = f => readFileSync(new URL('blood/' + f, GAME)), { squares } = readPlants(raw('mato.bin'), raw('far_plants.bin'));
   for (const q of squares) for (let at = 0; at < q.plants.length; at += 14) addPlant(q.plants.readFloatLE(at), q.plants.readFloatLE(at + 4), q.plants[at + 10]);
 }

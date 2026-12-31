@@ -47,12 +47,7 @@ pub fn Jogo.atende_entrega(mut j: Jogo, i: u64, codigo: u32) {
 }
 
 pub fn Jogo.marcas_da_entrega(j: Jogo, mut l: Vec<f32>) {
-    if j.ent.on {
-        for v in [j.ent.x, j.ent.z, 91.0] { l.push(v) }
-        return
-    }
-    for p in j.pontos { if p.ramo == .Restaurante { for v in [p.x, p.z, 90.0] { l.push(v) } } }
-    j.mark_mission(mut l)
+    if j.ent.on { for v in [j.ent.x, j.ent.z, 91.0] { l.push(v) } } else { for p in j.pontos { if p.ramo == .Restaurante { for v in [p.x, p.z, 90.0] { l.push(v) } } } }
 }
 
 /// Para conferir de fora: 60 tem pedido, 61 e 62 onde o cliente espera, 63 segundos que restam, 64 estado da comida, 65 entregas feitas, 66 dinheiro,
@@ -94,8 +89,11 @@ priv fn Jogo.pega_entrega(mut j: Jogo, i: u64) {
         let pz = z + tx * o
         if !j.casa_atras(px, pz, 0.0f32 - tz * lado, tx * lado) { continue }
         contas += 1
-        let anda = j.road_length(cx, cz, px, pz)
-        if anda <= 0.0 || anda > CAMINHO_MAIOR { continue }
+        let l = j.ruas.rota(cx, cz, px, pz)
+        if l.len() < 4 { continue }
+        let anda: f32 = hip(l[0] - cx, l[1] - cz)
+        for q in 1..l.len() / 2 { anda += hip(l[q * 2] - l[q * 2 - 2], l[q * 2 + 1] - l[q * 2 - 1]) }
+        if anda > CAMINHO_MAIOR { continue }
         j.ent.x = px
         j.ent.z = pz
         j.ent.yaw = std.f32.atan2(tz * lado, 0.0f32 - tx * lado)
@@ -109,52 +107,19 @@ priv fn Jogo.pega_entrega(mut j: Jogo, i: u64) {
         j.avisa("Nenhum pedido agora. Tenta de novo daqui a pouco.")
         return
     }
-    j.ent.prato = prato_de(j.pontos[i].nome, j.vida.so.u())
-    j.ent.de_carro = false
-    let moto = j.moto_do_restaurante(cx, cz)
-    j.avisa("${j.ent.prato} para a ${j.ent.rua}.${match moto { .Deixou => " A moto está na rua.", .TemPerto => " Tem uma moto aqui perto.", .Nenhuma => "" }}")
-    j.start_order()
-}
-
-pub fn Jogo.road_length(j: Jogo, ax: f32, az: f32, bx: f32, bz: f32) -> f32 {
-    let l = j.ruas.rota(ax, az, bx, bz)
-    if l.len() < 4 { return 0.0 }
-    let total: f32 = hip(l[0] - ax, l[1] - az)
-    for q in 1..l.len() / 2 { total += hip(l[q * 2] - l[q * 2 - 2], l[q * 2 + 1] - l[q * 2 - 1]) }
-    total
-}
-
-priv fn Jogo.start_order(mut j: Jogo) {
     j.ent.on = true
+    j.ent.prato = prato_de(j.pontos[i].nome, j.vida.so.u())
     j.ent.resta = j.ent.prazo
     j.ent.cuidado = 1.0
     j.ent.cliente = 0
-    j.ent.espera = false
     j.ent.tranco = j.tranco
     j.ent.caiu = false
+    j.ent.de_carro = false
     j.ent.olha = 0.0
     j.ent.dita = -9999
-    let (x, _, z) = j.onde_esta()
-    j.write_card(hip(x - j.ent.x, z - j.ent.z))
+    let moto = j.moto_do_restaurante(cx, cz)
+    j.avisa("${j.ent.prato} para a ${j.ent.rua}.${match moto { .Deixou => " A moto está na rua.", .TemPerto => " Tem uma moto aqui perto.", .Nenhuma => "" }}")
     j.marca_cliente()
-}
-
-priv fn Jogo.write_card(mut j: Jogo, distance: f32) {
-    let seg = std.f32.ceil(j.ent.resta).to_i32()
-    if seg == j.ent.dita { return }
-    j.ent.dita = seg
-    j.ent.ficha = "${j.ent.prato}|${j.ent.rua}|${seg}|${(j.ent.cuidado * 100.0).to_u32()}|${distance.to_u32()}|${j.ent.paga}|${j.mission_stop()}"
-}
-
-pub fn Jogo.start_fixed_order(mut j: Jogo, cargo: str, place: str, at: [f32; 3], time: f32) {
-    j.ent.prato = cargo.clone()
-    j.ent.rua = place.clone()
-    j.ent.x = at[0]
-    j.ent.z = at[1]
-    j.ent.yaw = at[2]
-    j.ent.prazo = time
-    j.ent.paga = 0
-    j.start_order()
 }
 
 priv fn prato_de(casa: str, t: f32) -> str {
@@ -172,9 +137,9 @@ priv fn Jogo.casa_atras(mut j: Jogo, x: f32, z: f32, nx: f32, nz: f32) -> bool {
     !j.cid.paredes.ocupa(j.perto, x, z, 0.5, y + 0.3, y + 1.8)
 }
 
-pub enum MotoPerto { Deixou, TemPerto, Nenhuma }
+priv enum MotoPerto { Deixou, TemPerto, Nenhuma }
 
-pub fn Jogo.moto_do_restaurante(mut j: Jogo, cx: f32, cz: f32) -> MotoPerto {
+priv fn Jogo.moto_do_restaurante(mut j: Jogo, cx: f32, cz: f32) -> MotoPerto {
     for v in j.carros { if v.dono == .Ninguem && v.tipo < BICIS && FROTA[v.tipo].moto && !FROTA[v.tipo].pedala && !v.morreu() && hip(v.x - cx, v.z - cz) < 40.0 { return .TemPerto } }
     if !j.tem[CG] { return .Nenhuma }
     let (k, d, _) = j.ruas.perto(cx, cz, false, NAO)
@@ -203,26 +168,6 @@ priv fn Jogo.marca_cliente(mut j: Jogo) {
 }
 
 priv fn Jogo.larga_entrega(mut j: Jogo, recado: str) {
-    j.end_order()
-    j.avisa(recado)
-}
-
-pub enum LostOrder { Caught, Late, NoCustomer }
-
-priv fn Jogo.lose_order(mut j: Jogo, why: LostOrder) {
-    if j.on_mission() {
-        j.fail_mission(why)
-        return
-    }
-    j.ent.seguidas = 0
-    j.larga_entrega(match why {
-        .Caught => "Perdeste o pedido."
-        .Late => "Demorou demais. O cliente cancelou."
-        .NoCustomer => "O cliente não vai mais receber o pedido."
-    })
-}
-
-pub fn Jogo.end_order(mut j: Jogo) {
     j.ent.on = false
     j.ent.ficha = ""
     if j.tem_destino && hip(j.destino[0] - j.ent.x, j.destino[1] - j.ent.z) < 1.0 {
@@ -232,17 +177,20 @@ pub fn Jogo.end_order(mut j: Jogo) {
     }
     for k in 0..j.povo.l.len() { if j.povo.l[k].id == j.ent.cliente && j.povo.l[k].faz == .Cliente { j.povo.l[k].retoma(j.ruas, mut j.vida.so) } }
     j.ent.cliente = 0
+    j.avisa(recado)
 }
 
 pub fn Jogo.anda_entrega(mut j: Jogo, dt: f32) {
     if !j.ent.on || j.estado != JOGANDO { return }
     if j.pol.fim > 0.0 {
-        j.lose_order(.Caught)
+        j.ent.seguidas = 0
+        j.larga_entrega("Perdeste o pedido.")
         return
     }
     j.ent.resta -= dt
-    if j.ent.resta < (if j.on_mission() { 0.0f32 } else { 0.0f32 - PACIENCIA }) {
-        j.lose_order(.Late)
+    if j.ent.resta < 0.0f32 - PACIENCIA {
+        j.ent.seguidas = 0
+        j.larga_entrega("Demorou demais. O cliente cancelou.")
         return
     }
     if j.em() != .None && j.tranco > j.ent.tranco + 0.05 { j.ent.cuidado = std.f32.max(0.0, j.ent.cuidado - j.tranco * 0.5) }
@@ -265,7 +213,11 @@ pub fn Jogo.anda_entrega(mut j: Jogo, dt: f32) {
         if !j.cuida_do_cliente(e) { return }
         if !j.tem_destino && e > 40.0 { j.marca_cliente() }
     }
-    j.write_card(e)
+    let seg = std.f32.ceil(j.ent.resta).to_i32()
+    if seg != j.ent.dita {
+        j.ent.dita = seg
+        j.ent.ficha = "${j.ent.prato}|${j.ent.rua}|${seg}|${(j.ent.cuidado * 100.0).to_u32()}|${e.to_u32()}|${j.ent.paga}"
+    }
     let v = match j.em() {
         .Some(c) => j.carros[c].rapidez()
         .None => hip(j.eu.vx, j.eu.vz)
@@ -280,7 +232,8 @@ priv fn Jogo.cuida_do_cliente(mut j: Jogo, e: f32) -> bool {
         for k in 0..j.povo.l.len() {
             if j.povo.l[k].id != j.ent.cliente { continue }
             if j.povo.l[k].vida <= 0.0 {
-                j.lose_order(.NoCustomer)
+                j.ent.seguidas = 0
+                j.larga_entrega("O cliente não vai mais receber o pedido.")
                 return false
             }
             if j.povo.l[k].faz == .Calcada {
@@ -316,16 +269,12 @@ priv fn gorjeta(resta: f32, prazo: f32, cuidado: f32, seguidas: u32) -> u32 {
 priv fn preco(paga: u32, cuidado: f32) -> u32 { if cuidado < 0.3 { paga / 2 } else { paga } }
 
 priv fn Jogo.entrega_na_mao(mut j: Jogo) {
-    for p in j.povo.l { if p.id == j.ent.cliente { j.eco(CUMPRIMENTA, p.x, p.y + 1.6, p.z, p.id.to_f32()) } }
-    if j.on_mission() {
-        j.finish_leg()
-        return
-    }
     let no_prazo = j.ent.resta > 0.0
     let mais = gorjeta(j.ent.resta, j.ent.prazo, j.ent.cuidado, j.ent.seguidas)
     let total = preco(j.ent.paga, j.ent.cuidado) + mais
     j.ent.seguidas = if no_prazo { j.ent.seguidas + 1 } else { 0 }
     j.ent.feitas += 1
+    for p in j.povo.l { if p.id == j.ent.cliente { j.eco(CUMPRIMENTA, p.x, p.y + 1.6, p.z, p.id.to_f32()) } }
     j.ganha(total.to_i32())
     let recado = if j.ent.cuidado < 0.3 { "Chegou tudo amassado. R$ $total" } else if !no_prazo { "Chegou frio e sem gorjeta. R$ $total" } else { "Entregue! R$ $total, com R$ $mais de gorjeta" }
     j.larga_entrega(recado)

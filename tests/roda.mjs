@@ -27,7 +27,7 @@ const FIXOS = [
   N('comparação de quadros', 'tests/quadros/teste.mjs', { usa: ['tests/quadros'] }), N('executor', 'tests/roda.teste.mjs', { vagas: 2, usa: ['tests/roda.mjs', 'tests/blood'] }),
   T('north corridor', 'north.mjs', [], { gb: 3 }), T('north corridor on a phone', 'north.mjs', ['--touch'], { gb: 3 }),
   T('programs on demand', 'on_demand.mjs', [], { gb: 3 }), T('programs on demand in Leve', 'on_demand.mjs', ['--light'], { gb: 3 }),
-  ...fs.readdirSync(path.join(RAIZ, 'tests/propriedades')).filter(f => f.endsWith('.test.mjs')).map(f => N('propriedades: ' + f.slice(0, -9), 'tests/propriedades/' + f, { gb: 1, minutos: 10, usa: ['tests/propriedades', 'blood/jogo', 'pipeline/blood', 'pipeline/frota', 'pipeline/pack.mjs', 'pipeline/ground.mjs', 'pipeline/detail', ...(f === 'comments.test.mjs' ? ['tests/comments.mjs', 'tests/regras.mjs', 'pipeline/simplifier.mjs'] : [])] })),
+  ...fs.readdirSync(path.join(RAIZ, 'tests/propriedades')).filter(f => f.endsWith('.test.mjs')).map(f => N('propriedades: ' + f.slice(0, -9), 'tests/propriedades/' + f, { gb: 1, minutos: 10, usa: ['tests/propriedades', 'blood/jogo', 'pipeline/blood', 'pipeline/frota', 'pipeline/pack.mjs', 'pipeline/ground.mjs', 'pipeline/detail', ...(f === 'room_rate.test.mjs' ? ['tests/room_motion.mjs'] : []), ...(f === 'comments.test.mjs' ? ['tests/comments.mjs', 'tests/regras.mjs', 'pipeline/simplifier.mjs'] : [])] })),
 ];
 if (tem('--json')) { console.log(JSON.stringify([...COMPLETA, ...RAPIDA, ...FIXOS])); process.exit(0); }
 

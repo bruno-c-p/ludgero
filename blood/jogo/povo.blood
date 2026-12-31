@@ -502,6 +502,7 @@ pub fn Jogo.pedala_na_praca(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: 
         let (v, a, _) = passeio(mut p, j, dt, mut j.vida.so)
         (v, a)
     }
+    let (wants, toward) = (v, a)
     if v > 0.3 {
         let (s, co) = std.f32.sin_cos(a)
         let vira: f32 = 0.0
@@ -523,6 +524,9 @@ pub fn Jogo.pedala_na_praca(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: 
         }
         a += limita(vira * 0.75, -0.8, 0.8)
     }
+    q.passa = p
+    if j.ride_around(mut c, mut q, wants, toward, dt) { return }
+    p = q.passa
     let e = volta(a - c.yaw)
     v *= 1.0f32 - 0.72 * limita(modulo(e) / 1.3, 0.0, 1.0)
     c.volante = chega(c.volante, if v > 0.3 { limita(e * 2.6 / std.f32.max(c.vf, 1.3), -0.6, 0.6) } else { 0.0f32 }, 8.0, dt)
@@ -576,7 +580,7 @@ priv fn Alguem.vai_para(mut p: Alguem, de: u64, b: u64) {
     p.nearest = 1.0e9
 }
 
-priv fn Alguem.clear_trail(mut p: Alguem, w: Paredes) {
+pub fn Alguem.clear_trail(mut p: Alguem, w: Paredes) {
     let best: f32 = 25.0
     let near: Vec<u32> = []
     w.perto(p.x, p.z, best, mut near)
@@ -606,7 +610,7 @@ priv fn Alguem.clear_trail(mut p: Alguem, w: Paredes) {
     }
 }
 
-priv fn Alguem.passeia_de(mut p: Alguem, mut so: Sorte) {
+pub fn Alguem.passeia_de(mut p: Alguem, mut so: Sorte) {
     p.faz = .Passeio
     p.embora = true
     p.lider = 0

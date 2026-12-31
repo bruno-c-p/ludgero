@@ -37,6 +37,7 @@ pub struct Motorista {
     pub waits: f32 = 0.0
     pub duty: Duty = .Nothing, pub errand: Errand = .Coming, pub call: u32 = 0, pub lead: u32 = 0, pub work: f32 = 0.0, pub halt: f32 = 0.0, pub near: f32 = 0.0
     pub idle: f32 = 0.0, pub idle_x: f32 = 1.0e9, pub idle_z: f32 = 1.0e9, pub lane: bool = false
+    pub held: f32 = 0.0, pub around: f32 = 0.0, pub bearing: f32 = 0.0, pub turning: f32 = 0.0, pub lost: u32 = 0
     pub towed: u32 = 0, pub hooked: f32 = 0.0, pub hook: [f32; 4] = [0.0f32; 4]
 }
 

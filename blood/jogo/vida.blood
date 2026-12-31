@@ -5,6 +5,7 @@ const PARADOS: [u64; 3] = [12, 26, 40]
 const VAGA_CHEIA: [f32; 3] = [0.35, 0.58, 0.72]
 const PATIO_CHEIO: [f32; 3] = [0.4, 0.7, 1.0]
 const VAGA_VARIADA: u64 = 15
+const PATIENT: f32 = 4.0
 const DA_PRACA: u32 = 0x40000000
 
 pub struct Vida {
@@ -493,8 +494,12 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
     if j.accidents.towing { for i in 0..n { if j.mots[i].towed > 0 { vs[i].x = 1.0e9 } } }
     let gente: Vec<f32> = []
     if j.em() == .None {
-        for v in [x, z, y] { gente.push(v) }
-    }
+        j.stood = if hip(j.eu.vx, j.eu.vz) < 0.2 { j.stood + dt } else { 0.0 }
+        if j.stood > PATIENT && j.m.piso_de(x, z, y) <= 3 && j.m.piso_de(x, z, y) > 0 {
+            let (s, c) = std.f32.sin_cos(j.eu.yaw)
+            vs.push(Vulto { x, z, s, c, hx: 0.75, hz: 0.75, v: 0.0, re: false, fora: false, freia: 4.4, dono: .Ninguem })
+        } else { for v in [x, z, y] { gente.push(v) } }
+    } else { j.stood = 0.0 }
     for p in j.povo.l {
         if p.faz == .Caido && p.t < 0.0 { continue }
         if p.faz == .Caido && p.vida <= 0.0 {

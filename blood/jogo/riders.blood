@@ -1,0 +1,90 @@
+namespace jogo
+
+const HESITATES: f32 = 1.1
+const GOES_AROUND: f32 = 2.4
+const TURNS_BY_FOOT: f32 = 1.9
+const GIVES_UP: f32 = 20.0
+const NEW_ROUTE: f32 = 8.0
+const BY_FOOT: f32 = 1.5
+const WAYS: [f32; 9] = [0.6, -0.6, 1.1, -1.1, 1.7, -1.7, 2.4, -2.4, 3.14]
+const RIDER_GIRTH: f32 = 0.36
+
+priv fn Jogo.room_for_bike(mut j: Jogo, c: Carrinho, x: f32, z: f32) -> bool {
+    let y = j.m.pisa(x, z, c.y + 0.6)
+    if modulo(y - c.y) > 0.45 { return false }
+    j.cid.paredes.perto(x, z, 1.0, mut j.perto)
+    if j.cid.paredes.ocupa(j.perto, x, z, RIDER_GIRTH, y + 0.3, y + 1.7) { return false }
+    for p in j.povo.l { if hip(p.x - x, p.z - z) < 0.62 { return false } }
+    if j.em() == .None && hip(j.eu.x - x, j.eu.z - z) < 0.75 { return false }
+    for v in j.carros { if v.num != c.num && modulo(v.x - x) < 6.0 && modulo(v.z - z) < 6.0 && v.solido().empurra(x, z, RIDER_GIRTH).2 > 0.0 { return false } }
+    true
+}
+
+priv fn Jogo.way_around(mut j: Jogo, c: Carrinho, toward: f32) -> f32 {
+    let best = toward + 3.14
+    let most: f32 = -1.0
+    for turn in WAYS {
+        let (s, co) = std.f32.sin_cos(toward + turn)
+        let reach: f32 = 0.0
+        for d in [0.8f32, 1.5, 2.2, 3.0] {
+            if !j.room_for_bike(c, c.x + s * d, c.z + co * d) { break }
+            reach = d
+        }
+        let worth = reach - modulo(turn) * 0.35
+        if worth > most {
+            most = worth
+            best = toward + turn
+        }
+    }
+    best
+}
+
+pub fn Jogo.ride_around(mut j: Jogo, mut c: Carrinho, mut q: Motorista, wants: f32, toward: f32, dt: f32) -> bool {
+    if q.around > 0.0 {
+        q.around -= dt
+        let e = volta(q.bearing - c.yaw)
+        if modulo(e) > 0.35 && c.rapidez() < 1.0 {
+            c.yaw = volta(c.yaw + limita(e, 0.0f32 - TURNS_BY_FOOT * dt, TURNS_BY_FOOT * dt))
+            c.volante = chega(c.volante, limita(e, -0.6, 0.6), 8.0, dt)
+            c.pe = if c.vf > 0.2 { -0.4 } else { 0.0 }
+            c.mao = false
+            q.around = std.f32.max(q.around, 1.2)
+            q.turning += dt
+            if q.turning > 3.0 { q.around = 0.0 }
+            return true
+        }
+        q.turning = 0.0
+        c.volante = chega(c.volante, limita(e * 1.6, -0.6, 0.6), 8.0, dt)
+        c.pe = limita((BY_FOOT - c.vf) * 0.9, -1.0, 1.0)
+        c.mao = false
+        return true
+    }
+    if hip(c.x - q.idle_x, c.z - q.idle_z) > 1.2 {
+        q.idle_x = c.x
+        q.idle_z = c.z
+        q.idle = 0.0
+        q.held = 0.0
+        q.lost = 0
+    } else if q.passa.espera <= 0.0 { q.idle += dt }
+    if q.idle > NEW_ROUTE * (q.lost + 1).to_f32() {
+        q.lost += 1
+        let p = q.passa
+        p.passeia_de(mut j.vida.so)
+        p.clear_trail(j.cid.paredes)
+        q.passa = p
+    }
+    q.held = if wants > 0.3 && c.rapidez() < 0.45 { q.held + dt } else { std.f32.max(0.0, q.held - dt) }
+    if q.idle > GIVES_UP && !q.passa.visto { q.passa.some = true }
+    if q.held < HESITATES && q.idle < HESITATES * 4.0 { return false }
+    if j.em() == .None && hip(j.eu.x - c.x, j.eu.z - c.z) < 3.0 && j.tempo > q.passa.calado {
+        q.passa.calado = j.tempo + 9.0
+        j.eco(RECLAMA, c.x, c.y + 1.6, c.z, c.num.to_f32())
+    }
+    q.held = 0.0
+    q.turning = 0.0
+    q.bearing = volta(j.way_around(c, toward))
+    q.around = GOES_AROUND
+    q.passa.presa = 0.0
+    q.passa.des = 0.0
+    true
+}

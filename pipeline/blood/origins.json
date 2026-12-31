@@ -13,7 +13,6 @@
     "readouts.mjs": "does not write: versao.mjs calls it and writes game/js/readouts.js, which git does not keep",
     "medians.mjs": "counts which roads are carriageways of an avenue with a median; world.mjs is the one that writes",
     "drawn_solids.mjs": "works out the collision of the walls that the city blocks draw; world.mjs is the one that writes",
-    "heights.mjs": "part of world.mjs, which imports it",
     "origins.mjs": "this check",
     "versao.mjs": "writes proto.js, readouts.js, somas.js and the page's ?v=, which git does not keep: tests/gerados.mjs refuses them",
     "built.mjs": "says whether jogo.wasm was built from this code",
@@ -208,6 +207,7 @@
         "game/blood/mundo.json",
         "game/blood/guias.bin",
         "game/blood/quadras.json",
+        "game/blood/far_walls.bin",
         "game/blood/north/world.json",
         "game/blood/north/curbs.bin"
       ],

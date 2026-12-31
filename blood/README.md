@@ -26,6 +26,12 @@ On Android, `game/blood/aparelho.js` tests which color format the GPU can render
 
 A weak GPU (Mali-G57 and similar; `placaFraca`, in `game/blood/aparelho.js`) gets `#define FRACO` in every shader and a weight 4 mesh. A new shader that covers a lot of the screen gets a short path there. On an ordinary phone, a wall more than 45 m away uses its short material with full lighting (`T_LONGE`, in `turnos.blood`). `?fraco` turns this on for any device, `?fraco=0` turns it off, `?peso=1` brings back the full mesh.
 
+A phone with a weak GPU (`WEAK_PHONE`, in `ponte.js`, which tells the engine through `jogo_weak_phone`) also holds less memory. None of it changes a computer or another phone:
+
+- Pavement is loaded and kept only as far as that phone draws it (`Jogo.keeps_pavement`, in `piso.blood`), not as far as a computer does.
+- The ground photo stays at its startup size, and the photos of trees, plants and objects go to the GPU with half the side (`#2` after the address, in `refine`). The church and the leaves keep their size: the church floor is seen from up close, and smaller leaves show. [experiments/memory/README.md](../experiments/memory/README.md) has the comparison that chose them.
+- What loading leaves behind is released at once and does not wait for the collector: a downloaded file after it is copied into the engine, the helper's copy of a file it unpacked, and a raw sound after it becomes an `AudioBuffer`.
+
 ## Drawing from a worker (`?render=worker`)
 
 Opt-in and experimental. Without the parameter, the page loads none of this code and nothing changes.
@@ -55,6 +61,7 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/carta.blood` | the corner minimap and the street name |
 | `jogo/policia.blood` | crime, stars, patrol cars, officers, punching, pistol, health and waking up afterwards |
 | `jogo/chase.blood` | how an officer on foot gets around buildings: one search shared by all officers spreads from the player, a fixed amount per frame, and each officer follows the straightened path. An officer with no way to the player gives up, and walks back to the nearest patrol car that is standing still |
+| `jogo/accident.blood` | what happens after a crash: twice a second it looks for wrecks, people knocked down and cars left in a lane, and sends an ambulance, a patrol car and a tow truck, which are ordinary traffic that follows `Ruas.leads` to the scene. Whoever simulates the wreck simulates the response, so a room needs no message for it |
 | `jogo/rota.blood` | shortest path along the streets, used by the patrol cars |
 | `jogo/entrega.blood` | motorcycle delivery: restaurants, customer draw, deadline, tip, backpack and arrow |
 | `jogo/drone.blood` | launching, flying, returning to the hand, and the arm poses |
@@ -320,17 +327,20 @@ The corridor to Braço do Norte (z < -3196) is not part of startup. Its files ar
 | `game/blood/north/coarse.bin` | its coarse terrain, in the format of `longe.bin` | `pipeline/blood/ground_tiles.py` |
 | `game/blood/north/ground.webp`, `mask.webp` | the aerial photo of the whole world, and the woods mask of the north | `pipeline/north.py` |
 | `game/blood/north/pavement.bin`, `pavement/N.bin` | its asphalt, sidewalks and lamp posts | `pipeline/blood/join_north.mjs` |
+| `game/blood/far_walls.bin` | collision of drawn walls and raised floors more than 400 m from the start: see "Collision of the city blocks" | `pipeline/blood/world.mjs` |
 | `game/blood/far_plants.bin` | plants that do not stand on the ground loaded at startup. The game asks for it when it opens, a jump waits for it, and until its trunks can be hit the world stops before reaching them | `pipeline/blood/split_plants.mjs`, after `weeds.mjs` |
 
 Nothing that depends on ground height can be assembled before `Mundo.tem` says the chunk is there. These stay whole in memory: the lists of buildings and streets, the walls that stop whoever hits them, the list of hand-placed plants, the aerial photo and the woods mask.
 
 ## Collision of the city blocks
 
-`solidos`, in `quadras.json`, are the boxes that stop people, vehicles and the camera. All of them load at startup, so nobody can reach a wall whose collision has not arrived. `pipeline/blood/world.mjs` takes them from `game/arv/q/lista.json` and `pipeline/blood/drawn_solids.mjs` completes them from the meshes in `game/arv/q`:
+`solidos`, in `quadras.json`, are the boxes that stop people, vehicles and the camera. `pipeline/blood/world.mjs` takes them from `game/arv/q/lista.json` and `pipeline/blood/drawn_solids.mjs` completes them from the meshes in `game/arv/q`:
 
 - A garden wall on a slope follows the ground, and a flight of stairs is one box. After the six numbers of a box (`x0, x1, z0, z1, base, top`), the seventh says which side is cut (0 for x, 1 for z), and each number after it is one of that many equal pieces: how far it goes up or down, in centimeters.
 - A floor drawn 0.36 to 2.25 m above the ground, of 0.7 m² or more, holds whoever stands on it: porches, landings, raised yards. Lower slabs raise the ground itself (`Mundo.assoalha`).
-- Anything drawn between 0.45 and 1.5 m above the ground, 2 m or longer, that nothing stops yet, gets a box: gates, railings, corrals, the uphill side of a house. Lawn, lights, posts and plants do not.
+- Anything drawn between 0.45 and 1.5 m above the ground, 2 m or longer, that nothing stops yet, gets a box: gates, railings, corrals, the uphill side of a house. Lawn, lights, posts and plants do not. On a raised floor or a terrace the same is measured from the floor, from 1 m of length on, so a railing holds whoever stands behind it.
+
+Of these, only the ones within `STARTUP_WALLS` (400 m) of the start are in `quadras.json`. The others are in `game/blood/far_walls.bin`, and `jogo/block_walls.blood` puts them up. The game asks for that file as soon as it opens, a jump waits for it, and until it is in place the world stops 40 m before the first missing box, so nobody goes through a wall that has not arrived. A box that moved there leaves an empty `[]` in its place, because `fundo` points at boxes by position.
 
 Nothing new stands within 1.6 m of a street, where vehicles and pedestrians go, nor on a parking spot of `patios.blood`: one car that no longer fits changes all the traffic that comes after it.
 
@@ -403,7 +413,7 @@ The query also says how many sessions failed. A session is one opening of the pa
 
 The session number does not carry over from one opening to the next, disappears from the browser after the page closes and the server confirms, does not appear in any response and is not stored with the event. The server keeps it for 14 days, only so it does not count the same session twice, with the start day, the version, the environment and whether it failed. The maximum is 2000 sessions per day. Those beyond that are left out of the rate together with their failures, so a day with exactly 2000 is a sample of the first ones. Someone who turned collection off is not counted, and a session that crashed and never opened the game again in that browser appears without a failure.
 
-Each event carries the page version, the step, the phase, the seconds open, the device type (`android`, `toque` or `computador`), the graphics setting, the error type, the reason from a fixed list, `arquivo.js:linha` (file and line) or the first four functions of the WASM stack (`jogo.wasm:122<441<345<948`), the average and worst frames per second, and the memory of WASM, JavaScript (Chrome only) and the GPU (touch only, counted up to 20 seconds after opening). It carries no error message, address, room, nickname, exact GPU name or number that links one session to another. Browser, system and GPU are optional, come from a fixed list and become `outro` when missing. The server rejects any field outside this, stores only the whole hour, for 14 days and at most 5000 events, and accepts 120 per minute, events and session starts together, across everyone. The page sends at most 10 requests per opening and keeps up to 20 events and 20 starts while offline.
+Each event carries the page version, the step, the phase, the seconds open, the device type (`android`, `toque` or `computador`), the graphics setting, the error type, the reason from a fixed list, `arquivo.js:linha` (file and line) or the first four functions of the WASM stack (`jogo.wasm:122<441<345<948`), the average and worst frames per second, and the memory of WASM, JavaScript (Chrome only) and the GPU (touch only, counted as each buffer, texture and render target is made and deleted, for the whole session). It carries no error message, address, room, nickname, exact GPU name or number that links one session to another. Browser, system and GPU are optional, come from a fixed list and become `outro` when missing. The server rejects any field outside this, stores only the whole hour, for 14 days and at most 5000 events, and accepts 120 per minute, events and session starts together, across everyone. The page sends at most 10 requests per opening and keeps up to 20 events and 20 starts while offline.
 
 ### Visits
 

@@ -1,0 +1,68 @@
+namespace jogo
+
+pub const FAR_WALLS: u32 = 27
+const STARTUP_WALLS: f32 = 400.0
+const START_X: f32 = 41.2
+const START_Z: f32 = -27.8
+const LOWEST: f32 = 100.0
+pub const ALL_BOXES: u64 = 1000000
+pub const BOXES_A_FRAME: u64 = 600
+
+pub struct FarWalls { d: Vec<u8> = [], asked: bool = false, whole: bool = false, work: u64 = 0, row: u64 = 0, step: u64 = 0 }
+
+pub fn Paredes.stand_box(mut p: Paredes, ob: Obra, v: [f32]) {
+    let n = if v.len() > 7 { v.len() - 7 } else { 1u64 }
+    let along_x = v.len() < 8 || v[6] == 0.0
+    let (lx, lz) = if along_x { ((v[1] - v[0]) / n.to_f32(), v[3] - v[2]) } else { (v[1] - v[0], (v[3] - v[2]) / n.to_f32()) }
+    for k in 0..n {
+        let at = k.to_f32() + 0.5
+        let x = if along_x { v[0] + lx * at } else { (v[0] + v[1]) / 2.0 }
+        let z = if along_x { (v[2] + v[3]) / 2.0 } else { v[2] + lz * at }
+        let up = if v.len() > 7 { v[7 + k] / 100.0 } else { 0.0f32 }
+        p.poe(Solido { x: ob.x + ob.e * x - ob.s * z, z: ob.z + ob.s * x + ob.e * z, c: ob.e, s: ob.s, hx: lx / 2.0, hz: lz / 2.0, base: ob.y + v[4] + up, topo: ob.y + v[5] + up, r: 0.0 })
+    }
+}
+
+pub fn Cidade.ask_far_walls(mut c: Cidade) needs { placa.Pagina } {
+    if c.far_walls.asked { return }
+    c.far_walls.asked = true
+    placa.Pagina.pede(FAR_WALLS, "far_walls.bin")
+}
+
+pub fn Cidade.has_walls(c: Cidade) -> bool { c.far_walls.whole }
+
+pub fn Cidade.walls_ready_at(c: Cidade, x: f32, z: f32, r: f32) -> bool { c.far_walls.whole || hip(x - START_X, z - START_Z) + r < STARTUP_WALLS }
+
+pub fn Cidade.raise_far_walls(mut c: Cidade, most: u64) {
+    if c.far_walls.d.len() < 12 { return }
+    let d = std.mem.take(mut c.far_walls.d)
+    let (works, rows) = (u32le(d, 0).to_u64(), u32le(d, 4).to_u64())
+    let (first_row, first_step) = (12 + works * 6, 12 + works * 6 + rows * 14)
+    let done: u64 = 0
+    while c.far_walls.work < works && done < most {
+        let at = 12 + c.far_walls.work * 6
+        let ob = c.quadras[u16le(d, at).to_u64()].obras[u16le(d, at + 2).to_u64()]
+        for _ in 0..u16le(d, at + 4) {
+            let o = first_row + c.far_walls.row * 14
+            let v: Vec<f32> = []
+            for k in 0..4u64 { v.push(i16le(d, o + k * 2).to_f32() / 100.0) }
+            let base = u16le(d, o + 8).to_f32() / 100.0 - LOWEST
+            v.push(base)
+            v.push(base + u16le(d, o + 10).to_f32() / 100.0)
+            let cut = i16le(d, o + 12)
+            if cut != 0 {
+                v.push(if cut < 0 { 1.0f32 } else { 0.0f32 })
+                for _ in 0..modulo(cut.to_f32()).to_u64() {
+                    v.push(i16le(d, first_step + c.far_walls.step * 2).to_f32())
+                    c.far_walls.step += 1
+                }
+            }
+            c.paredes.stand_box(ob, v)
+            c.far_walls.row += 1
+            done += 1
+        }
+        c.far_walls.work += 1
+    }
+    c.far_walls.whole = c.far_walls.work == works
+    if !c.far_walls.whole { c.far_walls.d = d }
+}

@@ -37,7 +37,7 @@ pub struct Alguem {
     pub t: f32 = 0.0, pub espera: f32 = 0.0, pub conversa: bool = false, pub vez: f32 = 0.0
     pub rua: u64 = 0, pub d: f32 = 0.0, pub dir: f32 = 1.0, pub lado: f32 = 1.0
     pub papel: u64 = 0, pub alvo: u64 = 0, pub ponto: u64 = 0, pub falta: u64 = 0, pub volta_: bool = false, pub lider: u32 = 0
-    pub tt: f32 = 1.6, pub tx: f32 = 0.0, pub tz: f32 = 0.0, pub presa: f32 = 0.0, pub des: f32 = 0.0, pub dea: f32 = 0.0
+    pub tt: f32 = 1.6, pub tx: f32 = 0.0, pub tz: f32 = 0.0, pub presa: f32 = 0.0, pub des: f32 = 0.0, pub dea: f32 = 0.0, nearest: f32 = 1.0e9
     pub embora: bool = false, pub some: bool = false
     pub porta: u64 = 0, pub entra: bool = false, pub ao_lado: f32 = 0.0, pub spot: u64 = 0
     pub terra: u32 = 0, pub calado: f32 = 0.0
@@ -51,6 +51,7 @@ pub struct Alguem {
     pub vida: f32 = 60.0, pub pm: bool = false, pub mira: bool = false
     pub travou: f32 = 0.0, pub rodeio: f32 = 0.0
     pub caiu: bool = false
+    pub alarm: bool = false, pub watches: bool = false, pub scene: u32 = 0
 }
 
 pub struct Povo {
@@ -561,6 +562,37 @@ priv fn Alguem.vai_para(mut p: Alguem, de: u64, b: u64) {
     p.falta = n
     p.volta_ = vol
     p.tt = 1.6
+    p.nearest = 1.0e9
+}
+
+priv fn Alguem.clear_trail(mut p: Alguem, w: Paredes) {
+    let best: f32 = 25.0
+    let near: Vec<u32> = []
+    w.perto(p.x, p.z, best, mut near)
+    p.nearest = 1.0e9
+    for (_, b, ini, n) in TRILHAS {
+        if !DESTINOS[b].3 { continue }
+        for k in 0..n {
+            let (x, z) = TRILHA[ini + k]
+            let d = hip(x - p.x, z - p.z)
+            if d >= best { continue }
+            let clear = true
+            let steps = std.f32.ceil(d / 0.2).to_u64()
+            for q in 1..steps {
+                let t = q.to_f32() / steps.to_f32()
+                if w.ocupa(near, mistura(p.x, x, t), mistura(p.z, z, t), 0.2, p.y + 0.4, p.y + 1.7) {
+                    clear = false
+                    break
+                }
+            }
+            if !clear { continue }
+            best = d
+            p.alvo = b
+            p.ponto = ini
+            p.falta = n - k
+            p.volta_ = false
+        }
+    }
 }
 
 priv fn Alguem.passeia_de(mut p: Alguem, mut so: Sorte) {
@@ -601,9 +633,10 @@ pub fn Jogo.ao_pe(mut j: Jogo, c: u64, l: f32, f: f32) -> (f32, f32, bool) {
 }
 
 pub fn Jogo.porta_livre(mut j: Jogo, c: u64) -> f32 {
-    let l = FROTA[j.carros[c].tipo].hx + 0.65
-    let f = if FROTA[j.carros[c].tipo].caminhao { FROTA[j.carros[c].tipo].banco[2] } else { 0.0f32 }
-    for lado in [1.0f32, -1.0] { if j.ao_pe(c, l * lado, f).2 { return lado } }
+    let v = j.carros[c]
+    let l = FROTA[v.tipo].hx + 0.65
+    let f = if FROTA[v.tipo].caminhao { FROTA[v.tipo].banco[2] } else { 0.0f32 }
+    for lado in [1.0f32, -1.0] { if j.way_out(v, l * lado, f) { return lado } }
     0.0
 }
 
@@ -632,6 +665,18 @@ pub fn Jogo.expulsa(mut j: Jogo, c: u64, lado: f32, segura: bool) -> [u32; 2] {
     }
     let (x, z) = if moto { (v.x, v.z) } else { (v.x + co * l, v.z - s * l) }
     let voa = !moto && v.golpe >= VOA
+    let lado = lado
+    if !moto && !voa && !segura {
+        match j.exit_spot(v, lado) {
+            .Some(p) => {
+                x = p[0]
+                z = p[1]
+                let a = (x - v.x) * co - (z - v.z) * s
+                if modulo(a) > 0.1 { lado = sinal(a) }
+            }
+            .None => {}
+        }
+    }
     let (onde, voo) = if voa { j.pelo_vidro(c, v.voa) } else { ([x, v.y, z], Tombo {}) }
     if voa {
         x = onde[0]
@@ -651,12 +696,8 @@ pub fn Jogo.expulsa(mut j: Jogo, c: u64, lado: f32, segura: bool) -> [u32; 2] {
     let k = j.povo.l.len()
     j.povo.l.push(p)
     if v.pm && m.dentro > 1 {
-        let (x, z, livre) = j.ao_pe(c, 0.0f32 - l, 0.0)
-        if !livre {
-            let (a, b, _) = j.ao_pe(c, l, -1.0)
-            x = a
-            z = b
-        }
+        let out = j.stand_beside(v, 0.0f32 - lado)
+        let (x, z) = (out.x, out.z)
         let n = j.povo.l.len()
         j.novo_policial(x, z, v.y)
         if j.povo.l.len() > n {
@@ -834,7 +875,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
             .Foge => {
                 p.foge -= dt
                 v = 5.2
-                ty = std.f32.atan2(dx, dz) + std.f32.sin(j.tempo * 0.7 + p.vez * 9.0) * 0.6 + p.rodeio
+                ty = (if p.alarm { std.f32.atan2(p.x - p.tx, p.z - p.tz) } else { std.f32.atan2(dx, dz) }) + std.f32.sin(j.tempo * 0.7 + p.vez * 9.0) * 0.6 + p.rodeio
                 p.rodeio = chega(p.rodeio, 0.0, 0.25, dt)
                 if p.foge <= 0.0 { p.retoma(j.ruas, mut j.vida.so) }
             }
@@ -861,7 +902,9 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
                 if p.espera > 0.0 {
                     p.espera -= dt
                     conversa = p.conversa
+                    if p.watches { ty = std.f32.atan2(p.tx - p.x, p.tz - p.z) }
                 } else {
+                    p.watches = false
                     p.d += p.dir * p.pv * dt
                     let len = j.ruas.ruas[p.rua].len
                     if p.d < 0.0 || p.d > len { vira_esquina(mut p, j.ruas, mut j.vida.so) }
@@ -905,11 +948,23 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         let (ax, az) = (p.x, p.z)
         let chao = p.y
         if p.faz == .Papel && PAPEIS[p.papel].y > 0.0 { chao = PAPEIS[p.papel].y } else if p.sv > 0.05 || p.nova {
-            if p.faz == .Foge || p.faz == .Policial {
+            let runs = p.faz == .Foge || p.faz == .Policial
+            let (sx, sz) = (p.x, p.z)
+            if runs {
                 fora_dos_carros(mut p, j)
                 fora_da_gente(mut p, j, dt)
             }
             chao = pe_no_chao(mut p, mut j)
+            if runs && !p.nova && j.crossed_a_wall(p, x0, z0) {
+                p.x = sx
+                p.z = sz
+                chao = pe_no_chao(mut p, mut j)
+                if j.crossed_a_wall(p, x0, z0) {
+                    p.x = x0
+                    p.z = z0
+                    chao = pe_no_chao(mut p, mut j)
+                }
+            }
             if p.faz == .Calcada {
                 p.travou = if p.sv > 0.5 && hip(p.x - x0, p.z - z0) < p.sv * dt * 0.35 { p.travou + dt } else { 0.0f32 }
                 if p.travou > 1.5 {
@@ -1000,6 +1055,8 @@ priv fn vira_esquina(mut p: Alguem, r: Ruas, mut so: Sorte) {
 pub fn Alguem.retoma(mut p: Alguem, r: Ruas, mut so: Sorte) {
     let (k, d, _) = r.perto(p.x, p.z, true, NAO)
     p.espera = 0.0
+    p.alarm = false
+    p.watches = false
     p.lider = 0
     if hip(p.x, p.z + 30.0) < 75.0 || k == NAO {
         p.passeia_de(mut so)
@@ -1098,6 +1155,7 @@ priv fn passeio(mut p: Alguem, j: Jogo, dt: f32, mut so: Sorte) -> (f32, f32, bo
     let ez = z - p.z
     if hip(ex, ez) < (if p.sv > 1.9 { 1.4f32 } else if p.falta == 1 { 0.45f32 } else { 0.7f32 }) {
         p.falta -= 1
+        p.nearest = 1.0e9
         if p.falta > 0 { return (p.pv, p.yaw, false) }
         if p.alvo == 0 {
             let spot = j.povo.free_spot()
@@ -1128,9 +1186,13 @@ priv fn passeio(mut p: Alguem, j: Jogo, dt: f32, mut so: Sorte) -> (f32, f32, bo
                 p.presa = 0.0
                 let vai = p.embora
                 p.passeia_de(mut so)
+                p.clear_trail(j.cid.paredes)
                 p.embora = vai
             }
-        } else { p.presa = 0.0 }
+        } else if hip(ex, ez) < p.nearest - 0.5 {
+            p.nearest = hip(ex, ez)
+            p.presa = 0.0
+        }
         p.tx = p.x
         p.tz = p.z
     }

@@ -6,7 +6,7 @@ from district_pieces import *
 from district_houses import um, flat, FAM, WOODS
 from district_fronts import post_fence
 from houses import plan
-KINDS_R = [(.4, 'madeira', {}), (.4, 'alvenaria', {}), (.2, 'sobrado', {})]
+KINDS_R = [(.4, 'madeira', {}), (.4, 'alvenaria', {}), (.2, 'sobrado', {})]; KINDS_T = [(.75, 'alvenaria', {}), (.25, 'sobrado', {})]
 PLANK = (0x8a7a66, 0x7b6a58, 0x94836c, 0x6f6458, 0x8c6f56, 0x7d7468); CURTAIN = (0x4d6d8c, 0xb9a657, 0xd9d8d0, 0x5f7f63, 0x8c8f90); OLD = ('fibrovelho', 'fibrovelho', 'fibro', 'velha', 'velha', 'metal')
 OUTSIDE = ('footway', 'path', 'steps', 'cycleway')
 
@@ -89,8 +89,8 @@ def dirt_yard(p, l, c, r, free):
         if r.random() < .6 and free(x, c['z'] + .8, .2): bush(p, float(x), float(c['z'] + .8), .9, 0xc9607c if t == 'azaleia' else 0x8f9fc4 if t == 'hortensia' else None, 1)
 
 class Farm:
-    def __init__(b, nome, C, seed=1, skip_list=(), squeeze=False):
-        b.nome, b.W, b.seed, b.outside, b.squeeze = nome, world_(), seed, set(skip_list), squeeze; b.points = C
+    def __init__(b, nome, C, seed=1, skip_list=(), squeeze=False, yards=True, town=False):
+        b.nome, b.W, b.seed, b.outside, b.squeeze = nome, world_(), seed, set(skip_list), squeeze; b.points = C; b.yards, b.town = yards, town
     def hits(b, P, G):
         g = Polygon(P).buffer(0); return g.area < 5 or any(segment_distance(q, v['P']) < v['w'] / 2 + (v['cal'][0] if v['c'] not in ('service', 'track', 'unknown') and b.W.surf(*q) == 4 else 0) + .1 for v in b.V for q in [*P, P.mean(0)]) or any(y1 > 1 and g.intersection(Polygon(q).buffer(0)).area > 1 for _, q, y0, y1 in b.sol) or any(g.intersection(o['g']).area > 1 for o in G)
     def shrink(b, P, G):
@@ -100,38 +100,48 @@ class Farm:
                 for az in ((0, .5, 1) if fz < 1 else (0,)):
                     q = m[0] + (t * (fx, fz) + L * (1 - fx, 1 - fz) * (ax, az)) @ e
                     if not b.hits(q, G): return q
+    def fit(b, l, o, r):
+        P, others = o['P'], [t for t in b.placed if t is not o]
+        for _ in range(8):
+            c = _house(b, l, P, r); q = [[c['a'] + c['u'] * x + c['v'] * z for x, z in ((k[0], k[2]), (k[1], k[2]), (k[1], k[3]), (k[0], k[3]))] for k in c['corpos'] or [(0, c['w'], -c['d'], 0)]]
+            if not any(b.hits(np.array(k), others) for k in q): return c
+            P = P.mean(0) + (P - P.mean(0)) * .92
     def build(b):
         W = b.W; B = np.array([x[3] for x in W.b], float); ids = [int(np.hypot(*(B - q).T).argmin()) for q in b.points]; ct = B[ids].mean(0); T, R, sol = recorded(b.nome); b.sol = [s for s in sol if abs(s[1][0] - ct).max() < 260]; V = [v for v in W.roads if len(v['P']) > 1 and v['c'] not in OUTSIDE and np.abs(v['P'] - ct).max(1).min() < 900 and segment_distance(ct, v['P']) < 420]; b.V = V; O = []; tira = []; G = []; fant = None
         for i in ids:
             P = W.plan(W.b[i]); g = Polygon(P).buffer(0)
             if b.hits(P, G):
-                if not b.squeeze or g.area < 5: continue
                 if sum(g.intersection(Polygon(q).buffer(0)).area for _, q, y0, y1 in b.sol if y1 > 1) > .3 * g.area: tira.append(i); continue
+                if not b.squeeze or g.area < 5: continue
                 P = b.shrink(P, G)
                 if P is None: continue
                 g = Polygon(P).buffer(0)
             q = P.mean(0); v = min(V, key=lambda v: segment_distance(q, v['P']), default=None); m = np.array(g.minimum_rotated_rectangle.exterior.coords); e = sorted((float(np.hypot(*(m[1] - m[0]))), float(np.hypot(*(m[2] - m[1])))))
-            G.append(dict(i=i, P=P, g=g, q=q, r=W.b[i], c=e[0], L=e[1], A=g.area, est=segment_distance(q, v['P']) if v else 99, v=v))
+            G.append(dict(i=i, id=original_id(i), P=P, g=g, q=q, r=W.b[i], c=e[0], L=e[1], A=g.area, est=segment_distance(q, v['P']) if v else 99, v=v))
         for o in G:
-            neighbors = [t for t in G if np.hypot(*(t['q'] - o['q'])) < 42]; K = lambda t: 48 < t['A'] < 270 and t['L'] < 26 and t['c'] > 5; o['casa'] = K(o) and all(t is o or not K(t) or (abs(t['A'] - 120) + t['est'] * 1.5, t['i']) > (abs(o['A'] - 120) + o['est'] * 1.5, o['i']) for t in neighbors)
+            neighbors = [t for t in G if np.hypot(*(t['q'] - o['q'])) < 42]; K = lambda t: 48 < t['A'] < 270 and t['L'] < 26 and t['c'] > 5; o['casa'] = K(o) and all(t is o or not K(t) or (abs(t['A'] - 120) + t['est'] * 1.5, t['id']) > (abs(o['A'] - 120) + o['est'] * 1.5, o['id']) for t in neighbors)
+        b.placed = G
         for n, o in enumerate(sorted(G, key=lambda o: not o['casa'])):
-            r = np.random.default_rng([b.seed, o['i']]); lengthwise_ = o['L'] > 42 and 7 < o['c'] < 20; A = o['A']; ret = A > .8 * o['c'] * o['L']
+            r = np.random.default_rng([b.seed, o['id']]); lengthwise_ = o['L'] > 42 and 7 < o['c'] < 20; A = o['A']; ret = A > .8 * o['c'] * o['L']
             if o['casa'] or 45 < A < 190 and o['L'] < 24 and o['c'] > 5 and r.random() < .5: k = 'casa'
             elif lengthwise_: k = 'aviario'
             elif A < 34: k = 'miudo'
             elif A < 170 or A < 330 and r.random() < .45: k = 'rancho' if r.random() < .68 else 'aberto'
             else: k = 'galpao'
             if not ret and k not in ('casa', 'miudo'): k = 'galpao'
+            if b.town and k in ('rancho', 'aberto', 'aviario'): k = 'casa' if A < 260 and o['c'] > 5 else 'galpao' if A > 60 else 'miudo'
             f = None
             if o['v'] is not None: P = o['v']['P']; a = P[:-1]; d = P[1:] - a; t = np.clip(((o['q'] - a) * d).sum(1) / np.maximum((d * d).sum(1), 1e-9), 0, 1); q = a + d * t[:, None]; f = q[np.linalg.norm(q - o['q'], axis=1).argmin()] - o['q']
             if f is None or np.linalg.norm(f) < 1: f = np.array([0., 1.])
             f = f / np.linalg.norm(f); m = np.array(o['g'].minimum_rotated_rectangle.exterior.coords); e = max((m[1] - m[0], m[2] - m[1]), key=np.linalg.norm); e = e / np.linalg.norm(e)
             if k == 'aviario' or k == 'galpao' and o['L'] > 1.6 * o['c']: s = np.array([-e[1], e[0]]); f = s if s @ f > 0 else -s
-            l = Lot(); l.lado, l.k, l.g, l.n, l.f, l.larger, l.id = 'e', 1, 0, 0, None, 1, str(o['i']); u = np.array([f[1], -f[0]]); l.u, l.v = u, f; l.L = 400.; l.a = o['q'] - u * 200 + f * 200; l.b = l.a + u * 400; l.w = lambda x, z, l=l: l.a + l.u * x + l.v * z; l.lo = lambda q, l=l: (float((np.asarray(q) - l.a) @ l.u), float((np.asarray(q) - l.a) @ l.v)); l.H = lambda x, z, l=l: W.H(*l.w(x, z)); l.b_ = b
-            l.fz = dict(muro='nenhum', portao='nenhum'); l.fonte = 'deduzida'; l.r = []; l.backs = []; c = _house(b, l, o['P'], dict(fl=min(2, o['r'][1]) if k == 'casa' else 1, tipo=o['r'][0], i=o['i'])); l.casas = [c]; l.D = 400; l.occupies = []
+            l = Lot(); l.lado, l.k, l.g, l.n, l.f, l.larger, l.id = 'e', 1, 0, 0, None, 1, str(o['id']); u = np.array([f[1], -f[0]]); l.u, l.v = u, f; l.L = 400.; l.a = o['q'] - u * 200 + f * 200; l.b = l.a + u * 400; l.w = lambda x, z, l=l: l.a + l.u * x + l.v * z; l.lo = lambda q, l=l: (float((np.asarray(q) - l.a) @ l.u), float((np.asarray(q) - l.a) @ l.v)); l.H = lambda x, z, l=l: W.H(*l.w(x, z)); l.b_ = b
+            l.fz = dict(muro='nenhum', portao='nenhum'); l.fonte = 'deduzida'; l.r = []; l.backs = []; c = (_house if b.yards else b.fit)(*((b, l, o['P']) if b.yards else (l, o)), dict(fl=min(2, o['r'][1]) if k == 'casa' else 1, tipo=o['r'][0], i=o['i']))
+            if c is None: o['k'] = None; continue
+            l.casas = [c]; l.D = 400; l.occupies = []
             if k in ('aviario', 'rancho', 'aberto', 'miudo'): c['corpos'] = None
             if k == 'galpao': l.fz.update(tipo='galpao', alt=float(um(r, (4.2, 4.8, 5.4) if A < 500 else (5.2, 6., 6.8))), telhado='l2' if c['w'] > c['d'] else 'f2', tel=um(r, ('metal', 'fibro', 'fibrovelho', 'metal', 'metalbranco')), letreiro=None, volume='reto')
-            o['k'] = k; o['l'] = l; o['cs'] = c; T_ = KINDS_R
+            o['k'] = k; o['l'] = l; o['cs'] = c; T_ = KINDS_T if b.town else KINDS_R
             if k == 'casa': l.fz.update(telhado=um(r, ('f2', 'l2', '4a'), (3, 4, 4)), tel=um(r, ('velha', 'nova', 'escura', 'fibrovelho', 'fibro', 'bege'), (5, 3, 3, 2, 1, 1)), garagem=um(r, ('nao', 'aberta', 'porta'), (3, 2, 1)))
             for t in range(60):
                 l.e = choose(r, l, T_, 0., t); l.e['x'] = [x for x in l.e['x'] if x not in ('lixeira', 'medidor')]; l.e['letreiro'] = None
@@ -139,20 +149,20 @@ class Farm:
             if k in ('casa', 'galpao'): aerial.adjust(l, o['i'], lambda r: choose(r, l, T_, 0., 0)); l.e['letreiro'] = None; l.e['x'] = [x for x in l.e['x'] if x not in ('lixeira', 'medidor')]
             if k == 'galpao': District._separate(b, l)
             r2 = lambda q: [round(float(v), 3) for v in q]; fn = dict(aviario=aviario, rancho=rancho, aberto=aberto, miudo=tiny_).get(k); sd = int(r.integers(1 << 30)); tira.append(o['i'])
-            for j, c_ in enumerate(l.casas): O.append(dict(nome=f"{k} {o['i']}" + (f'x{j}' if j else ''), a=r2(c_['a']), b=r2(c_['b']), L=c_['w'], D=c_['d'], low=c_['low'], alt=c_['alt'], fonte='deduzida', fn=(lambda p, l=l, c=c_, fn=fn, sd=sd, j=j: (fn(p, c, np.random.default_rng(sd)), trim_(p)) if fn else assemble_house(p, l, c, j))))
-        b.G = G
+            for j, c_ in enumerate(l.casas): O.append(dict(nome=f"{k} {o['id']}" + (f'x{j}' if j else ''), a=r2(c_['a']), b=r2(c_['b']), L=c_['w'], D=c_['d'], low=c_['low'], alt=c_['alt'], fonte='deduzida', fn=(lambda p, l=l, c=c_, fn=fn, sd=sd, j=j: (fn(p, c, np.random.default_rng(sd)), trim_(p)) if fn else assemble_house(p, l, c, j))))
+        G = [o for o in G if o['k']]; b.G = G
         Qs = [np.array([o['cs']['a'], o['cs']['b'], o['cs']['b'] - o['cs']['v'] * o['cs']['d'], o['cs']['a'] - o['cs']['v'] * o['cs']['d']]) for o in G]; all_buildings = [Polygon(W.plan(x)).buffer(0) for x in W.b if abs(x[3][0] - ct[0]) < 220 and abs(x[3][1] - ct[1]) < 220]; all_buildings += [Polygon(q).buffer(0) for q in Qs]; all_buildings += [Polygon(q).buffer(0) for q in R if abs(q[0] - ct).max() < 220]
         from shapely.geometry import Point
         def loose(x, z, g): q = np.array([x, z]); return W.surf(x, z) not in (1, 2, 4, 6) and not any(t.distance(Point(q)) < g for t in all_buildings) and not any(segment_distance(q, v['P']) < v['w'] / 2 + max(v['cal'][0] if v['c'] not in ('service', 'track') else 0, .6) + g * .4 for v in V)
         stations = []
         for o in G:
-            c = o['cs']; r = np.random.default_rng([b.seed, o['i'], 7]); u, v = c['u'], c['v']; m = [float(r.uniform(3, 9)), float(r.uniform(3, 9))]; fr = float(np.clip(o['est'] - c['d'] / 2 - (o['v']['w'] / 2 + 3 if o['v'] else 0), 4, 9)); A = c['a'] - u * m[0] + v * fr; L = c['w'] + sum(m); D = c['d'] + fr + float(r.uniform(5, 9))
-            if o['k'] == 'casa':
+            c = o['cs']; r = np.random.default_rng([b.seed, o['id'], 7]); u, v = c['u'], c['v']; m = [float(r.uniform(3, 9)), float(r.uniform(3, 9))]; fr = float(np.clip(o['est'] - c['d'] / 2 - (o['v']['w'] / 2 + 3 if o['v'] else 0), 4, 9)); A = c['a'] - u * m[0] + v * fr; L = c['w'] + sum(m); D = c['d'] + fr + float(r.uniform(5, 9))
+            if o['k'] == 'casa' and b.yards:
                 q = Lot(); q.q = lambda x, z, A=A, u=u, v=v: A + u * x + v * z
-                O.append(dict(nome=f"terreiro {o['i']}", a=[round(float(t), 3) for t in A], b=[round(float(t), 3) for t in A + u * L], L=L, D=D, cola=1, fonte='deduzida', fn=lambda p, q=q, c=dict(q0=m[0], q1=m[0] + c['w'], z=-fr), sd=int(r.integers(1 << 30)): (dirt_yard(p, q, c, np.random.default_rng(sd), lambda x, z, g, q=q: loose(*q.q(x, z), g)), trim_(p, p.ground))))
+                O.append(dict(nome=f"terreiro {o['id']}", a=[round(float(t), 3) for t in A], b=[round(float(t), 3) for t in A + u * L], L=L, D=D, cola=1, fonte='deduzida', fn=lambda p, q=q, c=dict(q0=m[0], q1=m[0] + c['w'], z=-fr), sd=int(r.integers(1 << 30)): (dirt_yard(p, q, c, np.random.default_rng(sd), lambda x, z, g, q=q: loose(*q.q(x, z), g)), trim_(p, p.ground))))
             if o['k'] == 'aviario':
                 s = [x for x in (-1.6, c['w'] + 1.6) if loose(*(c['a'] + u * x - v * 2), 1.15)]
-                if s: A = c['a'] + u * (s[0] - 1.5) - v * .5; O.append(dict(nome=f"silo {o['i']}", a=[round(float(t), 3) for t in A], b=[round(float(t), 3) for t in A + u * 3], L=3., D=3., cola=1, fonte='deduzida', fn=lambda p: silo(p, 1.5, -1.5)))
+                if s: A = c['a'] + u * (s[0] - 1.5) - v * .5; O.append(dict(nome=f"silo {o['id']}", a=[round(float(t), 3) for t in A], b=[round(float(t), 3) for t in A + u * 3], L=3., D=3., cola=1, fonte='deduzida', fn=lambda p: silo(p, 1.5, -1.5)))
         O = [o for o in O if o['nome'] not in b.outside]; b.obras = O; b.tira = tira
         return [[round(v, 1) for v in W.b[i][3]] for i in tira], O
 

@@ -12,10 +12,13 @@ const GIRTH: f32 = 0.285
 const SQUEEZE: f32 = 0.25
 const LEDGE: f32 = 0.55
 const LOOK_EVERY: f32 = 0.4
+const AT_CORNER: f32 = 0.25
 const SEES_WITHIN: f32 = 45.0
 const PLANS_WITHIN: f32 = 60.0
 const PATIENCE: f32 = 60.0
 const SNAGS: u32 = 3
+const RESTS: f32 = 20.0
+const REACH_UP: f32 = 1.7
 const BLOCKED: f32 = -9000.0
 const WALL: u32 = 0xFFFFFFFF
 const AROUND: [(i32, i32); 8] = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)]
@@ -270,7 +273,7 @@ pub fn Jogo.keep_chase(mut j: Jogo, p: Alguem, dt: f32) -> u64 {
     let (x, y, z) = j.onde_esta()
     if j.pol.chases[c].look <= 0.0 {
         j.pol.chases[c].look = LOOK_EVERY
-        j.pol.chases[c].open = p.dist < SEES_WITHIN && j.walkable([p.x, p.y, p.z], [x, y, z], if j.em() == .None { 1.2f32 } else { 3.2f32 }, SQUEEZE)
+        j.pol.chases[c].open = p.dist < SEES_WITHIN && j.walkable([p.x, p.y, p.z], [x, y, z], if j.em() == .None { 1.2f32 } else { 3.2f32 }, SQUEEZE) && (p.dist > 2.0 || j.reaches(p))
         j.pol.chases[c].sees = p.dist < 40.0 && j.livre_entre([p.x, p.y + 1.5, p.z], [x, y + 1.2, z], 0.7) > 0.97
     }
     if j.pol.chases[c].open { j.pol.chases[c].vain = 0.0 } else { j.pol.chases[c].vain += dt * (if j.pol.chases[c].plan == .Lost { 3.0f32 } else { 1.0f32 }) }
@@ -287,6 +290,35 @@ pub fn Jogo.keep_chase(mut j: Jogo, p: Alguem, dt: f32) -> u64 {
         j.pol.chases[c].vain = 0.0
     }
     c
+}
+
+pub fn Jogo.reaches(j: Jogo, p: Alguem) -> bool {
+    let (x, y, z) = j.onde_esta()
+    modulo(p.y - y) < REACH_UP && j.livre_entre([p.x, p.y + 1.2, p.z], [x, y + 1.2, z], 0.1) >= 1.0
+}
+
+pub fn Jogo.hunts(j: Jogo, p: Alguem) -> bool {
+    if !p.pm || p.longe > 0 || p.faz != .Policial || p.dist > 105.0 { return false }
+    for c in j.pol.chases { if c.who == p.id { return !c.resting || c.vain < PATIENCE * 3.0 } }
+    true
+}
+
+pub fn Jogo.back_to_car(mut j: Jogo, mut p: Alguem) -> (f32, f32) {
+    if p.some { return (0.0, p.yaw) }
+    let k = j.nearest_patrol_car(p)
+    if k == NAO || j.carros[k].dono != .Policia || j.carros[k].longe > 0 || j.carros[k].morreu() || j.mots[k].morto(j.carros[k]) || j.mots[k].dentro > 1 { return (0.0, p.yaw) }
+    if hip(j.carros[k].x - p.x, j.carros[k].z - p.z) < 3.5 {
+        j.mots[k].dentro += 1
+        p.some = true
+        return (0.0, p.yaw)
+    }
+    let c = j.chase_of(p.id)
+    if !j.pol.chases[c].resting {
+        j.pol.chases[c].resting = true
+        j.pol.chases[c].plan = .Straight
+        j.pol.chases[c].retry = 0.0
+    }
+    j.pursue(mut p, c)
 }
 
 pub fn Jogo.pursue(mut j: Jogo, mut p: Alguem, c: u64) -> (f32, f32) {
@@ -335,8 +367,11 @@ pub fn Jogo.pursue(mut j: Jogo, mut p: Alguem, c: u64) -> (f32, f32) {
             j.pol.chases[c].look = 0.0
             return (speed, std.f32.atan2(x - p.x, z - p.z))
         }
-        j.pol.chases[c].at = at + 1
-        q = j.pol.chases[c].route[at + 1]
+        let next = j.pol.chases[c].route[at + 1]
+        if hip(q[0] - p.x, q[2] - p.z) < AT_CORNER || j.walkable([p.x, p.y, p.z], next, if at + 2 >= n { 1.2 } else { 0.0 }, SQUEEZE) {
+            j.pol.chases[c].at = at + 1
+            q = next
+        }
     }
     (speed, std.f32.atan2(q[0] - p.x, q[2] - p.z))
 }
@@ -347,7 +382,10 @@ pub fn Jogo.replan(mut j: Jogo, p: Alguem) -> bool {
     j.pol.chases[c].snags += 1
     if j.pol.chases[c].snags > SNAGS {
         j.pol.chases[c].snags = 0
-        return false
+        if !j.pol.chases[c].resting { return false }
+        j.pol.chases[c].plan = .Lost
+        j.pol.chases[c].retry = RESTS
+        return true
     }
     if j.pol.chases[c].plan == .Straight { j.pol.chases[c].waits = true }
     j.pol.chases[c].plan = .Straight

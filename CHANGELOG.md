@@ -2,6 +2,16 @@
 
 ## Próxima versão
 
+**Cidade mais parecida com a de verdade**
+- Sumiram os prédios de apartamento perdidos no meio do pasto e do mato. No lugar deles tem a casa ou o galpão que devia estar ali.
+- Mais de 200 terrenos que tinham só o piso, ou nada, ganharam a construção que faltava.
+- Os telhados pretos do centro têm cor de telhado.
+- Campo de futebol tem linha, trave e nenhuma árvore no meio. O Reinaldão ganhou campo marcado e arquibancada.
+- A escada chega até a porta, e a grade abre onde ela passa.
+
+**Muro não deixa passar**
+- Correr contra um muro fino num aparelho lento, ou num travamento, não joga mais ninguém para o outro lado. Carro que empurra alguém contra o muro também não.
+
 **Estrada pra Braço do Norte**
 - O mapa cresceu 2 km para o norte: dá para sair de São Ludgero pela Rodovia Daniel Bruning e chegar na Avenida Felipe Schmidt, já em Braço do Norte, com as ruas, os morros e as casas no lugar de verdade.
 - Quem fica em São Ludgero não baixa nada a mais. O trecho novo vem quando tu chega perto dele.
@@ -19,16 +29,42 @@
 **Missa das 19h**
 - No fim da tarde, a partir das 18h20, quem passeia na praça começa a ir para a Igreja Matriz. Durante a missa a praça esvazia, e às 20h o povo sai pela porta e vai para casa.
 - Quem entra na igreja contigo por perto fica em pé no corredor, cada um no seu lugar, até a missa acabar.
+- Quem passeia na praça não fica mais andando parado contra a parede do palco.
 
 **Muros, cercas, portões e escadas**
 - Muro, cerca e portão que aparece no mapa agora também barra quem anda. Antes dava para atravessar portão fechado, curral, muro em ladeira e a parede de casa encostada no morro.
 - Varanda, escada e pátio alto seguram quem pisa neles. Antes o boneco ficava enterrado até a cintura, como na Praça Espaço da Família.
+- O guarda-corpo do terraço segura quem está em cima. Antes tu passava por ele e caía.
+- Policial e gente correndo não atravessam mais muro fino quando o jogo está lento ou quando um carro empurra.
+- Policial que desiste de ti volta para a viatura sem ficar andando de um lado para o outro na ponta do muro.
 
 **Polícia**
 - Policial a pé contorna o prédio pelo lado mais curto para chegar em ti, em vez de ficar parado na parede ou sair correndo sem rumo.
 - Se não tem como te alcançar, ele desiste depois de um tempo, e volta para a viatura se ela estiver parada. Se tu sair do lugar, ele vem de novo.
 - Policial não acena mais "oi" enquanto te prende.
 - Com três estrelas ou mais, policial que não te enxerga vem atrás em vez de ficar mirando na parede.
+- A viatura que soltou os policiais fica parada esperando por eles, em vez de sair dando voltas vazia. Quando a perseguição acaba, eles voltam para o carro e vão embora.
+- Policial só te prende se chegar em ti de verdade: nada de prisão através da parede ou do andar de baixo.
+- Se tu se esconder no meio da quadra, a viatura para na rua mais perto e os policiais vêm a pé.
+- Policial que te prende para a um braço de distância, em vez de entrar dentro de ti.
+
+**Acidentes**
+- Carro destruído ou gente atropelada agora chama socorro: vem uma Kombi ambulância e uma viatura, com luz e sirene, e depois um guincho leva o carro embora na prancha.
+- Quem vem atrás reduz, espera, buzina e contorna quando dá. A fila se desfaz quando a pista abre.
+- Quem passa na calçada para um pouco para olhar, e sai correndo se pegar fogo ou explodir.
+- Carro largado no meio da pista por muito tempo o guincho leva. O que é teu na garagem só vai se estiver destruído, e dá para trazer de volta.
+- Na sala todo mundo vê o mesmo socorro.
+
+**Sair e entrar no carro**
+- Quem desce do carro encostado no muro sai pela outra porta, por trás ou pela frente, e nunca do outro lado do muro. Sem lugar nenhum, sobe no teto. Vale também para policial e carona.
+- Chegar num carro que está do outro lado do muro não atravessa mais a parede.
+- Ir pra lá em cima de um prédio te põe do lado de fora.
+
+**Casas no morro**
+- Casa em terreno inclinado agora tem porão de verdade embaixo, com porta, janela ou garagem, em vez de uma caixa preta.
+- Galpão e aviário não ficam mais enterrados: o terreno foi cortado em volta deles.
+- Algumas casas abaixo da rua ganharam um terraço na frente, com escada que dá para subir.
+- Os pátios de concreto que subiam o morro viraram grama e terra.
 
 **Carona**
 - Na sala, quem pega carona agora anda até a porta, abre, senta e fecha, e desce do mesmo jeito. Se o carro sair com a porta aberta, tu vai junto. Com o carro andando, F entra na hora, como antes.
@@ -38,6 +74,11 @@
 
 **Vacas**
 - Vaca agora anda e galopa mexendo as pernas, com o casco firme no chão e a cabeça erguida quando foge. Antes ela deslizava no pasto.
+- Vaca não é mais fantasma: quem anda bate nela, e ela dá um passo para o lado se tu insistir. Ela também para na cerca, em vez de atravessar.
+
+**Celular com placa de vídeo fraca**
+- O jogo ocupa menos memória nesses celulares: ao tocar em Jogar, a página chega a 368 MB em vez de 415, e a placa de vídeo guarda uns 24 MB a menos enquanto tu jogas. A imagem é a mesma.
+- Se o jogo fechar sozinho, o quadro que aparece na volta mostra a memória da placa na hora em que fechou, e não a dos primeiros 20 segundos.
 
 ## 0.5.0 (30/12/2026)
 

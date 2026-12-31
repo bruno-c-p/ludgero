@@ -55,6 +55,7 @@ def clothes(f):
 
 def ground(f):
     a = np.asarray(Image.open(f).convert('RGB'))
+    a = a[:a.shape[1]]
     n = a.shape[0] // 2
     for k in range(4):
         y, x = k // 2 * n, k % 2 * n

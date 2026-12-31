@@ -166,7 +166,7 @@ pub fn ao_lado(v: Carrinho, l: f32, f: f32) -> [f32; 2] {
     [v.x + co * l + s * f, v.z - s * l + co * f]
 }
 
-priv fn Jogo.junto_da_porta(j: Jogo, tipo: u64, lado: f32) -> [f32; 2] { [lado * (FROTA[tipo].hx + 0.44), j.vao_de(tipo)[0] - 0.16] }
+pub fn Jogo.junto_da_porta(j: Jogo, tipo: u64, lado: f32) -> [f32; 2] { [lado * (FROTA[tipo].hx + 0.44), j.vao_de(tipo)[0] - 0.16] }
 
 priv fn Jogo.passa_la(mut j: Jogo, c: u64, l: f32, f: f32) -> bool { j.ao_pe(c, l, f).2 }
 
@@ -281,7 +281,7 @@ priv fn Jogo.passenger_side(mut j: Jogo, i: u64, seat: u64) -> f32 {
     let fi = FROTA[v.tipo]
     if seat != 1 || fi.moto || v.rapidez() > STILL || modulo(v.roll) > 0.6 { return 0.0 }
     let lado: f32 = if fi.caronas[0][0] < 0.0 { -1.0 } else { 1.0 }
-    if j.ao_pe(i, (fi.hx + 0.65) * lado, fi.caronas[0][2]).2 { lado } else { 0.0 }
+    if j.way_out(j.carros[i], (fi.hx + 0.65) * lado, fi.caronas[0][2]) { lado } else { 0.0 }
 }
 
 pub fn Jogo.board_beside(mut j: Jogo, i: u64, seat: u64) -> bool {
@@ -297,8 +297,8 @@ pub fn Jogo.board_beside(mut j: Jogo, i: u64, seat: u64) -> bool {
 pub fn Jogo.leave_beside(mut j: Jogo, i: u64) -> bool {
     let seat = j.lugar
     let lado = j.passenger_side(i, seat)
-    if lado == 0.0 { return false }
     let v = j.carros[i]
+    if lado == 0.0 || !j.way_from_inside(v, (FROTA[v.tipo].hx + 0.65) * lado, FROTA[v.tipo].caronas[0][2]) { return false }
     j.carona = .None
     j.corpo = Corpo { av: j.av }
     j.eu = Pessoa { x: v.x, y: v.y, z: v.z, yaw: v.yaw }
@@ -609,11 +609,18 @@ pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
                 e.anchor = [j.eu.x, j.eu.z]
                 e.t = 0.0
             }
-            if e.t > 0.5 { e.preso = true }
             let q = ao_lado(v, e.p[e.k][0], e.p[e.k][1])
             if e.k + 1 < e.n && hip(q[0] - j.eu.x, q[1] - j.eu.z) < 0.22 {
                 e.k += 1
                 q = ao_lado(v, e.p[e.k][0], e.p[e.k][1])
+            }
+            if e.t > 0.5 && !e.preso {
+                if j.walled_off(v) {
+                    j.embarque.tem = false
+                    j.avisa("Não dá para chegar na porta.")
+                    return
+                }
+                e.preso = true
             }
             if j.vai_a_pe(q, if e.corre { 4.6 } else { 3.0 }, e.k + 1 >= e.n, e.preso, dt) {
                 e.t = 0.0
@@ -752,7 +759,7 @@ pub fn Jogo.embarcando(mut j: Jogo, dt: f32) {
 
 pub fn Jogo.desce_do_carro(mut j: Jogo, i: u64) -> bool {
     let v = j.carros[i]
-    let lado = j.porta_livre(i)
+    let lado = j.exit_door(i)
     if lado == 0.0 || v.rapidez() > 2.2 || v.morreu() || v.fundo || modulo(v.roll) > 0.6 { return false }
     j.carros[i].pe = 0.0
     j.carros[i].mao = true

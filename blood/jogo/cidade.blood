@@ -262,7 +262,7 @@ pub struct BlockViews { pub shown: Vec<Shown>, pub bounds: Vec<Caixa> }
 @derive(Copy)
 pub struct BlockBoxes { pub block: u64, pub start: u32, pub end: u32, pub bounds: Caixa, pub outer: Caixa }
 
-pub struct Cidade { pub quadras: Vec<Quadra>, pub views: BlockViews, pub boxes: Vec<BlockBoxes>, pub paredes: Paredes, pub fundo: Malha, pub rampas: Vec<f32> }
+pub struct Cidade { pub quadras: Vec<Quadra>, pub views: BlockViews, pub boxes: Vec<BlockBoxes>, pub paredes: Paredes, pub far_walls: FarWalls = FarWalls {}, pub fundo: Malha, pub rampas: Vec<f32> }
 
 pub fn Cidade.nova() -> Cidade { Cidade { quadras: [], views: BlockViews { shown: [], bounds: [] }, boxes: [], paredes: Paredes.novas(), fundo: Malha.nova(), rampas: [] } }
 
@@ -282,8 +282,8 @@ pub fn Cidade.put_piece(mut c: Cidade, i: u64, far: bool, piece: Peca) {
 pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, move d: Vec<u8>) -> Vec<(f32, f32)> {
     c.fundo.v.reserve(2_200_000)
     c.fundo.i.reserve(450_000)
-    c.paredes.l.reserve(108_000)
-    c.paredes.prox.reserve(200_000)
+    c.paredes.l.reserve(110_000)
+    c.paredes.prox.reserve(204_000)
     c.views.shown.reserve(1100)
     c.views.bounds.reserve(1100)
     let cobertos: Vec<(f32, f32)> = []
@@ -373,16 +373,7 @@ priv fn solidos(mut p: Paredes, j: Json, o: u64, ob: Obra) {
     for i in j.itens(j.em(o, "solidos")) {
         let v = j.nums(i)
         if v.len() < 6 { continue }
-        let n = if v.len() > 7 { v.len() - 7 } else { 1u64 }
-        let along_x = v.len() < 8 || v[6] == 0.0
-        let (lx, lz) = if along_x { ((v[1] - v[0]) / n.to_f32(), v[3] - v[2]) } else { (v[1] - v[0], (v[3] - v[2]) / n.to_f32()) }
-        for k in 0..n {
-            let at = k.to_f32() + 0.5
-            let x = if along_x { v[0] + lx * at } else { (v[0] + v[1]) / 2.0 }
-            let z = if along_x { (v[2] + v[3]) / 2.0 } else { v[2] + lz * at }
-            let up = if v.len() > 7 { v[7 + k] / 100.0 } else { 0.0f32 }
-            p.poe(Solido { x: ob.x + ob.e * x - ob.s * z, z: ob.z + ob.s * x + ob.e * z, c: ob.e, s: ob.s, hx: lx / 2.0, hz: lz / 2.0, base: ob.y + v[4] + up, topo: ob.y + v[5] + up, r: 0.0 })
-        }
+        p.stand_box(ob, v)
     }
 }
 
@@ -399,14 +390,15 @@ priv fn caixas(mut f: Malha, mut tons: Tons, j: Json, o: u64, ob: Obra, io: u32)
         let z0 = s[2]
         let z1 = s[3]
         let h = s[5]
+        let low: f32 = if s[4] < -1.5 { s[4] } else { -1.0 }
         let topo = v[2]
         let k = Lugar { ob, mx: (x0 + x1) / 2.0, my: h / 2.0, mz: (z0 + z1) / 2.0 }
         let so = ((io * 7 + v[0].to_u32()) % 88).to_f32()
         let t = Tinta { tipo: 4, cor: hexa(v[1].to_u32()), semente: 255, linha: tons.linha(4, so, x1 - x0, h) }
-        k.face(mut f, [x0, -1.0, z0, x1, -1.0, z0, x1, h, z0, x0, h, z0], t)
-        k.face(mut f, [x1, -1.0, z0, x1, -1.0, z1, x1, h, z1, x1, h, z0], t)
-        k.face(mut f, [x1, -1.0, z1, x0, -1.0, z1, x0, h, z1, x1, h, z1], t)
-        k.face(mut f, [x0, -1.0, z1, x0, -1.0, z0, x0, h, z0, x0, h, z1], t)
+        k.face(mut f, [x0, low, z0, x1, low, z0, x1, h, z0, x0, h, z0], t)
+        k.face(mut f, [x1, low, z0, x1, low, z1, x1, h, z1, x1, h, z0], t)
+        k.face(mut f, [x1, low, z1, x0, low, z1, x0, h, z1, x1, h, z1], t)
+        k.face(mut f, [x0, low, z1, x0, low, z0, x0, h, z0, x0, h, z1], t)
         let te = Tinta { tipo: v[4].to_u32(), cor: hexa(v[3].to_u32()), semente: 255, linha: tons.linha(v[4].to_u32(), so, 1.0, 99.0) }
         if topo - h < 0.5 {
             k.face(mut f, [x0, topo, z0, x1, topo, z0, x1, topo, z1, x0, topo, z1], te)

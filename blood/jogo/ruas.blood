@@ -33,9 +33,10 @@ pub struct Ruas {
     pub ruas: Vec<Rua>, pub postes: Vec<f32>
     pub no: Vec<u32>, pub pontas: Vec<Vec<u32>>, tips: Vec<f32>
     pub juntas: bool
+    pub leads: Vec<Lead>
 }
 
-pub fn Ruas.vazia() -> Ruas { Ruas { ruas: [], postes: [], no: [], pontas: [], tips: [], juntas: true } }
+pub fn Ruas.vazia() -> Ruas { Ruas { ruas: [], postes: [], no: [], pontas: [], tips: [], juntas: true, leads: [] } }
 
 pub fn Ruas.le(mut m: Mundo, j: Json) -> Ruas {
     let r = Ruas.vazia()

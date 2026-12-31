@@ -1,0 +1,38 @@
+namespace jogo
+
+pub fn Pessoa.pushed(mut p: Pessoa, out: (f32, f32, f32)) {
+    let (nx, nz, q) = out
+    if q <= 0.0 { return }
+    p.x += nx * q
+    p.z += nz * q
+    let v = p.vx * nx + p.vz * nz
+    if v < 0.0 {
+        p.vx -= nx * v
+        p.vz -= nz * v
+    }
+}
+
+pub fn Pessoa.leave_walls(mut p: Pessoa, w: Paredes, near: [u32]) {
+    for _ in 0..2u64 {
+        for id in near {
+            let s = w.l[id.to_u64()]
+            if s.topo < p.y + 0.4 || s.base > p.y + 1.7 { continue }
+            p.pushed(s.empurra(p.x, p.z, 0.3))
+        }
+    }
+}
+
+pub fn Jogo.crossed_a_wall(j: Jogo, p: Alguem, x0: f32, z0: f32) -> bool {
+    let way = hip(p.x - x0, p.z - z0)
+    if way < 0.05 { return false }
+    let n = std.f32.ceil(way / 0.05).to_u64()
+    for id in j.perto {
+        let s = j.cid.paredes.l[id.to_u64()]
+        if s.topo < p.y + 0.4 || s.base > p.y + 1.7 || s.empurra(x0, z0, 0.0).2 > 0.0 { continue }
+        for k in 1..=n {
+            let t = k.to_f32() / n.to_f32()
+            if s.empurra(mistura(x0, p.x, t), mistura(z0, p.z, t), 0.0).2 > 0.0 { return true }
+        }
+    }
+    false
+}

@@ -46,6 +46,7 @@ def choose(r, l, kinds, mix_ratio, t):
     for k in fz:
         if k in e and k not in ('cor', 'letreiro', 'tipo', 'fl'): e[k] = fz[k]
     return e
+def along_ridge(t, q): w, d = q[1] - q[0], q[3] - q[2]; return 'l2' if t == 'f2' and w > 1.9 * d else 'f2' if t == 'l2' and d > 1.9 * w else t
 def flat(l, c, i=0, fundo=0):
     k = (i, fundo)
     if not hasattr(l, 'planes'): l.planes = {}
@@ -63,7 +64,7 @@ def flat(l, c, i=0, fundo=0):
     def posts(a, b, z, y, n=None): a, b = mir(a, b); n = n or max(2, round((b - a) / 3) + 1); G['P'] += [(float(x), z, y) for x in np.linspace(a + .16, b - .16, n)]
     if V.startswith('planta'):
         Q = c['corpos']; Q = sorted(Q, key=lambda q: -(q[1] - q[0]) * (q[3] - q[2])); hs = [h] + [pe * (fl if fl == 1 or r.random() < .5 else fl - 1) + .1 - .25 * j for j in range(1, len(Q))]
-        for j, q in enumerate(Q): f_ = max(1, round((hs[j] - .1) / pe)); C(*q, f_, e['cor'] if j == 0 or r.random() < .6 else e['cor2'], 0, h=hs[j]); T(tl if j == 0 or tl == 'plat' else um(r, (tl, 'f2' if tl in ('4a', 'l2') and q[1] - q[0] < 9 else tl)), *q, hs[j], 0, pl=PL if j == 0 else P2)
+        for j, q in enumerate(Q): f_ = max(1, round((hs[j] - .1) / pe)); C(*q, f_, e['cor'] if j == 0 or r.random() < .6 else e['cor2'], 0, h=hs[j]); T(along_ridge(tl if j == 0 or tl == 'plat' else um(r, (tl, 'f2' if tl in ('4a', 'l2') and q[1] - q[0] < 9 else tl)), q), *q, hs[j], 0, pl=PL if j == 0 else P2)
     elif V in ('alp',):
         rv = min(2.4, D * .24); C(0, W, -D, -rv, fl); s = r.random() < .5 and tl != 'plat'; x1 = W if r.random() < .55 or W < 6 else W * .6
         if s: T(tl, 0, W, -D, -rv, h); T('meiaf', 0, x1, -rv, 0, h - .75, b=.2, oit=0, h=.45)
@@ -160,9 +161,12 @@ def guard_rail(p, e, a, b, y, z, tipo=None):
     with p.at(mv(0, 0, z)):
         if t == 'muro': p.mat('reboco', e['cor2'], 3); p.cx(a, b, y, y + .95, -.12, 0, 0, 'b')
         else: railing2(p, a, b, y + .06, y + 1.02, e['jc'] if t == 'vidro' else e['gc'], 'w' if t == 'vidro' else um(np.random.default_rng(e['sd']), 'vhd'), -.06)
+def steps_to(l, c, x, z, y=0): q = c['a'] + c['u'] * x + c['v'] * (z + .5); d = c['y0'] + y - l.b_.W.H(*q) - .1; return d, int(min(7, max(0, round(d / .18))))
+def stair_opening(l, c, G):
+    x, z, w = (G['porta'][k] for k in 'xzw'); n = steps_to(l, c, x, z)[1]; foot = z + .05 + n * .28; q = [l.lo(c['a'] + c['u'] * (x + s * w / 2) + c['v'] * foot) for s in (-1, 1)]; return [min(t[0] for t in q) - .3, max(t[0] for t in q) + .3] if n > 1 and max(t[1] for t in q) > -.15 else None
 def step_(p, l, c, x, z, w, y=0):
-    q = c['a'] + c['u'] * x + c['v'] * (z + .5); d = c['y0'] + y - l.b_.W.H(*q) - .1; n = int(min(7, max(0, round(d / .18))))
-    for i in range(n): p.mat('concreto', 0xb0aba0); p.cx(x - w / 2, x + w / 2, max(p.low, y - d - .35), y - (i + 1) * d / (n + 1), z + .05 + i * .28, z + .05 + (i + 1) * .28, 0, 'tb')
+    d, n = steps_to(l, c, x, z, y)
+    for i in range(n): p.mat('concreto', 0xb0aba0); p.cx(x - w / 2, x + w / 2, max(p.low, y - d - .35), y - .02 - i * (d - .02) / n, z + .05 + i * .28, z + .05 + (i + 1) * .28, 0, 'tb')
 def assemble_house(p, l, c, i=0, fundo=0): TINY[0] = [MT[k] for k in ('concreto', 'ladrilho', 'granito')]; house_v(p, l, c, i, fundo); NEAR[0] = 0; TINY[0] = (); trim_(p)
 def house_v(p, l, c, i=0, fundo=0):
     G = flat(l, c, i, fundo); e = G['e']; r = np.random.default_rng(G['r']); W, D, pe, tp = c['w'], c['d'], e['pe'], e['tipo']; wood_m = tp == 'madeira'; b = um(r, (.4, .55, .7)); p.nv = int(r.integers(0, 3))

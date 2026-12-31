@@ -9,6 +9,11 @@ import { VERTEX_BYTES } from './lists.mjs';
 export const SIZE = [1280, 720];
 // the places of ../replay.mjs, and one far from downtown with the mesh weight of a phone
 export const PLACES = [{ name: 'bairro à noite', x: -123.1, z: -429.7, yaw: .88, hour: 22 }, { name: 'praça de dia', x: 41, z: -28, yaw: 1.4, hour: 15 }, { name: 'avenida à noite', x: 60, z: -85, yaw: 2, hour: 22 }, { name: 'longe do centro', x: 420, z: 380, yaw: -2.4, hour: 15, weight: 2 }];
+const BLOOD = path.join(import.meta.dirname, '../../../blood/jogo'), number = (file, pattern) => { const m = fs.readFileSync(path.join(BLOOD, file), 'utf8').match(pattern); if (!m) throw new Error(`${file}: could not find ${pattern}`); return +m[1]; };
+export const packing = () => ({
+  steps: ['x - X0', 'y \\+ 128\\.0', 'z - Z0'].map(t => number('folhas.blood', new RegExp(`limita\\(\\(${t}\\) \\* ([\\d.]+)`))),
+  origin: [number('mundo.blood', /pub const X0: f32 = (-?[\d.]+)/), -128, number('mundo.blood', /pub const Z0: f32 = (-?[\d.]+)/)],
+});
 const TURNS = 8, VBO = 0x8892, IBO = 0x8893;
 
 /** Follows the uploads, so the same bytes that WebGL would hold are at hand. An index buffer belongs to its vertex array. */
@@ -71,7 +76,7 @@ export async function capture(engine, folder, place) {
       Object.assign(parts, { [`view${i}`]: report(104), [`grid${i}`]: report(105), [`distance${i}`]: reference[0], [`planes${i}`]: reference[1], [`occlusion${i}`]: reference[2], [`drawn${i}`]: ranged(real), [`replayed${i}`]: ranged(replayed) });
       views.push({ decide: clock(() => e.jogo_culling_frame(jogo)), grid: clock(() => e.jogo_culling_grid(jogo)), frame: clock(frame, 3), calls: real.length });
     }
-    return { size: SIZE, place: where, groups, pages: pages.filter(p => p.nv).length, views, parts };
+    return { size: SIZE, place: where, packing: packing(), groups, pages: pages.filter(p => p.nv).length, views, parts };
   };
   // blocks keep arriving, and then Jogo.arruma packs the pages, which takes about 250 frames a sweep: turns until 960 frames change nothing
   const settle = () => { let first = inventory(); for (let still = 0; still < 960;) { if (++waited > 600) throw new Error('the meshes on the GPU never settle'); for (let k = 0; k < 40; k++) { e.jogo_olha(jogo, Math.PI * 2 / 240, 0); frame(); } const now = inventory(); still = same(first, now) ? still + 40 : 0; first = now; } return first; };

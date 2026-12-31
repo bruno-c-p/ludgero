@@ -1,0 +1,154 @@
+namespace jogo
+
+pub const NORTH_FILE: u32 = 500000
+pub const NORTH_PHOTO: u32 = 139
+const HOUSE_TILE: f32 = 256.0
+const ROADS_DONE: u64 = 2
+const ASSEMBLED: u64 = 6
+
+struct HouseTile { bounds: Caixa, houses: Vec<Loose>, vaga: Vaga, raised: bool }
+
+pub struct North {
+    asked: bool, step: u64
+    world: Vec<u8>, coarse: Vec<u8>, curbs: Vec<u8>, mask: Vec<u8>, pavement: Vec<u8>
+    json: Json
+    photo: u32
+    tiles: Vec<HouseTile>
+}
+
+pub fn North.empty() -> North { North { asked: false, step: 0, world: [], coarse: [], curbs: [], mask: [], pavement: [], json: Json { texto: [], nos: [] }, photo: 0, tiles: [] } }
+
+pub fn Jogo.ask_north(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
+    if j.north.asked || j.m.bz >= NORTH || !j.ja_abriu { return }
+    j.north.asked = true
+    placa.Pagina.pede(NORTH_FILE, "north/world.json")
+    placa.Pagina.pede(NORTH_FILE + 1, "north/coarse.bin")
+    placa.Pagina.pede(NORTH_FILE + 2, "north/curbs.bin")
+    placa.Pagina.pede_pontos(NORTH_FILE + 3, "north/mask.webp")
+    placa.Pagina.pede(NORTH_FILE + 4, "north/pavement.bin")
+    j.north.photo = placa.Gl.textura()
+    placa.Pagina.pede_foto(NORTH_PHOTO, "north/ground.webp", j.north.photo, placa.RGBA8)
+}
+
+pub fn North.arrives(mut n: North, file: u32, move d: Vec<u8>) {
+    match file {
+        0 => n.world = d
+        1 => n.coarse = d
+        2 => n.curbs = d
+        3 => n.mask = d
+        _ => n.pavement = d
+    }
+}
+
+priv fn North.waiting(n: North) -> bool { n.world.len() == 0 || n.coarse.len() == 0 || n.curbs.len() == 0 || n.pavement.len() == 0 }
+
+pub fn Jogo.assemble_north(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
+    if j.north.step > ROADS_DONE && j.north.mask.len() > 0 && j.p.mask_is_whole() {
+        let mask = std.mem.take(mut j.north.mask)
+        j.p.north_mask(j.m, mut mask)
+    }
+    if !j.north.asked || j.north.step >= ASSEMBLED || j.north.step == 0 && j.north.waiting() { return }
+    j.north.step += 1
+    match j.north.step {
+        1 => j.north.json = Json.toma(std.mem.take(mut j.north.world))
+        2 => {
+            let (first, bridges) = (j.ruas.ruas.len(), j.m.pontes.len())
+            j.ruas.add(mut j.m, j.north.json)
+            j.ruas.emenda()
+            j.ruas.find_rings()
+            j.ruas.vaos(mut j.m, first)
+            j.rails(bridges)
+            j.guias.add(j.north.curbs, j.north.json)
+            j.north.curbs = []
+        }
+        3 => {
+            let coarse = std.mem.take(mut j.north.coarse)
+            let slopes = j.m.north_ground(coarse)
+            j.p.north_ground(j.m, slopes)
+            j.relevo = Relevo.vazio()
+        }
+        4 => j.settle_houses()
+        5 => {
+            let first = j.piso.postes.len()
+            let pavement = std.mem.take(mut j.north.pavement)
+            j.piso.add_north(pavement)
+            let poles = j.piso.postes[first..].to_vec()
+            j.ruas.postes.append_copy(poles)
+            j.stand_poles(first / 6)
+            j.noite.add_poles(poles)
+            for k in 0..j.ruas3d.len() {
+                if j.ruas3d[k].j > NORTH.to_u64() * 2 { continue }
+                j.folhas.tira(j.ruas3d[k].peca.vaga)
+                j.ruas3d[k].peca = Peca.vazia()
+            }
+        }
+        _ => {
+            j.north.json = Json { texto: [], nos: [] }
+            j.m.north = true
+            j.carta.stale = true
+            j.vida.x = 1.0e9
+            j.lamp_x = 1.0e9
+        }
+    }
+}
+
+priv fn Jogo.settle_houses(mut j: Jogo) {
+    let across = (LADO_X / HOUSE_TILE).to_u64()
+    for _ in 0..across * (NORTH.to_u64() * 2 + 1) { j.north.tiles.push(HouseTile { bounds: Caixa.vazia(), houses: [], vaga: Vaga {}, raised: false }) }
+    let n: u32 = 0
+    for b in j.north.json.itens(j.north.json.em(0, "bld")) {
+        n += 1
+        let l = Loose.de(j.north.json, b, n)
+        if l.tipo == 6.0 { continue }
+        l.walls(mut j.cid.paredes)
+        let i = limita((l.x - X0) / HOUSE_TILE, 0.0, across.to_f32() - 1.0).to_u64()
+        let k = limita((l.z - Z0) / HOUSE_TILE, 0.0, NORTH.to_f32() * 2.0).to_u64()
+        let q = k * across + i
+        for v in 0..l.planta.len() / 2 {
+            j.north.tiles[q].bounds.junta(l.planta[v * 2] - 0.7, l.y0 - 0.5, l.planta[v * 2 + 1] - 0.7)
+            j.north.tiles[q].bounds.junta(l.planta[v * 2] + 0.7, l.topo + std.f32.min(l.hx, l.hz) * 0.42 + 0.3, l.planta[v * 2 + 1] + 0.7)
+        }
+        j.north.tiles[q].houses.push(l)
+    }
+}
+
+priv fn houses_reach(peso: f32) -> f32 { if peso > 2.5 { 900.0 } else { 1400.0 } }
+
+pub fn Jogo.raise_houses(mut j: Jogo, x: f32, z: f32, reach: f32) -> bool needs { placa.Gl } {
+    let nearest = std.f32.min(reach, houses_reach(j.peso))
+    let which = NAO
+    for k in 0..j.north.tiles.len() {
+        if j.north.tiles[k].houses.len() == 0 { continue }
+        let d = j.north.tiles[k].bounds.longe(x, z)
+        if !j.north.tiles[k].raised && d < nearest {
+            nearest = d
+            which = k
+        }
+        if j.north.tiles[k].raised && d > houses_reach(j.peso) + 300.0 {
+            j.folhas.tira(j.north.tiles[k].vaga)
+            j.north.tiles[k].vaga = Vaga {}
+            j.north.tiles[k].raised = false
+        }
+    }
+    if which == NAO { return false }
+    let f = Malha.nova()
+    for l in j.north.tiles[which].houses { l.mesh(mut f, mut j.tons) }
+    j.north.tiles[which].vaga = j.folhas.poe(f.v, f.i)
+    j.north.tiles[which].raised = true
+    true
+}
+
+pub fn Jogo.north_houses(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, t: Distancia) {
+    for k in 0..j.north.tiles.len() {
+        let q = j.north.tiles[k]
+        if !q.raised || !t.tem(q.bounds.longe(x, z)) || !ve_caixa(pl, q.bounds) || !j.oculto.ve(q.bounds) { continue }
+        j.folhas.quer(q.vaga, 0, q.vaga.ni.to_u32())
+    }
+}
+
+pub fn Jogo.north_houses_in_shadow(mut j: Jogo, m: [f32; 16]) {
+    for k in 0..j.north.tiles.len() {
+        let q = j.north.tiles[k]
+        if q.raised && na_faixa(m, q.bounds) { j.folhas.quer(q.vaga, 0, q.vaga.ni.to_u32()) }
+    }
+}

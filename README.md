@@ -83,7 +83,7 @@ The game is written in Blood and compiled to WebAssembly. The code is in `blood/
 
 The last version where the old game is playable is commit `0eb5570`.
 
-The world is 8192 m from west to east and 10240 m from north to south, in meters, with the origin at the Igreja Matriz: `x` grows to the east and `z` to the south.
+The world is 8192 m from west to east and 12288 m from north to south, in meters, with the origin at the Igreja Matriz: `x` grows to the east and `z` to the south.
 
 ## Rebuilding the map
 
@@ -95,16 +95,17 @@ pipeline/generate.sh        # uses the map stored in pipeline/raw
 pipeline/generate.sh mapa   # downloads the current map first (release in OVERTURE=YYYY-MM-DD.N)
 ```
 
-Terrain and satellite data are downloaded the first time. The plan to extend the map is in [docs/braco-do-norte-corridor.md](docs/braco-do-norte-corridor.md). Old Overture releases go offline, so the map in use is stored in `pipeline/raw/`.
+Terrain and satellite data are downloaded the first time. How the map was extended north, and how to go on, is in [docs/braco-do-norte-corridor.md](docs/braco-do-norte-corridor.md). Old Overture releases go offline, so the map in use is stored in `pipeline/raw/`.
 
 | File | What it does |
 |---|---|
 | `world_bounds.py` | the bounds of the terrain and of the horizon, for today's map and for the regions planned to the north |
-| `elevation_tiles.py` | works out which elevation tiles those bounds and the river need, downloads the missing or damaged ones; `--dry-run` only lists the range, and takes a region such as `braco-corridor` |
+| `elevation_tiles.py` | works out which elevation tiles those bounds and the river need, downloads the missing or damaged ones; `--dry-run` only lists the range, and takes a region such as `braco-do-norte` |
 | `overture.py`, `sat.py`, `dem.py` | downloads the map; downloads the satellite image; reads the terrain, and stops if a tile is missing |
 | `build.py` | generates terrain, streets, buildings and the ground texture |
 | `banks.py` | river bed, banks, level and waterline, on top of what `build.py` wrote |
 | `south.py` | joins the strip south of z = 4228, made by `build.py` with `MUNDO_Z0=-1148`; afterwards `blood/join_south.mjs` merges the ground, the details and the undergrowth |
+| `north.py`, `blood/join_north.mjs` | join a strip to the north of the published map, made by `build.py` with the new bounds. The strip goes to `game/blood/north`, and the town keeps its files and road numbers. [The steps](docs/braco-do-norte-corridor.md#adding-a-strip-to-the-north) |
 | `street_profiles.py` | smooths the profile of all streets together in `height.bin` and fixes the bridge approaches; runs after `banks.py` |
 | `embankments.py` | softens the roadside embankment where it is much steeper than the measured hill; runs once, after `street_profiles.py` |
 | `avatars.py` | packs the Rocketbox (MIT) avatars and movements into `game/gente`; needs the GLB files and Node |
@@ -152,6 +153,7 @@ node tests/blood/far_colour.mjs   # on the light path a vehicle keeps its colour
 node tests/blood/pausa.mjs        # when paused the game stops rendering, resumes when needed, and never stops in a room
 node tests/blood/lost_gpu.mjs     # an Android that loses the GPU while opening says so and reopens by itself
 node tests/blood/slow_shaders.mjs # the page stays alive while a slow GPU builds the programs one at a time, like Firefox on Windows; --touch as on a phone, --stuck when the GPU never answers
+node tests/blood/north.mjs        # drives from São Ludgero to Avenida Felipe Schmidt; --touch as on a phone, OUT=<folder> keeps a photo
 node tests/blood/on_demand.mjs   # six scenes look the same without the programs that arrive later; OUT=<folder> keeps the photos
 node tests/blood/loading_screen.mjs # on a slow computer, the loading screen keeps changing until the game is playable, and progress never goes back (`--touch`, `--firefox`)
 node tests/startup/measure.mjs --browser=<executable> --kind=firefox   # times the startup in a real browser: screens, WebGL calls and stalls; --encode compresses text, JSON and WebAssembly as the published site does, --rate=<KB/s> slows the network

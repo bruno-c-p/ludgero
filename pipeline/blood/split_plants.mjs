@@ -4,7 +4,7 @@ export const UNITS = 1e5;
 const constant = (file, name) => { const m = new RegExp(`const ${name}: \\w+ = (-?[\\d.]+)`).exec(fs.readFileSync(path.join(ROOT, 'blood/jogo', file), 'utf8')); if (!m) throw Error(`${name} is not in ${file}`); return +m[1]; };
 
 export function startupChunks() {
-  const reach = constant('jogo.blood', 'STARTUP_GROUND'), side = constant('mundo.blood', 'LADO_CHUNK'), wide = constant('mundo.blood', 'CX'), [x0, z0] = ['X0', 'Z0'].map(n => constant('mundo.blood', n)), [x, z] = START, chunks = new Set();
+  const reach = constant('jogo.blood', 'STARTUP_GROUND'), side = constant('mundo.blood', 'LADO_CHUNK'), wide = constant('mundo.blood', 'CX'), [x0, z0] = ['X0', 'TOWN_Z0'].map(n => constant('mundo.blood', n)), [x, z] = START, chunks = new Set();
   for (let j = Math.floor((z - reach - z0) / side); j <= Math.floor((z + reach - z0) / side); j++) for (let i = Math.floor((x - reach - x0) / side); i <= Math.floor((x + reach - x0) / side); i++) chunks.add(j * wide + i);
   const covers = ([i, j]) => { for (const x of [i * SQUARE - EDGE, (i + 1) * SQUARE + EDGE]) for (const z of [j * SQUARE - EDGE, (j + 1) * SQUARE + EDGE]) if (!chunks.has(Math.floor((z - z0) / side) * wide + Math.floor((x - x0) / side))) return false; return true; };
   return { chunks, covers };

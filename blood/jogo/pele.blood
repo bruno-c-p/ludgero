@@ -65,7 +65,7 @@ float t=dot(w,V),d=length(w-V*t),a=1.-smoothstep(r*.72-px*.5,r+px*.5,d); if(t<r&
 void solo(int l,float e){ vec3 p=vWP/e,x=Dx/e,y=Dy/e; escG(l,p.xz,x.xz,y.xz,1.); vec2 n=mB.xy*2.-1.; gT=vec3(n.x,0.,n.y); if(ing>.01){ vec4 a=mA,b=mB; vec3 g=gT; bool lx=abs(gN.x)>abs(gN.z); if(lx) escG(l,p.zy,x.zy,y.zy,1.); else escG(l,p.xy,x.xy,y.xy,1.); n=mB.xy*2.-1.; mA=mix(a,mA,ing); mB=mix(b,mB,ing); gT=mix(g,lx?vec3(0.,n.y,n.x):vec3(n.x,n.y,0.),ing); } }
 #ifdef FRACO
 void main(){vec3 normal=normalize(vN);vec4 diffuseColor=vec4(vec3(1.),1.);
-vec2 q=(vWP.xz-MUNDO.xy)/MUNDO.zw; vec3 mac=claro(texture(uFoto,q).rgb); vec4 mk=texture2D(uMt,q); float cd=distance(vWP,cameraPosition),town=mk.a,cp=1.-town,ft=smoothstep(60.,420.,cd);
+vec2 q=(vWP.xz-MUNDO.xy)/MUNDO.zw; vec3 mac=claro(texture(uFoto,FOTO_(vWP.xz)).rgb); vec4 mk=texture2D(uMt,q); float cd=distance(vWP,cameraPosition),town=mk.a,cp=1.-town,ft=smoothstep(60.,420.,cd);
 vec4 n1=texture2D(uNoise,vWP.xz*.013),n3=texture2D(uNoise,vWP.xz*.097+.2); vec2 nn=pende_(vWP.xz); gN=normalize(vec3(nn.x,sqrt(max(.05,1.-dot(nn,nn))),nn.y));
 float lum=dot(mac,vec3(.3,.55,.15)); vec3 tn=mac/max(lum,.02); mac=mix(mac,lum*vec3(.88,1.12,.44),town*.72);
 float ey=rua_(vWP.xz).r*12.-6.,bare=smoothstep(.25,.6,clamp(mk.g*.62+(n1.r-.5)*2.2+(1.-gN.y)*.8-.42,0.,1.))*(1.-.72*town); bare=max(bare,smoothstep(1.7,.2,ey+(n3.r-.5)*2.4)*.85*cp);
@@ -82,11 +82,11 @@ normal=normalize(gN+nG*(1.-bare)*(1.-.45*ft)*(1.-duro*.88));
 gBri_=1.-ft*.9*(1.-uWet*md);vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.)+pocas(vP,normal);saida=vec4(nevoa(l_,vP),diffuseColor.a);}
 #else
 void main(){vec3 normal=normalize(vN);vec4 diffuseColor=vec4(vec3(1.),1.);float roughnessFactor=.9;
-vec2 q=(vWP.xz-MUNDO.xy)/MUNDO.zw; vec3 mac=claro(texture(uFoto,q).rgb); vec4 mk=texture2D(uMt,q); float cd=distance(vWP,cameraPosition),town=mk.a;
+vec2 q=(vWP.xz-MUNDO.xy)/MUNDO.zw; vec3 mac=claro(texture(uFoto,FOTO_(vWP.xz)).rgb); vec4 mk=texture2D(uMt,q); float cd=distance(vWP,cameraPosition),town=mk.a;
 vec4 n1=texture2D(uNoise,vWP.xz*.013),n2=texture2D(uNoise,vWP.xz*.0021+.4),n3=texture2D(uNoise,vWP.xz*.097+.2);
 vec2 g2=mat2(.8,.6,-.6,.8)*vWP.xz*.083+.3,nn=pende_(vWP.xz); gN=normalize(vec3(nn.x,sqrt(max(.05,1.-dot(nn,nn))),nn.y)); ing=smoothstep(.76,.60,gN.y); Dx=dFdx(vWP); Dy=dFdy(vWP); float cp=1.-town,ft=smoothstep(60.,420.,cd); bool pt_=ft<1.;
 float fe=0.,lc_=1.; if(cd>300.){ float m1=textureLod(uMt,q,1.5).r; if(m1>.08){ float c0=copa(vWP.xz); fe=smoothstep(.38,.56,m1+(c0-.62)*.7)*smoothstep(300.,900.,cd);
-lc_=mix(.30,1.16,smoothstep(.34,.72,c0))*(.62+.76*n3.a)*clamp(1.+(c0-copa(vWP.xz+normalize(normalize(uSun.xz+1e-4)+.7*normalize(vWP.xz-cameraPosition.xz)+1e-4)*2.6))*2.8,.45,1.5); mk.r=mix(mk.r,1.,fe); mac=mix(mac,mix(min(mac,claro(textureLod(uFoto,q,4.).rgb)*.92),vec3(.040,.076,.034),.55),fe); } }
+lc_=mix(.30,1.16,smoothstep(.34,.72,c0))*(.62+.76*n3.a)*clamp(1.+(c0-copa(vWP.xz+normalize(normalize(uSun.xz+1e-4)+.7*normalize(vWP.xz-cameraPosition.xz)+1e-4)*2.6))*2.8,.45,1.5); mk.r=mix(mk.r,1.,fe); mac=mix(mac,mix(min(mac,claro(textureLod(uFoto,FOTO_(vWP.xz),4.).rgb)*.92),vec3(.040,.076,.034),.55),fe); } }
 float oi=log2(max(cd,24.)/24.)/2.3,o0=min(floor(oi),2.),of=min(smoothstep(.6,.95,oi-o0),step(o0,1.5)); vec3 pc_=vec3(.93),pn=vec3(0.); float pa=.35; if((pt_||cp>.1)&&fe<.99){ solo(30,pow(4.6,o0)); pc_=rel(30)*mix(.62,1.,mB.b); pn=gT; pa=mB.a; if(of>.01){ solo(30,pow(4.6,o0+1.)); pc_=mix(pc_,rel(30)*mix(.62,1.,mB.b),of); pn=mix(pn,gT,of); pa=mix(pa,mB.a,of); } }
 pc_=mix(pc_,vec3(.8),fe); pn*=1.-fe; vec4 a=vec4(MC[23]*vec3(1.1,1.2,1.25)*.85,1.); nG=vec3(0.); if(cd<70.&&RENTE){ solo(23,1.); a.rgb=mix(a.rgb,mA.rgb*mix(.55,1.,mB.b)*vec3(1.1,1.2,1.25),1.-smoothstep(45.,70.,cd)); nG=gT*(1.-smoothstep(45.,70.,cd)); }
 a.rgb*=mix(vec3(1.),pc_,mix(.45,1.,cp)); nG=mix(nG,pn*1.3,mix(.35,.8,cp)); vec4 b=vec4(vec3(.17+.12*(town>0.?txr_(uRuido,g2*.6,mat2(.8,.6,-.6,.8)*Dx.xz*.0498,mat2(.8,.6,-.6,.8)*Dy.xz*.0498).r-.5:0.)),1.); vec3 gr=a.rgb;
@@ -151,7 +151,7 @@ float t=dot(w,V),d=length(w-V*t),a=1.-smoothstep(r*.72-px*.5,r+px*.5,d); if(t<r&
 void solo(int l,float e){ vec3 p=vWP/e,x=Dx/e,y=Dy/e; escG(l,p.xz,x.xz,y.xz,1.); vec2 n=mB.xy*2.-1.; gT=vec3(n.x,0.,n.y); if(ing>.01){ vec4 a=mA,b=mB; vec3 g=gT; bool lx=abs(gN.x)>abs(gN.z); if(lx) escG(l,p.zy,x.zy,y.zy,1.); else escG(l,p.xy,x.xy,y.xy,1.); n=mB.xy*2.-1.; mA=mix(a,mA,ing); mB=mix(b,mB,ing); gT=mix(g,lx?vec3(0.,n.y,n.x):vec3(n.x,n.y,0.),ing); } }
 #ifdef FRACO
 void main(){vec3 normal=normalize(vN);vec4 diffuseColor=vec4(vec3(1.),1.);
-vec2 q=(vWP.xz-MUNDO.xy)/MUNDO.zw; vec3 mac=claro(texture(uFoto,q).rgb); vec4 mk=texture2D(uMt,q); float cd=distance(vWP,cameraPosition),town=mk.a,cp=1.-town,ft=smoothstep(60.,420.,cd);
+vec2 q=(vWP.xz-MUNDO.xy)/MUNDO.zw; vec3 mac=claro(texture(uFoto,FOTO_(vWP.xz)).rgb); vec4 mk=texture2D(uMt,q); float cd=distance(vWP,cameraPosition),town=mk.a,cp=1.-town,ft=smoothstep(60.,420.,cd);
 vec4 n1=texture2D(uNoise,vWP.xz*.013),n3=texture2D(uNoise,vWP.xz*.097+.2); vec2 nn=pende_(vWP.xz); gN=normalize(vec3(nn.x,sqrt(max(.05,1.-dot(nn,nn))),nn.y));
 float lum=dot(mac,vec3(.3,.55,.15)); vec3 tn=mac/max(lum,.02); mac=mix(mac,lum*vec3(.88,1.12,.44),town*.72);
 float ey=rua_(vWP.xz).r*12.-6.,bare=smoothstep(.25,.6,clamp(mk.g*.62+(n1.r-.5)*2.2+(1.-gN.y)*.8-.42,0.,1.))*(1.-.72*town); bare=max(bare,smoothstep(1.7,.2,ey+(n3.r-.5)*2.4)*.85*cp);
@@ -168,11 +168,11 @@ normal=normalize(gN+nG*(1.-bare)*(1.-.45*ft)*(1.-duro*.88));
 gBri_=1.-ft*.9*(1.-uWet*md);vec3 l_=luz(vP,normal,diffuseColor.rgb,roughnessFactor,0.,1.)+pocas(vP,normal);saida=vec4(nevoa(l_,vP),diffuseColor.a);}
 #else
 void main(){vec3 normal=normalize(vN);vec4 diffuseColor=vec4(vec3(1.),1.);float roughnessFactor=.9;
-vec2 q=(vWP.xz-MUNDO.xy)/MUNDO.zw; vec3 mac=claro(texture(uFoto,q).rgb); vec4 mk=texture2D(uMt,q); float cd=distance(vWP,cameraPosition),town=mk.a;
+vec2 q=(vWP.xz-MUNDO.xy)/MUNDO.zw; vec3 mac=claro(texture(uFoto,FOTO_(vWP.xz)).rgb); vec4 mk=texture2D(uMt,q); float cd=distance(vWP,cameraPosition),town=mk.a;
 vec4 n1=texture2D(uNoise,vWP.xz*.013),n2=texture2D(uNoise,vWP.xz*.0021+.4),n3=texture2D(uNoise,vWP.xz*.097+.2);
 vec2 g2=mat2(.8,.6,-.6,.8)*vWP.xz*.083+.3,nn=pende_(vWP.xz); gN=normalize(vec3(nn.x,sqrt(max(.05,1.-dot(nn,nn))),nn.y)); ing=smoothstep(.76,.60,gN.y); Dx=dFdx(vWP); Dy=dFdy(vWP); float cp=1.-town,ft=smoothstep(60.,420.,cd); bool pt_=ft<1.;
 float fe=0.,lc_=1.; if(cd>300.){ float m1=textureLod(uMt,q,1.5).r; if(m1>.08){ float c0=copa(vWP.xz); fe=smoothstep(.38,.56,m1+(c0-.62)*.7)*smoothstep(300.,900.,cd);
-lc_=mix(.30,1.16,smoothstep(.34,.72,c0))*(.62+.76*n3.a)*clamp(1.+(c0-copa(vWP.xz+normalize(normalize(uSun.xz+1e-4)+.7*normalize(vWP.xz-cameraPosition.xz)+1e-4)*2.6))*2.8,.45,1.5); mk.r=mix(mk.r,1.,fe); mac=mix(mac,mix(min(mac,claro(textureLod(uFoto,q,4.).rgb)*.92),vec3(.040,.076,.034),.55),fe); } }
+lc_=mix(.30,1.16,smoothstep(.34,.72,c0))*(.62+.76*n3.a)*clamp(1.+(c0-copa(vWP.xz+normalize(normalize(uSun.xz+1e-4)+.7*normalize(vWP.xz-cameraPosition.xz)+1e-4)*2.6))*2.8,.45,1.5); mk.r=mix(mk.r,1.,fe); mac=mix(mac,mix(min(mac,claro(textureLod(uFoto,FOTO_(vWP.xz),4.).rgb)*.92),vec3(.040,.076,.034),.55),fe); } }
 float oi=log2(max(cd,24.)/24.)/2.3,o0=min(floor(oi),2.),of=min(smoothstep(.6,.95,oi-o0),step(o0,1.5)); vec3 pc_=vec3(.93),pn=vec3(0.); float pa=.35; if((pt_||cp>.1)&&fe<.99){ solo(30,pow(4.6,o0)); pc_=rel(30)*mix(.62,1.,mB.b); pn=gT; pa=mB.a; if(of>.01){ solo(30,pow(4.6,o0+1.)); pc_=mix(pc_,rel(30)*mix(.62,1.,mB.b),of); pn=mix(pn,gT,of); pa=mix(pa,mB.a,of); } }
 pc_=mix(pc_,vec3(.8),fe); pn*=1.-fe; vec4 a=vec4(MC[23]*vec3(1.1,1.2,1.25)*.85,1.); nG=vec3(0.); if(cd<70.&&RENTE){ solo(23,1.); a.rgb=mix(a.rgb,mA.rgb*mix(.55,1.,mB.b)*vec3(1.1,1.2,1.25),1.-smoothstep(45.,70.,cd)); nG=gT*(1.-smoothstep(45.,70.,cd)); }
 a.rgb*=mix(vec3(1.),pc_,mix(.45,1.,cp)); nG=mix(nG,pn*1.3,mix(.35,.8,cp)); vec4 b=vec4(vec3(.17+.12*(town>0.?txr_(uRuido,g2*.6,mat2(.8,.6,-.6,.8)*Dx.xz*.0498,mat2(.8,.6,-.6,.8)*Dy.xz*.0498).r-.5:0.)),1.); vec3 gr=a.rgb;

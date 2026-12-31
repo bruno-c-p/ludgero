@@ -3,7 +3,7 @@
 const KEY = 'ludgero_recovery', VERSION = 1, MINUTE = 60e3;
 const FAILURE_WINDOW = 10 * MINUTE, AUTOMATIC_RELOADS = 2, PLACE_LASTS = 60 * MINUTE, ROOM_LASTS = 10 * MINUTE;
 // x and z are the limits of the world in blood/jogo/mundo.blood
-const RANGES = { x: [-4296, 3896], y: [-1e3, 1e4], z: [-3196, 7044], yaw: [-1e4, 1e4], hour: [0, 24], rain: [0, 1] };
+const RANGES = { x: [-4296, 3896], y: [-1e3, 1e4], z: [-5244, 7044], yaw: [-1e4, 1e4], hour: [0, 24], rain: [0, 1] };
 
 function readPlace(p) {
   const place = /** @type {Record<string, any>} */ ({ standing: p?.standing === true });

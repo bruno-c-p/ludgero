@@ -23,14 +23,16 @@ import { poupa } from './poupa.js?v=';
 import { finish, stage } from './loading.js?v=';
 import { abriu, busca, chegaram, existe, programa, received, VERSAO } from './rede.js?v=';
 import { openRecovery } from './recovery.js?v=';
+import { waitNotice } from './waiting.js?v=';
 import { compressorDe, semCompressao, warmCompressor } from './aperta.js?v=';
 window.VIVA = 1; const nasceu = performance.now(), visit = window.VISIT; visit?.mark('pagina'); try { delete sessionStorage.ludgero_volta; } catch { }
 let tela = document.getElementById('tela'); const /** @type {{ has(name: string): boolean, get(name: string): any }} */ qs = new URLSearchParams(location.search), ditos = [];
 let morreu = 0, parou = false;
 const $ = i => document.getElementById(i), falha_ = t => { finish(); $('menu').className = ''; $('loading').style.display = ''; $('load').textContent = t; $('bar').style.display = 'none'; };
-let lojas = []; const megabytes = () => `${(received() / 1e6).toFixed(1).replace('.', ',')} MB`;
+let lojas = []; const waits = waitNotice($('wait')), megabytes = () => `${(received() / 1e6).toFixed(1).replace('.', ',')} MB`;
 const diga = (i, s) => {
   if (ditos[i] === s || (parou || morreu) && i === 0) return; ditos[i] = s; if (i === 0) marca(); if (i === 4) return void ($('fps').textContent = s); if (i === 13) return void (lojas = s.split('\n').filter(Boolean).map(l => { const [x, z, ramo, nome] = l.split('\t'); return { x: +x, z: +z, ramo: +ramo, nome }; })); if (i !== 0) return painel?.diz(i, s);
+  if (window.READY) return waits(s);
   const m = /(\d+)%/.exec(s); if (m) stage('city', +m[1] / 100, megabytes()); else if (s === 'Montando as ruas') stage('streets'); else if (/^Chegando/.test(s)) stage('game', null, 'chegando a versão nova'); else if (s) falha_(s);
 };
 const SAIU = document.querySelector('script[src^="ponte.js"]')?.src.split('v=')[1] || '', DEDO = TOUCH;
@@ -337,7 +339,7 @@ function settled() {
 }
 // The engine puts whoever joins a room beside a friend. After a failure the player keeps the place they had
 const holdPlace = join => { let p; fila.push(() => { p = readPlace(); }); join(); fila.push(() => { const q = readPlace(); if (Math.hypot(q.x - p.x, q.z - p.z) > 1) goTo({ ...p, hour: q.hour }); }); };
-let naSala = false, chegou; const cidade = new Promise(r => chegou = r), abreSala = () => ligaSala({ guarda, recebe: recado, entra: av => { naSala = true; fila.push(() => e.jogo_sala(jogo, 1, av, crypto.getRandomValues(new Uint32Array(1))[0])); }, joined: code => fila.push(() => { garage.track(); if (withCash(() => economy.enterRoom(code))) sala?.aviso(`Na sala todo mundo começa com R$ ${STARTING_CASH}. O teu dinheiro volta quando tu sair.`); }), sai: () => { naSala = false; fila.push(() => { garage.track(); withCash(economy.leaveRoom); e.jogo_sala(jogo, 0, 0, 0); garage.restore(); }); }, linha: ms => fila.push(() => e.jogo_linha(jogo, ms)), lugar: () => ({ x: e.jogo_numero(jogo, GAME.x), z: e.jogo_numero(jogo, GAME.z), hora: e.jogo_numero(jogo, GAME.hour), chuva: e.jogo_numero(jogo, GAME.rainTarget) }), joga: comando.joga, estado: comando.estado, pronta: cidade, toast: painel.toast, rejoin: roomToRejoin, holdPlace, tellOnCover }).then(s => sala = s, x => console.warn('sem sala', x)).finally(() => { roomToRejoin = ''; });
+let naSala = false, chegou; const cidade = new Promise(r => chegou = r), abreSala = () => ligaSala({ guarda, recebe: recado, entra: av => { naSala = true; fila.push(() => e.jogo_sala(jogo, 1, av, crypto.getRandomValues(new Uint32Array(1))[0])); }, joined: code => fila.push(() => { garage.track(); if (withCash(() => economy.enterRoom(code))) sala?.aviso(`Na sala todo mundo começa com R$ ${STARTING_CASH}. O teu dinheiro volta quando tu sair.`); }), sai: () => { naSala = false; fila.push(() => { garage.track(); withCash(economy.leaveRoom); e.jogo_sala(jogo, 0, 0, 0); garage.restore(); }); }, linha: ms => fila.push(() => e.jogo_linha(jogo, ms)), catchUp: seconds => fila.push(() => e.jogo_catch_up(jogo, seconds)), lugar: () => ({ x: e.jogo_numero(jogo, GAME.x), z: e.jogo_numero(jogo, GAME.z), hora: e.jogo_numero(jogo, GAME.hour), chuva: e.jogo_numero(jogo, GAME.rainTarget) }), joga: comando.joga, estado: comando.estado, pronta: cidade, toast: painel.toast, rejoin: roomToRejoin, holdPlace, tellOnCover }).then(s => sala = s, x => console.warn('sem sala', x)).finally(() => { roomToRejoin = ''; });
 const comSom = !qs.has('mudo') && (!TESTE || qs.has('som')), mede = qs.has('fps') || TESTE, livre_ = MEDE || qs.has('custo') || qs.has('partes'), vez_ = ritmoDaTela(); let medida = null, travada = +qs.get('escala') || 0, antes = performance.now(), soma = 0, conta = 0, custo = 0;
 // On a computer the automatic quality stops at half the resolution: below that the picture gets ugly and the time saved is small.
 const LEAST = dedo ? 0 : 50, sharpness = () => Math.max(Math.min(nitidez, LEAST), nitidez * step.scale), FINO = 1.35, escala = () => travada || sharpness() / 100 * devicePixelRatio / BASE(); let cena = 0, placa_ = '';

@@ -5,9 +5,11 @@ import { DurableObject } from 'cloudflare:workers';
 import { FROTA } from '../../game/js/frota/catalogo.js'; import { CAR, JOLT, LIMITS, LIVE_CAR, LIVE_PERSON, PLAYER, POSES as POSE_NAMES, PROTO } from '../../game/js/proto.js';
 import { feio } from './apelido.js'; import { indice, RENOVA } from './indice.js';
 export { PROTO };
-export const MAX_JOGADORES = 6, MAX_CARROS = 40, MAX_VIVOS = 1200;
+export const MAX_JOGADORES = 32, MAX_CARROS = 66, MAX_VIVOS = 6400;
 const VISTA = 350, LONGE = 180, ATIVO = 3000;
 const ENTRA = 430, SAI = 520;
+export const NEAR = 200, MIDDLE = 900, MIDDLE_GAP = 200, FAR_GAP = 900;
+const gapAt = d => d <= NEAR ? 0 : d <= MIDDLE ? MIDDLE_GAP : FAR_GAP;
 const MUDO = 150e3;
 // What a modified client cannot exceed. Each limit is the most the game can do, measured in the engine and on a line with 300 ms of ping and 5% loss, plus a margin: docs/room-limits.md.
 // A budget refills at `rate` per second up to `burst`, which covers what a stalled line delivers at once.
@@ -51,28 +53,51 @@ const temExtra = v => typeof v[v.length - 1] === 'object';
 
 export class Sala extends DurableObject {
   constructor(ctx, env) {
-    super(ctx, env); this.sql = ctx.storage.sql; this.vista = 0;
+    super(ctx, env); this.known = new WeakMap(); this.sql = ctx.storage.sql; this.vista = 0;
     this.sql.exec('CREATE TABLE IF NOT EXISTS carros (id TEXT PRIMARY KEY, estado TEXT); CREATE TABLE IF NOT EXISTS mundo (k INTEGER PRIMARY KEY, hora REAL, chuva REAL, em INTEGER)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS lista (k INTEGER PRIMARY KEY, dado TEXT)');
     const [l] = this.sql.exec('SELECT dado FROM lista'); this.lista = l ? JSON.parse(l.dado) : { pub: 0, fora: [] }; this.avisos = Promise.resolve();
     /** @type {Map<string, SharedCar>} */ this.carros = new Map();
-    const J = this.todos.map(w => w.deserializeAttachment());
+    const J = this.todos.map(w => this.who(w));
     for (const r of this.sql.exec('SELECT id, estado FROM carros')) { const c = JSON.parse(r.estado), mot = c[CAR.driving] && J.some(e => e.i === c[CAR.owner] && e.p?.[PLAYER.vehicle] === r.id && e.p[PLAYER.seat] === 0) ? c[CAR.owner] : 0; c[CAR.driving] = mot ? 1 : 0; this.carros.set(r.id, { c, dono: mot, mot }); }
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('.', '.'));
     /** @type {Map<string, LiveEntity>} */ this.vivos = new Map();
     this.visto = new Map(); this.olho = new Map(); this.rev = 0;
+    this.paces = new Map(); this.latest = new Map();
     /** @type {WeakMap<WebSocket, Budgets>} */ this.budgets = new WeakMap();
     if (this.todos.length) this.manda({ t: 'acordou' });
   }
 
-  get todos() { return this.ctx.getWebSockets().filter(w => w.readyState === 1 && w.deserializeAttachment()?.i); }
+  who(ws) { let e = this.known.get(ws); if (!e) this.known.set(ws, e = ws.deserializeAttachment()); return e; }
+  keep(ws, e) { this.known.set(ws, e); ws.serializeAttachment(e); }
+  get todos() { return this.ctx.getWebSockets().filter(w => w.readyState === 1 && this.who(w)?.i); }
   /** @param {RoomMessage} m @param {WebSocket} [menos] */
-  manda(m, menos, skipAway = false) { const s = JSON.stringify(m); for (const w of this.todos) if (w !== menos && !(skipAway && w.deserializeAttachment().away)) try { w.send(s); } catch { } }
+  manda(m, menos, skipAway = false) { const s = JSON.stringify(m); for (const w of this.todos) if (w !== menos && !(skipAway && this.who(w).away)) try { w.send(s); } catch { } }
   refresh(ws, eu, known) {
     const send = m => ws.send(JSON.stringify(m));
     for (const [id, k] of this.carros) if (k.dono !== eu.i) send({ t: 'n', id, c: comDono(k) });
-    for (const w of this.todos) { const { i, p } = w.deserializeAttachment(); if (w !== ws && p) send({ t: 'e', i, ms: 0, p, c: [] }); }
+    for (const w of this.todos) { const { i, p } = this.who(w); if (w !== ws && p) send({ t: 'e', i, ms: 0, p, c: [] }); }
     this.mostra(ws, eu.i, known.filter(k => k.sabe.has(eu.i)));
+  }
+
+  pace(to, from) {
+    let paces = this.paces.get(to); if (!paces) this.paces.set(to, paces = new Map());
+    let pace = paces.get(from); if (!pace) paces.set(from, pace = { at: 0, behind: false, owed: new Set() }); return pace;
+  }
+  forget(i) { this.paces.delete(i); this.latest.delete(i); for (const paces of this.paces.values()) paces.delete(i); }
+  deliver(w, to, from, pace, now, cars, live, gone) {
+    const { head, tail } = this.latest.get(from), c = cars.map(q => q.s ||= JSON.stringify(q.c)), v = [];
+    for (const q of live) if (!pace.owed.has(q.v[0])) v.push(q.s ||= JSON.stringify(q.v));
+    for (const id of pace.owed) {
+      const car = this.carros.get(id), k = this.vivos.get(id);
+      if (car) { if (car.dono === from && !cars.some(q => q.c[CAR.id] === id)) c.push(JSON.stringify(car.c)); }
+      else if (k && k.dono === from && k.sabe.has(to)) v.push(JSON.stringify(k.v));
+    }
+    pace.at = now; pace.behind = false; pace.owed.clear();
+    try { w.send(`${head}${c}${tail}${v.length ? `,"v":[${v}]` : ''}${gone.length ? `,"r":${JSON.stringify(gone)}` : ''}}`); } catch { }
+  }
+  catchUp(ws, from) {
+    for (const w of this.todos) { const { i, away } = this.who(w), pace = this.paces.get(i)?.get(from); if (w !== ws && !away && pace?.behind) this.deliver(w, i, from, pace, Date.now(), [], [], []); }
   }
 
   budget(ws) { let b = this.budgets.get(ws); if (!b) this.budgets.set(ws, b = { hits: new Map() }); return b; }
@@ -95,10 +120,10 @@ export class Sala extends DurableObject {
   dista(p, k) { return Math.hypot(p[PLAYER.x] - k.v[LIVE_CAR.x], p[PLAYER.z] - k.v[LIVE_CAR.z]); }
   mostra(ws, i, L, dono) { if (!L.length) return; for (const k of L) k.sabe.add(i); ws.send(JSON.stringify({ t: 'vs', vs: L.map(k => [dono ?? k.dono, k.v]) })); }
   esquece(L) {
-    for (const w of this.todos) { const { i } = w.deserializeAttachment(), ids = L.filter(q => q[1].has(i)).map(q => q[0]); if (ids.length) w.send(JSON.stringify({ t: 'some', ids })); }
+    for (const w of this.todos) { const { i } = this.who(w), ids = L.filter(q => q[1].has(i)).map(q => q[0]); if (ids.length) w.send(JSON.stringify({ t: 'some', ids })); }
   }
   avisaDono(i, ids) {
-    const K = ids.map(id => this.vivos.get(id)); for (const w of this.todos) { const e = w.deserializeAttachment(); if (e.i === i) this.mostra(w, i, K.filter(k => !k.sabe.has(i)), 0); const q = ids.filter((_, n) => K[n].sabe.has(e.i)); if (q.length) w.send(JSON.stringify({ t: 'dono', i, ids: q })); }
+    const K = ids.map(id => this.vivos.get(id)); for (const w of this.todos) { const e = this.who(w); if (e.i === i) this.mostra(w, i, K.filter(k => !k.sabe.has(i)), 0); const q = ids.filter((_, n) => K[n].sabe.has(e.i)); if (q.length) w.send(JSON.stringify({ t: 'dono', i, ids: q })); }
   }
   olha(ws, eu, p, a) {
     const o = this.olho.get(eu.i); if (o && a - o.a < 400 && Math.hypot(p[PLAYER.x] - o.x, p[PLAYER.z] - o.z) < 60) return; this.olho.set(eu.i, { a, x: p[PLAYER.x], z: p[PLAYER.z] });
@@ -108,14 +133,14 @@ export class Sala extends DurableObject {
 
   async fetch(req) {
     const { 0: cliente, 1: ws } = new WebSocketPair(); this.ctx.acceptWebSocket(ws);
-    ws.serializeAttachment({ i: 0, sala: new URL(req.url).pathname.split('/').pop() }); return new Response(null, { status: 101, webSocket: cliente });
+    this.keep(ws, { i: 0, sala: new URL(req.url).pathname.split('/').pop() }); return new Response(null, { status: 101, webSocket: cliente });
   }
 
   webSocketMessage(ws, bruto) {
     if (ws.readyState !== 1 || this.flooding(ws)) return;
     if (typeof bruto !== 'string' || bruto.length > 200e3) return ws.close(1009, 'mensagem grande demais');
     let m; try { m = JSON.parse(bruto); } catch { return; } if (!m || typeof m !== 'object') return;
-    const eu = ws.deserializeAttachment(); if (!eu.i) return m.t === 'oi' ? this.entra(ws, m) : undefined;
+    const eu = this.who(ws); if (!eu.i) return m.t === 'oi' ? this.entra(ws, m) : undefined;
     this.limpaMudos(ws); if (m.t !== 'e') return this.fato(ws, eu, m);
     const armed = !!((eu.p?.[PLAYER.hand] | m.p?.[PLAYER.hand]) & 1), count = { h: 0, d: 0 };
     if (Array.isArray(m.ev)) for (const f of m.ev.slice(0, LIMITS.events)) if (f && typeof f === 'object' && !(Object.hasOwn(count, f.t) && ++count[f.t] > HITS_PER_MESSAGE)) this.fato(ws, eu, f, armed);
@@ -125,30 +150,31 @@ export class Sala extends DurableObject {
   fato(ws, eu, m, armed = !!(eu.p?.[PLAYER.hand] & 1)) {
     switch (m.t) {
       case 'x': { const k = this.carros.get(m.id); if (k && k.dono === eu.i && !k.mot) this.tiraCarro(m.id); return; }
-      case 'h': { const alvo = this.todos.find(w => w.deserializeAttachment().i === m.a), v = nums([m.d, m.x, m.z], 0, 3); if (!alvo || alvo === ws || !v) return; const { p } = alvo.deserializeAttachment(); if (p && this.within(eu, [p[PLAYER.x], p[PLAYER.z]], armed ? GUN_RANGE : FIST_RANGE) && this.hits(ws, m.a, HIT, 1)) alvo.send(JSON.stringify({ t: 'h', i: eu.i, d: Math.max(0, Math.min(60, v[0])), x: Math.max(-6, Math.min(6, v[1])), z: Math.max(-6, Math.min(6, v[2])) })); return; }
-      case 'd': { const k = this.carros.get(m.id) || this.vivos.get(m.id), d = num(m.d, .2), w = k && this.todos.find(w => w.deserializeAttachment().i === k.dono); if (w && w !== ws && d && d > 0 && this.within(eu, carAt(k), GUN_RANGE) && this.hits(ws, m.id, CAR_DAMAGE, d)) w.send(JSON.stringify({ t: 'd', id: m.id, d, ...(m.l ? { l: (m.l & 0xa3000000) >>> 0 } : {}) })); return; }
-      case 'bt': { const k = this.carros.get(m.id) || this.vivos.get(m.id), j = nums(m.j || [], 0, 5), w = k && j && this.todos.find(w => w.deserializeAttachment().i === k.dono); if (w && w !== ws && this.within(eu, carAt(k), GUN_RANGE)) w.send(JSON.stringify({ t: 'bt', id: m.id, de: idCarro(m.de) || '', j: [...j.slice(0, 2).map(v => Math.max(-PUSH, Math.min(PUSH, v))), j[JOLT.x], j[JOLT.z], Math.max(0, Math.min(60, j[JOLT.force]))] })); return; }
-      case 'pf': { const k = this.vivos.get(m.id), v = nums([m.d, m.x, m.z], 0, 3), w = k && v && this.todos.find(w => w.deserializeAttachment().i === k.dono); if (w && w !== ws && this.within(eu, carAt(k), GUN_RANGE)) w.send(JSON.stringify({ t: 'pf', id: m.id, d: Math.max(0, Math.min(100, v[0])), x: Math.max(-30, Math.min(30, v[1])), z: Math.max(-30, Math.min(30, v[2])) })); return; }
-      case 'fora': eu.away = 1; ws.serializeAttachment(eu); this.olho.delete(eu.i); this.visto.set(eu.i, 0); for (const [id, k] of this.carros) if (k.dono === eu.i) this.grava(id, k); return this.revisa();
+      case 'h': { const alvo = this.todos.find(w => this.who(w).i === m.a), v = nums([m.d, m.x, m.z], 0, 3); if (!alvo || alvo === ws || !v) return; const { p } = this.who(alvo); if (p && this.within(eu, [p[PLAYER.x], p[PLAYER.z]], armed ? GUN_RANGE : FIST_RANGE) && this.hits(ws, m.a, HIT, 1)) alvo.send(JSON.stringify({ t: 'h', i: eu.i, d: Math.max(0, Math.min(60, v[0])), x: Math.max(-6, Math.min(6, v[1])), z: Math.max(-6, Math.min(6, v[2])) })); return; }
+      case 'd': { const k = this.carros.get(m.id) || this.vivos.get(m.id), d = num(m.d, .2), w = k && this.todos.find(w => this.who(w).i === k.dono); if (w && w !== ws && d && d > 0 && this.within(eu, carAt(k), GUN_RANGE) && this.hits(ws, m.id, CAR_DAMAGE, d)) w.send(JSON.stringify({ t: 'd', id: m.id, d, ...(m.l ? { l: (m.l & 0xa3000000) >>> 0 } : {}) })); return; }
+      case 'bt': { const k = this.carros.get(m.id) || this.vivos.get(m.id), j = nums(m.j || [], 0, 5), w = k && j && this.todos.find(w => this.who(w).i === k.dono); if (w && w !== ws && this.within(eu, carAt(k), GUN_RANGE)) w.send(JSON.stringify({ t: 'bt', id: m.id, de: idCarro(m.de) || '', j: [...j.slice(0, 2).map(v => Math.max(-PUSH, Math.min(PUSH, v))), j[JOLT.x], j[JOLT.z], Math.max(0, Math.min(60, j[JOLT.force]))] })); return; }
+      case 'pf': { const k = this.vivos.get(m.id), v = nums([m.d, m.x, m.z], 0, 3), w = k && v && this.todos.find(w => this.who(w).i === k.dono); if (w && w !== ws && this.within(eu, carAt(k), GUN_RANGE)) w.send(JSON.stringify({ t: 'pf', id: m.id, d: Math.max(0, Math.min(100, v[0])), x: Math.max(-30, Math.min(30, v[1])), z: Math.max(-30, Math.min(30, v[2])) })); return; }
+      case 'fora': this.catchUp(ws, eu.i); this.paces.delete(eu.i); eu.away = 1; this.keep(ws, eu); this.olho.delete(eu.i); this.visto.set(eu.i, 0); for (const [id, k] of this.carros) if (k.dono === eu.i) this.grava(id, k); return this.revisa();
       case 's': { const p = nums(m.p || [], 0, 6); if (p) this.manda({ t: 's', i: eu.i, p }, ws, true); return; }
       case 'k': return this.manda({ t: 'k', i: eu.i, por: m.por | 0 }, ws);
       case 'b': { const k = this.carros.get(m.id) || this.vivos.get(m.id); if (k && k.dono === eu.i) this.manda({ t: 'b', id: m.id }, ws); return; }
       case 'pub': if (this.host !== eu.i) return; this.lista.pub = +(m.v === 1 && !!this.lista.sala && !feio(this.lista.sala)); this.guardaLista(); this.contaLista(); return this.avisa();
-      case 'tira': { const w = this.todos.find(w => w.deserializeAttachment().i === m.i); if (this.host !== eu.i || !w || w === ws) return; this.lista.fora = [...this.lista.fora, w.deserializeAttachment().k].slice(-50); this.guardaLista(); return this.recusa(w, 'tirado', 4005); }
+      case 'tira': { const w = this.todos.find(w => this.who(w).i === m.i); if (this.host !== eu.i || !w || w === ws) return; this.lista.fora = [...this.lista.fora, this.who(w).k].slice(-50); this.guardaLista(); return this.recusa(w, 'tirado', 4005); }
       case 'm': { if (eu.i !== this.host) return; const h = num(m.h, 24), c = num(m.c, 1); if (h === null || c === null || h < 0 || c < 0) return; this.guardaMundo(h, c); return this.manda({ t: 'm', h, c, i: eu.i }, ws); }
     }
   }
 
   entra(ws, m) {
-    const { sala } = ws.deserializeAttachment(); if (m.v !== PROTO) return this.recusa(ws, 'versao', 4001);
-    const chave = texto(m.k, 24), velha = chave && this.todos.find(w => w !== ws && w.deserializeAttachment().k === chave); const kept = velha ? velha.deserializeAttachment().order : undefined; if (velha) { this.sai(velha); try { velha.close(4004, 'voltou'); } catch { } }
-    this.limpaMudos(ws, true); const gente = this.todos.map(w => w.deserializeAttachment());
+    const { sala } = this.who(ws); if (m.v !== PROTO) return this.recusa(ws, 'versao', 4001);
+    const chave = texto(m.k, 24), velha = chave && this.todos.find(w => w !== ws && this.who(w).k === chave); const kept = velha ? this.who(velha).order : undefined; if (velha) { this.sai(velha); try { velha.close(4004, 'voltou'); } catch { } }
+    this.limpaMudos(ws, true); const gente = this.todos.map(w => this.who(w));
     if (gente.length >= MAX_JOGADORES) return this.recusa(ws, 'cheia', 4002);
     if (gente.length && chave && this.lista.fora.includes(chave)) return this.recusa(ws, 'tirado', 4005);
     if (!gente.length && this.carros.size) this.zera();
     let i = 1; while (gente.some(g => g.i === i)) i++;
     const perto = nums(m.p || [], 0, 2) || gente.find(g => g.p)?.p.filter((_, n) => n === PLAYER.x || n === PLAYER.z), vs = perto ? [...this.vivos.values()].filter(k => this.dista([perto[0], 0, perto[1]], k) < ENTRA) : []; for (const k of vs) k.sabe.add(i);
     const nome = texto(m.n, 16), returned = gente.length && chave && chave === this.lista.criou, eu = { i, n: nome && !feio(nome) ? nome : 'Visitante', a: Math.max(0, Math.min(14, m.a | 0)), p: null, k: chave, order: returned ? 0 : kept ?? 1 + Math.max(0, ...gente.map(g => g.order)) }; ws.serializeAttachment(eu); // the creator comes back as the host
+    this.known.set(ws, eu);
     // a room with people and no name here comes from before the public list: it woke up in this code
     if (!gente.length || !this.lista.sala) { this.lista = { sala, nasceu: Date.now(), criou: gente.length ? '' : chave, pub: +(!gente.length && m.pub === 1 && !feio(sala)), fora: [] }; this.guardaLista(); }
     if (!gente.length) this.guardaMundo(num(m.h, 24) ?? 19, Math.max(0, num(m.c, 1) ?? 0));
@@ -175,15 +201,19 @@ export class Sala extends DurableObject {
     }
     for (const [id, k] of this.carros) if (k.mot === eu.i && !(p[PLAYER.vehicle] === id && p[PLAYER.seat] === 0)) { k.mot = 0; k.c[CAR.driving] = 0; this.grava(id, k); }
     const back = eu.away, known = back ? [...this.vivos.values()].filter(k => k.dono !== eu.i && k.sabe.has(eu.i)) : []; delete eu.away;
-    eu.p = p; ws.serializeAttachment(eu); if (missed) b.missed = true; else if (b.missed) { b.missed = false; ws.send(JSON.stringify({ t: 'acordou' })); }
-    this.visto.set(eu.i, a); const /** @type {any} */ s = { t: 'e', i: eu.i, ms, p, c: sai }, u = here && nums(m.u || [], 0, 3), d = leDrone(m.d); if (u) s.u = u; if (d) s.d = d;
+    eu.p = p; this.keep(ws, eu); if (missed) b.missed = true; else if (b.missed) { b.missed = false; ws.send(JSON.stringify({ t: 'acordou' })); }
+    this.visto.set(eu.i, a); const u = here && nums(m.u || [], 0, 3), d = leDrone(m.d), head = `${JSON.stringify({ t: 'e', i: eu.i, ms, p }).slice(0, -1)},"c":[`, tail = `]${u ? `,"u":${JSON.stringify(u)}` : ''}${d ? `,"d":${JSON.stringify(d)}` : ''}`; this.latest.set(eu.i, { head, tail });
     this.olha(ws, eu, p, a); if (back) this.refresh(ws, eu, known); const V = Array.isArray(m.v) && m.v.length ? this.cidade(ws, eu, m.v.slice(0, LIMITS.live)) : [], R = [];
     if (Array.isArray(m.r)) for (const id of m.r.slice(0, LIMITS.gone)) { const k = this.vivos.get(id); if (k && k.dono === eu.i) { this.vivos.delete(id); R.push([id, k.sabe]); } }
-    const base = JSON.stringify(s).slice(0, -1); for (const w of this.todos) {
-      if (w === ws) continue; const e = w.deserializeAttachment(), v = [], r = R.filter(q => q[1].has(e.i)).map(q => q[0]);
-      if (e.away) { try { if (changed.length) w.send(JSON.stringify({ ...s, c: changed })); if (r.length) w.send(JSON.stringify({ t: 'some', ids: r })); } catch { } continue; }
-      for (const q of V) if (q.k.sabe.has(e.i)) v.push(q.s ||= JSON.stringify(q.v)); else if (e.p && this.dista(e.p, q.k) < ENTRA) { q.k.sabe.add(e.i); v.push(JSON.stringify(q.k.v)); }
-      try { w.send(base + (v.length ? `,"v":[${v}]` : '') + (r.length ? `,"r":${JSON.stringify(r)}` : '') + '}'); } catch { }
+    const cars = sai.map(c => ({ c })), urgent = changed.length > 0; for (const w of this.todos) {
+      if (w === ws) continue; const e = this.who(w), gone = R.filter(q => q[1].has(e.i)).map(q => q[0]);
+      if (e.away) { try { if (urgent) w.send(`${head}${changed.map(c => JSON.stringify(c))}${tail}}`); if (gone.length) w.send(JSON.stringify({ t: 'some', ids: gone })); } catch { } continue; }
+      const pace = this.pace(e.i, eu.i), known = V.filter(q => q.k.sabe.has(e.i)), near = at => flat(e.p[PLAYER.x], e.p[PLAYER.z], at[0], at[1]);
+      if (!urgent && !gone.length && e.p && a - pace.at < gapAt(near([p[PLAYER.x], p[PLAYER.z]])) && !sai.some(c => near([c[CAR.x], c[CAR.z]]) <= NEAR) && !known.some(q => near(carAt(q.k)) <= NEAR)) {
+        pace.behind = true; for (const c of sai) pace.owed.add(c[CAR.id]); for (const q of known) pace.owed.add(q.v[0]); continue;
+      }
+      for (const q of V) if (e.p && !q.k.sabe.has(e.i) && this.dista(e.p, q.k) < ENTRA) { q.k.sabe.add(e.i); known.push({ k: q.k, v: q.k.v }); }
+      this.deliver(w, e.i, eu.i, pace, a, cars, known, gone);
     }
     if (Array.isArray(m.q)) { const q = m.q.slice(0, LIMITS.asks).filter(id => { const k = this.vivos.get(id); if (!k || k.dono === eu.i || k.x?.f || a - k.em < 1200) return false; k.dono = eu.i; k.em = a; return true; }); if (q.length) this.avisaDono(eu.i, q); }
     if (a - this.rev > 1000) this.revisa();
@@ -201,7 +231,7 @@ export class Sala extends DurableObject {
   }
 
   revisa(saiu) {
-    const a = this.rev = Date.now(), J = this.todos.map(w => w.deserializeAttachment()).filter(e => e.p && a - (this.visto.get(e.i) || 0) < ATIVO), nomes = this.presentes, da = new Map(), some = [];
+    const a = this.rev = Date.now(), J = this.todos.map(w => this.who(w)).filter(e => e.p && a - (this.visto.get(e.i) || 0) < ATIVO), nomes = this.presentes, da = new Map(), some = [];
     for (const [id, k] of this.vivos) {
       const o = J.find(e => e.i === k.dono); if (o && k.x?.f) continue; const d = e => this.dista(e.p, k), D = o ? d(o) : Infinity; if (D < LONGE) continue;
       let b = null, bd = Math.min(VISTA, D * .6); if (!k.x?.f) for (const e of J) if (e !== o && d(e) < bd) { bd = d(e); b = e; }
@@ -211,8 +241,8 @@ export class Sala extends DurableObject {
   }
 
   // Only this player may change the time and the rain: whoever created the room or, once they leave, whoever has been in it the longest.
-  get host() { return this.todos.map(w => w.deserializeAttachment()).reduce((a, b) => b.order < a.order ? b : a, { i: 0, order: Infinity }).i; }
-  get presentes() { return new Set(this.todos.map(w => w.deserializeAttachment().i)); }
+  get host() { return this.todos.map(w => this.who(w)).reduce((a, b) => b.order < a.order ? b : a, { i: 0, order: Infinity }).i; }
+  get presentes() { return new Set(this.todos.map(w => this.who(w).i)); }
   guardaMundo(h, c) { this.sql.exec('INSERT OR REPLACE INTO mundo VALUES (1, ?, ?, ?)', h, c, Date.now()); }
   grava(id, k) { this.sql.exec('INSERT OR REPLACE INTO carros VALUES (?, ?)', id, JSON.stringify(comDono(k))); }
   tiraCarro(id) { this.carros.delete(id); this.sql.exec('DELETE FROM carros WHERE id = ?', id); this.manda({ t: 'x', id }); }
@@ -230,11 +260,11 @@ export class Sala extends DurableObject {
 
   limpaMudos(menos, ja) {
     const a = Date.now(); if (!ja && a - this.vista < 30e3) return; this.vista = a;
-    for (const w of this.todos) { if (w === menos) continue; const e = w.deserializeAttachment(), u = Math.max(this.ctx.getWebSocketAutoResponseTimestamp(w)?.getTime() || 0, e.em || 0); if (!e.em) { e.em = a; w.serializeAttachment(e); } else if (a - u > MUDO) { this.sai(w); try { w.close(4003, 'sem sinal'); } catch { } } }
+    for (const w of this.todos) { if (w === menos) continue; const e = this.who(w), u = Math.max(this.ctx.getWebSocketAutoResponseTimestamp(w)?.getTime() || 0, e.em || 0); if (!e.em) { e.em = a; this.keep(w, e); } else if (a - u > MUDO) { this.sai(w); try { w.close(4003, 'sem sinal'); } catch { } } }
   }
 
   sai(ws) {
-    const eu = ws.deserializeAttachment(); if (!eu?.i) return; ws.serializeAttachment({ i: 0 });
+    const eu = this.who(ws); if (!eu?.i) return; this.keep(ws, { i: 0 }); this.catchUp(ws, eu.i); this.forget(eu.i);
     for (const [id, k] of this.carros) { if (k.dono !== eu.i) continue; if (k.mot) { k.mot = 0; k.c[CAR.driving] = 0; for (const f of [CAR.vx, CAR.vy, CAR.vz, CAR.turn, CAR.accel, CAR.travel]) k.c[f] = 0; } k.dono = 0; this.grava(id, k); }
     this.visto.delete(eu.i); this.olho.delete(eu.i); for (const k of this.vivos.values()) k.sabe.delete(eu.i); this.manda({ t: 'tchau', i: eu.i, host: this.host }); if (!this.todos.length) this.zera(); else this.revisa(eu.i); if (this.lista.pub) this.avisa();
   }

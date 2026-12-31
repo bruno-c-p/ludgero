@@ -59,6 +59,7 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/relato.blood` | what the page needs to know to play sound (`game/blood/som.js` uses the current game's sounds) |
 | `jogo/equilibrio.blood`, `motos.blood` | leaning, wheelies, falling and the rider's body |
 | `jogo/transito.blood`, `maneuver.blood`, `vida.blood`, `povo.blood`, `gente.blood` | traffic, parked cars and people |
+| `jogo/mass.blood` | evening Mass at the Igreja Matriz: its hours, how strongly it draws the people strolling in the square, and where they stand inside |
 | `jogo/piso.blood`, `pele.blood` | asphalt, sidewalk, curb, road markings, river and grass with the game's mesh and shaders, recorded by `pipeline/blood/skin.mjs`. The street uses the fine mesh, which in the game only exists near the viewer |
 | `jogo/noite.blood` | light from each street lamp and headlight, glow around the lamps, and eyes adapting to the dark |
 | `jogo/turnos.blood` | night programs, which draw any hour and are the ones the game opens with, and daytime ones, without the street lamp calculation, asked for in the morning and swapped one per frame |

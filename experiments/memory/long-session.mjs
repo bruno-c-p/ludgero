@@ -6,7 +6,7 @@ import { parseArgs } from 'node:util';
 import { chromium, serve } from '../webgpu/browser.mjs';
 import { ledger } from '../webgpu/play/ledger.mjs';
 
-const { values: o } = parseArgs({ options: { minutes: { type: 'string', default: '15' }, every: { type: 'string', default: '30' }, query: { type: 'string', default: 'q=0' }, renderer: { type: 'string', default: 'ANGLE (ARM, Mali-G57 MC2, OpenGL ES 3.2)' }, size: { type: 'string', default: '780x360' }, save: { type: 'string', default: path.join(import.meta.dirname, 'out') }, name: { type: 'string', default: 'session' }, browser: { type: 'string' }, throttle: { type: 'string', default: '1' }, telemetry: { type: 'boolean' }, 'no-collect': { type: 'boolean' }, stacks: { type: 'boolean' }, sampled: { type: 'boolean' }, hour: { type: 'string' }, shots: { type: 'boolean' }, stops: { type: 'string' } } });
+const { values: o } = parseArgs({ options: { minutes: { type: 'string', default: '15' }, every: { type: 'string', default: '30' }, query: { type: 'string', default: 'q=0' }, renderer: { type: 'string', default: 'ANGLE (ARM, Mali-G57 MC2, OpenGL ES 3.2)' }, size: { type: 'string', default: '780x360' }, save: { type: 'string', default: path.join(import.meta.dirname, 'out') }, name: { type: 'string', default: 'session' }, browser: { type: 'string' }, throttle: { type: 'string', default: '1' }, telemetry: { type: 'boolean' }, 'no-collect': { type: 'boolean' }, stacks: { type: 'boolean' }, sampled: { type: 'boolean' }, hour: { type: 'string' }, shots: { type: 'boolean' }, stops: { type: 'string' }, game: { type: 'string', default: path.join(import.meta.dirname, '../../game') } } });
 const [width, height] = o.size.split('x').map(Number), rest = ms => new Promise(r => setTimeout(r, ms)), UNIT = { B: 2 ** -20, KB: 2 ** -10, MB: 1, GB: 1024 };
 const ANDROID = 'Mozilla/5.0 (Linux; Android 13; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
 const STOPS = o.stops ? o.stops.split(';').map(p => p.split(',').map(Number)) : [[60, -85], [-123, -430], [420, -640], [900, 700], [250, 1450], [-700, 900], [-1500, 1200], [-950, -150], [-400, -900], [41, -28]];
@@ -132,7 +132,7 @@ async function open(args) {
 }
 
 fs.mkdirSync(o.save, { recursive: true });
-const site = await serve({ '/': path.join(import.meta.dirname, '../../game') }), browser = await open(['--no-sandbox', '--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--autoplay-policy=no-user-gesture-required', `--window-size=${width},${height}`]);
+const site = await serve({ '/': path.resolve(o.game) }), browser = await open(['--no-sandbox', '--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--autoplay-policy=no-user-gesture-required', `--window-size=${width},${height}`]);
 const report = { query: o.query, renderer: o.renderer, size: o.size, throttle: +o.throttle, telemetry: !!o.telemetry, collected: !o['no-collect'], chromium: (await browser.send('Browser.getVersion')).product, minutes: +o.minutes, samples: [], events: [] }; let failed = 0, gone = false;
 try {
   const target = (await browser.send('Target.getTargets')).targetInfos.find(t => t.type === 'page'), { sessionId } = await browser.send('Target.attachToTarget', { targetId: target.targetId, flatten: true }), page = (method, params) => browser.send(method, params, sessionId);

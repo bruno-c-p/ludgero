@@ -26,7 +26,7 @@ pub struct Carrinho {
     pub marca: [[f32; 3]; 2] = [[0.0f32, -9999.0, 0.0], [0.0f32, -9999.0, 0.0]]
     pub fino: bool = false, pub quase: bool = false, pub solto: bool = false
     pub pm: bool = false, pub sirene: bool = false
-    pub nid: u64 = 0, pub longe: u32 = 0, pub sala: bool = false
+    pub nid: u64 = 0, pub longe: u32 = 0, pub sala: bool = false, pub owned: bool = false
     pub inc: f32 = 0.0, pub incv: f32 = 0.0, pub tomb: f32 = 0.0, pub emp: f32 = 0.0, pub empv: f32 = 0.0, pub grau: bool = false, pub empd: f32 = 0.0, pub pousou: f32 = 0.0, pub solta_: f32 = 0.0, pub pegou: bool = false, pub ped: f32 = 0.0
     pub dano: f32 = 0.0, pub fogo: f32 = 0.0, pub fundo: bool = false, pub tonto: f32 = 0.0
     pub porta: [f32; 2] = [0.0f32, 0.0], pub segura: [f32; 2] = [0.0f32, 0.0]

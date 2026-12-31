@@ -6,6 +6,10 @@
 - Agora dá para comprar carro, moto e caminhão com o dinheiro do jogo: entra no veículo, abre a oficina e vai na aba Garagem. Ele fica guardado, com tudo que tu mexer, e volta quando tu abrir o jogo de novo.
 - Mexer continua de graça, mas só o que é teu fica na garagem. Quem já tinha carro guardado não perde nenhum.
 - Na sala todo mundo começa com R$ 200. O teu dinheiro de quando joga sozinho fica guardado e volta quando tu sair.
+- O teu veículo fica na rua onde tu deixou. Abre a aba Garagem em qualquer lugar, até a pé, para trazer o que tu quiser. Quando tu recarrega o jogo, todos voltam para a garagem.
+- Batida agora fica: o estrago do que é teu continua lá até tu pagar o conserto na oficina, e quanto mais amassado, mais caro. Se queimou ou afundou, só volta a andar depois do conserto.
+- Dá para vender o que é teu. Inteiro, volta 60% do que tu pagou. Estragado, menos.
+- Os preços mudaram, para valer a pena juntar: de R$ 350, na bicicleta motorizada e na motinha elétrica, até R$ 10.700, no Omega. O que já estava na garagem continua teu, mas vende por pouco.
 
 **Chuva que muda a direção**
 - Com chuva o asfalto vai ficando liso no primeiro minuto: o carro freia mais longe e segura menos na curva. Estrada de chão vira barro e fica bem pior. Quando para de chover, a pista seca aos poucos.

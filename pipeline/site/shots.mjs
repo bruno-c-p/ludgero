@@ -53,7 +53,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=me
 
 async function save(page, name, png) {
   fs.mkdirSync(OUT, { recursive: true }); if (options.png) fs.writeFileSync(path.join(OUT, `${name}.png`), png);
-  const sizes = name.endsWith('-tall') ? [[900, '']] : [[1600, ''], [800, '-small']];
+  const sizes = name.endsWith('-tall') ? [[900, '']] : /^(square|night)$/.test(name) ? [[1600, '']] : [[1600, ''], [800, '-small']];
   const blank = await browser.newPage(); for (const [width, suffix] of sizes) {
     const url = await blank.evaluate(async ([data, width]) => { const image = new Image(); image.src = data; await image.decode(); const c = document.createElement('canvas'); c.width = width; c.height = Math.round(image.height * width / image.width); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(image, 0, 0, c.width, c.height); return c.toDataURL('image/webp', .74); }, ['data:image/png;base64,' + png.toString('base64'), width]);
     fs.writeFileSync(path.join(OUT, `${name}${suffix}.webp`), Buffer.from(url.split(',')[1], 'base64'));

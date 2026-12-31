@@ -18,7 +18,7 @@ import { createGpuTimer } from './gpu_time.js?v=';
 import { TOUCH, LIGHT, SMALL, ULTRA } from './drawing.js?v=';
 import { adaptResolution, COMPUTER_STEPS, PHONE_STEPS, WEAK_STEPS, rateOf60, firstStep, profileKey } from './resolution.js?v=';
 import { nomeDaPlaca, formatoDaCena, placaFraca, pinta } from './aparelho.js?v=';
-import { tiraTabelas, poeTabelas } from './tabelas.js?v=';
+import { extractTables, uploadTables } from './tabelas.js?v=';
 import { programQueue, LATER, SCENE } from './programs.js?v=';
 import { cacheGlState as poupa } from './poupa.js?v=';
 import { finish, stage } from './loading.js?v=';
@@ -185,11 +185,11 @@ const prova = qs.has('prova') ? (await import('./provas.js')).provas(qs.get('pro
 const medido = guarda.get('blood_partes', null), interrompido = !!medido?.T && !medido.fim;
 const custo_ = qs.has('custo') && !interrompido ? await import('./custo.js?v=') : null;
 const comTabelas = new WeakMap();
-const pedePrograma = (v, f, n = poe(gl.createProgram())) => { if (prova) f = prova.troca(f); if (custo_) f = custo_.marca(f); if (corta) f = f.replace('\n', '\n' + corta); [v, f] = [v, f].map(s => s.replace('\n', `\n#define CONTRARIO ${recorta ? 1 : 0}\n${celular ? '#define CELULAR\n' : ''}${FRACO ? '#define FRACO\n' : ''}${ULTRA ? '#define ULTRA\n' : ''}${celular && !BORDAS && CENA.amostras ? '#define SEM_AMOSTRAS\n' : ''}`)); let tabelas = []; if (ANDROID || qs.has('tabelas')) [f, tabelas] = tiraTabelas(f); const p = O[n]; for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); if (tabelas.length) comTabelas.set(p, tabelas); custo_?.anota(p, v, f); fence(p); if (qs.has('fps')) console.log('programa', n, f.length); return n; };
+const pedePrograma = (v, f, n = poe(gl.createProgram())) => { if (prova) f = prova.troca(f); if (custo_) f = custo_.marca(f); if (corta) f = f.replace('\n', '\n' + corta); [v, f] = [v, f].map(s => s.replace('\n', `\n#define CONTRARIO ${recorta ? 1 : 0}\n${celular ? '#define CELULAR\n' : ''}${FRACO ? '#define FRACO\n' : ''}${ULTRA ? '#define ULTRA\n' : ''}${celular && !BORDAS && CENA.amostras ? '#define SEM_AMOSTRAS\n' : ''}`)); let tabelas = []; if (ANDROID || qs.has('tabelas')) [f, tabelas] = extractTables(f); const p = O[n]; for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); if (tabelas.length) comTabelas.set(p, tabelas); custo_?.anota(p, v, f); fence(p); if (qs.has('fps')) console.log('programa', n, f.length); return n; };
 // Depois de montado, o programa não precisa mais do texto nem das duas partes compiladas, que o navegador guardaria até o fim.
 const soltaTexto = p => { if (!qs.has('partes')) for (const h of gl.getAttachedShaders(p)) { gl.detachShader(p, h); gl.deleteShader(h); } };
 const confere = n => {
-  const p = O[n]; if (gl.getProgramParameter(p, gl.LINK_STATUS)) { const l = comTabelas.get(p); if (l) poeTabelas(gl, p, l); return soltaTexto(p); } if (gl.isContextLost()) return; const [v, g] = gl.getAttachedShaders(p), linhas = gl.getShaderSource(g).split('\n'), log = gl.getShaderInfoLog(g) || '';
+  const p = O[n]; if (gl.getProgramParameter(p, gl.LINK_STATUS)) { const l = comTabelas.get(p); if (l) uploadTables(gl, p, l); return soltaTexto(p); } if (gl.isContextLost()) return; const [v, g] = gl.getAttachedShaders(p), linhas = gl.getShaderSource(g).split('\n'), log = gl.getShaderInfoLog(g) || '';
   console.error('programa', qs.has('teste') && log.match(/0:(\d+)/g)?.slice(0, 3).map(x => linhas[x.slice(2) - 1].slice(0, 700)).join('\n'), gl.getShaderInfoLog(v), log, gl.getProgramInfoLog(p));
   recusados.push((gl.getShaderInfoLog(v) || log || gl.getProgramInfoLog(p) || 'sem motivo').trim().slice(0, 160));
 };

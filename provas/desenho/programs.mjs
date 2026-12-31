@@ -1,6 +1,6 @@
 import { banca, roteiro } from './banca.mjs';
 import { program, isSampler, vectors, DEVICES } from './glsl.mjs';
-import { tiraTabelas } from '../../game/blood/tabelas.js';
+import { extractTables } from '../../game/blood/tabelas.js';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { RAIZ } from './raiz.mjs';
@@ -62,7 +62,7 @@ for (const [n, src] of B.programas) {
     maxA = Math.max(maxA, af.length, av.length);
     if (av.length > MIN.stageSamplers || af.length > MIN.stageSamplers || combined.size > MIN.combinedSamplers) note('P2', `${where}: ${av.length} samplers in the vertex shader, ${af.length} in the fragment shader, ${combined.size} combined`);
     const count = l => l.filter(u => u.usado).reduce((a, u) => a + vectors(u.tipo, u.n), 0), cv = count(P.uv), cf = count(P.uf);
-    const PT = program({ v: src.v, f: tiraTabelas(src.f)[0] }, DEVICES[ap]), cft = count(PT.uf);
+    const PT = program({ v: src.v, f: extractTables(src.f)[0] }, DEVICES[ap]), cft = count(PT.uf);
     maxV = Math.max(maxV, cv); maxF = Math.max(maxF, cf); maxFT = Math.max(maxFT, cft);
     if (cv > MIN.vectorsV || cf > MIN.vectorsF || cft > MIN.vectorsF) note('P3', `${where}: ${cv} vectors in the vertex shader, ${cf} in the fragment shader, ${cft} with the Android tables`);
     const withoutDeclarations = t => t.replace(/\buniform\s+[^;{]+;/g, ' ');

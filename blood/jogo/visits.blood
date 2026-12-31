@@ -1,0 +1,371 @@
+namespace jogo
+
+const DOORS_WITHIN: f32 = 190.0
+const VISITORS: [f32; 3] = [0.55, 0.8, 1.0]
+const EXTRA: [f32; 3] = [2.0, 4.0, 6.0]
+const IN_THE_RAIN: f32 = 0.35
+const POPS_FROM: f32 = 32.0
+const WALKS_FROM: f32 = 150.0
+const STEP_LIMIT: f32 = 9.0
+const AT_STEP: f32 = 0.35
+const CROSSES_AT: f32 = 9.0
+const WALK_LIMIT: f32 = 170.0
+
+@derive(Copy, Eq)
+pub enum Place { Bar, Shop, Restaurant, Gym, School, Works }
+
+pub struct Door { pub kind: Place, pub name: str, pub hours: Option<Ramo>, pub steps: u64, pub long: u64, pub spots: u64, pub room: u64 }
+
+@derive(Copy, Eq)
+pub enum Visit { None, Coming, Entering, Standing, Leaving }
+
+@derive(Copy)
+pub struct Gate { pub road: u64, pub d: f32, pub side: f32, pub hours: Hours }
+
+pub struct Town { pub gates: Vec<Gate>, pub works: Vec<bool>, near: Vec<u64>, inside: Vec<f32>, turn: u64, so: Sorte, visitors: Sorte, x: f32, z: f32, crowd: f32 }
+
+pub fn Town.new() -> Town { Town { gates: [], works: [], near: [], inside: [], turn: 0, so: Sorte { s: 31337 }, visitors: Sorte { s: 27182 }, x: 1.0e9, z: 0.0, crowd: 0.0 } }
+
+pub fn Visit.number(v: Visit) -> f32 {
+    match v {
+        .None => 0.0
+        .Coming => 1.0
+        .Entering => 2.0
+        .Standing => 3.0
+        .Leaving => 4.0
+    }
+}
+
+pub fn bustle(hour: f32) -> f32 {
+    if hour < 0.5 { 0.6 } else if hour < 1.5 { 0.35 } else if hour < 5.0 { 0.1 } else if hour < 6.0 { 0.3 } else if hour < 6.7 { 0.7 } else if hour < 8.2 { 1.2 } else if hour < 11.3 { 0.9 } else if hour < 13.7 { 1.25 } else if hour < 16.7 { 1.0 } else if hour < 18.3 { 1.25 } else if hour < 20.6 { 1.0 } else if hour < 22.2 { 0.8 } else { 0.6 }
+}
+
+pub fn traffic_flow(hour: f32) -> f32 {
+    if hour < 0.5 { 0.5 } else if hour < 5.0 { 0.12 } else if hour < 6.2 { 0.45 } else if hour < 8.2 { 1.3 } else if hour < 11.5 { 1.0 } else if hour < 13.6 { 1.15 } else if hour < 16.6 { 1.0 } else if hour < 18.3 { 1.35 } else if hour < 20.6 { 1.0 } else if hour < 22.5 { 0.75 } else { 0.5 }
+}
+
+pub fn rush_hour(hour: f32) -> bool { (hour >= 6.2 && hour < 8.2) || (hour >= 16.6 && hour < 18.3) }
+
+pub fn asleep(hour: f32) -> bool { hour >= 0.5 && hour < 6.0 }
+
+priv fn during(hour: f32, from: f32, to: f32) -> bool { hour >= from && hour < to }
+
+pub fn Place.draws(k: Place, hour: f32) -> (f32, f32) {
+    match k {
+        .Bar => if hour >= 20.0 || hour < 0.5 { (5.0, 0.2) } else if hour >= 17.5 { (4.0, 0.2) } else if hour < 3.0 { (3.0, 0.5) } else { (1.0, 0.4) }
+        .Restaurant => if during(hour, 11.4, 13.0) { (5.0, 0.3) } else if during(hour, 13.0, 13.8) { (4.0, 0.7) } else if during(hour, 18.6, 21.6) { (4.0, 0.4) } else { (1.0, 0.5) }
+        .Shop => if during(hour, 16.8, 19.2) { (4.0, 0.45) } else if during(hour, 7.0, 21.0) { (2.0, 0.5) } else { (1.0, 0.5) }
+        .Gym => if during(hour, 5.8, 8.0) || during(hour, 17.5, 20.5) { (3.0, 0.4) } else { (1.0, 0.5) }
+        .School => if during(hour, 6.8, 7.5) || during(hour, 12.8, 13.4) { (6.0, 0.35) } else if during(hour, 11.6, 12.2) || during(hour, 17.0, 17.6) { (6.0, 0.3) } else { (0.0, 0.0) }
+        .Works => if during(hour, 6.6, 7.6) || during(hour, 13.0, 13.6) { (5.0, 0.0) } else if during(hour, 11.8, 12.6) || during(hour, 17.0, 18.2) { (5.0, 1.0) } else { (0.0, 0.0) }
+    }
+}
+
+priv fn Place.stay(k: Place, u: f32) -> f32 {
+    match k {
+        .Bar => 45.0f32 + u * 80.0
+        .Restaurant => 12.0f32 + u * 25.0
+        .School => 8.0f32 + u * 22.0
+        .Works => 2.0f32 + u * 5.0
+        _ => 4.0f32 + u * 10.0
+    }
+}
+
+priv fn step_of(k: u64, n: u64) -> (f32, f32) { (STEPS[DOORS[k].steps + n].0, STEPS[DOORS[k].steps + n].1) }
+
+priv fn spot_of(k: u64, n: u64) -> (f32, f32) { if n < DOORS[k].room { (STEPS[DOORS[k].spots + n].0, STEPS[DOORS[k].spots + n].1) } else { step_of(k, DOORS[k].long - 1) } }
+
+pub fn Jogo.resolve_gates(mut j: Jogo) {
+    if j.town.gates.len() > 0 { return }
+    for door in DOORS {
+        let (x, z, _) = STEPS[door.steps]
+        let (road, d, _) = j.ruas.perto(x, z, true, NAO)
+        let (mx, mz, tx, tz) = j.ruas.ruas[road].em(d)
+        let side: f32 = if (x - mx) * (0.0f32 - tz) + (z - mz) * tx > 0.0 { 1.0 } else { -1.0 }
+        let hours = match door.hours {
+            .Some(trade) => hours_of(trade, door.name)
+            .None => Hours {}
+        }
+        j.town.gates.push(Gate { road, d, side, hours })
+    }
+    j.town.works = Vec.filled(j.ruas.ruas.len(), false)
+    for (x, z) in WORKS {
+        let (road, _, _) = j.ruas.perto_de_carro(x, z)
+        if road == NAO { continue }
+        for i in 0..j.ruas.ruas.len() { if i == road || j.ruas.ruas[road].nome != "" && j.ruas.ruas[i].nome == j.ruas.ruas[road].nome { j.town.works[i] = true } }
+    }
+}
+
+pub fn Jogo.commuters_take(j: Jogo, road: u64) -> bool { rush_hour(j.hora) && road < j.town.works.len() && (j.town.works[road] || j.ruas.ruas[road].classe == .Tronco) }
+
+priv fn Jogo.wanted_at(j: Jogo, k: u64) -> (f32, f32) {
+    if !j.town.gates[k].hours.open_at(j.hora) { return (0.0, 0.0) }
+    let (people, out) = DOORS[k].kind.draws(j.hora)
+    if people == 0.0 { return (0.0, 0.0) }
+    let few = people * VISITORS[j.vida.q] * (if j.tempo_.chuva > 0.4 { IN_THE_RAIN } else { 1.0f32 })
+    (std.f32.max(1.0, std.f32.round(few)), out)
+}
+
+priv fn Jogo.free_place(j: Jogo, k: u64) -> u64 {
+    for n in 0..DOORS[k].room + 1 {
+        let (x, z) = spot_of(k, n)
+        let taken = false
+        for p in j.povo.l { if (p.visit == .Standing && p.door == k && p.spot == n) || hip(p.x - x, p.z - z) < 0.6 { taken = true } }
+        if !taken { return n }
+    }
+    NAO
+}
+
+priv fn Alguem.back_to_sidewalk(mut p: Alguem, g: Gate) {
+    p.visit = .None
+    p.rua = g.road
+    p.d = g.d
+    p.lado = g.side
+    p.travou = 0.0
+}
+
+priv fn Alguem.next_step(mut p: Alguem, v: Visit, step: u64) {
+    p.visit = v
+    p.step = step
+    p.late = 0.0
+}
+
+pub fn Jogo.rejoin_door(j: Jogo, mut p: Alguem) {
+    if p.faz != .Calcada || p.visit != .None { return }
+    for k in j.town.near {
+        let (x, z) = step_of(k, DOORS[k].long - 1)
+        if hip(p.x - x, p.z - z) < 5.0 {
+            p.door = k
+            p.next_step(.Leaving, DOORS[k].long - 1)
+            return
+        }
+    }
+}
+
+pub fn Jogo.visits(mut j: Jogo, mut p: Alguem, dt: f32) -> (bool, f32, f32) {
+    if p.visit == .None { return (false, 0.0, 0.0) }
+    let k = p.door
+    let g = j.town.gates[k]
+    let open = j.wanted_at(k).0 > 0.0
+    if p.visit == .Coming {
+        p.late += dt
+        if !open || p.late > WALK_LIMIT { p.visit = .None }
+        if p.visit == .None || p.rua != g.road { return (false, 0.0, 0.0) }
+        let ahead = (g.d - p.d) * p.dir
+        if modulo(ahead) < CROSSES_AT { p.lado = g.side }
+        if modulo(ahead) < 0.8 { p.next_step(.Entering, 0) } else {
+            if ahead < 0.0 { p.dir = 0.0f32 - p.dir }
+            return (false, 0.0, 0.0)
+        }
+    }
+    p.late += dt
+    let (x, z) = if p.visit == .Standing { spot_of(k, p.spot) } else { step_of(k, p.step) }
+    let far = hip(x - p.x, z - p.z)
+    if p.visit == .Standing {
+        p.stay -= dt
+        if p.stay <= 0.0 || !open || (far > AT_STEP && p.late > STEP_LIMIT) { p.next_step(.Leaving, DOORS[k].long - 1) } else if far > AT_STEP && p.late < STEP_LIMIT { return (true, limita(far * 1.4, 0.5, p.pv), std.f32.atan2(x - p.x, z - p.z)) } else {
+            p.late = 0.0
+            let (fx, fz) = if p.spot == DOORS[k].room { step_of(k, 0) } else { step_of(k, DOORS[k].long - 1) }
+            return (true, 0.0, std.f32.atan2(fx - p.x, fz - p.z))
+        }
+        return (true, 0.0, p.yaw)
+    }
+    let served = p.visit == .Entering && p.step + 1 == DOORS[k].long && p.dist < 2.5 && far < 1.6
+    if far > AT_STEP && !served {
+        if p.late > STEP_LIMIT + far { p.back_to_sidewalk(g) }
+        return (true, p.pv, std.f32.atan2(x - p.x, z - p.z))
+    }
+    if p.visit == .Leaving {
+        if p.step == 0 {
+            p.back_to_sidewalk(g)
+            p.dir = if j.town.so.u() < 0.5 { 1.0 } else { -1.0 }
+        } else { p.next_step(.Leaving, p.step - 1) }
+        return (true, p.pv, p.yaw)
+    }
+    if !open {
+        p.next_step(.Leaving, p.step)
+        return (true, 0.0, p.yaw)
+    }
+    if p.step + 1 < DOORS[k].long {
+        p.next_step(.Entering, p.step + 1)
+        return (true, p.pv, p.yaw)
+    }
+    if DOORS[k].kind != .Bar && DOORS[k].kind != .School && (p.dist > POPS_FROM || !p.visto && p.dist > 8.0) {
+        p.some = true
+        return (true, 0.0, p.yaw)
+    }
+    let spot = j.free_place(k)
+    if spot == NAO {
+        p.next_step(.Leaving, p.step)
+        return (true, 0.0, p.yaw)
+    }
+    p.spot = spot
+    p.stay = DOORS[k].kind.stay(j.town.so.u())
+    p.next_step(.Standing, 0)
+    (true, 0.0, p.yaw)
+}
+
+priv fn Jogo.heads_for(j: Jogo, k: u64, road: u64, d: f32) -> f32 {
+    let g = j.town.gates[k]
+    if road == g.road { return if g.d > d { 1.0 } else { -1.0 } }
+    let (x, z) = step_of(k, 0)
+    let r = j.ruas.ruas[road]
+    let n = r.p.len()
+    if hip(r.p[n - 2] - x, r.p[n - 1] - z) < hip(r.p[0] - x, r.p[1] - z) { 1.0 } else { -1.0 }
+}
+
+pub fn Jogo.turn_to_door(j: Jogo, mut p: Alguem) {
+    let g = j.town.gates[p.door]
+    let (x, z) = step_of(p.door, 0)
+    let end: u64 = if p.dir > 0.0 { 1 } else { 0 }
+    let here = j.ruas.ruas[p.rua].em(p.d)
+    let best = hip(here.0 - x, here.1 - z)
+    let next = NAO
+    for q in j.ruas.pontas[j.ruas.no[p.rua * 2 + end].to_u64()] {
+        let i = (q / 2).to_u64()
+        let r = j.ruas.ruas[i]
+        if i == p.rua || !r.cidade { continue }
+        let n = r.p.len()
+        let far = if i == g.road { -1.0f32 } else if q % 2 == 1 { hip(r.p[0] - x, r.p[1] - z) } else { hip(r.p[n - 2] - x, r.p[n - 1] - z) }
+        if far < best {
+            best = far
+            next = q.to_u64()
+        }
+    }
+    if next == NAO {
+        p.visit = .None
+        p.dir = 0.0f32 - p.dir
+        p.d = limita(p.d, 0.0, j.ruas.ruas[p.rua].len)
+        return
+    }
+    p.rua = next / 2
+    p.dir = if next % 2 == 1 { -1.0 } else { 1.0 }
+    p.d = if next % 2 == 1 { j.ruas.ruas[p.rua].len } else { 0.0 }
+}
+
+priv fn Jogo.arrive_at(mut j: Jogo, i: u64, k: u64, visit: Visit, step: u64) {
+    let g = j.town.gates[k]
+    j.povo.l[i].door = k
+    if visit != .Coming {
+        j.povo.l[i].rua = g.road
+        j.povo.l[i].lado = g.side
+        j.povo.l[i].d = g.d
+    }
+    j.povo.l[i].next_step(visit, step)
+}
+
+pub fn Jogo.swap_luck(mut j: Jogo) {
+    let others = j.vida.so
+    j.vida.so = j.town.visitors
+    j.town.visitors = others
+}
+
+pub fn Jogo.keep_visits(mut j: Jogo, fill: bool, max: f32) {
+    j.swap_luck()
+    j.send_visitors(fill, max)
+    j.swap_luck()
+}
+
+priv fn Jogo.send_visitors(mut j: Jogo, fill: bool, max: f32) {
+    let (x, _, z) = j.onde_esta()
+    j.resolve_gates()
+    if hip(j.town.x - x, j.town.z - z) > 30.0 {
+        j.town.x = x
+        j.town.z = z
+        j.town.near.clear()
+        for k in 0..DOORS.len() {
+            let (dx, dz) = step_of(k, DOORS[k].long - 1)
+            if hip(dx - x, dz - z) < DOORS_WITHIN - 30.0 { j.town.near.push(k) }
+        }
+    }
+    let n = j.town.near.len()
+    if n == 0 { return }
+    j.town.inside = Vec.filled(n, 0.0)
+    for i in 0..j.povo.l.len() {
+        let p = j.povo.l[i]
+        for q in 0..n {
+            let k = j.town.near[q]
+            if p.longe == 0 {
+                if p.visit != .None && p.door == k { j.town.inside[q] += 1.0 }
+                continue
+            }
+            let (dx, dz) = step_of(k, DOORS[k].long - 1)
+            if hip(dx - p.x, dz - p.z) < 5.0 { j.town.inside[q] += 1.0 }
+        }
+    }
+    for i in 0..j.povo.l.len() {
+        if j.povo.l[i].visit != .Standing || j.povo.l[i].watches { continue }
+        let company = false
+        for q in 0..n { if j.town.near[q] == j.povo.l[i].door && j.town.inside[q] > 1.0 { company = true } }
+        j.povo.l[i].conversa = company
+    }
+    j.town.turn += 1
+    let q = j.town.turn % n
+    let k = j.town.near[q]
+    let g = j.town.gates[k]
+    let (want, out) = j.wanted_at(k)
+    if j.town.inside[q] >= want { return }
+    let room = j.town.crowd < max + EXTRA[j.vida.q]
+    let (dx, dz) = step_of(k, DOORS[k].long - 1)
+    if j.accident_near(dx, dz) { return }
+    let away = hip(dx - x, dz - z)
+    if fill {
+        let spot = j.free_place(k)
+        if !room || spot == NAO || spot == DOORS[k].room || away < 6.0 { return }
+        let (px, pz) = spot_of(k, spot)
+        if j.nova_pessoa(px, pz) == 0 { return }
+        let i = j.povo.l.len() - 1
+        j.arrive_at(i, k, .Standing, 0)
+        j.povo.l[i].y = STEPS[DOORS[k].spots + spot].2
+        j.povo.l[i].spot = spot
+        j.povo.l[i].stay = DOORS[k].kind.stay(j.town.so.u()) * j.town.so.u()
+        return
+    }
+    if j.town.so.u() > 0.4 { return }
+    if j.town.so.u() < out {
+        if !room || (away < POPS_FROM && j.visto(dx, dz)) || away < 8.0 || j.povo.someone_at(dx, dz, 1.0) || j.nova_pessoa(dx, dz) == 0 { return }
+        let i = j.povo.l.len() - 1
+        j.arrive_at(i, k, .Leaving, DOORS[k].long - 1)
+        j.povo.l[i].y = STEPS[DOORS[k].steps + DOORS[k].long - 1].2
+        return
+    }
+    let best: f32 = WALKS_FROM * 0.7
+    let who = NAO
+    for i in 0..j.povo.l.len() {
+        let p = j.povo.l[i]
+        if p.faz != .Calcada || p.visit != .None || p.longe > 0 || p.watches { continue }
+        let far = hip(p.x - dx, p.z - dz)
+        if far >= best { continue }
+        best = far
+        who = i
+    }
+    if who != NAO {
+        j.arrive_at(who, k, .Coming, 0)
+        j.povo.l[who].dir = j.heads_for(k, j.povo.l[who].rua, j.povo.l[who].d)
+        return
+    }
+    if !room || j.vida.urbanas.len() == 0 { return }
+    for t in 0..8u64 {
+        let road = if t % 2 == 0 { g.road } else { j.vida.urbanas[j.town.so.ate(j.vida.urbanas.len())] }
+        let d = j.town.so.u() * j.ruas.ruas[road].len
+        let (mx, mz, tx, tz) = j.ruas.ruas[road].em(d)
+        if hip(mx - dx, mz - dz) > WALKS_FROM { continue }
+        let o = (j.ruas.ruas[road].larg / 2.0 + 1.15) * g.side
+        let (px, pz) = (mx - tz * o, mz + tx * o)
+        let e = hip(px - x, pz - z)
+        if e < 28.0 || e > 170.0 || (e < 90.0 && j.visto(px, pz)) || j.pisa_em(px, pz, ALTO) > j.m.pisa(px, pz, ALTO) + 0.4 { continue }
+        if j.nova_pessoa(px, pz) == 0 { return }
+        let i = j.povo.l.len() - 1
+        j.arrive_at(i, k, .Coming, 0)
+        j.povo.l[i].rua = road
+        j.povo.l[i].lado = g.side
+        j.povo.l[i].d = d
+        j.povo.l[i].dir = j.heads_for(k, road, d)
+        return
+    }
+}
+
+test "at three in the morning the street is nearly empty and at the busy hours it is fullest" {
+    for h in [7.5f32, 12.0, 17.5] { assert bustle(h) > bustle(15.0) && traffic_flow(h) > traffic_flow(15.0) && bustle(3.0) < bustle(h) * 0.15 }
+    assert bustle(15.0) == 1.0 && traffic_flow(15.0) == 1.0 && bustle(19.05) == 1.0 && traffic_flow(19.05) == 1.0
+}

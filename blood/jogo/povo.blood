@@ -52,6 +52,7 @@ pub struct Alguem {
     pub travou: f32 = 0.0, pub rodeio: f32 = 0.0
     pub caiu: bool = false
     pub alarm: bool = false, pub watches: bool = false, pub scene: u32 = 0
+    pub visit: Visit = .None, pub door: u64 = 0, pub step: u64 = 0, pub stay: f32 = 0.0, pub late: f32 = 0.0
 }
 
 pub struct Povo {
@@ -209,7 +210,7 @@ pub fn Povo.ocupa_linha(mut p: Povo) -> u64 {
 
 pub fn Povo.larga_linha(mut p: Povo, lin: u64) { p.linhas[lin] = false }
 
-priv fn Povo.someone_at(p: Povo, x: f32, z: f32, r: f32) -> bool {
+pub fn Povo.someone_at(p: Povo, x: f32, z: f32, r: f32) -> bool {
     for a in p.l { if hip(a.x - x, a.z - z) < r { return true } }
     false
 }
@@ -293,6 +294,11 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
     let na_praca: f32 = 0.0
     let molha = j.tempo_.chuva > 0.4
     let mass = Mass.at(j.hora)
+    let da_praca = hip(x, z + 30.0)
+    let busy = bustle(j.hora)
+    let sleeps = asleep(j.hora)
+    let max = (if da_praca < 130.0 { PERTO_DA_PRACA[q] } else { NA_CALCADA[q] }) * mistura(1.0, 0.4, noite) * (1.0f32 - j.tempo_.molhado * 0.6) * busy
+    let surplus = if busy < 1.0 { j.town.crowd - max } else { 0.0f32 }
     let i: u64 = 0
     while i < j.povo.l.len() {
         let p = j.povo.l[i]
@@ -307,17 +313,20 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
             j.povo.tira(i)
             continue
         }
+        if surplus >= 1.0 && p.faz == .Calcada && p.visit == .None && !p.watches && !p.visto && d > 40.0 {
+            surplus -= 1.0
+            j.povo.l[i].some = true
+        }
         if p.faz == .Calcada || p.faz == .Foge { na_calcada += 1.0 }
         if p.faz == .Passeio {
             na_praca += 1.0
-            if (noite > 0.8 || molha || mass.sends_home()) && !p.embora && j.vida.so.u() < 0.03 { j.povo.l[i].embora = true }
+            if (noite > 0.8 || molha || sleeps || mass.sends_home()) && !p.embora && j.vida.so.u() < 0.03 { j.povo.l[i].embora = true }
         }
-        if p.faz == .Papel && (noite > 0.8 && !PAPEIS[p.papel].noite || molha && !PAPEIS[p.papel].seco) && j.vida.so.u() < 0.04 { j.povo.l[i].passeia_de(mut j.vida.so) }
+        if p.faz == .Papel && (noite > 0.8 && !PAPEIS[p.papel].noite || sleeps || molha && !PAPEIS[p.papel].seco) && j.vida.so.u() < 0.04 { j.povo.l[i].passeia_de(mut j.vida.so) }
         i += 1
     }
     if j.sala.calma() { return }
-    let da_praca = hip(x, z + 30.0)
-    let max = (if da_praca < 130.0 { PERTO_DA_PRACA[q] } else { NA_CALCADA[q] }) * mistura(1.0, 0.4, noite) * (1.0f32 - j.tempo_.molhado * 0.6)
+    j.town.crowd = na_calcada
     for _ in 0..12u64 {
         if na_calcada >= max || j.vida.urbanas.len() == 0 { break }
         let r = j.vida.urbanas[j.vida.so.ate(j.vida.urbanas.len())]
@@ -337,11 +346,13 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
         j.povo.l[k].dir = if j.vida.so.u() < 0.5 { 1.0 } else { -1.0 }
         na_calcada += 1.0
     }
+    j.town.crowd = na_calcada
+    j.keep_visits(cheio, max)
     if da_praca > 190.0 { return }
     for k in 0..PAPEIS.len() {
         let f = PAPEIS[k]
         let d = hip(f.x - x, f.z - z)
-        if f.ordem >= COM_PAPEL[q] || (molha && !f.seco) || d > 130.0 || (noite > 0.8 && !f.noite) || j.povo.ate[k] > j.tempo || !(cheio || d > 100.0 || (d > 9.0 && !j.visto(f.x, f.z))) { continue }
+        if f.ordem >= COM_PAPEL[q] || (molha && !f.seco) || d > 130.0 || (noite > 0.8 && !f.noite) || sleeps || j.povo.ate[k] > j.tempo || !(cheio || d > 100.0 || (d > 9.0 && !j.visto(f.x, f.z))) { continue }
         let tem = false
         for p in j.povo.l { if (p.faz == .Papel && p.papel == k) || p.nid == (3u64 << 32) | k { tem = true } }
         if tem || j.nova_pessoa(f.x, f.z) == 0 { continue }
@@ -357,7 +368,7 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
         j.povo.ate[k] = j.tempo + 90.0
     }
     if molha { return }
-    if da_praca > 130.0 || na_praca >= NA_PRACA[q] * (if noite > 0.8 || mass == .Seated { 0.3f32 } else { 1.0f32 }) || !(cheio || j.vida.so.u() < 0.22) { return }
+    if da_praca > 130.0 || na_praca >= NA_PRACA[q] * (if noite > 0.8 || mass == .Seated { 0.3f32 } else { 1.0f32 }) * std.f32.min(busy, 1.0) || !(cheio || j.vida.so.u() < 0.22) { return }
     if !cheio && (mass == .Leaving || mass == .Quiet && j.vida.so.u() < 0.4) {
         let (px, pz) = PORTA_DA_IGREJA[4]
         if hip(px - x, pz - z) < 14.0 || j.povo.someone_at(px, pz, 1.2) || j.nova_pessoa(px, pz) == 0 { return }
@@ -807,8 +818,13 @@ pub fn Alguem.cai(mut p: Alguem, vx: f32, vz: f32, vy: f32, t: f32) {
 pub fn movimenta(mut j: Jogo, dt: f32) {
     let (jx, _, jz) = j.onde_esta()
     let a_pe = j.em() == .None
+    let swapped = false
     for i in 0..j.povo.l.len() {
         let p = j.povo.l[i]
+        if swapped != (p.visit != .None) {
+            j.swap_luck()
+            swapped = !swapped
+        }
         let dx = p.x - jx
         let dz = p.z - jz
         p.dist = hip(dx, dz)
@@ -877,7 +893,10 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
                 v = 5.2
                 ty = (if p.alarm { std.f32.atan2(p.x - p.tx, p.z - p.tz) } else { std.f32.atan2(dx, dz) }) + std.f32.sin(j.tempo * 0.7 + p.vez * 9.0) * 0.6 + p.rodeio
                 p.rodeio = chega(p.rodeio, 0.0, 0.25, dt)
-                if p.foge <= 0.0 { p.retoma(j.ruas, mut j.vida.so) }
+                if p.foge <= 0.0 {
+                    p.retoma(j.ruas, mut j.vida.so)
+                    j.rejoin_door(mut p)
+                }
             }
             .Policial => {
                 let (a, b, c) = j.ronda(mut p, dt)
@@ -899,7 +918,13 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
             }
             .Calcada => {
                 p.t -= dt
-                if p.espera > 0.0 {
+                let (visits, to_door, facing) = if p.espera > 0.0 { (false, 0.0f32, 0.0f32) } else { j.visits(mut p, dt) }
+                if visits {
+                    p.watches = false
+                    v = to_door
+                    ty = facing
+                    conversa = p.visit == .Standing && v == 0.0 && p.conversa
+                } else if p.espera > 0.0 {
                     p.espera -= dt
                     conversa = p.conversa
                     if p.watches { ty = std.f32.atan2(p.tx - p.x, p.tz - p.z) }
@@ -907,7 +932,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
                     p.watches = false
                     p.d += p.dir * p.pv * dt
                     let len = j.ruas.ruas[p.rua].len
-                    if p.d < 0.0 || p.d > len { vira_esquina(mut p, j.ruas, mut j.vida.so) }
+                    if p.d < 0.0 || p.d > len { if p.visit == .Coming { j.turn_to_door(mut p) } else { vira_esquina(mut p, j.ruas, mut j.vida.so) } }
                     let (x, z, tx, tz) = j.ruas.ruas[p.rua].em(p.d)
                     let o = (j.ruas.ruas[p.rua].larg / 2.0 + 1.15) * p.lado
                     let ex = x - tz * o - p.x
@@ -965,7 +990,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
                     chao = pe_no_chao(mut p, mut j)
                 }
             }
-            if p.faz == .Calcada {
+            if p.faz == .Calcada && (p.visit == .None || p.visit == .Coming) {
                 p.travou = if p.sv > 0.5 && hip(p.x - x0, p.z - z0) < p.sv * dt * 0.35 { p.travou + dt } else { 0.0f32 }
                 if p.travou > 1.5 {
                     p.travou = 0.0
@@ -1004,6 +1029,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         }
         j.povo.l[i] = p
     }
+    if swapped { j.swap_luck() }
 }
 
 priv fn pe_no_chao(mut p: Alguem, mut j: Jogo) -> f32 {
@@ -1055,6 +1081,7 @@ priv fn vira_esquina(mut p: Alguem, r: Ruas, mut so: Sorte) {
 pub fn Alguem.retoma(mut p: Alguem, r: Ruas, mut so: Sorte) {
     let (k, d, _) = r.perto(p.x, p.z, true, NAO)
     p.espera = 0.0
+    p.visit = .None
     p.alarm = false
     p.watches = false
     p.lider = 0

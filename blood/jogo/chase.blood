@@ -392,3 +392,17 @@ pub fn Jogo.replan(mut j: Jogo, p: Alguem) -> bool {
     j.pol.chases[c].look = 0.0
     true
 }
+
+@export("jogo_walk")
+pub fn walk_between(h: u64, ax: f32, ay: f32, az: f32, bx: f32, bz: f32) -> f32 {
+    std.hot.with_box_mut<Jogo, f32>(h) { j =>
+        let n = std.f32.max(1.0, std.f32.ceil(hip(bx - ax, bz - az) / 0.25))
+        let y = ay
+        let k: f32 = 1.0
+        while k <= n && y != BLOCKED {
+            y = j.foothold(mistura(ax, bx, k / n), mistura(az, bz, k / n), y, GIRTH)
+            k += 1.0
+        }
+        y
+    }
+}

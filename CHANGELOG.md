@@ -6,6 +6,7 @@
 - Correr, frear e pular correndo foram refeitos com movimento de gente de verdade. Quem solta a corrida freia em um passo, em vez de se jogar para trás de braço erguido.
 - O joelho não vira mais para o lado no meio da passada, e o pé não escorrega quando tu para.
 - Quem foge longe de ti corre no ritmo certo, em vez de trotar acelerado.
+- Bêbado agora anda como bêbado: o corpo balança, a perna trança, e sem apertar a corrida tu só caminha.
 
 **Missa das 19h**
 - No fim da tarde, a partir das 18h20, quem passeia na praça começa a ir para a Igreja Matriz. Durante a missa a praça esvazia, e às 20h o povo sai pela porta e vai para casa.
@@ -14,6 +15,7 @@
 **Polícia**
 - Policial a pé contorna o prédio pelo lado mais curto para chegar em ti, em vez de ficar parado na parede ou sair correndo sem rumo.
 - Se não tem como te alcançar, ele desiste depois de um tempo, e volta para a viatura se ela estiver parada. Se tu sair do lugar, ele vem de novo.
+- Policial não acena mais "oi" enquanto te prende.
 - Com três estrelas ou mais, policial que não te enxerga vem atrás em vez de ficar mirando na parede.
 
 **Casas no morro**
@@ -21,6 +23,9 @@
 - Galpão e aviário não ficam mais enterrados: o terreno foi cortado em volta deles.
 - Algumas casas abaixo da rua ganharam um terraço na frente, com escada que dá para subir.
 - Os pátios de concreto que subiam o morro viraram grama e terra.
+
+**Carona**
+- Na sala, quem pega carona agora anda até a porta, abre, senta e fecha, e desce do mesmo jeito. Se o carro sair com a porta aberta, tu vai junto. Com o carro andando, F entra na hora, como antes.
 
 **Conexão lenta**
 - Quando tu corres mais rápido do que a cidade chega pela internet, o jogo espera e agora avisa: aparece "Carregando a cidade…" e some assim que dá pra seguir. Antes a tela só parava, parecendo travada.

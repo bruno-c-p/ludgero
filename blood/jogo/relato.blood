@@ -162,5 +162,5 @@ pub fn Jogo.livre_entre(j: Jogo, a: [f32; 3], b: [f32; 3], passo: f32) -> f32 {
 
 @export("jogo_walled")
 pub fn walled(h: u64, ax: f32, az: f32, bx: f32, bz: f32) -> u32 {
-    std.hot.with_box_mut<Jogo, u32>(h) { j => if j.livre_entre([ax, j.m.altura(ax, az) + 1.2, az], [bx, j.m.altura(bx, bz) + 1.2, bz], 0.1) < 1.0 { 1 } else { 0 } }
+    std.hot.with_box_mut<Jogo, u32>(h) { j => if j.livre_entre([ax, j.m.pisa(ax, az, ALTO) + 1.2, az], [bx, j.m.pisa(bx, bz, ALTO) + 1.2, bz], 0.1) < 1.0 { 1 } else { 0 } }
 }

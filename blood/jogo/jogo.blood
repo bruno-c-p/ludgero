@@ -618,7 +618,7 @@ pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
             17 => j.gente.jeitos[p.lin].forma // muscle
             18 => p.vida // health
             19 => if j.povo.passando(p.id) { 1.0f32 } else { 0.0f32 } // vaulting: 1 while getting over an obstacle
-            20 => if p.watches { 1.0f32 } else { 0.0f32 } // watching: 1 while stopped to look at an accident
+            22 => if p.watches { 1.0f32 } else { 0.0f32 } // watching: 1 while stopped to look at an accident
             _ => j.m.piso(p.x, p.z).to_f32() // 7 ground: the surface under them
         }).to_f64()
     }

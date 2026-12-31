@@ -44,6 +44,7 @@
 
 **Vacas**
 - Vaca agora anda e galopa mexendo as pernas, com o casco firme no chão e a cabeça erguida quando foge. Antes ela deslizava no pasto.
+- Vaca não é mais fantasma: quem anda bate nela, e ela dá um passo para o lado se tu insistir. Ela também para na cerca, em vez de atravessar.
 
 ## 0.5.0 (30/12/2026)
 

@@ -40,7 +40,11 @@ pub fn Jogo.put_work(j: Jogo, mut l: Vec<Opcao>, p: Ponto) {
         l.push(Opcao { codigo: QUIT, nome: j.work.trade.quit() })
         return
     }
-    if p.id == STAND_ID { j.put_taxi(mut l) } else if p.id == YARD_ID { j.put_tow(mut l) } else { j.put_freights(mut l, p) }
+    if p.id == STAND_ID { j.put_taxi(mut l) } else if p.id == YARD_ID { j.put_tow(mut l) } else {
+        j.put_freights(mut l, p)
+        return
+    }
+    l.push(Opcao { codigo: CARRY_ON, nome: "Agora não" })
 }
 
 priv fn Trade.quit(t: Trade) -> str {

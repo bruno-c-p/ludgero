@@ -100,9 +100,9 @@ function largest(cells) {
   return best;
 }
 
-function levels(work, tops, ground, shapes) {
+function levels(work, tops, ground, shapes, clear) {
   const f = frameOf(work), left = new Map(), found = [];
-  for (const { i, j, heights } of tops.values()) for (const [up, y] of heights) if (up >= SEAM && up <= CEILING && !heights.some(([h]) => h > up + .15 && h < up + HEAD) && !shapes.holds(...toWorld(f, i * CELL, j * CELL), ground(i * CELL, j * CELL) + up)) { left.set(i * KEY + j, { i, j, up, y }); break; }
+  for (const { i, j, heights } of tops.values()) for (const [up, y] of heights) if (up >= SEAM && up <= CEILING && !heights.some(([h]) => h > up + .15 && h < up + HEAD) && !shapes.holds(...toWorld(f, i * CELL, j * CELL), ground(i * CELL, j * CELL) + up) && !clear.near(...toWorld(f, i * CELL, j * CELL))) { left.set(i * KEY + j, { i, j, up, y }); break; }
   while (left.size) {
     const [key, first] = left.entries().next().value, cells = new Map([[key, first]]), next = [first]; left.delete(key);
     while (next.length) { const c = next.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (c.i + a) * KEY + c.j + b, d = left.get(k); if (d && Math.abs(d.y - c.y) < SAME) { left.delete(k); cells.set(k, d); next.push(d); } } }
@@ -112,8 +112,8 @@ function levels(work, tops, ground, shapes) {
 }
 
 const beside = (a, b, along) => { const [p0, p1, q0, q1] = along ? ['x0', 'x1', 'z0', 'z1'] : ['z0', 'z1', 'x0', 'x1'], rise = b.y - a.y; return rise > RISER[0] && rise < RISER[1] && Math.abs(a[q0] - b[q0]) < .2 && Math.abs(a[q1] - b[q1]) < .2 && Math.min(Math.abs(a[p1] - b[p0]), Math.abs(a[p0] - b[p1])) < .2 && Math.abs((a[p1] - a[p0]) - (b[p1] - b[p0])) < .2; };
-function floors(work, tops, ground, shapes) {
-  const all = levels(work, tops, ground, shapes).sort((a, b) => a.y - b.y || a.x0 - b.x0 || a.z0 - b.z0), taken = new Set(), out = [];
+function floors(work, tops, ground, shapes, clear) {
+  const all = levels(work, tops, ground, shapes, clear).sort((a, b) => a.y - b.y || a.x0 - b.x0 || a.z0 - b.z0), taken = new Set(), out = [];
   const middle = r => ground((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2);
   for (const first of all) for (const along of [true, false]) {
     if (taken.has(first)) break; const flight = [first]; let way = 0; for (; ;) { const last = flight.at(-1), next = all.find(r => !taken.has(r) && !flight.includes(r) && beside(last, r, along) && (!way || Math.sign(along ? r.x0 - last.x0 : r.z0 - last.z0) === way)); if (!next) break; way = Math.sign(along ? next.x0 - last.x0 : next.z0 - last.z0); flight.push(next); }
@@ -130,9 +130,9 @@ function floors(work, tops, ground, shapes) {
 function stretches(list) { const out = []; for (let a = 0; a < list.length;) { let b = a; while (b + 1 < list.length && list[b + 1] - list[b] <= GAP) b++; out.push({ from: list[a], to: list[b], filled: b - a + 1 }); a = b + 1; } return out.filter(solid); }
 const solid = r => (r.to - r.from + 1) * CELL >= SHORTEST && r.filled * 4 >= r.to - r.from;
 
-function missing(work, cells, ground, shapes) {
+function missing(work, cells, ground, shapes, clear) {
   const f = frameOf(work), left = new Map(), runs = [], found = [];
-  for (const [k, c] of cells) if (bitCount(c.bits) > 1 && c.top > LOWEST && !shapes.stop(...toWorld(f, c.i * CELL, c.j * CELL), ground(c.i * CELL, c.j * CELL), c.top)) left.set(k, c);
+  for (const [k, c] of cells) if (bitCount(c.bits) > 1 && c.top > LOWEST && !shapes.stop(...toWorld(f, c.i * CELL, c.j * CELL), ground(c.i * CELL, c.j * CELL), c.top) && !clear.near(...toWorld(f, c.i * CELL, c.j * CELL))) left.set(k, c);
   for (const along of [true, false]) {
     const lines = new Map(); for (const c of left.values()) for (const w of [-1, 0, 1]) { const l = (along ? c.j : c.i) + w; if (!lines.has(l)) lines.set(l, new Set()); lines.get(l).add(along ? c.i : c.j); }
     for (const [line, set] of lines) for (const run of stretches([...set].sort((a, b) => a - b))) runs.push({ along, line, ...run });
@@ -154,7 +154,7 @@ function readBlock(block, clear) {
     const ground = groundCache(frameOf(work)), { cells, tops } = drawnCells({ J, B, index }, work, ground);
     const solidos = work.solidos?.map(v => { const q = work.cola && v.length > 5 && !clear.touch(work, v) ? followGround(v, cells, ground) : v; if (q !== v) followed++; return q; }); for (const v of solidos ?? []) if (v.length > 5) own.add(work, v); return { solidos, cells, tops };
   });
-  return { followed, works: works.map(({ solidos, cells, tops }, index) => { const work = block.obras[index], f = frameOf(work), ground = groundCache(f), flat = floors(work, tops, ground, own).filter(v => !clear.touch(work, v)); for (const v of flat) own.add(work, v); return { solidos, flat, cells: [...cells].filter(([, c]) => bitCount(c.bits) > 1 && c.top > LOWEST && !own.stop(...toWorld(f, c.i * CELL, c.j * CELL), ground(c.i * CELL, c.j * CELL), c.top)) }; }) };
+  return { followed, works: works.map(({ solidos, cells, tops }, index) => { const work = block.obras[index], f = frameOf(work), ground = groundCache(f), flat = floors(work, tops, ground, own, clear); for (const v of flat) own.add(work, v); return { solidos, flat, cells: [...cells].filter(([, c]) => bitCount(c.bits) > 1 && c.top > LOWEST && !own.stop(...toWorld(f, c.i * CELL, c.j * CELL), ground(c.i * CELL, c.j * CELL), c.top)) }; }) };
 }
 
 if (!isMainThread) { const clear = new Clearings(workerData.roads, workerData.spots); for (const k of workerData.mine) parentPort.postMessage([k, readBlock(workerData.blocks[k], clear)]); }
@@ -163,6 +163,6 @@ export async function completeSolids(blocks, roads, spots) {
   const shapes = new Shapes(), clear = new Clearings(roads, spots), read = [], crew = Math.min(8, availableParallelism()), total = { followed: 0, floors: 0, added: 0 };
   await Promise.all(Array.from({ length: crew }, (_, w) => new Promise((done, fail) => { const mine = blocks.map((_, k) => k).filter(k => k % crew === w); new Worker(new URL(import.meta.url), { workerData: { blocks, roads, spots, mine } }).on('message', ([k, r]) => { read[k] = r; }).on('error', fail).on('exit', done); })));
   blocks.forEach((block, k) => { total.followed += read[k].followed; block.obras.forEach((work, n) => { const { solidos = [], flat } = read[k].works[n]; total.floors += flat.length; if (solidos.length + flat.length) work.solidos = [...solidos, ...flat]; for (const v of work.solidos ?? []) if (v.length > 5) shapes.add(work, v); }); });
-  blocks.forEach((block, k) => block.obras.forEach((work, n) => { const found = missing(work, new Map(read[k].works[n].cells), groundCache(frameOf(work)), shapes).filter(v => !clear.touch(work, v)); if (!found.length) return; work.solidos = [...work.solidos ?? [], ...found]; for (const v of found) shapes.add(work, v); total.added += found.length; }));
+  blocks.forEach((block, k) => block.obras.forEach((work, n) => { const found = missing(work, new Map(read[k].works[n].cells), groundCache(frameOf(work)), shapes, clear); if (!found.length) return; work.solidos = [...work.solidos ?? [], ...found]; for (const v of found) shapes.add(work, v); total.added += found.length; }));
   return total;
 }

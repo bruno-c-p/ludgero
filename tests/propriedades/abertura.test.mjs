@@ -1,5 +1,6 @@
 import { GAME, VEHICLE, PERSON } from '../../game/js/readouts.js';
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import { abreJogo, paraTodo, Sorte } from './base.mjs';
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { abreJogo, le, paraTodo, Sorte } from './base.mjs';
+import { UNITS, readPlants, startupChunks } from '../../pipeline/blood/split_plants.mjs';
 
 const NUMEROS = [GAME.x, GAME.z, GAME.speed, GAME.y, GAME.vehicleCount, GAME.clock, GAME.trafficCount, GAME.trafficSpeedSum, GAME.personCount, GAME.fallenCount, GAME.rainTarget, GAME.heading, GAME.cowCount, GAME.fixedLightPartCount, GAME.looseLightPartCount, GAME.bodyY, GAME.cameraX, GAME.cameraY, GAME.cameraZ], DO_CARRO = [VEHICLE.x, VEHICLE.z, VEHICLE.heading, VEHICLE.model, VEHICLE.driver, VEHICLE.speed, VEHICLE.y, VEHICLE.id, VEHICLE.driverSeed, VEHICLE.color], DA_PESSOA = [PERSON.x, PERSON.z, PERSON.y, PERSON.heading, PERSON.speed, PERSON.activity, PERSON.body, PERSON.id, PERSON.hipHeight, PERSON.shirt, PERSON.seed];
 const mundo = g => Object.fromEntries([...NUMEROS.map(k => [`número ${k}`, g.n(k)]),
@@ -36,18 +37,18 @@ test('what startup leaves for later does not change traffic or people when it ar
   for (const [i, when] of [`${frames} frames after startup`, 'after the first jump'].entries()) assert.deepEqual(slow[i], quick[i], when);
 }));
 
-test('driving faster than the ground arrives: the world waits before the edge, says so, and goes on when it comes', () => {
+for (const [what, late_, fromOpening] of [['ground', /chao\/\d/, false], ['far plants', /far_plants/, true]]) test(`driving faster than the ${what} arrive: the world waits before the edge, says so, and goes on when it comes`, () => {
   const drive = hold => {
-    const g = abreJogo({ traffic: false }), V = k => g.e.jogo_veiculo(g.j, 0, k), track = []; let held = 0; g.holdFiles(u => hold && /chao\/\d/.test(u) && ++held > 0); g.e.jogo_estado(g.j, 1); g.e.jogo_rua_vazia(g.j);
+    let held = 0; const wait = u => hold && late_.test(u) && ++held > 0, g = abreJogo({ traffic: false, hold: fromOpening ? wait : null }), V = k => g.e.jogo_veiculo(g.j, 0, k), track = []; g.holdFiles(wait); g.e.jogo_estado(g.j, 1); g.e.jogo_rua_vazia(g.j);
     const yaw = V(VEHICLE.heading), x = V(VEHICLE.x) + 1.5 * Math.cos(yaw), z = V(VEHICLE.z) - 1.5 * Math.sin(yaw); g.e.jogo_enfia(g.j, x, g.e.jogo_altura(g.j, x, z) + .1, z); g.passo(); g.e.jogo_carro(g.j);
     for (let i = 0; i < 600 && g.n(GAME.onFoot); i++) g.passo(); assert.ok(!g.n(GAME.onFoot), 'did not get into the car: this case proves nothing');
     let [px, pz] = [V(VEHICLE.x), V(VEHICLE.z)], still = 0; // east at 40 m/s: no building stands in the way
     for (let i = 0; i < 2000 && still < 60; i++) { px += 40 / 60; if (!still) g.e.jogo_poe(g.j, px, pz, Math.PI / 2); const clock = g.n(GAME.clock); g.passo(); still = g.n(GAME.clock) === clock ? still + 1 : 0; if (!still) track.push(g.e.jogo_altura(g.j, V(VEHICLE.x), V(VEHICLE.z))); }
     return { g, track, still, held };
   };
-  const free = drive(false), late = drive(true), { g } = late; assert.ok(late.held > 0, 'no ground was held: this case proves nothing'); assert.equal(free.still, 0, 'with all the ground there, the world must not wait');
-  assert.equal(late.still, 60, 'drove past the ground that had arrived'); assert.deepEqual(late.track, free.track.slice(0, late.track.length), 'the ground under the car was not the real one'); assert.equal(g.textos[0], 'Montando as ruas');
-  g.holdFiles(null); const clock = g.n(GAME.clock); for (let i = 0; i < 30; i++) g.passo(); assert.ok(g.n(GAME.clock) !== clock, 'the ground came and the world did not go on'); assert.equal(g.textos[0], '');
+  const free = drive(false), late = drive(true), { g } = late; assert.ok(late.held > 0, `no ${what} held: this case proves nothing`); assert.equal(free.still, 0, 'with all the ground there, the world must not wait');
+  assert.equal(late.still, 60, `drove past the ${what} that had arrived`); assert.deepEqual(late.track, free.track.slice(0, late.track.length), 'the ground under the car was not the real one'); assert.equal(g.textos[0], 'Montando as ruas');
+  g.holdFiles(null); const clock = g.n(GAME.clock); for (let i = 0; i < 150; i++) g.passo(); assert.ok(g.n(GAME.clock) !== clock, 'the rest came and the world did not go on'); assert.equal(g.textos[0], '');
 });
 
 test('traffic starts only when all its models are here, with the same vehicles however late and in whatever order they come', () => paraTodo(3, s => ({ date: s.inteiro(1.7e9, 1.9e9), waits: [s.inteiro(5, 40), s.inteiro(60, 300)], seed: s.inteiro(1, 1e9) }), ({ date, waits, seed }) => {
@@ -58,4 +59,19 @@ test('traffic starts only when all its models are here, with the same vehicles h
     g.holdFiles(u => /frota\/|portas\//.test(u) && luck.sim(.7)); for (let i = 0; i < 600 && own(g); i++) g.passo(1e-6); g.holdFiles(null); return cars(g);
   });
   assert.ok(soon.length > 5, 'no vehicle came: this case proves nothing'); assert.deepEqual(late, soon);
+}));
+
+test('the two plant files hold every plant once, and startup has the ones on the ground it loads', () => {
+  const { head, squares, kept } = readPlants(le('game/blood/mato.bin'), le('game/blood/far_plants.bin')), { chunks, covers } = startupChunks(), startup = JSON.parse(le('pipeline/blood/startup_files.json')), both = startup.dos.flat();
+  assert.deepEqual(both.flatMap(u => /^chao\/(\d+)\.bin$/.exec(u)?.[1] ?? []).map(Number).sort((a, b) => a - b), [...chunks].sort((a, b) => a - b), 'startup loads other ground: run split_plants.mjs again');
+  assert.ok(!Object.values(startup).flat(2).includes('far_plants.bin')); assert.equal(head.un, UNITS); assert.equal(new Set(squares.map(s => `${s.i},${s.j}`)).size, squares.length);
+  squares.forEach((s, k) => { assert.equal(covers([s.i, s.j]), k < kept, `square ${s.i},${s.j} is in the wrong file`); for (let o = 0; o < s.plants.length; o += 14) assert.ok(Math.floor(s.plants.readFloatLE(o) / 256) === s.i && Math.floor(s.plants.readFloatLE(o + 4) / 256) === s.j, 'a plant outside its square'); });
+});
+
+const farTrunks = (() => { const { head, squares, kept } = readPlants(le('game/blood/mato.bin'), le('game/blood/far_plants.bin')), l = []; for (const { plants: d } of squares.slice(kept)) for (let o = 0; o < d.length; o += 14) { const r = head.tipos[d[o + 10]].raio * d[o + 11] / 64; if (d[o + 13] && r > .2) l.push({ x: d.readFloatLE(o), z: d.readFloatLE(o + 4), r }); } return l; })();
+test('a jump waits for the far plants, and then their trunks push the player out', () => paraTodo(4, s => ({ at: s.inteiro(0, farTrunks.length - 1), wait: s.inteiro(20, 120) }), ({ at, wait }) => {
+  const { x, z, r } = farTrunks[at]; let held = 0; const g = abreJogo({ traffic: false, hold: u => /far_plants/.test(u) && ++held > 0 }); g.e.jogo_estado(g.j, 1);
+  g.e.jogo_vai(g.j, x + 4, z, 0, 15); for (let i = 0; i < wait; i++) { g.passo(.05); assert.notEqual(g.n(GAME.placeReady), 1, 'the jump ended without the far plants'); } assert.ok(held > 0, 'nothing was held: this case proves nothing');
+  g.holdFiles(null); g.pronto(); g.e.jogo_enfia(g.j, x + .02, g.e.jogo_altura(g.j, x, z) + .1, z); for (let i = 0; i < 30; i++) g.passo();
+  const away = Math.hypot(g.n(GAME.x) - x, g.n(GAME.z) - z); assert.ok(away >= r - .01, `the player stands ${away.toFixed(2)} m from the middle of a trunk ${r.toFixed(2)} m wide`);
 }));

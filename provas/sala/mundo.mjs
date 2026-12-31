@@ -1,5 +1,6 @@
 export { PROTO } from '../../game/js/proto.js'; import { registerHooks } from 'node:module'; import fs from 'node:fs';
 
+const FAR_GAP = 900;
 const FONTE = new URL('../../servidor/src/sala.js', import.meta.url);
 export const fonte = fs.readFileSync(FONTE, 'utf8');
 export const constante = n => { const m = fonte.match(new RegExp(`\\b${n} = ([0-9.e]+)`)); if (!m) throw new Error(`sala.js não tem mais ${n}`); return +m[1]; };
@@ -28,7 +29,8 @@ class Soquete {
 }
 
 export class Mundo {
-  constructor(Sala, n, semRua = false) {
+  constructor(Sala, n, semRua = false, step = 0) {
+    this.step = step;
     this.Sala = Sala; this.semRua = semRua; this.soq = Array.from({ length: n }, () => ({ rs: 1, a: '{"i":0}' })); this.cli = this.soq.map(() => null); this.sql = new Map(); this.hora = null; this.t = 1e6; this.erro = ''; this.saida = [];
     this.liga(); this.sala = new Sala(this.ctx, {});
   }
@@ -43,14 +45,14 @@ export class Mundo {
     throw new Error('a sala usa um comando novo do banco: ' + q);
   }
   copia() {
-    const m = Object.create(Mundo.prototype), s = this.sala, z = Object.create(this.Sala.prototype); m.Sala = this.Sala; m.semRua = this.semRua; m.soq = this.soq.map(q => ({ ...q })); m.cli = this.cli.map(c => c && { i: c.i, viv: new Map(c.viv), car: new Map(c.car) }); m.sql = new Map(this.sql); m.hora = this.hora; m.t = this.t; m.erro = ''; m.saida = []; m.liga();
+    const m = Object.create(Mundo.prototype), s = this.sala, z = Object.create(this.Sala.prototype); m.Sala = this.Sala; m.step = this.step; m.semRua = this.semRua; m.soq = this.soq.map(q => ({ ...q })); m.cli = this.cli.map(c => c && { i: c.i, viv: new Map(c.viv), car: new Map(c.car) }); m.sql = new Map(this.sql); m.hora = this.hora; m.t = this.t; m.erro = ''; m.saida = []; m.liga();
     z.ctx = m.ctx; z.sql = m.ctx.storage.sql; z.rev = s.rev; z.lista = structuredClone(s.lista); z.vista = s.vista; z.visto = new Map(s.visto); z.olho = new Map(s.olho);
-    z.carros = new Map([...s.carros].map(([i, k]) => [i, { ...k, c: k.c.slice() }])); z.vivos = new Map([...s.vivos].map(([i, k]) => [i, { ...k, sabe: new Set(k.sabe) }])); z.budgets = new WeakMap(); m.sala = z; return m;
+    z.carros = new Map([...s.carros].map(([i, k]) => [i, { ...k, c: k.c.slice() }])); z.vivos = new Map([...s.vivos].map(([i, k]) => [i, { ...k, sabe: new Set(k.sabe) }])); z.budgets = new WeakMap(); z.known = new WeakMap(); z.latest = new Map(s.latest); z.paces = new Map([...s.paces].map(([to, l]) => [to, new Map([...l].map(([from, k]) => [from, { ...k, owed: new Set(k.owed) }]))])); m.sala = z; return m;
   }
   chave() {
     const s = this.sala, id = t => Math.min(3000, this.t - t), o = m => [...m].sort((a, b) => a[0] < b[0] ? -1 : 1), cars = o(s.carros).map(([i, { travel, ...k }]) => [i, k]);
     if (this.semRua) { if (s.vivos.size) throw new Error('esta prova não podia ter rua'); return JSON.stringify([this.soq.map(q => [q.rs, JSON.parse(q.a).i]), o(this.sql), cars, this.cli.map(c => c && [c.i, o(c.car)])]); }
-    return JSON.stringify([this.soq.map(q => { const a = JSON.parse(q.a); delete a.em; delete a.order; return [q.rs, a]; }), o(this.sql), cars, o(s.vivos).map(([i, k]) => [i, k.dono, k.v, id(k.em), [...k.sabe].sort()]), o(s.visto).map(([i, t]) => [i, id(t)]), o(s.olho).map(([i, q]) => [i, id(q.a), q.x, q.z]), id(s.rev), this.cli.map(c => c && [c.i, o(c.viv), o(c.car)])]);
+    return JSON.stringify([this.soq.map(q => { const a = JSON.parse(q.a); delete a.em; delete a.order; return [q.rs, a]; }), o(this.sql), cars, o(s.vivos).map(([i, k]) => [i, k.dono, k.v, id(k.em), [...k.sabe].sort()]), o(s.visto).map(([i, t]) => [i, id(t)]), o(s.olho).map(([i, q]) => [i, id(q.a), q.x, q.z]), o(s.paces).flatMap(([i, l]) => o(l).map(([from, k]) => [i, from, Math.min(FAR_GAP, this.t + this.step - k.at), k.behind, [...k.owed].sort()])).filter(([, , wait, behind]) => wait < FAR_GAP || behind), id(s.rev), this.cli.map(c => c && [c.i, o(c.viv), o(c.car)])]);
   }
   recebe(n, s) {
     const m = JSON.parse(s); this.saida.push([n, s]);

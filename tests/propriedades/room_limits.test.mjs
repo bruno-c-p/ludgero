@@ -34,7 +34,7 @@ test('damage and pushes on a car from far away are refused, and from nearby they
   near.J[0].diz(all[1]); assert.deepEqual(near.got(near.J[1], 'bt')[0].j, [130, -130, 0, 0, 60]); for (let k = 0; k < 300; k++) near.J[0].diz(all[0]); assert.ok(near.got(near.J[1], 'd').reduce((s, m) => s + m.d, 0) <= 2.001);
 });
 test('an 11 km teleport: the others keep seeing the last good place, and it ends when the player could have got there', async () => {
-  const { clock, J: [cheat, other], got, at } = await room('Cheat', 'Other'); other.diz(state(person(0, 0))); cheat.diz(state(person(FAR, FAR))); other.msgs.length = 0;
+  const { clock, J: [cheat, other], got, at } = await room('Cheat', 'Other'); other.diz(state(person(FAR + 5, FAR))); cheat.diz(state(person(FAR, FAR))); other.msgs.length = 0;
   for (let k = 0; k < 40; k++) { clock.t += 250; cheat.diz(state(person(-FAR, -FAR))); } assert.deepEqual(got(other, 'e').map(m => [m.p[0], m.p[2]]), Array(40).fill([FAR, FAR])); assert.deepEqual(at(cheat), [FAR, FAR]);
   clock.t += 120e3; cheat.msgs.length = 0; cheat.diz(state(person(-FAR, -FAR))); assert.deepEqual(at(cheat), [-FAR, -FAR]); assert.equal(got(cheat, 'acordou').length, 1, 'the game was not asked to send again what the room ignored');
 });

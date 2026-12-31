@@ -47,6 +47,8 @@ export const TO_PLAYERS = {
 
 export const LIMITS = { cars: 6, events: 40, live: 400, gone: 400, asks: 20 };
 
+export const HOLDS = { car: 1, farCar: 3, friend: 1.5, walker: 1.6 };
+
 export const VALUES = {
   poses: ['aim', 'air', 'down', 'fall', 'idle', 'run', 'sit', 'swim', 'walk'],
   driver: { nobody: 0, traffic: 2, police: 3, resident: 4 },

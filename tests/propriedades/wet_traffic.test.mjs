@@ -31,7 +31,7 @@ test('everyone in the room has the same wetness, also who joins in the middle of
   rain(false); run(30); games.push(open()); join(games[3], [39, 20]); run(2); const drying = same('joined while it dries'); assert.ok(drying > .4 && drying < .75, `wetness ${drying}`);
 });
 for (const [distance, z, most] of [[500, 520, 7], [1500, 1520, 1.5]]) test(`a player ${distance} m away hears the others less often, and gets the rain and the wet road without waiting`, async () => {
-  const { games: [host, far], run, same, rain } = await roomOf([[30, 20], [30, z]]); run(3); far.heard.length = 0; run(20); const rate = far.heard.filter(m => m.t === 'e').length / 20; assert.ok(rate > .5 && rate < most, `${rate} updates per second: distance does not pace them, and the case proves nothing`);
+  const { games: [host, far], run, same, rain } = await roomOf([[30, 20], [30, z]]); run(3); far.heard.length = 0; run(20); const rate = far.heard.filter(m => m.t === 'e').length / 20; assert.ok(rate > .2 && rate < most, `${rate} updates per second: distance does not pace them, and the case proves nothing`);
   far.heard.length = 0; rain(true); run(.1); const [news] = far.heard.filter(m => m.t === 'm'); assert.ok(news, 'the rain waited for the distance'); assert.deepEqual([news.c, typeof news.w], [1, 'number']);
   run(65, () => same(`${distance} m away, while it gets wet`)); assert.equal(wetness(far), 1); const told = far.heard.filter(m => m.t === 'm'); assert.ok(told.length > 1 && told.at(-1).w > .9, 'the host did not repeat the wetness'); rain(false); run(30, () => same(`${distance} m away, while it dries`)); assert.ok(wetness(host) < .7);
 });

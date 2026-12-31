@@ -29,6 +29,10 @@ test('another decision of the server changes the version', () => {
   assert.notEqual(serverWith(["this.manda({ t: 'k', i: eu.i, por: m.por | 0 }, ws)", "this.manda({ t: 'k', i: eu.i, por: m.por | 0 })"]), NOW, 'who hears a message');
 });
 
+test('the engine predicts for as long as the version says', () => {
+  const { HOLDS } = protocol, engine = read(ENGINE); for (const [name, seconds] of Object.entries({ CAR_HOLDS: HOLDS.car, FAR_CAR_HOLDS: HOLDS.farCar, FRIEND_HOLDS: HOLDS.friend, WALKER_HOLDS: HOLDS.walker })) assert.equal(+new RegExp(`^pub const ${name}: f32 = ([\\d.]+)$`, 'm').exec(engine)?.[1], seconds, name);
+  assert.notEqual(withDeclaration(p => { p.HOLDS.car = .85; }), FEW);
+});
 test('adding, removing, reordering or retyping any field of a list changes the version', () => {
   let edits = 0; const changes = (what, f) => { edits++; assert.notEqual(withDeclaration(f), FEW, what); };
   for (const [name, { fields }] of Object.entries(ROWS)) for (const i of fields.keys()) {

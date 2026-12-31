@@ -7,6 +7,7 @@ let state = +o.seed >>> 0; const random = () => { state = state + 0x6D2B79F5 >>>
 const LAYOUTS = { town: n => n % 4 === 0 ? 150 : n % 4 === 3 ? 3000 : 1200, crowd: () => 120 }, radiusOf = LAYOUTS[o.layout]; if (!radiusOf) throw Error(`--layout is ${Object.keys(LAYOUTS).join(' or ')}`);
 const CARS = ['gol', 'fusca', 'uno', 'corsa', 'palio', 'hilux'].map((name, n) => ({ name, n })), CAR_SPEED = 12, WALK_SPEED = 1.5, STREET = 68, STREET_VIEW = 430, two = x => round(x * 100) / 100;
 
+const PACE = [{ within: 40, drive: 200, walk: 480 }, { within: 130, drive: 385, walk: 600 }, { within: 260, drive: 600, walk: 700 }, { within: 960, drive: 750, walk: 1000 }, { within: Infinity, drive: 1300, walk: 1500 }];
 const roads = JSON.parse(fs.readFileSync(path.join(ROOT, 'game/blood/mundo.json'), 'utf8')).roads.filter(r => r[1] >= 5).map(r => {
   const points = []; for (let k = 0; k < r[6].length; k += 2) points.push([r[6][k], r[6][k + 1]]);
   const at = [0]; for (let k = 1; k < points.length; k++) at.push(at[k - 1] + hypot(points[k][0] - points[k - 1][0], points[k][1] - points[k - 1][1])); return { points, at, length: at.at(-1), heights: null };
@@ -52,14 +53,14 @@ class Bot {
   }
   step(now) {
     let nearest = Infinity, around = 1; for (const b of everyone) if (b !== this) { const d = this.reach(b); nearest = min(nearest, d); if (d < STREET_VIEW) around++; }
-    const floor_ = nearest < 150 ? (this.drives ? 66 : 200) : nearest < 900 ? 333 : 1000; if (now - this.sentAt < floor_ - 8) return;
+    const floor_ = PACE.find(q => nearest < q.within)[this.drives ? 'drive' : 'walk']; if (now - this.sentAt < floor_ - 8) return;
     const { x, y, z, yaw } = this.at, m = { t: 'e', ms: round(Date.now()), p: [two(x), two(y), two(z), two(yaw), this.drives ? 'sit' : 'walk', this.drives ? 0 : WALK_SPEED, 0, 0, this.drives ? this.car : 0, 0], c: [] };
     if (this.drives) m.c.push([this.car, this.model.name, 0x3b7f9e + this.n * 4099, 1, +!this.claimed, two(x), two(y), two(z), two(yaw), 0, 0, two(sin(yaw) * CAR_SPEED), 0, two(cos(yaw) * CAR_SPEED), 0, .5, this.model.n, 4, 0, 0, 0]); else m.u = [two(sin(yaw) * WALK_SPEED), 0, two(cos(yaw) * WALK_SPEED)]; this.claimed = true;
-    const streetFloor = nearest < 150 ? 188 : nearest < 900 ? 250 : 750, since = now - this.streetAt;
+    const streetFloor = nearest < 120 ? 250 : 0, since = now - this.streetAt;
     if (since >= streetFloor) {
       this.streetAt = now; const target = Math.ceil(STREET / around); if (this.street.size > target || random() < since / 1000 * 2) { const [old] = this.street.keys(); if (old) { this.street.delete(old); this.gone.push(old); } }
       for (let k = 0; this.street.size < target && k < 12; k++) { const id = `s${2000 + this.n}-${this.next++}`; if (k === 0) this.nearRoads = null; this.street.set(id, this.thing(id)); }
-      const all = [...this.street.values()], count = min(all.length, round((nearest < 150 ? 48 : nearest < 900 ? 32 : 15) / around * since / 1000)), send = new Set(all.filter(q => !q.known)); for (let k = 0; k < count; k++) send.add(all[this.turn++ % all.length]);
+      const all = [...this.street.values()], count = min(all.length, round((nearest < 120 ? 30 : nearest < 900 ? 20 : 10) / around * since / 1000)), send = new Set(all.filter(q => !q.known)); for (let k = 0; k < count; k++) send.add(all[this.turn++ % all.length]);
       if (send.size) m.v = [...send].map(q => this.row(q, now)); if (this.gone.length) m.r = this.gone.splice(0);
     }
     const text = JSON.stringify(m); this.sentAt = now; this.out.n++; this.out.bytes += text.length; this.ws.send(text);

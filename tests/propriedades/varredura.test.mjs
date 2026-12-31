@@ -47,7 +47,7 @@ test('9e79a001: carro parado com o freio de mão puxado não desce a rua sozinho
 
 let viradas = 0;
 test('145df75b: a 15 km/h a moto não deita a mais de 30 graus, com a direção toda', () => paraTodo(4, s => ({ tipo: s.um(['cg160', 'xre', 'biz']), lado: s.um([2, D]), l: s.um([[60, -85], [41, -28], [200, -60]]), yaw: s.entre(-3.1, 3.1) }), ({ tipo, lado, l, yaw }) => {
-  const j = jogo(), num = j.poe(NOMES.indexOf(tipo), l, yaw); j.anda(20); j.ao_lado(num, 1, 0); j.entra(); for (let k = 0; k < 240 && j.n(GAME.onFoot) !== 0; k++) j.anda(1); if (j.n(GAME.onFoot) !== 0) return;
+  const j = jogo(), num = j.poe(NOMES.indexOf(tipo), l, yaw); j.anda(20); j.ao_lado(num, 1, 0); j.entra(); for (let k = 0; k < 240 && j.n(GAME.onFoot) !== 0; k++) j.anda(1); if (j.n(GAME.onFoot) !== 0 || j.V(j.acha(num), VEHICLE.driver) !== 1) return;
   let pico = 0, rapida = 0; for (let k = 0; k < 150 && j.n(GAME.onFoot) === 0; k++) { const v = j.n(GAME.speed); j.tecla(W, +(v < 4.2)); if (v > 3) { j.tecla(lado, 1); const i = j.acha(num); pico = Math.max(pico, Math.abs(j.V(i, VEHICLE.lean))); rapida += v < 5; } j.anda(1); }
   j.tecla(W, 0); j.tecla(lado, 0); if (rapida < 20) return; viradas++; assert.ok(pico > .03, 'não virou: o caso não prova nada'); assert.ok(pico < .52, `deitou ${(pico * 180 / Math.PI).toFixed(0)} graus a uns 15 km/h`);
 }).then(() => assert.ok(viradas >= 2, `só ${viradas} viraram nessa rapidez: o caso não prova nada`)));

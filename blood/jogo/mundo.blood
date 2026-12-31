@@ -11,6 +11,7 @@ pub const LADO_X: f32 = 8192.0
 pub const LADO_Z: f32 = 12288.0
 pub const LADO_CHUNK: f32 = 512.0
 pub const TOWN_Z0: f32 = -3196.0
+const TOWN_SIDE: f32 = LADO_Z - NORTH.to_f32() * LADO_CHUNK
 pub const JAN: i32 = 8
 pub const NA_JANELA: u64 = 64
 const BEIRA_H: u64 = 129
@@ -334,11 +335,12 @@ pub fn Mundo.alto(m: Mundo, i: i32, j: i32) -> f32 {
 
 pub fn Mundo.altura(m: Mundo, x: f32, z: f32) -> f32 {
     let u = limita((x - X0) / 4.0, 0.0, LADO_X / 4.0 - 0.001)
-    let v = limita((z - Z0) / 4.0, 0.0, LADO_Z / 4.0 - 0.001)
+    let v = limita((z - TOWN_Z0) / 4.0, (Z0 - TOWN_Z0) / 4.0, TOWN_SIDE / 4.0 - 0.001)
     let i = u.to_i32()
-    let j = v.to_i32()
+    let row = std.f32.floor(v)
+    let j = row.to_i32() + NORTH * 128
     let a = u - i.to_f32()
-    let b = v - j.to_f32()
+    let b = v - row
     let (h00, h10, h01, h11) = (0.0f32, 0.0f32, 0.0f32, 0.0f32)
     let q = m.vaga(i >> 7, j >> 7)
     if q == NA_JANELA {
@@ -366,7 +368,7 @@ pub fn Mundo.piso_em(m: Mundo, i: i32, j: i32) -> u8 {
     if i & 1 == 1 { v >> 4 } else { v & 15 }
 }
 
-pub fn Mundo.piso(m: Mundo, x: f32, z: f32) -> u8 { m.piso_em(std.f32.floor(x - X0).to_i32(), std.f32.floor(z - Z0).to_i32()) }
+pub fn Mundo.piso(m: Mundo, x: f32, z: f32) -> u8 { m.piso_em(std.f32.floor(x - X0).to_i32(), std.f32.floor(z - TOWN_Z0).to_i32() + NORTH * 512) }
 
 pub fn Mundo.chao(m: Mundo, x: f32, z: f32) -> f32 {
     let t = std.num.min(m.piso(x, z).to_u64(), 8)
@@ -383,13 +385,13 @@ priv fn Mundo.laje_em(m: Mundo, i: i32, j: i32) -> f32 {
 
 priv fn Mundo.no_patio(m: Mundo, x: f32, z: f32) -> f32 {
     let u = (x - X0) * 2.0 - 0.5
-    let v = (z - Z0) * 2.0 - 0.5
+    let v = (z - TOWN_Z0) * 2.0 - 0.5
     let i = std.f32.floor(u)
     let j = std.f32.floor(v)
     let a = u - i
     let b = v - j
     let p = i.to_i32()
-    let q = j.to_i32()
+    let q = j.to_i32() + NORTH * 1024
     let h00 = m.laje_em(p, q)
     let h10 = m.laje_em(p + 1, q)
     let h01 = m.laje_em(p, q + 1)
@@ -421,8 +423,8 @@ pub fn Mundo.assoalha(mut m: Mundo, f: Malha) {
         if ay < h0 - 0.6 || ay > h0 + 1.0 { continue }
         let i0 = std.f32.ceil((ax + std.f32.min(0.0, std.f32.min(ux, vx)) - X0) * 2.0 - 0.5).to_i32()
         let i1 = std.f32.floor((ax + std.f32.max(0.0, std.f32.max(ux, vx)) - X0) * 2.0 - 0.5).to_i32()
-        let j0 = std.f32.ceil((az + std.f32.min(0.0, std.f32.min(uz, vz)) - Z0) * 2.0 - 0.5).to_i32()
-        let j1 = std.f32.floor((az + std.f32.max(0.0, std.f32.max(uz, vz)) - Z0) * 2.0 - 0.5).to_i32()
+        let j0 = std.f32.ceil((az + std.f32.min(0.0, std.f32.min(uz, vz)) - TOWN_Z0) * 2.0 - 0.5).to_i32() + NORTH * 1024
+        let j1 = std.f32.floor((az + std.f32.max(0.0, std.f32.max(uz, vz)) - TOWN_Z0) * 2.0 - 0.5).to_i32() + NORTH * 1024
         for j in j0..=j1 {
             for i in i0..=i1 {
                 let x = X0 + (i.to_f32() + 0.5) * 0.5
@@ -456,13 +458,13 @@ priv fn Mundo.sobra_em(m: Mundo, i: i32, j: i32) -> f32 {
 
 pub fn Mundo.saliencia(m: Mundo, x: f32, z: f32) -> f32 {
     let u = x - X0 - 0.5
-    let v = z - Z0 - 0.5
+    let v = z - TOWN_Z0 - 0.5
     let i = std.f32.floor(u)
     let j = std.f32.floor(v)
     let a = u - i
     let b = v - j
     let p = i.to_i32()
-    let q = j.to_i32()
+    let q = j.to_i32() + NORTH * 512
     mistura(mistura(m.sobra_em(p, q), m.sobra_em(p + 1, q), a), mistura(m.sobra_em(p, q + 1), m.sobra_em(p + 1, q + 1), a), b)
 }
 
@@ -508,11 +510,11 @@ pub fn Mundo.inclina(m: Mundo, x: f32, z: f32, e: f32) -> (f32, f32, f32) {
 
 pub fn Mundo.cidade(m: Mundo, x: f32, z: f32) -> bool { m.casas[quadra64(x, z)] >= 3 }
 
-pub fn quadra64(x: f32, z: f32) -> u64 { limita((z - Z0) / 64.0, 0.0, (CZ * 8 - 1).to_f32()).to_u64() * (CX * 8).to_u64() + limita((x - X0) / 64.0, 0.0, (CX * 8 - 1).to_f32()).to_u64() }
+pub fn quadra64(x: f32, z: f32) -> u64 { limita(std.f32.floor((z - TOWN_Z0) / 64.0) + (NORTH * 8).to_f32(), 0.0, (CZ * 8 - 1).to_f32()).to_u64() * (CX * 8).to_u64() + limita((x - X0) / 64.0, 0.0, (CX * 8 - 1).to_f32()).to_u64() }
 
 priv fn Mundo.mascara(m: Mundo, x: f32, z: f32) -> u64 {
     let i = limita((x - X0) / 8.0, 0.0, (CX * 64 - 1).to_f32()).to_i32()
-    let j = limita((z - Z0) / 8.0, 0.0, (CZ * 64 - 1).to_f32()).to_i32()
+    let j = limita(std.f32.floor((z - TOWN_Z0) / 8.0) + (NORTH * 64).to_f32(), 0.0, (CZ * 64 - 1).to_f32()).to_i32()
     let k = m.vaga(i >> 6, j >> 6)
     if k == NA_JANELA { NAO } else { k * MASCARA_H + ((j & 63) * 64 + (i & 63)).to_u64() }
 }

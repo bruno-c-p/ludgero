@@ -40,6 +40,12 @@
 - Carro largado no meio da pista por muito tempo o guincho leva. O que é teu na garagem só vai se estiver destruído, e dá para trazer de volta.
 - Na sala todo mundo vê o mesmo socorro.
 
+**Casas no morro**
+- Casa em terreno inclinado agora tem porão de verdade embaixo, com porta, janela ou garagem, em vez de uma caixa preta.
+- Galpão e aviário não ficam mais enterrados: o terreno foi cortado em volta deles.
+- Algumas casas abaixo da rua ganharam um terraço na frente, com escada que dá para subir.
+- Os pátios de concreto que subiam o morro viraram grama e terra.
+
 **Carona**
 - Na sala, quem pega carona agora anda até a porta, abre, senta e fecha, e desce do mesmo jeito. Se o carro sair com a porta aberta, tu vai junto. Com o carro andando, F entra na hora, como antes.
 

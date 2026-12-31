@@ -898,6 +898,7 @@ priv fn Jogo.troca_dono(mut j: Jogo, nid: u64, dono: u32) {
         } else {
             let p = j.povo.l[q]
             p.retoma(j.ruas, mut j.vida.so)
+            j.rejoin_door(mut p)
             j.povo.l[q] = p
         }
         return

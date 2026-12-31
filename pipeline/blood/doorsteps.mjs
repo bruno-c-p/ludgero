@@ -1,0 +1,87 @@
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { GAME } from '../../game/js/readouts.js';
+import { places } from '../detail/places.mjs';
+
+const ROOT = new URL('../../', import.meta.url); process.env.LUDGERO_WASM ||= fileURLToPath(new URL('game/blood/jogo.wasm', ROOT));
+const { abreJogo } = await import('../../tests/propriedades/base.mjs');
+const CELL = .5, BLOCKED = -9000, ROOM = 2.4, STAND = 4, APART = .95;
+const read = f => fs.readFileSync(new URL(f, ROOT), 'utf8');
+const shops = [...read('blood/jogo/comercio.blood').matchAll(/\(\.(\w+), "([^"]+)", (-?[\d.]+), (-?[\d.]+), ([\d.]+)\)/g)].map(m => ({ kind: { Bar: 'Bar', Loja: 'Shop', Restaurante: 'Restaurant' }[m[1]], name: m[2], x: +m[3], z: +m[4], trade: m[1] }));
+const gyms = [...new Map([...read('blood/jogo/treino.blood').matchAll(/Estacao \{ x: (-?[\d.]+), z: (-?[\d.]+),.*?onde: "([^"]+)"/g)].filter(m => m[3] !== 'Academia da praça').map(m => [m[3], { kind: 'Gym', name: m[3], x: +m[1], z: +m[2], trade: 'Academia' }])).values()];
+const SCHOOLS = /^(Colégio Evolução|Educandário|Centro de Educação Infantil|CEI |Colégio Estadual|Centro Educacional|EEB São Ludgero|APAE)/, WORKS = /^(nutricol|moldurarte|copobras|grupo copobras|recalplast|ibem)/i;
+const named = places().filter(p => SCHOOLS.test(p.name) || WORKS.test(p.name)).map(p => ({ kind: SCHOOLS.test(p.name) ? 'School' : 'Works', name: p.name, x: p.x, z: p.z }));
+
+const g = abreJogo({ traffic: false }); g.e.jogo_estado(g.j, 1); g.e.jogo_rua_vazia(g.j);
+const roads = JSON.parse(read('game/blood/mundo.json')).roads.filter(r => r[3] && !['footway', 'steps', 'path', 'pedestrian', 'track', 'service', 'unknown'].includes(r[0]));
+const WET = 6, ASPHALT = s => s >= 1 && s <= 3;
+
+function sidewalks(x, z, reach) {
+  const out = [];
+  for (const [, width, , , bridge, , p] of roads) {
+    let length = 0; for (let k = 2; k < p.length; k += 2) length += Math.hypot(p[k] - p[k - 2], p[k + 1] - p[k - 1]);
+    if (bridge || length < 25) continue;
+    for (let k = 2, at = 0; k < p.length; k += 2) {
+      const [ax, az, bx, bz] = p.slice(k - 2, k + 2), l = Math.hypot(bx - ax, bz - az), tx = (bx - ax) / l, tz = (bz - az) / l;
+      for (let d = .25; d < l; d += .5) for (const side of [1, -1]) {
+        if (at + d < 3 || at + d > length - 3) continue;
+        const o = (width / 2 + 1.15) * side, sx = ax + tx * d - tz * o, sz = az + tz * d + tx * o, far = Math.hypot(sx - x, sz - z);
+        if (far < reach) out.push({ x: sx, z: sz, far });
+      }
+      at += l;
+    }
+  }
+  return out.sort((a, b) => a.far - b.far);
+}
+const floor = (x, z) => { g.vai(x, z, 0, 15); return g.n(GAME.bodyY); };
+const walk = (a, b) => { const y = g.e.jogo_walk(g.j, a.x, a.y, a.z, b.x, b.z); return y === BLOCKED ? null : { x: b.x, z: b.z, y }; };
+function spread(from, reach, done) {
+  const seen = new Map([['0,0', { x: from.x, y: from.y, z: from.z, i: 0, k: 0, cost: 0, up: null }]]), open = [seen.get('0,0')];
+  while (open.length) {
+    open.sort((a, b) => b.cost - a.cost); const c = open.pop(); if (c.closed) continue; c.closed = true; if (done(c)) return { end: c, seen };
+    for (const [di, dk] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const i = c.i + di, k = c.k + dk, id = `${i},${k}`, x = from.x + i * CELL, z = from.z + k * CELL, known = seen.get(id), surface = g.e.jogo_piso(g.j, x, z);
+      if (known?.closed || Math.hypot(x - from.x, z - from.z) > reach || surface === WET) continue;
+      const cost = c.cost + Math.hypot(di, dk) * CELL * (ASPHALT(surface) ? 6 : 1); if (known && known.cost <= cost) continue;
+      const n = walk(c, { x, z }); if (!n || !walk(n, c)) continue;
+      const cell = { ...n, i, k, cost, up: c }; seen.set(id, cell); open.push(cell);
+    }
+  }
+  return { end: null, seen };
+}
+const chain = c => { const l = []; for (; c; c = c.up) l.push(c); return l; };
+function straighten(l) {
+  const out = [l[0]];
+  for (let at = 0; at < l.length - 1;) { let to = at + 1, y = l[at]; for (let k = l.length - 1; k > at + 1; k--) if (walk(l[at], l[k]) && walk(l[k], l[at])) { to = k; break; } out.push(l[to]); at = to; }
+  return out;
+}
+
+const doors = [], left = [];
+for (const p of [...shops, ...gyms, ...named]) {
+  const inside = !p.trade; let from = { x: p.x, z: p.z, y: floor(p.x, p.z) }, path;
+  const reach = inside ? 70 : 45, near = sidewalks(p.x, p.z, reach); if (!near.length) { left.push(`${p.name}: no city street within ${reach} m`); continue; }
+  if (inside) {
+    const s = near[0]; from = { x: s.x, z: s.z, y: g.e.jogo_altura(g.j, s.x, s.z) }; const { seen } = spread(from, 12, () => false);
+    const cells = [...seen.values()].filter(c => c.closed && ![1, 2, 3].includes(g.e.jogo_piso(g.j, c.x, c.z))), best = cells.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) + a.cost * .3 - Math.hypot(b.x - p.x, b.z - p.z) - b.cost * .3)[0];
+    if (!best) { left.push(`${p.name}: nowhere to stand by the street`); continue; } path = chain(best).reverse();
+  } else {
+    let goal = null; const { end } = spread(from, reach, c => { goal = near.find(s => Math.hypot(s.x - c.x, s.z - c.z) < .4 && walk(c, s) && walk({ ...s, y: c.y }, c)); return !!goal; });
+    if (!end) { left.push(`${p.name}: no way from the street to the door`); continue; } path = [{ x: goal.x, z: goal.z, y: g.e.jogo_altura(g.j, goal.x, goal.z) }, ...chain(end)];
+  }
+  const line = straighten(path), door = line.at(-1), before = line.at(-2) ?? { x: door.x + 1, z: door.z };
+  const inTheWay = c => { for (let k = 1; k < line.length; k++) { const a = line[k - 1], b = line[k], ux = b.x - a.x, uz = b.z - a.z, t = Math.max(0, Math.min(1, ((c.x - a.x) * ux + (c.z - a.z) * uz) / Math.max(1e-6, ux * ux + uz * uz))); if (Math.hypot(a.x + ux * t - c.x, a.z + uz * t - c.z) < .5) return true; } return false; };
+  const spots = []; for (const c of [...spread(door, ROOM + 1.6, () => false).seen.values()].filter(c => c.closed && c.cost > .6 && ![1, 2, 3].includes(g.e.jogo_piso(g.j, c.x, c.z)) && !inTheWay(c)).sort((a, b) => Math.abs(a.cost - 1.6) - Math.abs(b.cost - 1.6))) {
+    if (spots.length < STAND && spots.every(s => Math.hypot(s.x - c.x, s.z - c.z) >= APART) && walk(door, c) && walk(c, door)) spots.push(c);
+  }
+  doors.push({ ...p, line, spots, before });
+}
+
+const n = v => { const s = (Math.round(v * 100) / 100).toString(); return s.includes('.') ? s : s + '.0'; }, points = [], entries = [];
+for (const d of doors) {
+  const steps = points.length; points.push(...d.line); const spots = points.length; points.push(...d.spots);
+  entries.push(`    Door { kind: .${d.kind}, name: "${d.name}", hours: ${d.trade ? `.Some(.${d.trade})` : '.None'}, steps: ${steps}, long: ${d.line.length}, spots: ${spots}, room: ${d.spots.length} },`);
+}
+const works = named.filter(p => p.kind === 'Works'), rows = []; for (let k = 0; k < points.length; k += 5) rows.push('    ' + points.slice(k, k + 5).map(p => `(${n(p.x)}, ${n(p.z)}, ${n(p.y)})`).join(', ') + ',');
+fs.writeFileSync(new URL('blood/jogo/doorsteps.blood', ROOT), `namespace jogo\n\npub const DOORS: [Door; ${doors.length}] = [\n${entries.join('\n')}\n]\n\npub const STEPS: [(f32, f32, f32); ${points.length}] = [\n${rows.join('\n')}\n]\n\npub const WORKS: [(f32, f32); ${works.length}] = [${works.map(p => `(${n(p.x)}, ${n(p.z)})`).join(', ')}]\n`);
+for (const d of doors) console.log(d.kind.padEnd(11), d.name.padEnd(30), `${d.line.length} points, ${Math.hypot(d.line[0].x - d.line.at(-1).x, d.line[0].z - d.line.at(-1).z).toFixed(1)} m from the street, room for ${d.spots.length}`);
+for (const l of left) console.log('left out:', l);

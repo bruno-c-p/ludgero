@@ -22,17 +22,17 @@ function pinta({ piso, foto }, x0, z0, n, st, alto = n) {
 function risca(g, ruas, k, so) { g.lineCap = g.lineJoin = 'round'; for (const [i, cor, m, f] of [[0, '#7d766b', 5, 1.1], [1, '#96a0ac', 5, 1.1], [3, '#96a0ac', 5, 1.1], [2, '#ece2be', 9, 2.4]]) { if (so && i < 2) continue; g.strokeStyle = cor; g.lineWidth = Math.max(m, f / k); g.stroke(ruas[i]); } }
 
 export const LETRA_FIXO = ['F', 'G', 'O', 'S', 'P', 'C', 'X', 'E', 'M', 'X', 'B', 'Z', 'H', 'b', 'b'];
-const DRONE = 99, AMIGO = 100, DA_ENTREGA = 90, PEDIDO = { 90: { l: 'R', n: '', c: '#ff8a5c', s: 6 }, 91: { l: '!', n: 'Cliente', c: '#f6b93b', s: 9, fica: 1 } }; export const cor = i => CORES[(i - 1) % CORES.length];
+const DRONE = 99, AMIGO = 100, DA_ENTREGA = 90, PEDIDO = { 90: { l: 'R', n: '', c: '#ff8a5c', s: 6 }, 91: { l: '!', n: 'Cliente', c: '#f6b93b', s: 9, fica: 1 }, 92: { l: 'C', n: '', c: '#5cb8ff', s: 6 }, 93: { l: 'T', n: '', c: '#5cb8ff', s: 6 }, 94: { l: 'G', n: '', c: '#5cb8ff', s: 6 }, 95: { l: '!', n: 'Serviço', c: '#f6b93b', s: 9, fica: 1 } }; export const cor = i => CORES[(i - 1) % CORES.length];
 export const marca_ = (k, nomes) => PEDIDO[k] || (k === DRONE ? { l: 'D', n: 'Drone', c: '#fff', s: 8 } : k > AMIGO ? { l: [...nomes(k - AMIGO)][0].toUpperCase(), n: nomes(k - AMIGO), c: cor(k - AMIGO), s: 8, fica: 1 } : { l: LETRA_FIXO[k], n: '', c: '#e8ece6', s: 6, q: 1 });
 export function selo(g, x, z, { l, c, q }, s) { g.fillStyle = c; g.strokeStyle = '#111'; g.lineWidth = 2; g.beginPath(); if (q) g.rect(x - s, z - s, s * 2, s * 2); else g.arc(x, z, s, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#111'; g.font = `900 ${s * 1.45}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(l, x, z + s * .08); }
 
 
 const COR_ = { cal: '#f4eee1', giz: '#b3afa6', asfalto: '#0d0f11', siga: '#35c46f', atencao: '#f6b93b' };
 const TIPO = {
-  cliente: ['!', 'Cliente da entrega', 'pontos', 'atencao'], amigo: ['N', 'Amigo, com a inicial', 'amigos', 'siga'], livre: ['+', 'Ponto no mapa', 'pontos', 'asfalto'], ponto: ['P', 'Ponto da cidade', 'pontos', 'asfalto'], drone: ['D', 'Drone', 'pontos', 'giz'],
+  cliente: ['!', 'Cliente da entrega', 'pontos', 'atencao'], servico: ['!', 'Destino do serviço', 'pontos', 'atencao'], trabalho: ['$', 'Trabalho', 'comercio', 'atencao'], amigo: ['N', 'Amigo, com a inicial', 'amigos', 'siga'], livre: ['+', 'Ponto no mapa', 'pontos', 'asfalto'], ponto: ['P', 'Ponto da cidade', 'pontos', 'asfalto'], drone: ['D', 'Drone', 'pontos', 'giz'],
   bar: ['B', 'Bar', 'comercio', 'cal'], loja: ['L', 'Loja', 'comercio', 'cal'], restaurante: ['R', 'Restaurante', 'comercio', 'cal'], academia: ['A', 'Academia', 'comercio', 'cal'], outro: ['C', 'Comércio', 'comercio', 'cal'], veiculo: ['V', 'Veículo parado', 'veiculos', 'giz'],
 };
-const VEZ = Object.keys(TIPO), RAMO = ['bar', 'loja', 'restaurante', 'academia', 'outro'], CLIENTE = 91, CHEGOU = 25;
+const VEZ = Object.keys(TIPO), RAMO = ['bar', 'loja', 'restaurante', 'academia', 'outro', 'trabalho'], CLIENTE = 91, SERVICO = 95, CHEGOU = 25;
 const FIXO = ['Fusquinha', 'Gol bolinha', 'Opala 78', 'Sandero Stepway', 'Peugeot 307', 'Focus', 'Onix LT Turbo', 'Motinha elétrica', 'CG 160 Fan', 'XRE 300', 'Bicicleta motorizada', 'Biz 125', 'Hilux', 'Bicicleta', 'Bicicleta'];
 const metros = m => m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`;
 const lajota = (g, x, z, s) => { g.beginPath(); for (const [a, b] of [[0, -1], [.87, -.5], [.87, .5], [0, 1], [-.87, .5], [-.87, -.5]]) g.lineTo(x + a * s, z + b * s); g.closePath(); };
@@ -50,7 +50,7 @@ export function ligaMapa({ onde, marca, vai, nomes }) {
     P = onde(); todos = []; const poe = (id, tipo, nome, x, z, letra = TIPO[tipo][0]) => todos.push({ id, tipo, nome, x, z, letra }); let ja = '';
     (P.lojas || []).forEach((l, i) => { if (l.ramo === 3 && l.nome === ja) return; ja = l.nome; poe('l' + i, RAMO[l.ramo], l.nome, l.x, l.z); });
     for (const [n, x, z] of M?.lugares || []) poe('c' + n, 'ponto', n, x, z);
-    for (const [x, z, i] of P.marcas) if (i === CLIENTE) poe('m' + i, 'cliente', 'Cliente', x, z); else if (i === DRONE) poe('m' + i, 'drone', 'Teu drone', x, z); else if (i > AMIGO) { const n = nomes(i - AMIGO); poe('m' + i, 'amigo', n, x, z, [...n][0].toUpperCase()); } else if (FIXO[i]) poe('m' + i, 'veiculo', FIXO[i], x, z);
+    for (const [x, z, i] of P.marcas) if (i === CLIENTE) poe('m' + i, 'cliente', 'Cliente', x, z); else if (i === SERVICO) poe('m' + i, 'servico', 'Destino do serviço', x, z); else if (i === DRONE) poe('m' + i, 'drone', 'Teu drone', x, z); else if (i > AMIGO) { const n = nomes(i - AMIGO); poe('m' + i, 'amigo', n, x, z, [...n][0].toUpperCase()); } else if (FIXO[i]) poe('m' + i, 'veiculo', FIXO[i], x, z);
     if (alvo?.startsWith('m') && !acha(alvo)) { if (atual === alvo) atual = 'livre'; alvo = 'livre'; livre = target; }
     if (livre) poe('livre', 'livre', 'Ponto no mapa', ...livre);
   }
@@ -65,9 +65,10 @@ export function ligaMapa({ onde, marca, vai, nomes }) {
     for (const [id, b] of botoes) { const l = acha(id); b.lastChild.textContent = metros(longe(l)); b.setAttribute('aria-current', id === atual); }
     for (const b of filtros) b.setAttribute('aria-pressed', b.dataset.filtro === filtro);
     const l = acha(atual); $('mdet').hidden = !l; sujo = true; if (!l) return;
-    const daEntrega = l.tipo === 'cliente' && !alvo && rota.length > 3, minha = alvo === l.id, perto = longe(l) < CHEGOU, entrega = l.tipo === 'restaurante' && P.marcas.some(m => m[2] === DA_ENTREGA && Math.hypot(m[0] - l.x, m[1] - l.z) < 2);
+    const daEntrega = (l.tipo === 'cliente' || l.tipo === 'servico') && !alvo && rota.length > 3, minha = alvo === l.id, perto = longe(l) < CHEGOU, entrega = l.tipo === 'restaurante' && P.marcas.some(m => m[2] === DA_ENTREGA && Math.hypot(m[0] - l.x, m[1] - l.z) < 2);
+    const shut = l.tipo === 'trabalho' && P.marcas.some(m => m[2] >= 92 && m[2] <= 94) && !P.marcas.some(m => m[2] >= 92 && m[2] <= 94 && Math.hypot(m[0] - l.x, m[1] - l.z) < 2);
     let anda = 0; for (let i = 2; i < rota.length; i += 2) anda += Math.hypot(rota[i] - rota[i - 2], rota[i + 1] - rota[i - 1]);
-    $('mnome').textContent = l.nome; $('mtipo').textContent = TIPO[l.tipo][1].split(',')[0] + (entrega ? '. Tem entrega pra pegar aqui.' : ''); $('mlonge').textContent = `${metros(longe(l))} daqui` + ((minha || daEntrega) && anda ? `, ${metros(anda)} pela rua` : '');
+    $('mnome').textContent = l.nome; $('mtipo').textContent = TIPO[l.tipo][1].split(',')[0] + (entrega ? '. Tem entrega pra pegar aqui.' : shut ? '. Fechado agora.' : ''); $('mlonge').textContent = `${metros(longe(l))} daqui` + ((minha || daEntrega) && anda ? `, ${metros(anda)} pela rua` : '');
     const b = $('mrota'); b.textContent = minha ? 'Tirar a rota' : daEntrega ? 'Rota já marcada' : perto ? 'Perto demais' : 'Marcar rota'; b.setAttribute('aria-disabled', !minha && (daEntrega || perto));
   }
   const centra = l => { cx = l.x; cz = l.z; k = Math.max(k, .45); };

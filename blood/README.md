@@ -66,6 +66,8 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/accident.blood` | what happens after a crash: twice a second it looks for wrecks, people knocked down and cars left in a lane, and sends an ambulance, a patrol car and a tow truck, which are ordinary traffic that follows `Ruas.leads` to the scene. Whoever simulates the wreck simulates the response, so a room needs no message for it |
 | `jogo/rota.blood` | shortest path along the streets, used by the patrol cars |
 | `jogo/entrega.blood` | motorcycle delivery: restaurants, customer draw, deadline, tip, backpack and arrow |
+| `jogo/work.blood` | what the driving jobs share: where they start, the vehicle lent or owned, how hard the ride was, the card, the map marks, and when a job ends without pay |
+| `jogo/trucker.blood`, `taxi.blood`, `tow.blood` | the three driving jobs: freights from the factory gates, taxi passengers, and calls for the tow truck |
 | `jogo/drone.blood` | launching, flying, returning to the hand, and the arm poses |
 | `jogo/relato.blood` | what the page needs to know to play sound (`game/blood/som.js` uses the current game's sounds) |
 | `jogo/equilibrio.blood`, `motos.blood` | leaning, wheelies, falling and the rider's body |
@@ -109,7 +111,7 @@ pipeline/blood/compila.sh   # compiles if the code changed, and writes the hashe
 
 ## Readouts
 
-The page and the tests read the state of the engine by number: `jogo_numero(j, k)`, `jogo_veiculo(j, i, k)` and `jogo_alguem(j, i, k)`. Each number is declared once, by the comment on its arm in `mede`, `veiculo` or `alguem` (`jogo/jogo.blood`) or `mede_entrega` (`jogo/entrega.blood`):
+The page and the tests read the state of the engine by number: `jogo_numero(j, k)`, `jogo_veiculo(j, i, k)` and `jogo_alguem(j, i, k)`. Each number is declared once, by the comment on its arm in `mede`, `veiculo` or `alguem` (`jogo/jogo.blood`) `mede_entrega` (`jogo/entrega.blood`) or `measure_work` (`jogo/work.blood`):
 
 ```
         48 => { // nearVehicle: the vehicle the player can enter, -1 for none
@@ -220,6 +222,21 @@ The spoiler and the new wheels only become meshes when the first car that uses t
 `game/blood/garage.js` connects that record to the street. The engine marks the vehicle itself (`Carrinho.owned`), so another one of the same model is not the player's. An owned vehicle stays where it was left, at any distance. `jogo_traz` moves it instead of making another, and after a reload every one is in the garage. Once a second, and when the page closes, `track` saves its damage. When another tab repairs or sells it, `restore` applies that here.
 
 `node tests/blood/oficina.mjs` checks the workshop with three players, with `npx wrangler dev --port 8799` running in `servidor/`.
+
+## Jobs
+
+A job starts at a `Ponto` with `Ramo.Trabalho` and runs in `j.work`, one at a time and never together with a delivery. `Work` holds the vehicle by its `num`, the care from 1 to 0, and where the job sends the player. Each trade keeps the rest in its own struct: `Haul`, `Fare` or `Call`.
+
+- **Vehicle.** The player's own vehicle, or the one they came in, is used when it is within 45 m and fits the job. If not, one is lent, on the side of the street that leads to the destination. Their own pays 15% more.
+- **Care.** `Jogo.feel` turns the vehicle's motion into a crash, a braking and a cornering force. Each job has its own limits: `cargo_loss`, `ride_loss` and `tow_loss`.
+- **Pay** comes from the route between the two ends, never from the distance driven. It is paid once, in the function that ends the trip.
+- **What ends a job without pay:** a wreck, an arrest, leaving the vehicle, joining a room, and any move of more than 25 m in one frame, which covers the garage, the map and the way out of a stuck spot.
+- **Hours** come from `hours_of`, the table the shops use. Factory gates open from 6:00 to 19:00 and offer no load for a place that is closed at that moment; a place that closes while the truck is on the way still receives it. The taxi stand never closes. The workshop starts shifts from 7:00 to 22:00, and a shift that is running goes on at any hour. A closed place still lets a player end the job they are on.
+- **Fares follow the town.** `demand_at` says which doors of `doorsteps.blood` people leave or head for at each hour, and `bustle` how soon the next one calls.
+- **Saving.** A job is not saved. A reload keeps the money and loses the job.
+- **Tow truck and the city.** `tow_is_yours` keeps the city's tow truck away from a wreck for its first 150 s while the player is on shift, and for as long as the player has the call, up to 240 s.
+
+`trucker.test.mjs`, `taxi.test.mjs`, `tow.test.mjs` and `earnings.test.mjs`, in `tests/propriedades`, check this. `VER=1 node --test tests/propriedades/earnings.test.mjs` prints what each job pays per hour.
 
 ## Character
 

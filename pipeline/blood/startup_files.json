@@ -5,7 +5,7 @@
 "chao/longe.bin",
 "guias.bin",
 "quadras.json",
-"../data/mask.webp",
+"../data/mask.m.webp",
 "portas/fusca.bin",
 "../data/frota/fusca.bin",
 "../gente/gente.bin",
@@ -207,11 +207,9 @@
 "../arv/c/jeriva.bin",
 "../arv/c/igreja.bin",
 "../arv/c/canteiro.bin",
-"../arv/c/objetos.bin",
-"../arv/c/mesas.bin"],[],[]],"computador":[["../arv/m/arvores.bin",
+"../arv/c/objetos.bin"],[],[]],"computador":[["../arv/m/arvores.bin",
 "../arv/m/sibipiruna.bin",
 "../arv/m/jeriva.bin",
 "../arv/m/igreja.bin",
 "../arv/m/canteiro.bin",
-"../arv/m/objetos.bin",
-"../arv/m/mesas.bin"],[],[]]}
+"../arv/m/objetos.bin"],[],[]]}

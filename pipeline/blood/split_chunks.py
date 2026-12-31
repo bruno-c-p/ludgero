@@ -54,6 +54,7 @@ def split_detail():
     j, body = read_file('detalhe.bin')
     others = {int(os.path.basename(f)[:-4]): open(f, 'rb').read() for f in glob.glob(B + 'detalhe/*.bin')}
     reach = [float(x) for x in re.search(r'const ATE: \[f32; \d+\] = \[(.*?)\]', blood('detalhe.blood'))[1].split(',')]
+    opening = float(re.search(r'const STARTUP_DETAIL: f32 = ([\d.]+)', blood('detalhe.blood'))[1])
     near, parts, slot = bytearray(), [], {}
 
     for k, v in j.items():
@@ -63,7 +64,7 @@ def split_detail():
         l = q.pop('l', None)
         d = recompress((body if l is None else others[l])[q['at']:q['at'] + q['t']])
         c, target = q['c'], near
-        if distance(c) > (reach[q['k']] + 40) * MARGIN:
+        if distance(c) > (min(reach[q['k']], opening) + 40) * MARGIN:
             v = (c[0] + c[1]) // 1024, (c[4] + c[5]) // 1024
             if v not in slot:
                 slot[v] = len(parts)

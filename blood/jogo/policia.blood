@@ -21,10 +21,11 @@ pub struct Policia {
     pub soco: f32, pub tiro: f32, pub canhota: bool, acertou: bool, mirado: u32
     pub marca: u32, pub marca_t: f32
     rotas: Vec<Rota>
+    pub chases: Vec<Chase>, pub paths: Pathfinder
 }
 
 pub fn Policia.nova() -> Policia {
-    Policia { calor: 0.0, estrelas: 0, sumiu: 0.0, foge: false, preso: 0.0, fim: 0.0, motivo: 0, aviso: "", aviso_t: 0.0, vida: 100.0, paz: 9.0, dor: 0.0, arma: false, balas: 48, cd: 0.0, soco: 9.0, tiro: 9.0, canhota: false, acertou: true, mirado: 0, marca: 0, marca_t: 9.0, rotas: [] }
+    Policia { calor: 0.0, estrelas: 0, sumiu: 0.0, foge: false, preso: 0.0, fim: 0.0, motivo: 0, aviso: "", aviso_t: 0.0, vida: 100.0, paz: 9.0, dor: 0.0, arma: false, balas: 48, cd: 0.0, soco: 9.0, tiro: 9.0, canhota: false, acertou: true, mirado: 0, marca: 0, marca_t: 9.0, rotas: [], chases: [], paths: Pathfinder.idle() }
 }
 
 pub fn Jogo.avisa(mut j: Jogo, t: str) {
@@ -479,7 +480,7 @@ pub fn Jogo.persegue(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: f32) {
     let e = j.pol.estrelas.to_f32()
     if d < 55.0 && j.livre_entre([c.x, c.y + 1.0, c.z], [x, y + 1.0, z], 1.0) > 0.95 {
         let l = limita(d / 25.0, 0.0, 1.2)
-        guia(mut c, mut q, x + vx * l, z + vz * l, if de_carro { 20.0f32 + e * 4.0 + pv * 0.5 } else { 15.0f32 }, dt, true)
+        guia(mut c, mut q, x + vx * l, z + vz * l, (if de_carro { 20.0f32 + e * 4.0 + pv * 0.5 } else { 15.0f32 }) * careful(1.0f32 - c.slick), dt, true)
         return
     }
     let k = NAO
@@ -506,7 +507,7 @@ pub fn Jogo.persegue(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: f32) {
     let px = j.pol.rotas[k].pts[i * 2]
     let pz = j.pol.rotas[k].pts[i * 2 + 1]
     let dobra = modulo(volta(std.f32.atan2(j.pol.rotas[k].pts[a * 2] - px, j.pol.rotas[k].pts[a * 2 + 1] - pz) - std.f32.atan2(px - j.pol.rotas[k].pts[o * 2], pz - j.pol.rotas[k].pts[o * 2 + 1])))
-    guia(mut c, mut q, px, pz, (19.0f32 + e * 3.5) * (1.0f32 - std.f32.min(0.65, dobra * 0.55)), dt, true)
+    guia(mut c, mut q, px, pz, (19.0f32 + e * 3.5) * (1.0f32 - std.f32.min(0.65, dobra * 0.55)) * careful(1.0f32 - c.slick), dt, true)
 }
 
 pub fn Jogo.envelhece_rotas(mut j: Jogo, dt: f32) { for i in 0..j.pol.rotas.len() { j.pol.rotas[i].t -= dt } }
@@ -532,7 +533,8 @@ pub fn Jogo.ronda(mut j: Jogo, mut p: Alguem, dt: f32) -> (f32, f32, bool) {
     if j.pol.estrelas == 0 || j.pol.fim > 0.0 { return (0.0, p.yaw, false) }
     let de_carro = j.em() != .None
     let d = p.dist
-    if j.pol.estrelas >= 3 && d < 38.0 && d > 4.0 {
+    let c = j.keep_chase(p, dt)
+    if j.pol.estrelas >= 3 && d < 38.0 && d > 4.0 && j.pol.chases[c].sees {
         if p.espera < 0.0 {
             p.espera = 0.9f32 + j.vida.so.u() * 1.1
             if j.livre_entre([p.x, p.y + 1.5, p.z], [x, y + 1.2, z], 0.7) > 0.97 {
@@ -562,5 +564,7 @@ pub fn Jogo.ronda(mut j: Jogo, mut p: Alguem, dt: f32) -> (f32, f32, bool) {
         if j.pol.preso > 1.4 { j.apaga(PRESO) }
         return (0.0, a, true)
     }
-    if d > 1.2 { (if d > 90.0 { 0.0 } else { 6.3 }, a, false) } else { (0.0, a, false) }
+    if d <= 1.2 || d > 90.0 { return (0.0, a, false) }
+    let (v, b) = j.pursue(mut p, c)
+    (v, b, false)
 }

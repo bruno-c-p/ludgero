@@ -1,5 +1,5 @@
 import { GAME, VEHICLE, PERSON } from '../../game/js/readouts.js';
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import { paraTodo } from './base.mjs'; import { A, abre, anda, lugar, noJogo, toca, V } from './cidade.mjs';
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { paraTodo } from './base.mjs'; import { A, abre, anda, hideFromOfficers, lugar, noJogo, toca, V } from './cidade.mjs';
 
 let g; const com = f => noJogo((jogo, c) => { g = jogo; return f(c); });
 const ENTRA = 6, FRENTE = 0, ESQUERDA = 2, DIREITA = 3, CORRE = 4;
@@ -139,15 +139,16 @@ test('89f25a7a: descendo da moto, o primeiro quadro a pé não adianta a pose de
   assert.ok(aPe(), 'não desceu da moto'); if (v) desceuAndando++; else desceu++; assert.ok(salto < .05, `no primeiro quadro a pé a mão saltou ${(salto * 100).toFixed(0)} cm`);
 })).then(() => assert.ok(desceu && desceuAndando, `desceu de ${desceu} paradas e de ${desceuAndando} andando: o caso não prova nada`)));
 
+const ARRESTS = [{ street: [43.4, -69.9], hidden: [58, -87] }, { street: [45.5, -68.1], hidden: [60, -85] }, { street: [54.9, 16.2], hidden: [72, 39] }, { street: [73.4, -158.3], hidden: [54, -136] }];
 let acordou = 0;
-test('f6033157: quem é preso acorda em chão firme, sem nada em volta segurando os passos', () => paraTodo(2, s => s.um([[41, -28], [60, -85]]), com(l => {
-  g = abre(); g.vai(...l, 15);
-  g.e.jogo_encrenca(g.j); for (let q = 0; q < 2400 && g.n(GAME.wakeCountdown) <= 0; q++) g.passo(1 / 30); if (g.n(GAME.wakeCountdown) <= 0 || g.n(GAME.health) <= 0) return;
+test('f6033157: quem é preso acorda em chão firme, sem nada em volta segurando os passos', () => paraTodo(ARRESTS.length, s => ARRESTS[Math.floor(s.s / 7919) % ARRESTS.length], com(({ street, hidden }) => {
+  g = abre(); hideFromOfficers(street, hidden);
+  for (let q = 0; q < 1500 && g.n(GAME.wakeCountdown) <= 0; q++) g.passo(1 / 30); assert.ok(g.n(GAME.wakeCountdown) > 0 && g.n(GAME.health) > 0, `nobody was arrested at ${hidden} in 50 s`);
   for (let q = 0; g.n(GAME.wakeCountdown) > 0 && q < 600; q++) g.passo(1 / 30); g.pronto(); anda(30); acordou++;
   const [x, z] = eu(); assert.ok(Math.abs(g.n(GAME.bodyY) - g.e.jogo_altura(g.j, x, z)) < .5, 'acordou fora do chão');
   const andou = [0, 1, 2, 3].map(() => { const de = eu(); g.e.jogo_tecla(g.j, FRENTE, 1); anda(40); g.e.jogo_tecla(g.j, FRENTE, 0); anda(20); const d = dist(eu(), de); g.e.jogo_olha(g.j, Math.PI / 2, 0); return d; });
   assert.ok(Math.min(...andou) > 1, `acordou em ${x.toFixed(0)}, ${z.toFixed(0)} e andou só ${andou.map(d => d.toFixed(1))} m`);
-})).then(() => assert.ok(acordou, 'ninguém foi preso: o caso não prova nada')));
+})).then(() => assert.ok(process.env.SEMENTE || acordou >= ARRESTS.length, `only ${acordou} arrests`)));
 
 const CAMINHOES = [52, 55, 58], MEIO = { 5: [.3, .9], 6: [.3, .9], 7: [.3, .9], 52: [1.22, 3.85], 55: [1.24, 4.95], 58: [1.25, 3.55] }, meio = t => MEIO[t] || [HX[t], 1.8];
 const deLonge = (tipos, carona) => s => {

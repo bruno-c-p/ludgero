@@ -10,6 +10,7 @@ const MURO: u64 = 7
 const TELA: u64 = 8
 const LOJA: u64 = 9
 const ATE: [f32; 10] = [1500.0, 75.0, 1500.0, 160.0, 420.0, 230.0, 90.0, 500.0, 420.0, 80.0]
+const STARTUP_DETAIL: f32 = 160.0
 const TROCA: f32 = 60.0
 const LADO_PEDACO: f32 = 32.0
 
@@ -48,6 +49,7 @@ pub struct Detalhe {
     pub fora: Vec<(f32, f32)>
     copias: Vec<f32>, pub lotes: Vec<LoteSolto>, pub buf: u32
     pub peso: f32 = 1.0
+    pub startup: bool = true
     volumes: Vec<Solido>, pub tampas: Vec<(u64, Solido)>, fazendo: Vec<BlocoFazendo>
 }
 
@@ -220,9 +222,9 @@ pub fn Detalhe.traz(mut t: Detalhe, mut folhas: Folhas, m: Mundo, x: f32, z: f32
         let espera = false
         for i in 0..t.blocos.len() {
             let b = t.blocos[i]
-            let d = b.peca.caixa.longe(x, z) / (ATE[b.tipo] + 40.0)
+            let away = b.peca.caixa.longe(x, z)
             if b.peca.fase == .Pronta {
-                if d > 1.4 {
+                if away / (ATE[b.tipo] + 40.0) > 1.4 {
                     folhas.tira(b.peca.vaga)
                     let l = t.tampas.clone()
                     t.tampas.clear()
@@ -232,6 +234,7 @@ pub fn Detalhe.traz(mut t: Detalhe, mut folhas: Folhas, m: Mundo, x: f32, z: f32
                 }
                 continue
             }
+            let d = away / ((if t.startup { std.f32.min(ATE[b.tipo], STARTUP_DETAIL) } else { ATE[b.tipo] }) + 40.0)
             if d < 1.0 && !m.tem_em(b.peca.caixa.x0, b.peca.caixa.x1, b.peca.caixa.z0, b.peca.caixa.z1) { continue }
             if d < 1.0 && b.trecho.parte != NAO && t.partes_longe[b.trecho.parte].len() == 0 {
                 t.pede_parte(b.trecho.parte)
@@ -251,6 +254,18 @@ pub fn Detalhe.traz(mut t: Detalhe, mut folhas: Folhas, m: Mundo, x: f32, z: f32
         } else { t.termina(mut folhas, m) }
     }
     true
+}
+
+pub fn Detalhe.ready(t: Detalhe) -> u64 {
+    let n: u64 = 0
+    for b in t.blocos { if b.peca.fase == .Pronta { n += 1 } }
+    n
+}
+
+pub fn Detalhe.missing(t: Detalhe, x: f32, z: f32) -> u64 {
+    let n: u64 = 0
+    for b in t.blocos { if b.peca.fase != .Pronta && b.peca.caixa.longe(x, z) < ATE[b.tipo] + 40.0 { n += 1 } }
+    n
 }
 
 pub const BLOCO_ABERTO: u32 = 200000

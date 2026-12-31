@@ -513,7 +513,7 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
             c.mao = true
         } else if j.mots[i].morto(c) { j.sem_motorista(mut c, i, dt) } else if c.dono == .Transito {
             let m = j.mots[i]
-            dirige(mut c, mut m, i, vs, gente, j.ruas, j.m, j.cid.paredes, mut j.vida.so, mut j.vida.search, d < 130.0, if j.tempo_.molhado > 0.4 { 0.85 } else { 1.0 }, j.sinal, dt, mut j.perto)
+            dirige(mut c, mut m, i, vs, gente, j.ruas, j.m, j.cid.paredes, mut j.vida.so, mut j.vida.search, d < 130.0, j.sinal, dt, mut j.perto)
             j.mots[i] = m
         }
         if c.dono == .Morador && !c.morreu() {

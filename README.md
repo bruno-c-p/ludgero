@@ -24,7 +24,7 @@ Open http://localhost:8000 on a computer, with keyboard and mouse or a gamepad, 
 
 ## Playing with friends
 
-In the published version, the menu has a **Com amigos** (With friends) tab: pick a nickname and a character, create a room and send the link, or join one of the open rooms. A room holds 6 players. Everyone sees everyone else on foot and in any vehicle, you can ride along (F at a friend's car), and time and weather are shared. In a room, opening the pause menu does not stop the world. Traffic, parked cars, pedestrians, cows and police are the same for everyone, and the police only chase whoever caused trouble.
+In the published version, the menu has a **Com amigos** (With friends) tab: pick a nickname and a character, create a room and send the link, or join one of the open rooms. A room holds 32 players. Everyone sees everyone else on foot and in any vehicle, you can ride along (F at a friend's car), and time and weather are shared. In a room, opening the pause menu does not stop the world. Traffic, parked cars, pedestrians, cows and police are the same for everyone, and the police only chase whoever caused trouble.
 
 The server lives in `servidor/`: a Cloudflare Worker that serves the `game/` folder, plus one Durable Object per room. To run it locally with Node 22:
 
@@ -109,6 +109,7 @@ Terrain and satellite data are downloaded the first time. The plan to extend the
 | `embankments.py` | softens the roadside embankment where it is much steeper than the measured hill; runs once, after `street_profiles.py` |
 | `avatars.py` | packs the Rocketbox (MIT) avatars and movements into `game/gente`; needs the GLB files and Node |
 | `actions.py` | retargets the CMU action movements (BVH) to the game's skeleton and writes them to `game/gente/gente.bin`; runs after `avatars.py` and takes the BVH folder |
+| `movements.py`, `fbx.py` | adds more Rocketbox movements to `game/gente/gente.bin` straight from the FBX files; runs after `avatars.py` and takes their folder |
 | `faces.py` | adds to the output of `avatars.py` the facial expressions, where hair and beard grow, and each person's skin and hair color; runs after it and needs the Rocketbox `*_facial.fbx` files |
 | `cow.py` | generates the cow |
 
@@ -153,7 +154,7 @@ node tests/blood/lost_gpu.mjs     # an Android that loses the GPU while opening 
 node tests/blood/slow_shaders.mjs # the page stays alive while a slow GPU builds the programs one at a time, like Firefox on Windows; --touch as on a phone, --stuck when the GPU never answers
 node tests/blood/on_demand.mjs   # six scenes look the same without the programs that arrive later; OUT=<folder> keeps the photos
 node tests/blood/loading_screen.mjs # on a slow computer, the loading screen keeps changing until the game is playable, and progress never goes back (`--touch`, `--firefox`)
-node tests/startup/measure.mjs --browser=<executable> --kind=firefox   # times the startup in a real browser: screens, WebGL calls and stalls
+node tests/startup/measure.mjs --browser=<executable> --kind=firefox   # times the startup in a real browser: screens, WebGL calls and stalls; --encode compresses text, JSON and WebAssembly as the published site does, --rate=<KB/s> slows the network
 node tests/blood/benchmark.mjs    # the Benchmark button in Opções, from start to finish, on a simulated phone
 node tests/blood/academia.mjs     # two players: one trains and the other sees the muscle (with `npm run dev` in servidor/)
 node tests/blood/destroi.mjs      # a car dents, the driver is thrown out and the room sees the same (with `npm run dev` in servidor/)
@@ -229,7 +230,7 @@ Nada aqui dá direito sobre marcas, nomes de lojas ou o brasão da cidade.
 - Relevo do centro e dos morros, e cor, forma e altura de casas sem ficha: Governo de Santa Catarina, SDE/SIGSC, levantamento de 2010 a 2012.
 - Altura de outras casas sem ficha: [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), com valores ajustados.
 - Pessoas e movimentos: Microsoft Rocketbox, MIT.
-- Socos, pulos, freada, levantar do chão e nado: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), uso livre, na conversão para BVH de Bruce Hahne.
+- Socos, pulos, levantar do chão e nado: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), uso livre, na conversão para BVH de Bruce Hahne.
 - Materiais, céus e alguns objetos: ambientCG e Poly Haven, CC0. Lista completa em `game/mat/LICENCAS.csv`.
 - three.js: licença MIT.
 

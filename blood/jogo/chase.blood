@@ -1,0 +1,356 @@
+namespace jogo
+
+const CELL_WALK: f32 = 0.6
+const ACROSS: i32 = 220
+const MAX_CELLS: u64 = 16000
+const LOOKS_PER_FRAME: u64 = 220
+const EAGER: f32 = 1.3
+const TILE: f32 = 4.0
+const TILES: i32 = 64
+const FRESH: f32 = 12.0
+const GIRTH: f32 = 0.285
+const SQUEEZE: f32 = 0.25
+const LEDGE: f32 = 0.55
+const LOOK_EVERY: f32 = 0.4
+const SEES_WITHIN: f32 = 45.0
+const PLANS_WITHIN: f32 = 60.0
+const PATIENCE: f32 = 60.0
+const SNAGS: u32 = 3
+const BLOCKED: f32 = -9000.0
+const WALL: u32 = 0xFFFFFFFF
+const AROUND: [(i32, i32); 8] = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)]
+
+@derive(Copy, Eq)
+enum Plan { Straight, Route, Lost }
+
+pub struct Chase {
+    who: u32, used: f32, look: f32, retry: f32, plan: Plan
+    route: Vec<[f32; 3]>, at: u64, gx: f32, gz: f32
+    pub open: bool, pub sees: bool
+    vain: f32, resting: bool, rx: f32, rz: f32, waits: bool, snags: u32
+}
+
+@derive(Copy)
+struct Cell { i: i32, k: i32, y: f32, cost: f32, up: u32, closed: bool }
+
+@derive(Copy, Eq)
+enum Stage { Spreading, Tightening, Exhausted }
+
+struct Tile { x: i32, z: i32, since: f32, walls: Vec<u32> }
+
+pub struct Pathfinder {
+    who: u32, used: f32, since: f32, stage: Stage, goal: [f32; 3], past: u32, looks: u64
+    cells: Vec<Cell>, known: Vec<u32>, open: Vec<(f32, u32)>
+    trail: Vec<[f32; 3]>, tight: Vec<[f32; 3]>, from: u64, sure: u64, gap: u64, narrowing: bool
+    tiles: Vec<Tile>
+}
+
+pub fn Pathfinder.idle() -> Pathfinder { Pathfinder { who: 0, used: 0.0, since: -1000.0, stage: .Exhausted, goal: [0.0f32; 3], past: 0, looks: 0, cells: [], known: [], open: [], trail: [], tight: [], from: 0, sure: 0, gap: 4, narrowing: false, tiles: [] } }
+
+priv fn span(a: [f32; 3], b: [f32; 3]) -> f32 { hip(b[0] - a[0], b[2] - a[2]) }
+
+priv fn Jogo.tile_at(mut j: Jogo, x: f32, z: f32) -> u64 {
+    let i = std.f32.floor(x / TILE).to_i32()
+    let k = std.f32.floor(z / TILE).to_i32()
+    if j.pol.paths.tiles.len() == 0 { for _ in 0..TILES * TILES { j.pol.paths.tiles.push(Tile { x: 0, z: 0, since: -1000.0, walls: [] }) } }
+    let t = ((k & TILES - 1) * TILES + (i & TILES - 1)).to_u64()
+    if j.pol.paths.tiles[t].x == i && j.pol.paths.tiles[t].z == k && j.tempo - j.pol.paths.tiles[t].since < FRESH { return t }
+    j.pol.paths.looks += 4
+    j.pol.paths.tiles[t].x = i
+    j.pol.paths.tiles[t].z = k
+    j.pol.paths.tiles[t].since = j.tempo
+    j.pol.paths.tiles[t].walls.clear()
+    let (cx, cz) = ((i.to_f32() + 0.5) * TILE, (k.to_f32() + 0.5) * TILE)
+    j.cid.paredes.perto(cx, cz, TILE, mut j.perto)
+    for id in j.perto { if j.cid.paredes.l[id.to_u64()].empurra(cx, cz, TILE * 0.7072 + GIRTH).2 > 0.0 { j.pol.paths.tiles[t].walls.push(id) } }
+    t
+}
+
+priv fn Jogo.foothold(mut j: Jogo, x: f32, z: f32, y: f32, girth: f32) -> f32 {
+    j.pol.paths.looks += 1
+    let t = j.tile_at(x, z)
+    let h = j.m.pisa(x, z, y + 0.6)
+    for id in j.pol.paths.tiles[t].walls {
+        let s = j.cid.paredes.l[id.to_u64()]
+        if s.base > y + 1.7 { continue }
+        if s.topo < y + 0.4 {
+            if s.topo > h && s.empurra(x, z, 0.05).2 > 0.0 { h = s.topo }
+            continue
+        }
+        if s.empurra(x, z, girth).2 > 0.0 { return BLOCKED }
+    }
+    for v in j.carros {
+        if modulo(v.x - x) > 5.0 || modulo(v.z - z) > 5.0 || v.num == j.pol.paths.past || FROTA[v.tipo].moto || v.rapidez() >= 2.5 || y + 0.4 > v.y + FROTA[v.tipo].h || y + 1.7 < v.y { continue }
+        if v.solido().empurra(x, z, girth).2 > 0.0 { return BLOCKED }
+    }
+    h
+}
+
+priv fn Jogo.walkable(mut j: Jogo, a: [f32; 3], b: [f32; 3], stop: f32, girth: f32) -> bool {
+    let d = span(a, b)
+    let n = std.f32.ceil((d - stop) / 0.5)
+    let y = a[1]
+    let k: f32 = 1.0
+    while k <= n {
+        let t = std.f32.min(k * 0.5, d - stop) / d
+        y = j.foothold(mistura(a[0], b[0], t), mistura(a[2], b[2], t), y, girth)
+        if y == BLOCKED { return false }
+        k += 1.0
+    }
+    true
+}
+
+priv fn Pathfinder.place(s: Pathfinder, c: Cell) -> [f32; 3] { [s.goal[0] + c.i.to_f32() * CELL_WALK, c.y, s.goal[2] + c.k.to_f32() * CELL_WALK] }
+
+priv fn slot(i: i32, k: i32) -> u64 { ((k + ACROSS / 2) * ACROSS + i + ACROSS / 2).to_u64() }
+
+priv fn Jogo.plan_path(mut j: Jogo, who: u32, p: [f32; 3], goal: [f32; 3], past: u32) {
+    j.pol.paths.who = who
+    j.pol.paths.used = j.tempo
+    if past == j.pol.paths.past && span(goal, j.pol.paths.goal) < 2.0 && j.tempo - j.pol.paths.since < FRESH {
+        if j.pol.paths.stage != .Exhausted { j.pol.paths.stage = .Spreading }
+        for n in 0..j.pol.paths.cells.len() { if j.pol.paths.cells[n].closed && j.leads(n.to_u32(), p) { return } }
+        return
+    }
+    j.pol.paths.since = j.tempo
+    j.pol.paths.stage = .Spreading
+    j.pol.paths.goal = goal
+    j.pol.paths.past = past
+    j.pol.paths.cells = [Cell { i: 0, k: 0, y: goal[1], cost: 0.0, up: 0, closed: false }]
+    j.pol.paths.known = Vec.filled((ACROSS * ACROSS).to_u64(), 0)
+    j.pol.paths.known[slot(0, 0)] = 1
+    j.pol.paths.open = [(0.0, 0)]
+}
+
+priv fn Jogo.leads(mut j: Jogo, n: u32, p: [f32; 3]) -> bool {
+    let here = j.pol.paths.place(j.pol.paths.cells[n.to_u64()])
+    if modulo(here[0] - p[0]) > 0.9 || modulo(here[2] - p[2]) > 0.9 || !j.walkable(p, here, 0.0, SQUEEZE) { return false }
+    j.pol.paths.trail = [p]
+    let k = n
+    while k != 0 {
+        let q = j.pol.paths.cells[k.to_u64()]
+        j.pol.paths.trail.push(j.pol.paths.place(q))
+        k = q.up
+    }
+    j.pol.paths.trail.push(j.pol.paths.goal)
+    j.pol.paths.tight = [p]
+    j.pol.paths.from = 0
+    j.pol.paths.sure = 0
+    j.pol.paths.gap = 4
+    j.pol.paths.narrowing = false
+    j.pol.paths.stage = .Tightening
+    true
+}
+
+priv fn Jogo.spread(mut j: Jogo, p: [f32; 3]) -> Stage {
+    if j.pol.paths.open.len() == 0 || j.pol.paths.cells.len() > MAX_CELLS { return .Exhausted }
+    let (_, n) = menor(mut j.pol.paths.open)
+    let c = j.pol.paths.cells[n.to_u64()]
+    if c.closed { return .Spreading }
+    j.pol.paths.cells[n.to_u64()].closed = true
+    let here = j.pol.paths.place(c)
+    if j.leads(n, p) { return .Tightening }
+    for (di, dk) in AROUND {
+        let i = c.i + di
+        let k = c.k + dk
+        if i <= 0 - ACROSS / 2 || k <= 0 - ACROSS / 2 || i >= ACROSS / 2 || k >= ACROSS / 2 { continue }
+        let known = j.pol.paths.known[slot(i, k)]
+        if known == WALL { continue }
+        let slant = di != 0 && dk != 0
+        let cost = c.cost + CELL_WALK * (if slant { 1.4142f32 } else { 1.0f32 })
+        if known > 0 && (j.pol.paths.cells[known.to_u64() - 1].closed || j.pol.paths.cells[known.to_u64() - 1].cost <= cost) { continue }
+        let q = j.pol.paths.place(Cell { i, k, ..c })
+        let girth = if span(q, j.pol.paths.goal) < 1.3 { SQUEEZE } else { GIRTH }
+        if slant && j.foothold((here[0] + q[0]) / 2.0, (here[2] + q[2]) / 2.0, c.y, girth) == BLOCKED { continue }
+        if known == 0 {
+            let y = j.foothold(q[0], q[2], c.y, girth)
+            if y == BLOCKED {
+                j.pol.paths.known[slot(i, k)] = WALL
+                continue
+            }
+            if c.y - y > LEDGE && c.y > j.m.pisa(here[0], here[2], c.y + 0.6) + 0.1 { continue }
+            j.pol.paths.cells.push(Cell { i, k, y, cost, up: n, closed: false })
+            known = j.pol.paths.cells.len().to_u32()
+            j.pol.paths.known[slot(i, k)] = known
+        } else {
+            j.pol.paths.cells[known.to_u64() - 1].cost = cost
+            j.pol.paths.cells[known.to_u64() - 1].up = n
+        }
+        empilha(mut j.pol.paths.open, cost + span(q, p) * EAGER, known - 1)
+    }
+    .Spreading
+}
+
+priv fn Jogo.tighten(mut j: Jogo) -> bool {
+    let end = j.pol.paths.trail.len() - 1
+    let from = j.pol.paths.from
+    let sure = std.num.max(j.pol.paths.sure, from + 1)
+    let probe = std.num.min(sure + j.pol.paths.gap, end)
+    if probe > sure && j.walkable(j.pol.paths.trail[from], j.pol.paths.trail[probe], if probe == end { 1.2 } else { 0.0 }, GIRTH) {
+        j.pol.paths.sure = probe
+        j.pol.paths.gap = if j.pol.paths.narrowing { j.pol.paths.gap / 2 } else { j.pol.paths.gap * 2 }
+        if probe < end && j.pol.paths.gap > 0 { return false }
+        sure = probe
+    } else if probe > sure && j.pol.paths.gap > 1 {
+        j.pol.paths.sure = sure
+        j.pol.paths.narrowing = true
+        j.pol.paths.gap = j.pol.paths.gap / 2
+        return false
+    }
+    j.pol.paths.tight.push(j.pol.paths.trail[sure])
+    j.pol.paths.from = sure
+    j.pol.paths.sure = 0
+    j.pol.paths.gap = 4
+    j.pol.paths.narrowing = false
+    sure >= end
+}
+
+priv fn Jogo.find_path(mut j: Jogo, c: u64, p: [f32; 3]) {
+    j.pol.paths.used = j.tempo
+    j.pol.paths.looks = 0
+    while j.pol.paths.looks < LOOKS_PER_FRAME {
+        if j.pol.paths.stage == .Spreading {
+            j.pol.paths.looks += 1
+            j.pol.paths.stage = j.spread(p)
+            continue
+        }
+        if j.pol.paths.stage == .Exhausted {
+            j.pol.chases[c].plan = .Lost
+            j.pol.chases[c].retry = 4.0
+        } else {
+            if !j.tighten() { continue }
+            j.pol.chases[c].plan = .Route
+            j.pol.chases[c].retry = 1.0
+            j.pol.chases[c].at = 0
+            j.pol.chases[c].route = j.pol.paths.tight.clone()
+            j.pol.paths.stage = .Spreading
+        }
+        j.pol.chases[c].gx = j.pol.paths.goal[0]
+        j.pol.chases[c].gz = j.pol.paths.goal[2]
+        j.pol.paths.who = 0
+        return
+    }
+}
+
+priv fn Jogo.chase_of(mut j: Jogo, who: u32) -> u64 {
+    let k = NAO
+    for i in 0..j.pol.chases.len() {
+        if j.pol.chases[i].who == who {
+            j.pol.chases[i].used = j.tempo
+            return i
+        }
+        if j.tempo - j.pol.chases[i].used > 2.0 { k = i }
+    }
+    let c = Chase { who, used: j.tempo, look: 0.0, retry: 0.0, plan: .Straight, route: [], at: 0, gx: 0.0, gz: 0.0, open: false, sees: false, vain: 0.0, resting: false, rx: 0.0, rz: 0.0, waits: false, snags: 0 }
+    if k == NAO {
+        j.pol.chases.push(c)
+        return j.pol.chases.len() - 1
+    }
+    j.pol.chases[k] = c
+    k
+}
+
+priv fn Jogo.nearest_patrol_car(j: Jogo, p: Alguem) -> u64 {
+    let k = NAO
+    let near: f32 = 120.0
+    for i in 0..j.carros.len() {
+        let d = hip(j.carros[i].x - p.x, j.carros[i].z - p.z)
+        if j.carros[i].pm && d < near && j.carros[i].rapidez() < 2.5 {
+            near = d
+            k = i
+        }
+    }
+    k
+}
+
+pub fn Jogo.keep_chase(mut j: Jogo, p: Alguem, dt: f32) -> u64 {
+    let c = j.chase_of(p.id)
+    j.pol.chases[c].look -= dt
+    j.pol.chases[c].retry -= dt
+    let (x, y, z) = j.onde_esta()
+    if j.pol.chases[c].look <= 0.0 {
+        j.pol.chases[c].look = LOOK_EVERY
+        j.pol.chases[c].open = p.dist < SEES_WITHIN && j.walkable([p.x, p.y, p.z], [x, y, z], if j.em() == .None { 1.2f32 } else { 3.2f32 }, SQUEEZE)
+        j.pol.chases[c].sees = p.dist < 40.0 && j.livre_entre([p.x, p.y + 1.5, p.z], [x, y + 1.2, z], 0.7) > 0.97
+    }
+    if j.pol.chases[c].open { j.pol.chases[c].vain = 0.0 } else { j.pol.chases[c].vain += dt * (if j.pol.chases[c].plan == .Lost { 3.0f32 } else { 1.0f32 }) }
+    if !j.pol.chases[c].resting && j.pol.chases[c].vain > PATIENCE {
+        j.pol.chases[c].resting = true
+        j.pol.chases[c].plan = .Straight
+        j.pol.chases[c].retry = 0.0
+        j.pol.chases[c].rx = x
+        j.pol.chases[c].rz = z
+    } else if j.pol.chases[c].resting && (j.pol.chases[c].open || hip(x - j.pol.chases[c].rx, z - j.pol.chases[c].rz) > 8.0) {
+        j.pol.chases[c].resting = false
+        j.pol.chases[c].plan = .Straight
+        j.pol.chases[c].retry = 0.0
+        j.pol.chases[c].vain = 0.0
+    }
+    c
+}
+
+pub fn Jogo.pursue(mut j: Jogo, mut p: Alguem, c: u64) -> (f32, f32) {
+    let (x, y, z) = j.onde_esta()
+    let speed: f32 = 6.3
+    let past: u32 = match j.em() {
+        .Some(k) => j.carros[k].num
+        .None => 0
+    }
+    let straight = j.pol.chases[c].open
+    if j.pol.chases[c].resting {
+        let k = j.nearest_patrol_car(p)
+        if k == NAO { return (0.0, p.yaw) }
+        x = j.carros[k].x
+        y = j.carros[k].y
+        z = j.carros[k].z
+        speed = 2.4
+        past = j.carros[k].num
+        if hip(x - p.x, z - p.z) < 3.5 { return (0.0, p.yaw) }
+        straight = false
+    }
+    if straight {
+        j.pol.chases[c].plan = .Straight
+        j.pol.chases[c].waits = false
+        j.pol.chases[c].snags = 0
+        p.rodeio = 0.0
+        return (speed, std.f32.atan2(x - p.x, z - p.z))
+    }
+    let moved = hip(x - j.pol.chases[c].gx, z - j.pol.chases[c].gz) > 3.0
+    if j.pol.paths.who == p.id { j.find_path(c, [p.x, p.y, p.z]) } else if (j.pol.chases[c].plan == .Straight || j.pol.chases[c].retry <= 0.0 && (moved || j.pol.chases[c].plan == .Lost)) && (j.pol.paths.who == 0 || j.tempo - j.pol.paths.used > 0.5) && hip(x - p.x, z - p.z) < PLANS_WITHIN { j.plan_path(p.id, [p.x, p.y, p.z], [x, y, z], past) }
+    if j.pol.chases[c].plan != .Straight { j.pol.chases[c].waits = false }
+    if j.pol.chases[c].waits || j.pol.chases[c].resting && j.pol.chases[c].plan == .Lost { return (0.0, p.yaw) }
+    if j.pol.chases[c].plan != .Route { return (speed, std.f32.atan2(x - p.x, z - p.z)) }
+    p.rodeio = 0.0
+    let n = j.pol.chases[c].route.len()
+    if j.pol.chases[c].at == 0 {
+        let k: u64 = 1
+        for i in 2..std.num.min(n, 5) { if j.walkable([p.x, p.y, p.z], j.pol.chases[c].route[i], if i + 1 == n { 1.2 } else { 0.0 }, SQUEEZE) { k = i } }
+        j.pol.chases[c].at = k
+    }
+    let at = j.pol.chases[c].at
+    let q = j.pol.chases[c].route[at]
+    if hip(q[0] - p.x, q[2] - p.z) < 0.8 {
+        if at + 1 >= n {
+            j.pol.chases[c].plan = .Straight
+            j.pol.chases[c].look = 0.0
+            return (speed, std.f32.atan2(x - p.x, z - p.z))
+        }
+        j.pol.chases[c].at = at + 1
+        q = j.pol.chases[c].route[at + 1]
+    }
+    (speed, std.f32.atan2(q[0] - p.x, q[2] - p.z))
+}
+
+pub fn Jogo.replan(mut j: Jogo, p: Alguem) -> bool {
+    let c = j.chase_of(p.id)
+    if j.pol.chases[c].plan == .Lost || p.dist > PLANS_WITHIN { return false }
+    j.pol.chases[c].snags += 1
+    if j.pol.chases[c].snags > SNAGS {
+        j.pol.chases[c].snags = 0
+        return false
+    }
+    if j.pol.chases[c].plan == .Straight { j.pol.chases[c].waits = true }
+    j.pol.chases[c].plan = .Straight
+    j.pol.chases[c].look = 0.0
+    true
+}

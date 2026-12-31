@@ -5,7 +5,7 @@ pub const PONTOS: u64 = 110
 pub const LINHAS: u64 = 112
 pub const CORPOS: u64 = 15
 
-const NOMES_PASSO: [str; 17] = ["devagar", "anda", "anda2", "rapido", "corre", "parado", "parado2", "olha", "espera", "fala", "fala2", "fala3", "ouve", "ri", "fone", "oi", "senta"]
+const NOMES_PASSO: [str; 18] = ["devagar", "anda", "anda2", "rapido", "corre", "parado", "parado2", "olha", "espera", "fala", "fala2", "fala3", "ouve", "ri", "fone", "oi", "senta", "dispara"]
 pub const DEVAGAR: u64 = 0
 pub const CORRE_: u64 = 4
 pub const PARADO: u64 = 5
@@ -14,6 +14,8 @@ pub const OUVE: u64 = 12
 pub const RI: u64 = 13
 pub const FONE: u64 = 14
 pub const SENTA: u64 = 16
+pub const DISPARA: u64 = 17
+pub fn is_gait(k: u64) -> bool { k <= CORRE_ || k == DISPARA }
 
 pub struct Passo { pub n: u64, pub fps: f32, pub v: f32, pub hq: f32, pub q: Vec<f32>, pub r: Vec<f32> }
 
@@ -218,12 +220,13 @@ pub fn le_gente(d: [u8]) -> (Gente, Malha, Vec<u32>) {
         }
     }
     g.atos = le_atos(j, b)
+    g.finish_acts()
     g.prepara()
     (g, f, x)
 }
 
 @inline
-pub fn Gente.qual(g: Gente, av: u64, k: u64) -> u64 { if g.av[av].homem { k + 17 } else { k } }
+pub fn Gente.qual(g: Gente, av: u64, k: u64) -> u64 { if g.av[av].homem { k + NOMES_PASSO.len() } else { k } }
 
 pub fn Gente.dura(g: Gente, av: u64, k: u64) -> f32 {
     let p = g.passos[g.qual(av, k)]

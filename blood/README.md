@@ -8,7 +8,7 @@ It opens at `/blood/`. `?medir` runs through seven scenes by itself and shows th
 
 The browser only lets WebAssembly reach the GPU, the network and the keyboard through JavaScript. That is why `game/blood/ponte.js` exists, and it only relays: it calls WebGL2, fetches files, opens images and delivers key presses. Map, meshes, physics, camera, sky, shadows, what to draw and the shaders are in Blood.
 
-`game/blood/rede.js` does the downloading. Every address carries the file's hash (`game/blood/somas.js`), which is why `game/_headers` tells the device to keep the data for a year: the second visit only asks for the page and the `.js` and `.css` files. `pipeline/blood/versao.mjs` recomputes the hashes and must run whenever a file in `game/` changes; for a conflict in `somas.js` or in `?v=`, just run it again. What startup needs is requested as soon as jogo.wasm arrives, following the list in `pipeline/blood/startup_files.json`, which `pipeline/blood/startup_files.mjs` rebuilds, in three waves: the world, then streets and blocks, then photos and vehicles. The world is assembled while the last wave arrives, and so are streets and blocks on computers (`assemble`, in `jogo.blood`). On phones they wait for the end of it, so they do not add to the photos at the memory peak. Startup only waits for near blocks within 140 m of the square, the far version of `bairro` blocks within 400 m (`STARTUP_NEAR` and `STARTUP_FAR`, in `jogo.blood`) and pavement within 160 m (`STARTUP_PAVEMENT`, in `piso.blood`) and ground within 600 m (`STARTUP_GROUND`); the rest arrives while playing. After changing one of them, rebuild `startup_files.json`. The world stands still while files are missing, at startup and after a jump, so traffic does not depend on how long they take (`tests/propriedades/abertura.test.mjs`). In a room it keeps moving during a jump, because the others do not wait. Every device opens with the materials in `mat/c`, and on computers the ones in `mat/m` replace them, one at a time, after opening. Photos the game uses at a smaller size are already downloaded smaller: `pipeline/blood/small_copies.py` (materials, clothes, undergrowth and ground maps) and `pipeline/blood/models.py` (trees, church and objects) make the copies, and must run when the original changes. After `detail.mjs` or `skin.mjs`, run `pipeline/blood/split_chunks.py`, which separates what startup uses from what only appears far from the square. `world.json`, `roads.bin` and `arv/q/lista.json` belong to the JavaScript version: `pipeline/blood/world.mjs` extracts from them only what this one uses (`mundo.json`, `guias.bin` and `quadras.json`). Finally, `pipeline/blood/recompress.py` compresses every changed `.bin` better, without touching its contents.
+`game/blood/rede.js` does the downloading. Every address carries the file's hash (`game/blood/somas.js`), which is why `game/_headers` tells the device to keep the data for a year: the second visit only asks for the page and the `.js` and `.css` files. `pipeline/blood/versao.mjs` recomputes the hashes and must run whenever a file in `game/` changes; for a conflict in `somas.js` or in `?v=`, just run it again. What startup needs is requested as soon as jogo.wasm arrives, following the list in `pipeline/blood/startup_files.json`, which `pipeline/blood/startup_files.mjs` rebuilds, in three waves: the world, then streets and blocks, then photos and vehicles. The world is assembled while the last wave arrives, and so are streets and blocks on computers (`assemble`, in `jogo.blood`). On phones they wait for the end of it, so they do not add to the photos at the memory peak. Startup only waits for near blocks within 140 m of the square, the far version of `bairro` blocks within 400 m (`STARTUP_NEAR` and `STARTUP_FAR`, in `jogo.blood`) pavement within 160 m (`STARTUP_PAVEMENT`, in `piso.blood`), detail within 160 m (`STARTUP_DETAIL`, in `detalhe.blood`) and ground within 600 m (`STARTUP_GROUND`); the rest arrives while playing. After changing one of them, rebuild `startup_files.json`. The world stands still while files are missing, at startup and after a jump, so traffic does not depend on how long they take (`tests/propriedades/abertura.test.mjs`). In a room it keeps moving during a jump, because the others do not wait. Every device opens with the materials in `mat/c`, and on computers the ones in `mat/m` replace them, one at a time, after opening. Photos the game uses at a smaller size are already downloaded smaller: `pipeline/blood/small_copies.py` (materials, clothes, undergrowth and ground maps) and `pipeline/blood/models.py` (trees, church and objects) make the copies, and must run when the original changes. After `detail.mjs` or `skin.mjs`, run `pipeline/blood/split_chunks.py`, which separates what startup uses from what only appears far from the square. The mask of woods and fields opens at half the sides (`data/mask.m.webp`, made by `small_copies.py`), and the whole one replaces it once the game opens. `world.json`, `roads.bin` and `arv/q/lista.json` belong to the JavaScript version: `pipeline/blood/world.mjs` extracts from them only what this one uses (`mundo.json`, `guias.bin` and `quadras.json`). Finally, `pipeline/blood/recompress.py` compresses every changed `.bin` better, without touching its contents.
 
 On a PR, CI runs `node pipeline/blood/origins.mjs <base>`: if the PR changes something a generator in `pipeline/blood` reads and does not change the output that comes from it, the check fails and names the command that rebuilds it (the table is `pipeline/blood/origins.json`). If the change does not affect the output, put the line `Gerado-ok: <generator>: <why>` in one of the PR's commits. Two things go unseen: a change only in a module of the old game that the generator does not name in the table, and a file those modules download that the table does not list.
 
@@ -59,6 +59,7 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/parkour.blood` | getting over things: vaulting low walls, climbing walls and parked cars, and the poses with a hand on the edge |
 | `jogo/carta.blood` | the corner minimap and the street name |
 | `jogo/policia.blood` | crime, stars, patrol cars, officers, punching, pistol, health and waking up afterwards |
+| `jogo/chase.blood` | how an officer on foot gets around buildings: one search shared by all officers spreads from the player, a fixed amount per frame, and each officer follows the straightened path. An officer with no way to the player gives up, and walks back to the nearest patrol car that is standing still |
 | `jogo/rota.blood` | shortest path along the streets, used by the patrol cars |
 | `jogo/entrega.blood` | motorcycle delivery: restaurants, customer draw, deadline, tip, backpack and arrow |
 | `jogo/drone.blood` | launching, flying, returning to the hand, and the arm poses |
@@ -112,11 +113,32 @@ To add a readout, write the arm with a free number and its comment (an arm with 
 
 ## Rooms
 
-Up to 6 friends in the same city, on the server in `servidor/src/sala.js`. `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
+Up to 32 friends in the same city, on the server in `servidor/src/sala.js`. `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
 
-Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. The panel has a list (`data-sub`) with `slo` (code), `slab` (open rooms), `slcr` (create a room, or join the invite) and `sld` (the room). `mostra()` picks which one opens on joining and leaving, and draws the six slots with the look that `ola` and `chega` bring. `node tests/roda.mjs "código da sala"` checks this.
+Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. The panel has a list (`data-sub`) with `slo` (code), `slab` (open rooms), `slcr` (create a room, or join the invite) and `sld` (the room). `mostra()` picks which one opens on joining and leaving, and draws everyone in the room with the look that `ola` and `chega` bring. `node tests/roda.mjs "código da sala"` checks this.
 
 The room refuses what the game cannot do: hits from too far or too fast, a player or a car that crosses the map at once, a car taken from a distance, a flood of messages. [docs/room-limits.md](../docs/room-limits.md) has each limit and the legitimate maximum it came from. Code that moves the player without crossing the way sets `j.sala.jumped`, or the others keep seeing them where they were.
+
+### Who hears what, and how often
+
+Sending every update to everyone makes traffic grow with the square of the room. `estado()`, in `sala.js`, paces each pair of players by the distance between them:
+
+| Distance | How often one hears the other |
+|---|---|
+| up to `NEAR`, 200 m | every update |
+| up to `MIDDLE`, 900 m | about 5 per second |
+| beyond | about 1 per second, for the map and the names |
+
+- A car or person within `NEAR` of the listener arrives at once, however far its owner is.
+- Parked cars and street entities are only sent when they change, so a skipped update cannot be forgotten. `paces` keeps the ids each player is owed, and the next message to them carries the latest version of each.
+- A new car, a new driver or a new owner, and anything removed from the street, goes out at once. So does every message that is not `e`: joins, leaves, hits, kicks, explosions, time and rain.
+- Whoever leaves or hides the page has their last state delivered first (`catchUp`).
+
+None of this changes a message, so pages from before it can stay in the room. `node --test tests/propriedades/room_interest.test.mjs` checks it. `node tests/room_load.mjs --port 8787 --players 32` fills a local room with simulated players and prints the traffic. `--layout crowd` puts them all in one block, and `--ground` gives them the real height of the ground, for joining them in a browser. If the ping it prints is high with the server's processor idle, the computer is busy with something else. `X_LOCAL_OBSERVABILITY=false` turns off wrangler's tracing of each message, which slows a full room down.
+
+A friend gets a body only with their first position (`chega_pessoa`, in `rede.blood`), so whoever joins while a tab is hidden is not drawn at 0,0 when it comes back. On return, `jogo_catch_up` advances the clock by the time since the page hid or last heard the room's clock.
+
+`game/blood/name_tags.js` hides the name tags that would cover a nearer one. Anyone within 20 m always keeps theirs.
 
 Only the host changes the time and the rain. The host is whoever created the room and, while they are away, whoever has been in it the longest. A creator who returns from the same page is the host again. The server decides (`host`, in `sala.js`), ignores the message from anyone else, and tells the page in `ola`, `chega` and `tchau`.
 
@@ -222,11 +244,38 @@ With the new bits at zero the look is today's, so saved choices keep working. Wh
 - `PARTS`, in `character.js`: one line per part. The list, the strip, the keyboard and the gamepad come from it.
 - `servidor/src/sala.js`: caps `a` at 14 today and has to check each piece. That and `rede.blood` change `PROTO`, so the page and the server are published together.
 
+## Movements
+
+People move with captured clips, all in `game/gente/gente.bin`: 18 per sex with 48 bones (`NOMES_PASSO`, in `jogo/gente.blood`) and the acts with 23 bones at 30 frames per second (`NOMES_ATO`, in `jogo/atos.blood`). `python3 pipeline/actions.py <CMU folder>` writes the acts from CMU and `python3 pipeline/movements.py <Rocketbox folder>` the clips added after `avatars.py`; then run `recompress.py` on the file. Both keep whatever they do not make, so they run in any order and more than once.
+
+| Clip | Source file | License |
+| --- | --- | --- |
+| walks, jog, idle, talking, phone, waving, sitting | Microsoft Rocketbox, listed in `CLIPS` in `pipeline/avatars.py` | MIT, `game/gente/LICENSE-Rocketbox.md` |
+| `dispara` (running flat out) | Rocketbox `f_run_fast_01` and `m_run_fast_01` | MIT |
+| `freia` (stopping from a run) and `para` (from a walk) | Rocketbox `m_run_stop` and `m_walk_stop` | MIT |
+| `socos`, `pulo`, `costas`, `brucos`, `nada` | CMU 143_23, 16_01, 140_08, 139_16 and 126_10, in the BVH conversion of Bruce Hahne | free use, mocap.cs.cmu.edu |
+| `salto` (leaping while running) | CMU 49_05, same conversion | free use, mocap.cs.cmu.edu |
+
+- `salto`, `freia` and `para` also exist mirrored. The game makes the twins when it opens (`finish_acts`), so they do not travel.
+- A stop follows the ground: the frame comes from how far the body still has to go (`begin_stop` and `um_quadro`, in `jogo/atleta.blood`), and it starts with whichever twin has its legs closest to the current stride.
+- A knee bends around the thigh's own hinge (`knee_side`, in `jogo/passo.blood`). Taking the direction from where the thigh points makes the knee flip when the leg is almost straight.
+
 ## Car weight
 
 The player's tires grip less per kilo the more load they carry (`rende`, in `jogo/fisica.blood`). Under braking the weight moves to the front, in a corner it moves to the outside wheels, and the spec in `game/js/frota` decides how much: `peso` (the share that sits on the front), `cg` (the height) and `eixo` (the track). `mola` says how long it takes to get there. That is why the Onix understeers and the Opala lets its rear go without rules of their own. Narrow tires under a heavy car suffer more (`squash`, from `tw` and the total weight), and a truck's `load` counts in its weight. Traffic does not go through this calculation. The rear only slides further for someone accelerating while steering into the turn; with the steering released the car straightens itself gradually (`HANDS_OFF`). While the player steers, only the tires can straighten it, also when the handbrake is released (`drift_release.test.mjs`). `node --test tests/propriedades/peso.test.mjs` checks this, and `VER=1` shows the numbers.
 
 Every vehicle has a spec of its own: weight, share on each axle, height, springs, brakes, power and tires. In first gear `kick` is the clutch being dropped, on top of the engine. When the driven tires are asked for more than they hold and the steering is near full lock, they spin and barely grip sideways: that is how the Fusca does donuts. Loaded trucks take longer to stop. The game's own drivers do not feel any of this: their distances were tuned with the values in `traffic`, in the same spec, so a change to how a vehicle handles for the player leaves traffic as it was. `node --test tests/propriedades/handling.test.mjs` checks what the specs promise.
+
+## Wet roads
+
+`Mundo.wet` says how wet the ground is, from 0 to 1. `Mundo.soak` fills it in 60 s of rain and dries it in 75 s, and nothing else in the game changes it except a room. `WET_GRIP`, in `jogo/mundo.blood`, is the share of its dry grip that each surface keeps when soaked: 0.72 on asphalt, 0.55 on a dirt road. `Carrinho.passo` multiplies the grip under each axle by it, so the weight, the driven wheels and the brakes of each spec decide what the rain does to that vehicle. With the ground dry the factor is exactly 1. In mud the loss is smaller at walking pace, or half of the fleet could not start on an 18% climb.
+
+- **Motorcycles** also lose side grip when the player brakes or accelerates while leaning (`WET_GREED`, in `jogo/motos.blood`). The slide ends as soon as they let go.
+- **Traffic** goes slower by the square root of the grip, so its braking distances stay the ones it was tuned for, and leaves more room (`careful`, in `jogo/transito.blood`). Patrol cars slow down the same way.
+- **Rooms:** everyone fills `wet` from the rain of the host. Whoever joins cannot know since when it rains, so `oi`, `m` and `ola` carry it in `w`. `m` goes to everyone at any distance, hidden tabs included, and `jogo_catch_up` moves `wet` by the time a tab was away.
+- `Tempo.molhado` is only the look of the ground and the rain on screen, and it changes in a few seconds.
+
+`node --test tests/propriedades/wet_handling.test.mjs tests/propriedades/wet_traffic.test.mjs` checks this.
 
 ## Suspension
 
@@ -266,7 +315,7 @@ The world is cut into 512 m chunks, and the game only keeps in memory the ones a
 |---|---|---|
 | `game/blood/chao/N.bin` | terrain, ground type, woods, dirt, distance to the street and grass of one chunk | `pipeline/blood/ground_tiles.py` |
 | `game/blood/chao/longe.bin` | coarse terrain of the whole world, for what is seen far away and while the chunk has not arrived | `pipeline/blood/ground_tiles.py` |
-| `game/blood/detalhe/N.bin` | walls, wires, road markings and shops of one neighborhood | `pipeline/blood/split_chunks.py` |
+| `game/blood/detalhe/N.bin` | walls, wires, road markings and shops of one neighborhood. Everything more than 160 m from the square is here, not in `detalhe.bin`: it only draws, so the game opens without it and a jump waits for it | `pipeline/blood/split_chunks.py` |
 | `game/blood/piso/N.bin` | asphalt and sidewalk | `skin.mjs` and `split_chunks.py` |
 | `game/blood/far_plants.bin` | plants that do not stand on the ground loaded at startup. The game asks for it when it opens, a jump waits for it, and until its trunks can be hit the world stops before reaching them | `pipeline/blood/split_plants.mjs`, after `weeds.mjs` |
 

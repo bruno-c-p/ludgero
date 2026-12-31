@@ -1018,7 +1018,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
         } else { p.y = chega(p.y, chao, 14.0, dt) }
         if p.dist < 170.0 {
             p.prosa = conversa
-            let fone = j.gente.jeitos[p.lin].fone && p.faz != .Papel && !conversa
+            let fone = j.gente.jeitos[p.lin].fone && p.faz != .Papel && !conversa && p.carries == .Nothing
             if p.carries == .Cup && p.sv < 0.25 && p.faz == .Calcada { p.holds_cup(j.tempo, dt) } else if fone && p.sv > 0.25 && p.sv < 1.8 && p.dist > 22.0 { p.corpo.leva([0.0f32; 3], [-0.13, 1.56, 0.08], false, true, 0.0, 0.5, 8.0, dt) } else if p.faz != .Papel || p.sv > 0.25 { j.larga_papel(mut p.corpo, p.papel, dt) }
             if p.sv > 0.25 { p.corpo.passeia(j.gente, p.sv, dt) } else if p.faz == .Papel { j.faz_papel(mut p.corpo, p.papel, p.s, p.vez, p.id.to_f32() * 1.7 % 9.0, dt) } else if conversa { p.corpo.conversa(j.gente, p.vez, j.tempo, dt, mut j.vida.so) } else if fone { p.corpo.fixo(FONE, false, 0.0, 0.0, dt, mut j.vida.so) } else { p.corpo.para(j.gente, dt, mut j.vida.so) }
             if p.pm {

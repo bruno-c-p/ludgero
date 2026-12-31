@@ -114,8 +114,10 @@ priv fn Jogo.group_gets_up(mut j: Jogo, g: u64) {
 }
 
 pub fn Jogo.rotate_posts(mut j: Jogo) {
+    if Mass.at(j.hora) != .Quiet || j.pol.estrelas > 0 { return }
+    for s in j.accidents.scenes { if s.on { return } }
     let g = j.town.turn % GROUPS
-    if j.town.gets_up[g] == 0.0 { j.town.gets_up[g] = j.tempo + 50.0 + j.town.so.u() * 130.0 }
+    if j.town.gets_up[g] == 0.0 { j.town.gets_up[g] = j.tempo + 70.0 + j.town.so.u() * 130.0 }
     if j.tempo > j.town.gets_up[g] {
         j.town.gets_up[g] = j.tempo + 80.0 + j.town.so.u() * 140.0
         j.group_gets_up(g)

@@ -472,7 +472,7 @@ priv fn Jogo.vive_perto(mut j: Jogo, p: Alguem, dt: f32) {
     let (jeito, borda) = if p.solta == 1 { apoio_de_longe(j.m, j.cid.paredes, j.perto, j.carros, p.x, p.y, p.z, p.yaw) } else { (Passagem.Nenhum, [0.0f32; 3]) }
     let faz: Estado_ = if p.solta == 2 { .Nada } else if jeito != .Nenhum { .Passa } else if p.solta == 1 { .Ar } else if aponta { .Mira } else if p.sv > 0.25 { .Anda } else if p.prosa { .Conversa } else { .Parado }
     let friendly = p.dor > 5.0 && !(p.pm && (j.pol.estrelas > 0 || j.pol.fim > 0.0))
-    let o = Ato { faz, v: p.sv / p.s, pitch: p.aponta, soco: p.golpe, canhota: p.canhota, ocupada: p.corpo.fe > 0.1, solto: false, vez: p.vez, fone: j.gente.jeitos[p.lin].fone && p.faz != .Papel, acena: friendly && j.gente.jeitos[p.lin].acena && p.corpo.fe < 0.1 && p.corpo.fd < 0.1, dist: p.dist, dor: p.dor, dor_x: p.dor_x, dor_z: p.dor_z, tiro: p.atirou, jeito, borda }
+    let o = Ato { faz, v: p.sv / p.s, pitch: p.aponta, soco: p.golpe, canhota: p.canhota, ocupada: p.corpo.fe > 0.1, solto: false, vez: p.vez, fone: j.gente.jeitos[p.lin].fone && p.faz != .Papel, acena: j.hails(p.id) || friendly && j.gente.jeitos[p.lin].acena && p.corpo.fe < 0.1 && p.corpo.fd < 0.1, dist: if j.hails(p.id) { 1.0f32 } else { p.dist }, dor: p.dor, dor_x: p.dor_x, dor_z: p.dor_z, tiro: p.atirou, jeito, borda }
     j.povo.at[k].a.vive(j.gente, j.m, j.cid.paredes, j.perto, Pessoa { x: p.x, y: p.y, z: p.z, yaw: p.yaw, calma: p.sv < 2.2 }, o, dt, mut j.vida.so)
     for i in 0..OSSOS * 4 { j.gente.pronta[i] = j.povo.at[k].a.qf[i] }
     j.gente.pronta_r = j.povo.at[k].a.rf
@@ -1597,6 +1597,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
         capacetes(mut j)
         j.desenha_entrega()
         j.paint_carried()
+        j.draw_work()
     }
     miudezas(mut j, pl, x, z, vidro)
 }

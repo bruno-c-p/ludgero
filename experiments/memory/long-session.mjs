@@ -6,10 +6,10 @@ import { parseArgs } from 'node:util';
 import { chromium, serve } from '../webgpu/browser.mjs';
 import { ledger } from '../webgpu/play/ledger.mjs';
 
-const { values: o } = parseArgs({ options: { minutes: { type: 'string', default: '15' }, every: { type: 'string', default: '30' }, query: { type: 'string', default: 'q=0' }, renderer: { type: 'string', default: 'ANGLE (ARM, Mali-G57 MC2, OpenGL ES 3.2)' }, size: { type: 'string', default: '780x360' }, save: { type: 'string', default: path.join(import.meta.dirname, 'out') }, name: { type: 'string', default: 'session' }, browser: { type: 'string' }, throttle: { type: 'string', default: '1' }, telemetry: { type: 'boolean' }, 'no-collect': { type: 'boolean' }, stacks: { type: 'boolean' }, sampled: { type: 'boolean' }, hour: { type: 'string' }, shots: { type: 'boolean' } } });
+const { values: o } = parseArgs({ options: { minutes: { type: 'string', default: '15' }, every: { type: 'string', default: '30' }, query: { type: 'string', default: 'q=0' }, renderer: { type: 'string', default: 'ANGLE (ARM, Mali-G57 MC2, OpenGL ES 3.2)' }, size: { type: 'string', default: '780x360' }, save: { type: 'string', default: path.join(import.meta.dirname, 'out') }, name: { type: 'string', default: 'session' }, browser: { type: 'string' }, throttle: { type: 'string', default: '1' }, telemetry: { type: 'boolean' }, 'no-collect': { type: 'boolean' }, stacks: { type: 'boolean' }, sampled: { type: 'boolean' }, hour: { type: 'string' }, shots: { type: 'boolean' }, stops: { type: 'string' } } });
 const [width, height] = o.size.split('x').map(Number), rest = ms => new Promise(r => setTimeout(r, ms)), UNIT = { B: 2 ** -20, KB: 2 ** -10, MB: 1, GB: 1024 };
 const ANDROID = 'Mozilla/5.0 (Linux; Android 13; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
-const STOPS = [[60, -85], [-123, -430], [420, -640], [900, 700], [250, 1450], [-700, 900], [-1500, 1200], [-950, -150], [-400, -900], [41, -28]];
+const STOPS = o.stops ? o.stops.split(';').map(p => p.split(',').map(Number)) : [[60, -85], [-123, -430], [420, -640], [900, 700], [250, 1450], [-700, 900], [-1500, 1200], [-950, -150], [-400, -900], [41, -28]];
 
 function footprint(pid) {
   try {

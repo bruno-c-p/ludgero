@@ -5,6 +5,8 @@ const VIATURAS: [u64; 6] = [0, 1, 2, 3, 5, 6]
 const RECADOS: [str; 6] = ["", "A polícia tá de olho em ti!", "Duas estrelas. Já ligaram pra tua mãe.", "Três estrelas! Agora é tiro.", "Quatro estrelas! Chamaram Braço do Norte.", "CINCO ESTRELAS! Veio até de Tubarão!"]
 const APAGADO: f32 = 4.2
 const WALKS_IN: f32 = 90.0
+const ARMS_LENGTH: f32 = 0.8
+const OFFICER_BRAKES: f32 = 8.0
 pub const PRESO: u32 = 1
 pub const LASCOU: u32 = 2
 pub const APAGOU: u32 = 3
@@ -562,8 +564,9 @@ pub fn Jogo.ronda(mut j: Jogo, mut p: Alguem, dt: f32) -> (f32, f32, bool) {
     let (x, y, z) = j.onde_esta()
     let a = std.f32.atan2(x - p.x, z - p.z)
     p.espera -= dt
-    if j.pol.fim > 0.0 { return (0.0, p.yaw, false) }
     let d = p.dist
+    if j.em() == .None && modulo(p.y - y) < 1.7 { p.sv = std.f32.min(p.sv, std.f32.sqrt(2.0f32 * OFFICER_BRAKES * std.f32.max(0.0, d - ARMS_LENGTH))) }
+    if j.pol.fim > 0.0 { return (0.0, p.yaw, false) }
     if j.pol.estrelas == 0 || d > WALKS_IN {
         let (v, b) = j.back_to_car(mut p)
         return (v, b, false)

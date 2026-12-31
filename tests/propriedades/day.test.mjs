@@ -78,8 +78,12 @@ test('closing time sends everyone home without leaving anyone frozen', () => {
 });
 
 test('the people at the kiosk tables go home at night instead of walking against the rail', () => {
-  const g = abreJogo(); g.e.jogo_estado(g.j, 1); g.vai(3, -88, 0, 23.2); const DECK = [-3, -78], there = l => l.filter(p => near([p.x, p.z], DECK, 9)); run(g, 10); assert.ok(there(people(g)).length >= 4, 'nobody at the tables: the case proves nothing');
-  g.e.jogo_tempo(g.j, 0, 1); run(g, 40); const from = new Map(there(people(g)).map(p => [p.id, p])); run(g, 30); assert.deepEqual(there(people(g)).filter(p => from.has(p.id)).map(p => [p.id, p.does, p.x, p.z]), []);
+  const DECK = [-4, -77], there = g => people(g).filter(p => near([p.x, p.z], DECK, 6)).map(p => [p.id, p.does, p.visit]); let seated = 0; const left = [];
+  for (let night = 0; night < 6; night++) {
+    const g = abreJogo({ data: 1.79e9 + night * 86413 }); g.e.jogo_estado(g.j, 1); g.vai(1.5, -84, -.87, 22.1); for (const hour of [22.1, 23.1, .1]) { g.e.jogo_tempo(g.j, 0, hour); run(g, 20); } seated += there(g).length;
+    g.e.jogo_tempo(g.j, 0, 1); run(g, 60); const early = new Set(there(g).map(p => p[0])); run(g, 30); left.push(...there(g).filter(p => early.has(p[0])).map(p => [night, ...p]));
+  }
+  assert.ok(seated >= 12, `only ${seated} at the tables: the case proves nothing`); assert.deepEqual(left, []);
 });
 
 test('the same start gives the same town', () => { const once = () => { const g = open(SHOP.dalu, 12); run(g, 30); return people(g); }, first = once(); assert.ok(first.filter(p => p.visit).length > 2); assert.deepEqual(once(), first); });

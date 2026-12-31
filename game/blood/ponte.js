@@ -85,7 +85,6 @@ if (!qs.has('solta') && !gl.compressor) await warmCompressor(gl, p => { fence(p)
 const compressor = qs.has('solta') ? null : compressorDe(gl, gl.compressor), comprime = () => compressor ? compressor.tipo + (compressor.motivo && ` (${compressor.motivo})`) : 'não' + (semCompressao && ` (${semCompressao})`);
 /** @type {EngineExports} */
 let e;
-/** The game inside the engine: the first argument of its calls. @type {bigint} */
 let jogo;
 let som = null, sala = null, mapa = null, painel = null, comando = null, audio = null, marcas_ = []; const /** @type {any[]} */ O = [null], livre = [], texto = new TextDecoder();
 const poe = o => { const i = livre.pop() ?? O.length; O[i] = o; return i; }, tira = i => { const o = O[i]; if (i) { O[i] = null; livre.push(i); } return o; };

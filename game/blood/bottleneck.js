@@ -2,8 +2,6 @@
 import { GAME } from '../js/readouts.js';
 const wait = ms => new Promise(r => setTimeout(r, ms)), at = (sorted, q) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] ?? 0, median = l => at([...l].sort((a, b) => a - b), .5), v1 = x => x.toFixed(1).replace('.', ',');
 
-/** Four readings of the same frame, each without one more thing, become what each thing costs. Noise can make a reading smaller than the next one: it then costs nothing.
- * @param {{ all: number, noPixels: number, noTriangles: number, noDraws: number }} t */
 export function costs(t) {
   const noDraws = Math.min(t.noDraws, t.all), noTriangles = Math.min(t.all, Math.max(t.noTriangles, noDraws)), noPixels = Math.min(t.all, Math.max(t.noPixels, noTriangles));
   return { game: noDraws, calls: noTriangles - noDraws, triangles: noPixels - noTriangles, pixels: t.all - noPixels };

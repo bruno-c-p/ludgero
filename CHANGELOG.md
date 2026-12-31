@@ -32,6 +32,7 @@
 - A viatura que soltou os policiais fica parada esperando por eles, em vez de sair dando voltas vazia. Quando a perseguição acaba, eles voltam para o carro e vão embora.
 - Policial só te prende se chegar em ti de verdade: nada de prisão através da parede ou do andar de baixo.
 - Se tu se esconder no meio da quadra, a viatura para na rua mais perto e os policiais vêm a pé.
+- Policial que te prende para a um braço de distância, em vez de entrar dentro de ti.
 
 **Acidentes**
 - Carro destruído ou gente atropelada agora chama socorro: vem uma Kombi ambulância e uma viatura, com luz e sirene, e depois um guincho leva o carro embora na prancha.

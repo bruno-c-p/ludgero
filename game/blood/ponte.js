@@ -23,14 +23,16 @@ import { poupa } from './poupa.js?v=';
 import { finish, stage } from './loading.js?v=';
 import { abriu, busca, chegaram, existe, programa, received, VERSAO } from './rede.js?v=';
 import { openRecovery } from './recovery.js?v=';
+import { waitNotice } from './waiting.js?v=';
 import { compressorDe, semCompressao, warmCompressor } from './aperta.js?v=';
 window.VIVA = 1; const nasceu = performance.now(), visit = window.VISIT; visit?.mark('pagina'); try { delete sessionStorage.ludgero_volta; } catch { }
 let tela = document.getElementById('tela'); const /** @type {{ has(name: string): boolean, get(name: string): any }} */ qs = new URLSearchParams(location.search), ditos = [];
 let morreu = 0, parou = false;
 const $ = i => document.getElementById(i), falha_ = t => { finish(); $('menu').className = ''; $('loading').style.display = ''; $('load').textContent = t; $('bar').style.display = 'none'; };
-let lojas = []; const megabytes = () => `${(received() / 1e6).toFixed(1).replace('.', ',')} MB`;
+let lojas = []; const waits = waitNotice($('wait')), megabytes = () => `${(received() / 1e6).toFixed(1).replace('.', ',')} MB`;
 const diga = (i, s) => {
   if (ditos[i] === s || (parou || morreu) && i === 0) return; ditos[i] = s; if (i === 0) marca(); if (i === 4) return void ($('fps').textContent = s); if (i === 13) return void (lojas = s.split('\n').filter(Boolean).map(l => { const [x, z, ramo, nome] = l.split('\t'); return { x: +x, z: +z, ramo: +ramo, nome }; })); if (i !== 0) return painel?.diz(i, s);
+  if (window.READY) return waits(s);
   const m = /(\d+)%/.exec(s); if (m) stage('city', +m[1] / 100, megabytes()); else if (s === 'Montando as ruas') stage('streets'); else if (/^Chegando/.test(s)) stage('game', null, 'chegando a versão nova'); else if (s) falha_(s);
 };
 const SAIU = document.querySelector('script[src^="ponte.js"]')?.src.split('v=')[1] || '', DEDO = TOUCH;

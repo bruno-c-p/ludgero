@@ -8,6 +8,7 @@ const NEW_ROUTE: f32 = 8.0
 const BY_FOOT: f32 = 1.5
 const WAYS: [f32; 9] = [0.6, -0.6, 1.1, -1.1, 1.7, -1.7, 2.4, -2.4, 3.14]
 const RIDER_GIRTH: f32 = 0.36
+const BIKE_CLEARANCE: f32 = 0.42
 
 priv fn Jogo.room_for_bike(mut j: Jogo, c: Carrinho, x: f32, z: f32) -> bool {
     let y = j.m.pisa(x, z, c.y + 0.6)
@@ -18,6 +19,17 @@ priv fn Jogo.room_for_bike(mut j: Jogo, c: Carrinho, x: f32, z: f32) -> bool {
     if j.em() == .None && hip(j.eu.x - x, j.eu.z - z) < 0.75 { return false }
     for v in j.carros { if v.num != c.num && modulo(v.x - x) < 6.0 && modulo(v.z - z) < 6.0 && v.solido().empurra(x, z, RIDER_GIRTH).2 > 0.0 { return false } }
     true
+}
+
+priv fn Jogo.reaches_player(j: Jogo, c: Carrinho, yaw: f32) -> f32 {
+    if j.em() != .None { return 0.0 }
+    let (s, co) = std.f32.sin_cos(yaw)
+    let ex = j.eu.x - c.x
+    let ez = j.eu.z - c.z
+    let f = ex * s + ez * co
+    let l = ex * co - ez * s
+    if modulo(f) > FROTA[c.tipo].hz + BIKE_CLEARANCE || modulo(l) > FROTA[c.tipo].hx + 0.36 { return 0.0 }
+    if f < 0.0 { -1.0 } else { 1.0 }
 }
 
 priv fn Jogo.way_around(mut j: Jogo, c: Carrinho, toward: f32, failed: Option<f32>) -> f32 {
@@ -45,6 +57,16 @@ priv fn Jogo.way_around(mut j: Jogo, c: Carrinho, toward: f32, failed: Option<f3
 }
 
 pub fn Jogo.ride_around(mut j: Jogo, mut c: Carrinho, mut q: Motorista, wants: f32, toward: f32, dt: f32) -> bool {
+    let swing = if q.around > 0.0 { limita(volta(q.bearing - c.yaw), 0.0f32 - TURNS_BY_FOOT * dt, TURNS_BY_FOOT * dt) } else { 0.0 }
+    let side = j.reaches_player(c, c.yaw + swing)
+    if side != 0.0 && c.rapidez() < 2.5 {
+        c.volante = chega(c.volante, 0.0, 8.0, dt)
+        c.pe = limita((side * -0.6f32 - c.vf) * 1.5, -1.0, 1.0)
+        c.mao = false
+        q.around = 0.0
+        q.held = HESITATES
+        return true
+    }
     if q.around > 0.0 {
         q.around -= dt
         let e = volta(q.bearing - c.yaw)

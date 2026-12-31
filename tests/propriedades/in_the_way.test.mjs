@@ -28,3 +28,15 @@ test('cyclists in the square keep moving, also far from the player', () => {
   }
   assert.ok(seen >= 18, `only ${seen} bikes: the case proves nothing`); assert.deepEqual([...new Set(stopped)], []);
 });
+
+test('a bicycle crossing the square does not push the player who stands in its way', () => {
+  const pushed = []; let close = 0;
+  for (const [x, z, hour] of [[38, -26.5, 18], [40, -25, 17.15], [42.5, -27.2, 17.15], [44, -28.5, 18]]) {
+    let px = null, pz = null, sum = 0; stand(x, z, hour, 0, 240, g => {
+      const X = g.n(GAME.x), Z = g.n(GAME.z); if (px !== null) sum += Math.hypot(X - px, Z - pz); px = X; pz = Z;
+      if (vehicles(g).some(v => v.model >= BIKES && Math.hypot(v.x - X, v.z - Z) < 2)) close++;
+    });
+    if (sum > 1) pushed.push(`${sum.toFixed(1)} m from ${x}, ${z}`);
+  }
+  assert.ok(close > 10, `a bicycle came close in only ${close} looks: the case proves nothing`); assert.deepEqual(pushed, []);
+});

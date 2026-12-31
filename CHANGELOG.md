@@ -1,6 +1,6 @@
 # Mudanças
 
-## 0.6.0 (31/12/2026)
+## Próxima versão
 
 **Estrada pra Braço do Norte**
 - O mapa cresceu 2 km para o norte: dá para sair de São Ludgero pela Rodovia Daniel Bruning e chegar na Avenida Felipe Schmidt, já em Braço do Norte, com as ruas, os morros e as casas no lugar de verdade.
@@ -10,12 +10,23 @@
 **Conserto**
 - Passar voando num topo de morro, no máximo do carro, podia travar o jogo. Não trava mais.
 
+**Missa das 19h**
+- No fim da tarde, a partir das 18h20, quem passeia na praça começa a ir para a Igreja Matriz. Durante a missa a praça esvazia, e às 20h o povo sai pela porta e vai para casa.
+- Quem entra na igreja contigo por perto fica em pé no corredor, cada um no seu lugar, até a missa acabar.
+
+**Polícia**
+- Policial a pé que dá de cara com um prédio contorna e continua atrás de ti, em vez de ficar parado na parede.
+
 ## 0.5.0 (30/12/2026)
 
 **Garagem de verdade**
 - Agora dá para comprar carro, moto e caminhão com o dinheiro do jogo: entra no veículo, abre a oficina e vai na aba Garagem. Ele fica guardado, com tudo que tu mexer, e volta quando tu abrir o jogo de novo.
 - Mexer continua de graça, mas só o que é teu fica na garagem. Quem já tinha carro guardado não perde nenhum.
 - Na sala todo mundo começa com R$ 200. O teu dinheiro de quando joga sozinho fica guardado e volta quando tu sair.
+- O teu veículo fica na rua onde tu deixou. Abre a aba Garagem em qualquer lugar, até a pé, para trazer o que tu quiser. Quando tu recarrega o jogo, todos voltam para a garagem.
+- Batida agora fica: o estrago do que é teu continua lá até tu pagar o conserto na oficina, e quanto mais amassado, mais caro. Se queimou ou afundou, só volta a andar depois do conserto.
+- Dá para vender o que é teu. Inteiro, volta 60% do que tu pagou. Estragado, menos.
+- Os preços mudaram, para valer a pena juntar: de R$ 350, na bicicleta motorizada e na motinha elétrica, até R$ 10.700, no Omega. O que já estava na garagem continua teu, mas vende por pouco.
 
 **Abertura com menos espera**
 - O jogo baixa uns 13 MB a menos antes de abrir no computador, e uns 11 MB a menos no celular. As fotos começam menores e ganham nitidez uma a uma, com o jogo já aberto.

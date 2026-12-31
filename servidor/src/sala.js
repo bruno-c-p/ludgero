@@ -67,7 +67,13 @@ export class Sala extends DurableObject {
 
   get todos() { return this.ctx.getWebSockets().filter(w => w.readyState === 1 && w.deserializeAttachment()?.i); }
   /** @param {RoomMessage} m @param {WebSocket} [menos] */
-  manda(m, menos) { const s = JSON.stringify(m); for (const w of this.todos) if (w !== menos) try { w.send(s); } catch { } }
+  manda(m, menos, skipAway = false) { const s = JSON.stringify(m); for (const w of this.todos) if (w !== menos && !(skipAway && w.deserializeAttachment().away)) try { w.send(s); } catch { } }
+  refresh(ws, eu, known) {
+    const send = m => ws.send(JSON.stringify(m));
+    for (const [id, k] of this.carros) if (k.dono !== eu.i) send({ t: 'n', id, c: comDono(k) });
+    for (const w of this.todos) { const { i, p } = w.deserializeAttachment(); if (w !== ws && p) send({ t: 'e', i, ms: 0, p, c: [] }); }
+    this.mostra(ws, eu.i, known.filter(k => k.sabe.has(eu.i)));
+  }
 
   budget(ws) { let b = this.budgets.get(ws); if (!b) this.budgets.set(ws, b = { hits: new Map() }); return b; }
   // Every message costs 1. Past the budget they are dropped, and whoever insists is disconnected.
@@ -123,8 +129,8 @@ export class Sala extends DurableObject {
       case 'd': { const k = this.carros.get(m.id) || this.vivos.get(m.id), d = num(m.d, .2), w = k && this.todos.find(w => w.deserializeAttachment().i === k.dono); if (w && w !== ws && d && d > 0 && this.within(eu, carAt(k), GUN_RANGE) && this.hits(ws, m.id, CAR_DAMAGE, d)) w.send(JSON.stringify({ t: 'd', id: m.id, d, ...(m.l ? { l: (m.l & 0xa3000000) >>> 0 } : {}) })); return; }
       case 'bt': { const k = this.carros.get(m.id) || this.vivos.get(m.id), j = nums(m.j || [], 0, 5), w = k && j && this.todos.find(w => w.deserializeAttachment().i === k.dono); if (w && w !== ws && this.within(eu, carAt(k), GUN_RANGE)) w.send(JSON.stringify({ t: 'bt', id: m.id, de: idCarro(m.de) || '', j: [...j.slice(0, 2).map(v => Math.max(-PUSH, Math.min(PUSH, v))), j[JOLT.x], j[JOLT.z], Math.max(0, Math.min(60, j[JOLT.force]))] })); return; }
       case 'pf': { const k = this.vivos.get(m.id), v = nums([m.d, m.x, m.z], 0, 3), w = k && v && this.todos.find(w => w.deserializeAttachment().i === k.dono); if (w && w !== ws && this.within(eu, carAt(k), GUN_RANGE)) w.send(JSON.stringify({ t: 'pf', id: m.id, d: Math.max(0, Math.min(100, v[0])), x: Math.max(-30, Math.min(30, v[1])), z: Math.max(-30, Math.min(30, v[2])) })); return; }
-      case 'fora': this.visto.set(eu.i, 0); for (const [id, k] of this.carros) if (k.dono === eu.i) this.grava(id, k); return this.revisa();
-      case 's': { const p = nums(m.p || [], 0, 6); if (p) this.manda({ t: 's', i: eu.i, p }, ws); return; }
+      case 'fora': eu.away = 1; ws.serializeAttachment(eu); this.olho.delete(eu.i); this.visto.set(eu.i, 0); for (const [id, k] of this.carros) if (k.dono === eu.i) this.grava(id, k); return this.revisa();
+      case 's': { const p = nums(m.p || [], 0, 6); if (p) this.manda({ t: 's', i: eu.i, p }, ws, true); return; }
       case 'k': return this.manda({ t: 'k', i: eu.i, por: m.por | 0 }, ws);
       case 'b': { const k = this.carros.get(m.id) || this.vivos.get(m.id); if (k && k.dono === eu.i) this.manda({ t: 'b', id: m.id }, ws); return; }
       case 'pub': if (this.host !== eu.i) return; this.lista.pub = +(m.v === 1 && !!this.lista.sala && !feio(this.lista.sala)); this.guardaLista(); this.contaLista(); return this.avisa();
@@ -152,7 +158,7 @@ export class Sala extends DurableObject {
   }
 
   estado(ws, eu, m) {
-    const ms = num(m.ms, 1e12); if (ms === null) return; const p = lePessoa(m.p), sai = []; if (!p) return;
+    const ms = num(m.ms, 1e12); if (ms === null) return; const p = lePessoa(m.p), sai = [], changed = []; if (!p) return;
     const a = Date.now(), b = this.budget(ws), here = this.reached(b, eu, p, m.j === 1, a); let missed = !here;
     if (!here) { p.length = PLAYER.mount; for (const k of [PLAYER.x, PLAYER.y, PLAYER.z]) p[k] = eu.p[k]; }
     for (const bruto of (here && Array.isArray(m.c) ? m.c.slice(0, LIMITS.cars) : [])) {
@@ -164,16 +170,18 @@ export class Sala extends DurableObject {
       if (!k) { if (this.carros.size >= MAX_CARROS) { const velho = [...this.carros].find(([i, q]) => !q.mot && !i.startsWith('f-')); if (!velho) continue; this.tiraCarro(velho[0]); } this.carros.set(id, k = { c, dono: eu.i, mot: 0 }); }
       this.vivos.delete(id);
       if (toma) ws.send(JSON.stringify({ t: 'teu', id }));
-      const trocou = k.mot !== (dirige ? eu.i : 0); k.dono = eu.i; k.mot = dirige ? eu.i : 0; c[CAR.claims] = 0; k.c = c; sai.push(c);
+      const trocou = k.mot !== (dirige ? eu.i : 0); if (novo || trocou || k.dono !== eu.i) changed.push(c); k.dono = eu.i; k.mot = dirige ? eu.i : 0; c[CAR.claims] = 0; k.c = c; sai.push(c);
       if (novo || trocou || !dirige && Math.hypot(c[CAR.vx], c[CAR.vz]) < .1) this.grava(id, k);
     }
     for (const [id, k] of this.carros) if (k.mot === eu.i && !(p[PLAYER.vehicle] === id && p[PLAYER.seat] === 0)) { k.mot = 0; k.c[CAR.driving] = 0; this.grava(id, k); }
+    const back = eu.away, known = back ? [...this.vivos.values()].filter(k => k.dono !== eu.i && k.sabe.has(eu.i)) : []; delete eu.away;
     eu.p = p; ws.serializeAttachment(eu); if (missed) b.missed = true; else if (b.missed) { b.missed = false; ws.send(JSON.stringify({ t: 'acordou' })); }
     this.visto.set(eu.i, a); const /** @type {any} */ s = { t: 'e', i: eu.i, ms, p, c: sai }, u = here && nums(m.u || [], 0, 3), d = leDrone(m.d); if (u) s.u = u; if (d) s.d = d;
-    this.olha(ws, eu, p, a); const V = Array.isArray(m.v) && m.v.length ? this.cidade(ws, eu, m.v.slice(0, LIMITS.live)) : [], R = [];
+    this.olha(ws, eu, p, a); if (back) this.refresh(ws, eu, known); const V = Array.isArray(m.v) && m.v.length ? this.cidade(ws, eu, m.v.slice(0, LIMITS.live)) : [], R = [];
     if (Array.isArray(m.r)) for (const id of m.r.slice(0, LIMITS.gone)) { const k = this.vivos.get(id); if (k && k.dono === eu.i) { this.vivos.delete(id); R.push([id, k.sabe]); } }
     const base = JSON.stringify(s).slice(0, -1); for (const w of this.todos) {
       if (w === ws) continue; const e = w.deserializeAttachment(), v = [], r = R.filter(q => q[1].has(e.i)).map(q => q[0]);
+      if (e.away) { try { if (changed.length) w.send(JSON.stringify({ ...s, c: changed })); if (r.length) w.send(JSON.stringify({ t: 'some', ids: r })); } catch { } continue; }
       for (const q of V) if (q.k.sabe.has(e.i)) v.push(q.s ||= JSON.stringify(q.v)); else if (e.p && this.dista(e.p, q.k) < ENTRA) { q.k.sabe.add(e.i); v.push(JSON.stringify(q.k.v)); }
       try { w.send(base + (v.length ? `,"v":[${v}]` : '') + (r.length ? `,"r":${JSON.stringify(r)}` : '') + '}'); } catch { }
     }

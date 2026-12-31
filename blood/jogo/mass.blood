@@ -1,0 +1,42 @@
+namespace jogo
+
+const MASS_CALLS: f32 = 18.33
+const MASS_STARTS: f32 = 19.3
+const MASS_ENDS: f32 = 20.0
+const MASS_OVER: f32 = 20.5
+const CALL: f32 = 42.0
+
+pub const AISLE_SPOTS: u64 = 12
+
+@derive(Copy, Eq)
+pub enum Mass { Quiet, Gathering, Seated, Leaving }
+
+pub fn Mass.at(hour: f32) -> Mass {
+    if hour < MASS_CALLS || hour >= MASS_OVER { .Quiet } else if hour < MASS_STARTS { .Gathering } else if hour < MASS_ENDS { .Seated } else { .Leaving }
+}
+
+pub fn Mass.pull(m: Mass, usual: f32) -> f32 {
+    match m {
+        .Gathering => CALL
+        .Seated => 0.0
+        _ => usual
+    }
+}
+
+pub fn Mass.sends_home(m: Mass) -> bool { m == .Seated || m == .Leaving }
+
+pub fn aisle_spot(k: u64) -> (f32, f32) {
+    let deep = (AISLE_SPOTS / 2 - 1 - k / 2).to_f32() * 2.2
+    let side: f32 = if k % 2 == 0 { 0.8 } else { -0.8 }
+    let (x, z) = PORTA_DA_IGREJA[PORTA_DA_IGREJA.len() - 1]
+    (x - 0.6963 * deep - 0.7178 * side, z + 0.7178 * deep - 0.6963 * side)
+}
+
+pub fn Povo.free_spot(p: Povo) -> u64 {
+    for k in 0..AISLE_SPOTS {
+        let taken = false
+        for a in p.l { if a.faz == .Passeio && a.entra && a.porta > 0 && a.spot == k { taken = true } }
+        if !taken { return k }
+    }
+    NAO
+}

@@ -580,15 +580,87 @@ priv fn Jogo.vaga_livre(mut j: Jogo, tipo: u64) -> (f32, f32, f32) {
 
 /// Traz da garagem um carro guardado, para perto de quem joga. Zero enquanto o modelo dele não chegou.
 @export("jogo_traz")
-pub fn traz_da_garagem(h: u64, tipo: u32, ka: u32, kb: u32, cor: u32) -> u32 needs { placa.Pagina } {
+pub fn traz_da_garagem(h: u64, tipo: u32, ka: u32, kb: u32, cor: u32, lata: u32, wear: u32) -> u32 needs { placa.Pagina } {
     std.hot.with_box_mut<Jogo, u32>(h) { j =>
         let k = std.num.min(tipo.to_u64(), BICIS - 1)
         j.pede_carro(k)
         if !j.tem[k] { return 0 }
+        j.put_away(k)
         let (x, z, yaw) = j.vaga_livre(k)
-        let v = Carrinho { x, z, yaw, mao: true, tipo: k, cor: cor & 0xFFFFFF, ka, kb, dono: .Ninguem }
+        let v = Carrinho { x, z, yaw, mao: true, tipo: k, cor: cor & 0xFFFFFF, ka, kb, dono: .Ninguem, owned: true, lata, dano: from_thousandths(wear) }
         v.assenta(j.m, j.cid.paredes)
         j.entra_carro(v, Motorista { gente: j.vida.so.ate(9000).to_u32() + 1 })
         1
+    }
+}
+
+priv fn from_thousandths(n: u32) -> f32 { std.num.min(n, 1000).to_f32() / 1000.0 }
+
+pub fn Jogo.put_away(mut j: Jogo, tipo: u64) {
+    let i: u64 = 0
+    while i < j.carros.len() {
+        let c = j.carros[i]
+        if !c.owned || c.tipo != tipo {
+            i += 1
+            continue
+        }
+        j.carros[i].owned = false
+        if c.longe > 0 {
+            i += 1
+            continue
+        }
+        if j.dirige == .Some(i) { j.apeia_eu(i, true) }
+        if i != j.meu {
+            j.some(i)
+            continue
+        }
+        if j.embarque.tem && j.embarque.i == i { j.embarque.tem = false }
+        if j.em_cima.tem && j.em_cima.i == i { j.larga_de_cima() }
+        j.fresh_fusca()
+        i += 1
+    }
+}
+
+@export("jogo_put_away")
+pub fn put_away_from_page(h: u64, tipo: u32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.put_away(tipo.to_u64()) } }
+
+@export("jogo_owned")
+pub fn is_owned(h: u64, i: u32) -> u32 {
+    std.hot.with_box_mut<Jogo, u32>(h) { j => if i.to_u64() < j.carros.len() && j.carros[i.to_u64()].owned { 1 } else { 0 } }
+}
+
+@export("jogo_adopt")
+pub fn adopt(h: u64) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        match j.dirige {
+            .Some(i) => {
+                if j.carros[i].owned { return }
+                j.put_away(j.carros[i].tipo)
+                match j.dirige {
+                    .Some(k) => {
+                        j.carros[k].owned = true
+                        if k != j.meu { j.mots[k].fixo = 0 }
+                        j.carros[k].conserta()
+                        j.sala.conta_de_novo(j.carros[k].nid)
+                    }
+                    .None => {}
+                }
+            }
+            .None => {}
+        }
+    }
+}
+
+@export("jogo_set_damage")
+pub fn set_damage(h: u64, tipo: u32, lata: u32, wear: u32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        for i in 0..j.carros.len() {
+            if !j.carros[i].owned || j.carros[i].tipo != tipo.to_u64() { continue }
+            j.carros[i].conserta()
+            j.carros[i].lata = lata
+            j.carros[i].vista = lata
+            j.carros[i].dano = from_thousandths(wear)
+            j.sala.conta_de_novo(j.carros[i].nid)
+        }
     }
 }

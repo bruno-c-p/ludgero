@@ -60,6 +60,7 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/relato.blood` | what the page needs to know to play sound (`game/blood/som.js` uses the current game's sounds) |
 | `jogo/equilibrio.blood`, `motos.blood` | leaning, wheelies, falling and the rider's body |
 | `jogo/transito.blood`, `maneuver.blood`, `vida.blood`, `povo.blood`, `gente.blood` | traffic, parked cars and people |
+| `jogo/mass.blood` | evening Mass at the Igreja Matriz: its hours, how strongly it draws the people strolling in the square, and where they stand inside |
 | `jogo/piso.blood`, `pele.blood` | asphalt, sidewalk, curb, road markings, river and grass with the game's mesh and shaders, recorded by `pipeline/blood/skin.mjs`. The street uses the fine mesh, which in the game only exists near the viewer |
 | `jogo/noite.blood` | light from each street lamp and headlight, glow around the lamps, and eyes adapting to the dark |
 | `jogo/turnos.blood` | night programs, which draw any hour and are the ones the game opens with, and daytime ones, without the street lamp calculation, asked for in the morning and swapped one per frame |
@@ -144,7 +145,7 @@ The vehicle, wanted level, health, and current delivery are not restored.
 
 ## Workshop
 
-Tab, the wrench button on touch screens, or "Oficina" (Workshop) in the pause menu, with the car stopped. The parts are two 32-bit numbers per car (`ka` and `kb`), which travel in the room state along with the color. An original car has both at zero and goes through no extra calculation when drawn. The bits:
+Tab, the wrench button on touch screens, or "Oficina e garagem" (Workshop and garage) in the pause menu, with the car stopped. On foot it opens on the garage, for a player who owns a vehicle. The parts are two 32-bit numbers per car (`ka` and `kb`), which travel in the room state along with the color. An original car has both at zero and goes through no extra calculation when drawn. The bits:
 
 | Bits of `ka` | Meaning |
 | --- | --- |
@@ -170,14 +171,18 @@ Tab, the wrench button on touch screens, or "Oficina" (Workshop) in the pause me
 
 The spoiler and the new wheels only become meshes when the first car that uses them appears. The stereo's music is made in `game/blood/batida.js`, in a Worker, with up to 1 MB per style; it leaves memory 15 s after nobody can hear it.
 
-`game/blood/oficina.js` puts a dot over each part of the car (height, wheels, paint, glass, neon, engine, spoiler and stereo), shows the cards and settings for the chosen part, and shows the garage (each car's photo is in `gtasl_garagem_fotos`). Changing a car is free, but only a bought one stays in the garage. Keyboard and gamepad arrive through `navega()`, from `game/js/menu.js`. `jogo_parte`, read after each frame, says where each part is on screen; `jogo_oficina_vao` receives the free space between the panels, and the camera frames the whole car in it. The room server must be published together with the page: the old one rejects a modified car.
+`game/blood/oficina.js` puts a dot over each part of the car (height, wheels, paint, glass, neon, engine, spoiler and stereo), shows the cards and settings for the chosen part, and shows the garage (each car's photo is in `gtasl_garagem_fotos`). Changing a car is free, but only a bought one stays in the garage, which also repairs and sells it. Keyboard and gamepad arrive through `navega()`, from `game/js/menu.js`. `jogo_parte`, read after each frame, says where each part is on screen; `jogo_oficina_vao` receives the free space between the panels, and the camera frames the whole car in it. The room server must be published together with the page: the old one rejects a modified car.
 
-`game/blood/economy.js` owns the saved money and garage:
+`game/blood/economy.js` owns the saved money and garage, and the prices:
 
 - Both live in one record, `gtasl_economia`, so a purchase can never be charged without the car being kept. It also writes the older `gtasl_grana` and `gtasl_garagem`, which are read when the record is missing or damaged. Every car already in `gtasl_garagem` counts as bought.
-- A record from a newer version is never overwritten.
+- A record from a newer version is never overwritten. The record is version 2 since cars have `paid` (the price paid), `dents` (the bits of `lata`) and `wear` (0 to 1000). A page from version 1 opens the older keys, so it shows the right money and cars, but it cannot save over version 2: what is earned in it is lost when it closes.
+- Damage to an owned vehicle only grows in the save, until a repair is paid. A full repair costs 15% of `paid`. A sale returns 60% of `paid`, and half of that for a wreck. Both follow `paid` and not the price of today, so a price change never makes a sale worth more than the purchase. A car saved without its price counts as R$ 100.
+- `repair` and `sell` receive the price shown on the button and refuse if the damage changed since.
 - What is saved is the change in money, not the total, so two open tabs do not undo each other.
-- A room has its own money, R$ 200 for everyone, which is never saved. The solo money returns on leaving. Bought cars can be brought into a room, but not bought there.
+- A room has its own money, R$ 200 for everyone, which is never saved. The solo money returns on leaving. Bought cars can be brought into a room, but not bought, sold or repaired for money there. They arrive intact, and damage taken in a room is not saved.
+
+`game/blood/garage.js` connects that record to the street. The engine marks the vehicle itself (`Carrinho.owned`), so another one of the same model is not the player's. An owned vehicle stays where it was left, at any distance. `jogo_traz` moves it instead of making another, and after a reload every one is in the garage. Once a second, and when the page closes, `track` saves its damage. When another tab repairs or sells it, `restore` applies that here.
 
 `node tests/blood/oficina.mjs` checks the workshop with three players, with `npx wrangler dev --port 8799` running in `servidor/`.
 

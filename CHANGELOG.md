@@ -7,7 +7,9 @@
 - Quem entra na igreja contigo por perto fica em pé no corredor, cada um no seu lugar, até a missa acabar.
 
 **Polícia**
-- Policial a pé que dá de cara com um prédio contorna e continua atrás de ti, em vez de ficar parado na parede.
+- Policial a pé contorna o prédio pelo lado mais curto para chegar em ti, em vez de ficar parado na parede ou sair correndo sem rumo.
+- Se não tem como te alcançar, ele desiste depois de um tempo, e volta para a viatura se ela estiver parada. Se tu sair do lugar, ele vem de novo.
+- Com três estrelas ou mais, policial que não te enxerga vem atrás em vez de ficar mirando na parede.
 
 ## 0.5.0 (30/12/2026)
 

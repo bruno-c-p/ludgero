@@ -1,4 +1,4 @@
-import { GAME } from '../../game/js/readouts.js';
+import { GAME, PERSON } from '../../game/js/readouts.js';
 import assert from 'node:assert/strict'; import { abreJogo, le } from './base.mjs';
 export let g; export const V = (i, k) => g.e.jogo_veiculo(g.j, i, k), A = (i, k) => g.e.jogo_alguem(g.j, i, k), CAIDO = 4, CLIENTE = 8;
 export const abre = options => { g = abreJogo(options); g.e.jogo_estado(g.j, 1); g.passo(); return g; };
@@ -11,3 +11,13 @@ export const lugar = s => naRua(s.um(DO_CENTRO), s.inteiro(0, 50), s.u());
 
 export const LOJA = () => { if (!g.textos[13]) anda(20); return g.textos[13].split('\n').map(l => l.split('\t')).filter(l => l[2] === '2').map(l => [+l[0], +l[1]])[0]; };
 export const pega = () => { if (g.n(GAME.deliveryActive)) return; g.vai(...LOJA()); anda(30); toca(17); anda(3); g.e.jogo_escolhe(g.j, 200); anda(4); assert.ok(g.n(GAME.deliveryActive), 'não pegou o pedido: o caso não prova nada'); };
+
+const people = () => Array.from({ length: g.n(GAME.personCount) }, (_, i) => i);
+export const officers = () => people().filter(i => A(i, PERSON.activity) === 5 && !A(i, PERSON.simulatedBy)).map(i => ({ id: A(i, PERSON.id), x: A(i, PERSON.x), z: A(i, PERSON.z), speed: A(i, PERSON.speed) }));
+const wanted = () => { if (!g.n(GAME.stars)) g.e.jogo_encrenca(g.j); };
+export function hideFromOfficers(street, [x, z], up = 0) {
+  g.vai(...street, 0, 15);
+  for (let q = 0; q < 2700 && officers().length < 2; q++) { g.e.jogo_perdoa(g.j); wanted(); g.passo(1 / 30); }
+  assert.ok(officers().length, `no officer stepped out at ${street}: the case proves nothing`); wanted();
+  g.e.jogo_enfia(g.j, x, g.e.jogo_altura(g.j, x, z) + .1 + up, z);
+}

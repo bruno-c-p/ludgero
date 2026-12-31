@@ -923,7 +923,7 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
                 p.travou = if p.sv > 2.0 && hip(p.x - x0, p.z - z0) < p.sv * dt * 0.35 { p.travou + dt } else { 0.0f32 }
                 if p.travou > 0.4 {
                     p.travou = 0.0
-                    p.rodeio = (if j.vida.so.u() < 0.5 { -1.0f32 } else { 1.0f32 }) * (1.6f32 + j.vida.so.u() * 1.2)
+                    if p.faz == .Foge || !j.replan(p) { p.rodeio = (if j.vida.so.u() < 0.5 { -1.0f32 } else { 1.0f32 }) * (1.6f32 + j.vida.so.u() * 1.2) }
                 }
             }
         }

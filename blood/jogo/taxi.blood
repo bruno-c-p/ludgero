@@ -7,6 +7,8 @@ const TAXI_WHITE: u32 = 0xF2F2EC
 const HAIL_NEAR: f32 = 70.0
 const HAIL_FAR: f32 = 420.0
 const SHOWS_UP: f32 = 130.0
+const DOOR_FAR: f32 = 1000.0
+const JUST_SHUT: f32 = 0.5
 const HAIL_REACH: f32 = 9.0
 const GIVES_UP: f32 = 150.0
 const DROP_REACH: f32 = 13.0
@@ -32,11 +34,58 @@ pub struct Fare {
     pub row: u32 = 0
 }
 
-const PLACES: [(str, f32, f32); 15] = [
-    ("pra Matriz", 13.6, 24.0), ("pro Becker", 590.9, -332.7), ("pro Econômico", 540.9, -62.3), ("pro Medeiros", -532.3, 360.6), ("pra Mercearia Dois Irmãos", -275.4, 994.0),
-    ("pra Copobras", -457.1, -322.8), ("pra Moldurarte", -557.7, -578.8), ("pra Pizzaria Dalu", 41.6, -195.8), ("pra Pizzaria Açoriana", 198.5, 55.4), ("pro Bar Menegasso", -519.8, 245.4),
-    ("pro cemitério", 448.7, 55.1), ("pra Encosta do Sol", -142.3, 1384.0), ("pro estádio", -306.6, 1307.4), ("pro museu", -473.2, -317.3), ("pra praça da Sagrada Família", -277.8, 323.8),
+const LANDMARKS: [(str, f32, f32); 6] = [
+    ("pra Matriz", 13.6, 24.0), ("pro cemitério", 448.7, 55.1), ("pra Encosta do Sol", -142.3, 1384.0),
+    ("pro estádio", -306.6, 1307.4), ("pro museu", -473.2, -317.3), ("pra praça da Sagrada Família", -277.8, 323.8),
 ]
+
+@derive(Copy)
+pub struct Demand { pub from: Option<[Place; 2]> = .None, pub to: Option<[Place; 2]> = .None, pub often: f32 = 0.0 }
+
+pub fn demand_at(hour: f32) -> Demand {
+    if hour >= 5.5 && hour < 8.5 { Demand { to: .Some([.School, .Works]), often: 0.8 } } else if hour >= 11.3 && hour < 13.7 { Demand { to: .Some([.Restaurant, .School]), often: 0.5 } } else if hour >= 16.6 && hour < 18.6 { Demand { from: .Some([.Works, .School]), often: 0.6 } } else if hour >= 18.6 && hour < 20.5 { Demand { to: .Some([.Restaurant, .Bar]), often: 0.5 } } else if hour >= 20.5 || hour < 3.0 { Demand { from: .Some([.Bar, .Restaurant]), often: 0.85 } } else { Demand { to: .Some([.Shop, .Gym]), often: 0.35 } }
+}
+
+priv fn feminine(name: str) -> bool {
+    for start in ["Pizz", "Lanch", "Merc", "Bode", "Loja", "APAE", "EEB", "Copo", "Reci", "Recal", "MYB"] { if name.starts_with(start) { return true } }
+    false
+}
+
+priv fn Jogo.door_for(mut j: Jogo, kinds: [Place; 2], x: f32, z: f32, near: f32, far: f32, leaving: bool) -> u64 {
+    j.resolve_gates()
+    let found = NAO
+    let n: f32 = 0.0
+    for k in 0..DOORS.len() {
+        if DOORS[k].kind != kinds[0] && DOORS[k].kind != kinds[1] { continue }
+        let h = j.town.gates[k].hours
+        let just_shut = if j.hora < JUST_SHUT { j.hora + 24.0 - JUST_SHUT } else { j.hora - JUST_SHUT }
+        if !h.open_at(j.hora) && !(leaving && h.open_at(just_shut)) { continue }
+        let (px, pz, _, _) = j.ruas.ruas[j.town.gates[k].road].em(j.town.gates[k].d)
+        let e = hip(px - x, pz - z)
+        if e < near || e > far { continue }
+        n += 1.0
+        if j.vida.so.u() * n < 1.0 { found = k }
+    }
+    found
+}
+
+priv fn Jogo.beside_door(mut j: Jogo, k: u64) -> Option<Address> {
+    let g = j.town.gates[k]
+    let r = j.ruas.ruas[g.road]
+    let o = (r.larg / 2.0 + 1.15) * g.side
+    for along in [7.0f32, -7.0, 10.0, -10.0, 14.0, -14.0, 19.0, -19.0] {
+        if g.d + along < 6.0 || g.d + along > r.len - 6.0 { continue }
+        let (x, z, tx, tz) = r.em(g.d + along)
+        let (px, pz) = (x - tz * o, z + tx * o)
+        let floor = j.m.piso(px, pz)
+        if floor == 5 || floor == 6 || floor >= 1 && floor <= 3 { continue }
+        let y = j.m.pisa(px, pz, ALTO)
+        j.cid.paredes.perto(px, pz, 0.6, mut j.perto)
+        if j.cid.paredes.ocupa(j.perto, px, pz, 0.5, y + 0.3, y + 1.8) { continue }
+        return .Some(Address { x: px, z: pz, yaw: std.f32.atan2(tz * g.side, 0.0f32 - tx * g.side), street: DOORS[k].name.clone(), meters: 0.0 })
+    }
+    .None
+}
 
 pub fn put_stand(mut l: Vec<Ponto>) { l.push(Ponto { id: STAND_ID, x: STAND.1, z: STAND.2, r: 4.0, ramo: .Trabalho, nome: STAND.0.clone() }) }
 
@@ -91,12 +140,19 @@ pub fn Jogo.rides_with(j: Jogo, id: u32) -> bool { id != 0 && id == j.work.fare.
 
 pub fn Jogo.hails(j: Jogo, id: u32) -> bool { id != 0 && id == j.work.fare.id && j.work.fare.ride == .Hail }
 
-priv fn Jogo.closing_time(j: Jogo) -> bool { j.hora > 22.5 || j.hora < 3.0 }
+priv fn Jogo.next_wait(mut j: Jogo) -> f32 { (3.0f32 + j.vida.so.u() * 6.0) / limita(if j.hora >= 20.5 || j.hora < 2.5 { 1.3f32 } else { bustle(j.hora) }, 0.35, 1.3) }
 
 priv fn Jogo.bring_fare(mut j: Jogo, c: Carrinho) {
     let (x, z) = (j.work.fare.x, j.work.fare.z)
     j.work.fare.id = 0
     if hip(c.x - x, c.z - z) > SHOWS_UP { return }
+    let (s, co) = std.f32.sin_cos(j.work.fare.yaw)
+    for step in [0.0f32, 1.3, -1.3, 2.6, -2.6] {
+        if j.povo.someone_at(x + co * step, z - s * step, 0.9) { continue }
+        x += co * step
+        z -= s * step
+        break
+    }
     let id = j.nova_pessoa(x, z)
     if id == 0 { return }
     let k = j.povo.l.len() - 1
@@ -109,27 +165,58 @@ priv fn Jogo.bring_fare(mut j: Jogo, c: Carrinho) {
 priv fn Jogo.find_fare(mut j: Jogo, i: u64) {
     let c = j.carros[i]
     j.work.fare.wait = 1.0
-    let (from, found) = match j.draw_door(c.x, c.z, HAIL_NEAR, HAIL_FAR + j.work.fare.tried.to_f32() * 60.0, 1100.0) {
-        .Some(d) => (d, true)
-        .None => (Door {}, false)
-    }
     j.work.fare.tried = std.num.min(j.work.fare.tried + 1, 20)
-    if !found || (j.visto(from.x, from.z) && hip(from.x - c.x, from.z - c.z) < 150.0) { return }
+    let demand = demand_at(j.hora)
+    let usual = j.vida.so.u() < demand.often
+    let from = Address {}
+    let door = NAO
+    match demand.from {
+        .Some(kinds) => if usual { door = j.door_for(kinds, c.x, c.z, 45.0, DOOR_FAR, true) }
+        .None => {}
+    }
+    if door != NAO {
+        match j.beside_door(door) {
+            .Some(d) => from = d
+            .None => door = NAO
+        }
+    }
+    if door == NAO {
+        match j.draw_door(c.x, c.z, HAIL_NEAR, HAIL_FAR + j.work.fare.tried.to_f32() * 60.0, 1100.0) {
+            .Some(d) => from = d
+            .None => return
+        }
+    }
+    if j.visto(from.x, from.z) && hip(from.x - c.x, from.z - c.z) < 150.0 && (door == NAO || j.work.fare.tried < 6) { return }
     let (to_x, to_z) = (0.0f32, 0.0f32)
     let place = ""
     let meters: f32 = 0.0
-    if j.vida.so.u() < 0.5 {
-        for _ in 0..4u64 {
-            let p = PLACES[j.vida.so.ate(PLACES.len())]
-            let e = hip(p.1 - from.x, p.2 - from.z)
-            if e < 350.0 || e > 1300.0 { continue }
-            meters = j.road_meters(from.x, from.z, p.1, p.2)
-            if meters > 2600.0 { continue }
+    match demand.to {
+        .Some(kinds) => if usual {
+            let k = j.door_for(kinds, from.x, from.z, 350.0, 1400.0, false)
+            if k != NAO {
+                let g = j.town.gates[k]
+                let r = j.ruas.ruas[g.road]
+                let (x, z, tx, tz) = r.em(g.d)
+                let o = (r.larg / 2.0 + 1.15) * g.side
+                to_x = x - tz * o
+                to_z = z + tx * o
+                place = "${if feminine(DOORS[k].name) { "pra" } else { "pro" }} ${DOORS[k].name}"
+            }
+        }
+        .None => {}
+    }
+    if place == "" && !asleep(j.hora) && j.vida.so.u() < 0.2 {
+        let p = LANDMARKS[j.vida.so.ate(LANDMARKS.len())]
+        let e = hip(p.1 - from.x, p.2 - from.z)
+        if e > 350.0 && e < 1300.0 {
             place = p.0.clone()
             to_x = p.1
             to_z = p.2
-            break
         }
+    }
+    if place != "" {
+        meters = j.road_meters(from.x, from.z, to_x, to_z)
+        if meters > 2600.0 { place = "" }
     }
     if place == "" {
         match j.draw_door(from.x, from.z, 380.0, 1200.0, 2600.0) {
@@ -142,8 +229,10 @@ priv fn Jogo.find_fare(mut j: Jogo, i: u64) {
             .None => return
         }
     }
+    let party = door != NAO && (DOORS[door].kind == .Bar || DOORS[door].kind == .Restaurant) && (j.hora >= 20.5 || j.hora < 3.0)
     let luck = j.vida.so.u()
-    let mood: Mood = if j.closing_time() && luck < 0.6 { .Tipsy } else if luck < 0.25 { .Hurry } else if luck < 0.45 { .Queasy } else { .Plain }
+    let late_for_work = j.hora >= 5.5 && j.hora < 8.5
+    let mood: Mood = if party && luck < 0.7 { .Tipsy } else if luck < (if late_for_work { 0.5f32 } else { 0.25f32 }) { .Hurry } else if luck < 0.6 && luck > 0.4 { .Queasy } else { .Plain }
     let (tx, tz, _) = j.curb(to_x, to_z, 0.0, 0.9)
     let due = (meters / FARE_PACE + FARE_SLACK) * (if mood == .Hurry { 0.85f32 } else { 1.0f32 })
     let row = j.work.fare.row
@@ -151,7 +240,7 @@ priv fn Jogo.find_fare(mut j: Jogo, i: u64) {
     j.work.pay = j.wage(fare_pay(meters))
     j.fresh_care()
     j.guide_to(from.x, from.z)
-    j.avisa("Alguém chama na ${j.work.fare.street}.")
+    j.avisa("Alguém chama ${if door != NAO && !feminine(j.work.fare.street) { "no" } else { "na" }} ${j.work.fare.street}.")
 }
 
 pub fn Jogo.drop_fare(mut j: Jogo, scared: bool) {
@@ -180,7 +269,8 @@ pub fn Jogo.drop_fare(mut j: Jogo, scared: bool) {
         j.povo.l[k] = p
     }
     let row = j.work.fare.row
-    j.work.fare = Fare { row, wait: if j.closing_time() { 2.0f32 } else { 4.0f32 + j.vida.so.u() * 6.0 } }
+    let wait = j.next_wait()
+    j.work.fare = Fare { row, wait }
     j.work.pay = 0
     j.clear_target()
 }

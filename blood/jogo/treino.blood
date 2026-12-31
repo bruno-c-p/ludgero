@@ -41,7 +41,7 @@ pub fn Jogo.treinando(j: Jogo) -> bool { j.treino.k != NAO }
 pub fn poe_academias(mut l: Vec<Ponto>) {
     for i in 0..ESTACOES.len() {
         let e = ESTACOES[i]
-        l.push(Ponto { id: 500 + i.to_u32(), x: e.x, z: e.z, r: AO_ALCANCE, ramo: .Academia, nome: e.onde.clone() })
+        l.push(Ponto { id: 500 + i.to_u32(), x: e.x, z: e.z, r: AO_ALCANCE, ramo: .Academia, nome: e.onde.clone(), hours: hours_of(.Academia, e.onde) })
     }
 }
 

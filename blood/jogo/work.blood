@@ -30,6 +30,7 @@ pub fn put_workplaces(mut l: Vec<Ponto>) {
     put_gates(mut l)
     put_stand(mut l)
     put_yard(mut l)
+    for i in 0..l.len() { if l[i].ramo == .Trabalho { l[i].hours = hours_of(.Trabalho, l[i].nome) } }
 }
 
 pub fn Jogo.put_work(j: Jogo, mut l: Vec<Opcao>, p: Ponto) {
@@ -72,7 +73,7 @@ priv fn Jogo.ask_again(mut j: Jogo, dt: f32) {
     if j.work.asks <= 0.0 { return }
     j.work.asks -= dt
     let (i, code) = (j.work.asked_at, j.work.asked_code)
-    if i >= j.pontos.len() || j.ent.on || !j.pode_usar() || hip(j.pontos[i].x - j.eu.x, j.pontos[i].z - j.eu.z) > 15.0 {
+    if i >= j.pontos.len() || j.ent.on || !j.pode_usar() || !j.serves(i) || hip(j.pontos[i].x - j.eu.x, j.pontos[i].z - j.eu.z) > 15.0 {
         j.work.asks = 0.0
         return
     }
@@ -198,7 +199,7 @@ pub fn Jogo.lend(mut j: Jogo, model: u64, color: u32, x: f32, z: f32, to: Option
         j.numero_carro += 1
         let v = Carrinho { x: px, z: pz, yaw, mao: true, tipo: model, cor: color, dono: .Ninguem, num: j.numero_carro }
         v.assenta(j.m, j.cid.paredes)
-        if !j.fits(v) || room > 0.0 && !j.fits(v.ahead(room)) { continue }
+        if !j.fits(v) || room > 0.0 && (!j.fits(v.ahead(room)) || !j.fits(v.ahead(0.0f32 - room))) { continue }
         j.entra_carro(v, Motorista { gente: j.vida.so.ate(9000).to_u32() + 1 })
         return j.carros.len() - 1
     } }
@@ -314,7 +315,7 @@ pub fn Jogo.work_marks(j: Jogo, mut l: Vec<f32>) {
         if j.work.guided { for v in [j.work.x, j.work.z, TARGET_MARK] { l.push(v) } }
         return
     }
-    for p in j.pontos { if p.ramo == .Trabalho { for v in [p.x, p.z, START_MARK + (p.id / 20 - 35).to_f32()] { l.push(v) } } }
+    for p in j.pontos { if p.ramo == .Trabalho && p.hours.open_at(j.hora) { for v in [p.x, p.z, START_MARK + (p.id / 20 - 35).to_f32()] { l.push(v) } } }
 }
 
 pub fn Jogo.near_place(j: Jogo, x: f32, z: f32) -> bool {

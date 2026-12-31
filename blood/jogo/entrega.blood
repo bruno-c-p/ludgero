@@ -47,7 +47,7 @@ pub fn Jogo.atende_entrega(mut j: Jogo, i: u64, codigo: u32) {
 }
 
 pub fn Jogo.marcas_da_entrega(j: Jogo, mut l: Vec<f32>) {
-    if j.ent.on { for v in [j.ent.x, j.ent.z, 91.0] { l.push(v) } } else { for p in j.pontos { if p.ramo == .Restaurante { for v in [p.x, p.z, 90.0] { l.push(v) } } } }
+    if j.ent.on { for v in [j.ent.x, j.ent.z, 91.0] { l.push(v) } } else { for p in j.pontos { if p.ramo == .Restaurante && p.hours.open_at(j.hora) { for v in [p.x, p.z, 90.0] { l.push(v) } } } }
 }
 
 /// Para conferir de fora: 60 tem pedido, 61 e 62 onde o cliente espera, 63 segundos que restam, 64 estado da comida, 65 entregas feitas, 66 dinheiro,
@@ -69,9 +69,9 @@ pub fn Jogo.mede_entrega(j: Jogo, k: u32) -> f64 {
     }).to_f64()
 }
 
-pub struct Door { pub x: f32 = 0.0, pub z: f32 = 0.0, pub yaw: f32 = 0.0, pub street: str = "", pub meters: f32 = 0.0 }
+pub struct Address { pub x: f32 = 0.0, pub z: f32 = 0.0, pub yaw: f32 = 0.0, pub street: str = "", pub meters: f32 = 0.0 }
 
-pub fn Jogo.draw_door(mut j: Jogo, cx: f32, cz: f32, near: f32, far: f32, longest: f32) -> Option<Door> {
+pub fn Jogo.draw_door(mut j: Jogo, cx: f32, cz: f32, near: f32, far: f32, longest: f32) -> Option<Address> {
     let contas: u64 = 0
     for _ in 0..400u64 {
         if contas >= 6 { break }
@@ -93,7 +93,7 @@ pub fn Jogo.draw_door(mut j: Jogo, cx: f32, cz: f32, near: f32, far: f32, longes
         let anda: f32 = hip(l[0] - cx, l[1] - cz)
         for q in 1..l.len() / 2 { anda += hip(l[q * 2] - l[q * 2 - 2], l[q * 2 + 1] - l[q * 2 - 1]) }
         if anda > longest { continue }
-        return .Some(Door { x: px, z: pz, yaw: std.f32.atan2(tz * lado, 0.0f32 - tx * lado), street: r.nome.clone(), meters: anda })
+        return .Some(Address { x: px, z: pz, yaw: std.f32.atan2(tz * lado, 0.0f32 - tx * lado), street: r.nome.clone(), meters: anda })
     }
     .None
 }

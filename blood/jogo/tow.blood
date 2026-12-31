@@ -11,6 +11,7 @@ const HOOK_SIDE: f32 = 4.2
 const HOOK_GAP: f32 = 7.0
 const YARD_REACH: f32 = 16.0
 const ROOM_TO_PASS: f32 = 7.3
+const WAITS_BEHIND: f32 = 5.0
 const TOO_LATE: f32 = 240.0
 
 @derive(Copy, Eq)
@@ -131,7 +132,8 @@ pub fn Jogo.drop_call(mut j: Jogo) {
     if w != NAO && j.mots[w].towed > 0 { j.set_down(w) }
     let left = if j.work.call.real || w == NAO { j.work.call.left } else { j.work.call.car }
     if left != j.work.call.left { j.forget_left() }
-    j.work.call = Call { left, wait: 5.0f32 + j.vida.so.u() * 6.0 }
+    let wait = (4.0f32 + j.vida.so.u() * 6.0) / limita(traffic_flow(j.hora), 0.4, 1.3)
+    j.work.call = Call { left, wait }
     j.work.pay = 0
     j.clear_target()
 }
@@ -219,8 +221,9 @@ pub fn Jogo.step_tow(mut j: Jogo, i: u64, feel: Feel, dt: f32) {
             let near = hip(dx, dz) < 20.0
             let either_end = j.work.call.real && hip(dx, dz) < FROTA[TOW_TRUCK].hz + FROTA[v.tipo].hz + 3.0
             let lined = either_end || near && behind > -1.5 && behind < HOOK_GAP && aside < HOOK_SIDE
-            j.work.hold = if lined && still { j.work.hold + dt } else { 0.0 }
-            hint = if !near { "" } else if lined { "Segura aí..." } else if j.work.call.real { "Encosta no carro batido" } else if behind < -1.5 { "Passa e para na frente dele" } else if aside >= HOOK_SIDE { "Alinha a traseira com o carro" } else { "Chega de ré mais perto" }
+            let blocked = near && j.car_between(i, w)
+            j.work.hold = if lined && still && !blocked { j.work.hold + dt } else { 0.0 }
+            hint = if !near { "" } else if lined && blocked { "Tem carro no meio" } else if lined { "Segura aí..." } else if j.work.call.real { "Encosta no carro batido" } else if behind < -1.5 { "Passa e para na frente dele" } else if aside >= HOOK_SIDE { "Alinha a traseira com o carro" } else { "Chega de ré mais perto" }
             if j.work.hold > 1.0 {
                 j.hook_up(w, i)
                 j.work.hold = 0.0
@@ -246,11 +249,13 @@ pub fn Jogo.step_tow(mut j: Jogo, i: u64, feel: Feel, dt: f32) {
             j.hurt_care(tow_loss(feel, dt), dt, "O carro balançou na prancha.", "Bateu com o carro dos outros em cima!")
             let there = still && hip(c.x - j.work.x, c.z - j.work.z) < YARD_REACH
             j.work.hold = if there { j.work.hold + dt } else { 0.0 }
-            if j.work.hold > 0.8 {
+            let full = there && j.car_behind(i, w)
+            if there && full { hint = "Espera liberar atrás" }
+            if j.work.hold > (if full { WAITS_BEHIND } else { 0.8f32 }) {
                 j.work.hold = 0.0
                 j.work.call.stage = .Lowering
                 j.work.call.t = 0.0
-                j.mots[w].hook = [0.0f32, 0.0, 0.0f32 - FROTA[TOW_TRUCK].hz - FROTA[j.carros[w].tipo].hz - 1.0, j.mots[w].hook[3]]
+                j.mots[w].hook = if full { [j.yard_side(c) * (FROTA[TOW_TRUCK].hx + FROTA[j.carros[w].tipo].hx + 0.5), 0.0, 0.0f32 - 1.5, j.mots[w].hook[3]] } else { [0.0f32, 0.0, 0.0f32 - FROTA[TOW_TRUCK].hz - FROTA[j.carros[w].tipo].hz - 1.0, j.mots[w].hook[3]] }
             }
         }
         .Lowering => {
@@ -265,6 +270,37 @@ pub fn Jogo.step_tow(mut j: Jogo, i: u64, feel: Feel, dt: f32) {
         .Idle => {}
     }
     j.write_tow_card(i, driving, hint)
+}
+
+priv fn Jogo.car_between(j: Jogo, i: u64, w: u64) -> bool {
+    let (a, b) = (j.carros[i], j.carros[w])
+    let (dx, dz) = (b.x - a.x, b.z - a.z)
+    let far = std.f32.max(0.1, hip(dx, dz))
+    for k in 0..j.carros.len() {
+        if k == i || k == w { continue }
+        let (x, z) = (j.carros[k].x - a.x, j.carros[k].z - a.z)
+        let along = (x * dx + z * dz) / far
+        if along > FROTA[a.tipo].hz * 0.6 && along < far - 1.0 && modulo(x * dz - z * dx) / far < 1.3 { return true }
+    }
+    false
+}
+
+priv fn Jogo.car_behind(j: Jogo, i: u64, w: u64) -> bool {
+    let c = j.carros[i]
+    let (s, co) = std.f32.sin_cos(c.yaw)
+    let reach = FROTA[c.tipo].hz + FROTA[j.carros[w].tipo].hz * 2.0 + 1.5
+    for k in 0..j.carros.len() {
+        if k == i || k == w { continue }
+        let (x, z) = (j.carros[k].x - c.x, j.carros[k].z - c.z)
+        let back = 0.0f32 - (x * s + z * co)
+        if back > 0.0 && back < reach + FROTA[j.carros[k].tipo].hz && modulo(x * co - z * s) < 1.9 { return true }
+    }
+    false
+}
+
+priv fn Jogo.yard_side(j: Jogo, c: Carrinho) -> f32 {
+    let (s, co) = std.f32.sin_cos(c.yaw)
+    if (YARD.1 - c.x) * co - (YARD.2 - c.z) * s > 0.0 { 1.0 } else { -1.0 }
 }
 
 pub fn Jogo.hook_speed(j: Jogo, w: u64) -> f32 { if j.work.trade == .Tow && j.work.call.stage == .Lowering && j.carros[w].num == j.work.call.car { -1.0 } else { 1.0 } }

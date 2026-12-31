@@ -8,6 +8,15 @@
 - **Taxista:** começa no ponto da praça. Alguém acena na calçada, entra no carro e diz pra onde vai. A corrida é pela distância, com gorjeta pra quem leva ligeiro e sem susto. Tem gente com pressa, gente que enjoa e, quando os bares fecham, gente que tomou umas.
 - **Guincheiro:** o guincho fica na Mecânica Ideal. O rádio passa um carro quebrado ou batido, tu para na frente dele, espera subir na prancha e leva pra oficina. Batida de verdade na rua também vira chamado, e o outro guincho da cidade espera por ti.
 - Com veículo teu, comprado, o serviço paga 15% a mais.
+- Os serviços seguem o horário da cidade. A expedição das firmas abre das 6h às 19h e não manda carga pra lugar fechado. O táxi roda a noite toda: de manhã é gente indo pra escola e pra firma, de noite é gente saindo do bar. O guincho começa turno das 7h às 22h, e quem já está nele recebe chamado até de madrugada.
+
+**A cidade tem horário**
+- Comércio abre e fecha. Mercado abre às 8h, bar vai até de madrugada, restaurante serve almoço e janta, e academia abre cedo e no fim do dia. Fechado, o balcão avisa a hora em que abre.
+- Tem entrega só em restaurante aberto. De madrugada, a Lanchonete da SC-108 e a Loja do posto continuam abertas.
+- Gente entra e sai do comércio: enche o restaurante no almoço, o mercado no fim da tarde e o bar à noite.
+- Na entrada e na saída da aula, os pais esperam no portão da escola. Fábrica tem gente chegando e saindo no turno.
+- De manhã e no fim da tarde tem mais carro na avenida e nas estradas das fábricas. Depois da meia-noite a rua fica quase vazia.
+- As janelas das casas vão se apagando com a noite, e loja fechada baixa a porta de aço.
 
 **Ir direto pelo mapa**
 - Ir direto pra um comércio ou uma academia te deixa na porta ou no balcão, de frente pra ele, já podendo usar. Antes tu chegava a 5 m, longe demais pra comprar na maioria deles, e no Bar da esquina do outro lado da cerca.

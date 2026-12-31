@@ -15,9 +15,9 @@ export function ligaPainel({ nomes, avisa, balcao, guardaForma }) {
   $('balcaox').onclick = () => balcao.fecha();
   linhas.addEventListener('click', v => { const b = v.target.closest('button'); if (b) escolhe([...linhas.children].indexOf(b)); });
   function mostraBalcao(t) {
-    const [cab, ...resto] = t.split('\n'), [sim, nome] = cab.split('\t'); const antes = aberto; aberto = sim === '1'; lista = resto.map(l => { const [codigo, nome, preco] = l.split('\t'); return { codigo: +codigo, nome, preco: +preco }; });
+    const [cab, ...resto] = t.split('\n'), [sim, nome, , closed] = cab.split('\t'); const antes = aberto; aberto = sim === '1'; lista = resto.map(l => { const [codigo, nome, preco] = l.split('\t'); return { codigo: +codigo, nome, preco: +preco }; });
     const so = !aberto && lista.length === 1 ? lista[0].nome : '';
-    $('chega').hidden = !nome || aberto; if (nome) { $('chegan').textContent = so ? `${so} (${nome})` : nome; usa.children[1].textContent = aberto ? 'Fechar' : so || 'Ver'; usa.children[2].textContent = aberto || so ? '' : nome; } usa.classList.toggle('tem', !!nome); classe(document.body, 'nobalcao', aberto); classe($('grana'), 'perto', !!nome);
+    $('chega').hidden = !nome || aberto; if (nome) { $('chegan').textContent = closed ? `${nome}. ${closed}` : so ? `${so} (${nome})` : nome; usa.children[1].textContent = aberto ? 'Fechar' : closed ? 'Fechado' : so || 'Ver'; usa.children[2].textContent = aberto || so ? '' : nome; } usa.classList.toggle('tem', !!nome); classe(document.body, 'nobalcao', aberto); classe($('grana'), 'perto', !!nome);
     quadro.hidden = !aberto; if (!aberto) return; if (!antes) foco = 0; $('balcaon').textContent = nome;
     linhas.replaceChildren(...lista.map((o, i) => { const b = document.createElement('button'), k = document.createElement('kbd'), n = document.createElement('span'), p = document.createElement('b'); b.type = 'button'; b.className = 'item'; k.className = 'so-tecla'; k.textContent = i + 1; n.textContent = o.nome; p.textContent = o.preco ? reais(o.preco) : ''; b.append(k, n, p); return b; })); destaca();
   }

@@ -4,6 +4,8 @@ const GATES: u64 = 6
 const GATE_ID: u32 = 700
 const OFFERS: u64 = 3
 const FAR_AWAY: f32 = 1.0e9
+const FIRST_SHOP: u64 = 7
+const LAST_SHOP: u64 = 10
 const UNLOAD: f32 = 3.0
 const DOCK_REACH: f32 = 16.0
 const HARD_BRAKE: f32 = 3.6
@@ -49,6 +51,19 @@ pub struct Freight { pub cargo: u64 = 0, pub to: u64 = 0, pub pay: u32 = 0, pub 
 
 pub struct Desk { pub gate: u64 = NAO, key: u64 = NAO, pub offers: Vec<Freight> = [], pub models: [u64; 2] = [NAO, NAO], look: f32 = 0.0 }
 
+priv fn dock_hours(k: u64) -> Hours { hours_of(if k >= FIRST_SHOP && k <= LAST_SHOP { .Loja } else { .Trabalho }, DOCKS[k].0) }
+
+priv fn Cargo.receiver(c: Cargo, hour: f32, mut so: Sorte, taken: Vec<Freight>, cargo: u64) -> u64 {
+    let first = so.ate(4)
+    for n in 0..4u64 {
+        let to = c.to[(first + n) % 4]
+        let again = false
+        for o in taken { if o.cargo == cargo && o.to == to { again = true } }
+        if !again && dock_hours(to).open_at(hour) { return to }
+    }
+    NAO
+}
+
 pub struct Haul { cargo: u64 = 0, to: u64 = 0, meters: f32 = 0.0, said: i32 = -1 }
 
 pub fn put_gates(mut l: Vec<Ponto>) { for k in 0..GATES { l.push(Ponto { id: GATE_ID + k.to_u32(), x: DOCKS[k].1, z: DOCKS[k].2, r: 4.0, ramo: .Trabalho, nome: "Expedição da ${DOCKS[k].0}" }) } }
@@ -83,10 +98,11 @@ pub fn Jogo.mind_desk(mut j: Jogo, dt: f32) {
     let mine: Vec<u64> = []
     for k in 0..CARGOS.len() { if CARGOS[k].gate == gate { mine.push(k) } }
     let first = so.ate(mine.len())
-    for n in 0..OFFERS {
+    for n in 0..OFFERS * 2 {
+        if offers.len() >= OFFERS { break }
         let cargo = mine[(first + n) % mine.len()]
-        let to = CARGOS[cargo].to[so.ate(4)]
-        for o in offers { if o.cargo == cargo && o.to == to { to = CARGOS[cargo].to[(so.ate(4) + 1) % 4] } }
+        let to = CARGOS[cargo].receiver(j.hora, mut so, offers, cargo)
+        if to == NAO { continue }
         let meters = j.road_meters(DOCKS[gate].1, DOCKS[gate].2, DOCKS[to].1, DOCKS[to].2)
         offers.push(Freight { cargo, to, meters, pay: freight_pay(meters, CARGOS[cargo].rate) })
         let m = lent_truck(CARGOS[cargo].weight)
@@ -191,5 +207,24 @@ test "every cargo leaves from its gate to somewhere else, in a truck the company
     for c in CARGOS {
         assert c.gate < GATES && FROTA[lent_truck(c.weight)].load >= c.weight
         for t in c.to { assert t != c.gate && t < DOCKS.len() }
+    }
+}
+
+test "a gate that is open always has somewhere open to send a load, and never a closed shop" {
+    for q in 0..96u64 {
+        let hour = q.to_f32() / 4.0
+        for gate in 0..GATES {
+            if !dock_hours(gate).open_at(hour) { continue }
+            let found = false
+            for k in 0..CARGOS.len() {
+                if CARGOS[k].gate != gate { continue }
+                let so = Sorte.de(q, k)
+                let to = CARGOS[k].receiver(hour, mut so, [], k)
+                if to == NAO { continue }
+                found = true
+                assert dock_hours(to).open_at(hour)
+            }
+            assert found
+        }
     }
 }

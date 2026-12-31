@@ -3,13 +3,13 @@ namespace jogo
 @derive(Copy, Eq)
 pub enum Ramo { Bar, Loja, Restaurante, Academia, Outro, Trabalho }
 
-pub struct Ponto { pub id: u32 = 0, pub x: f32, pub z: f32, pub r: f32, pub ramo: Ramo, pub nome: str }
+pub struct Ponto { pub id: u32 = 0, pub x: f32, pub z: f32, pub r: f32, pub ramo: Ramo, pub nome: str, pub hours: Hours = Hours {} }
 
 pub struct Opcao { pub codigo: u32, pub nome: str, pub preco: i32 = 0 }
 
 pub struct Balcao {
     pub perto: u64 = NAO, pub aberto: bool = false
-    olha: f32 = 0.0
+    olha: f32 = 0.0, served: bool = true
     pub muda: bool = true, pub mapa: bool = true
     vez: u32 = 0
 }
@@ -56,7 +56,7 @@ const PORTAS_ABERTAS: [(Ramo, str, f32, f32, f32); 22] = [
 
 pub fn pontos_da_cidade() -> Vec<Ponto> {
     let l: Vec<Ponto> = []
-    for p in PORTAS_ABERTAS { l.push(Ponto { id: l.len().to_u32() + 1, x: p.2, z: p.3, r: p.4, ramo: p.0, nome: p.1.clone() }) }
+    for p in PORTAS_ABERTAS { l.push(Ponto { id: l.len().to_u32() + 1, x: p.2, z: p.3, r: p.4, ramo: p.0, nome: p.1.clone(), hours: hours_of(p.0, p.1) }) }
     poe_academias(mut l)
     put_workplaces(mut l)
     l
@@ -109,6 +109,7 @@ pub fn Jogo.pode_usar(j: Jogo) -> bool {
 
 pub fn Jogo.opcoes_do_ponto(j: Jogo, i: u64) -> Vec<Opcao> {
     let l: Vec<Opcao> = []
+    if !j.serves(i) { return l }
     let p = j.pontos[i]
     if p.ramo == .Academia { j.poe_treino(mut l, p) } else if p.ramo == .Trabalho { j.put_work(mut l, p) } else {
         poe_bebidas(mut l, p.ramo)
@@ -161,6 +162,10 @@ pub fn Jogo.usa_ponto(mut j: Jogo) -> bool {
     }
     let i = j.balcao.perto
     if i == NAO || !j.pode_usar() { return false }
+    if !j.serves(i) {
+        j.turn_away(i)
+        return true
+    }
     let l = j.opcoes_do_ponto(i)
     if l.len() == 0 { return false }
     if l.len() == 1 { j.escolhe(i, l[0].codigo) } else { j.balcao.aberto = true }
@@ -183,9 +188,11 @@ pub fn Jogo.anda_balcao(mut j: Jogo, dt: f32) {
                 qual = i
             }
         }
-        if qual != NAO && j.opcoes_do_ponto(qual).len() == 0 { qual = NAO }
+        if qual != NAO && j.serves(qual) && j.opcoes_do_ponto(qual).len() == 0 { qual = NAO }
     }
-    if qual == j.balcao.perto { return }
+    let serves = qual == NAO || j.serves(qual)
+    if qual == j.balcao.perto && serves == j.balcao.served { return }
+    j.balcao.served = serves
     j.fecha_balcao()
     j.balcao.perto = qual
     j.balcao.muda = true
@@ -205,7 +212,7 @@ pub fn Jogo.mostra_balcao(mut j: Jogo) needs { placa.Pagina } {
         placa.Pagina.texto(12, "")
         return
     }
-    let t = "${if j.balcao.aberto { "1" } else { "0" }}\t${j.pontos[i].nome}\t${j.grana}"
+    let t = "${if j.balcao.aberto { "1" } else { "0" }}\t${j.pontos[i].nome}\t${j.grana}${if j.serves(i) { "" } else { "\t${j.closed_text(i)}" }}"
     let l = j.opcoes_do_ponto(i)
     if j.balcao.aberto || l.len() == 1 { for o in l { t.push("\n${o.codigo}\t${o.nome}\t${o.preco}") } }
     placa.Pagina.texto(12, t)

@@ -73,6 +73,10 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/equilibrio.blood`, `motos.blood` | leaning, wheelies, falling and the rider's body |
 | `jogo/transito.blood`, `maneuver.blood`, `vida.blood`, `povo.blood`, `gente.blood` | traffic, parked cars and people |
 | `jogo/mass.blood` | evening Mass at the Igreja Matriz: its hours, how strongly it draws the people strolling in the square, and where they stand inside |
+| `jogo/hours.blood` | opening hours of every shop, what a closed counter says, and where deliveries are still open |
+| `jogo/visits.blood` | the day of the town: how many people each door draws at each hour, how they walk in, stand and leave, and how busy streets and traffic are. People come from the walkers that already exist, with a small allowance on top. It has its own random numbers, so a visitor never changes what the others do. Everything follows from the hour and the rain, so a room needs no message for it |
+| `jogo/doorsteps.blood` | the walk from the sidewalk to each door and where people stand there, worked out with the engine's own collision by `pipeline/blood/doorsteps.mjs`. Run it again when a shop point or the walls around it change |
+| `jogo/windows.blood` | how many windows are lit and how many shops have the shutter up at each hour. The wall shader reads it from two uniforms |
 | `jogo/piso.blood`, `pele.blood` | asphalt, sidewalk, curb, road markings, river and grass with the game's mesh and shaders, recorded by `pipeline/blood/skin.mjs`. The street uses the fine mesh, which in the game only exists near the viewer |
 | `jogo/noite.blood` | light from each street lamp and headlight, glow around the lamps, and eyes adapting to the dark |
 | `jogo/turnos.blood` | night programs, which draw any hour and are the ones the game opens with, and daytime ones, without the street lamp calculation, asked for in the morning and swapped one per frame |
@@ -227,6 +231,8 @@ A job starts at a `Ponto` with `Ramo.Trabalho` and runs in `j.work`, one at a ti
 - **Care.** `Jogo.feel` turns the vehicle's motion into a crash, a braking and a cornering force. Each job has its own limits: `cargo_loss`, `ride_loss` and `tow_loss`.
 - **Pay** comes from the route between the two ends, never from the distance driven. It is paid once, in the function that ends the trip.
 - **What ends a job without pay:** a wreck, an arrest, leaving the vehicle, joining a room, and any move of more than 25 m in one frame, which covers the garage, the map and the way out of a stuck spot.
+- **Hours** come from `hours_of`, the table the shops use. Factory gates open from 6:00 to 19:00 and offer no load for a place that is closed at that moment; a place that closes while the truck is on the way still receives it. The taxi stand never closes. The workshop starts shifts from 7:00 to 22:00, and a shift that is running goes on at any hour. A closed place still lets a player end the job they are on.
+- **Fares follow the town.** `demand_at` says which doors of `doorsteps.blood` people leave or head for at each hour, and `bustle` how soon the next one calls.
 - **Saving.** A job is not saved. A reload keeps the money and loses the job.
 - **Tow truck and the city.** `tow_is_yours` keeps the city's tow truck away from a wreck for its first 150 s while the player is on shift, and for as long as the player has the call, up to 240 s.
 

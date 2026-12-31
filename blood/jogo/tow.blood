@@ -7,7 +7,7 @@ const CALL_FAR: f32 = 1500.0
 const CALL_LONGEST: f32 = 2600.0
 const BREAKS_DOWN: f32 = 260.0
 const HEAD_START: f32 = 150.0
-const HOOK_SIDE: f32 = 3.4
+const HOOK_SIDE: f32 = 4.2
 const HOOK_GAP: f32 = 7.0
 const YARD_REACH: f32 = 16.0
 const ROOM_TO_PASS: f32 = 7.3
@@ -18,7 +18,7 @@ pub enum Haulage { Idle, Going, Loading, Hauling, Lowering }
 
 pub struct Call {
     pub stage: Haulage = .Idle, pub car: u32 = 0, pub x: f32 = 0.0, pub z: f32 = 0.0, yaw: f32 = 0.0, street: str = "", crash: bool = false
-    real: bool = false, wait: f32 = 4.0, t: f32 = 0.0, pub left: u32 = 0
+    real: bool = false, wait: f32 = 4.0, t: f32 = 0.0, passed: u32 = 0, pub left: u32 = 0
 }
 
 pub fn put_yard(mut l: Vec<Ponto>) { l.push(Ponto { id: YARD_ID, x: YARD.1, z: YARD.2, r: 4.0, ramo: .Trabalho, nome: "Guincho da ${YARD.0}" }) }
@@ -29,16 +29,13 @@ pub fn tow_total(pay: u32, care: f32) -> u32 { (pay.to_f32() * (0.5f32 + 0.5 * c
 
 pub fn Jogo.put_tow(j: Jogo, mut l: Vec<Opcao>) { l.push(Opcao { codigo: WORK, nome: "Começar o turno no guincho" }) }
 
-pub fn Jogo.take_tow(mut j: Jogo) {
+pub fn Jogo.take_tow(mut j: Jogo, i: u64) {
     let truck = NAO
     for k in 0..j.carros.len() { if j.carros[k].tipo == TOW_TRUCK && j.came_in(k, YARD.1, YARD.2) && (truck == NAO || j.carros[k].owned) { truck = k } }
     let lent = truck == NAO
     if lent {
-        if !j.tem[TOW_TRUCK] {
-            j.avisa("O guincho está voltando pra oficina. Tenta de novo.")
-            return
-        }
-        truck = j.lend(TOW_TRUCK, TOW_YELLOW, YARD.1, YARD.2)
+        if j.on_its_way(TOW_TRUCK, i, WORK, "O guincho já vem.") { return }
+        truck = j.lend(TOW_TRUCK, TOW_YELLOW, YARD.1, YARD.2, .None)
         if truck == NAO {
             j.avisa("A rua está cheia, não tem onde encostar o guincho.")
             return
@@ -68,8 +65,8 @@ priv fn Jogo.wreck_in_town(j: Jogo) -> u64 {
     NAO
 }
 
-priv fn Jogo.take_call(mut j: Jogo) {
-    j.work.call.wait = 1.0
+priv fn Jogo.take_call(mut j: Jogo, i: u64) {
+    j.work.call.wait = 0.4
     let left = j.work.call.left
     let w = j.wreck_in_town()
     if w != NAO {
@@ -82,6 +79,10 @@ priv fn Jogo.take_call(mut j: Jogo) {
             .Some(d) => {
                 let (road, _, _) = j.ruas.perto_de_carro(d.x, d.z)
                 if road == NAO || j.ruas.ruas[road].larg < ROOM_TO_PASS { return }
+                if j.work.call.passed < 6 && !j.lies_ahead(i, d.x, d.z) {
+                    j.work.call.passed += 1
+                    return
+                }
                 let (x, z, yaw) = j.curb(d.x, d.z, 0.0, 0.9)
                 j.work.call = Call { stage: .Going, x, z, yaw, street: d.street.clone(), crash: j.vida.so.u() < 0.5, left }
             }
@@ -94,6 +95,15 @@ priv fn Jogo.take_call(mut j: Jogo) {
     j.guide_to(x, z)
     let place = if j.work.call.street == "" { "perto dali" } else { "na ${j.work.call.street}" }
     j.avisa(if j.work.call.crash { "Rádio: carro batido $place." } else { "Rádio: carro quebrado $place." })
+}
+
+priv fn Jogo.lies_ahead(j: Jogo, i: u64, x: f32, z: f32) -> bool {
+    let c = j.carros[i]
+    let l = j.ruas.rota(c.x, c.z, x, z)
+    let n: u64 = 0
+    while n + 3 < l.len() && hip(l[n] - c.x, l[n + 1] - c.z) < 10.0 { n += 2 }
+    let (s, co) = std.f32.sin_cos(c.yaw)
+    n + 1 < l.len() && (l[n] - c.x) * s + (l[n + 1] - c.z) * co > 0.0
 }
 
 priv fn Jogo.leave_broken_car(mut j: Jogo) {
@@ -163,7 +173,7 @@ pub fn Jogo.step_tow(mut j: Jogo, i: u64, feel: Feel, dt: f32) {
     let still = driving && c.rapidez() < 0.5
     if j.work.call.stage == .Idle {
         j.work.call.wait -= dt
-        if j.work.call.wait <= 0.0 && driving { j.take_call() }
+        if j.work.call.wait <= 0.0 && driving { j.take_call(i) }
         j.work.card = if driving { "Guincho livre|Esperando chamado no rádio|||" } else { "Guincho livre|Volta pro guincho|||" }
         return
     }
@@ -171,7 +181,7 @@ pub fn Jogo.step_tow(mut j: Jogo, i: u64, feel: Feel, dt: f32) {
     let w = if j.work.call.car == 0 { NAO } else { j.unit(j.work.call.car) }
     if j.work.call.car == 0 {
         if j.wreck_in_town() != NAO {
-            j.take_call()
+            j.take_call(i)
             return
         }
         if hip(c.x - j.work.call.x, c.z - j.work.call.z) < BREAKS_DOWN { j.leave_broken_car() }
@@ -197,7 +207,7 @@ pub fn Jogo.step_tow(mut j: Jogo, i: u64, feel: Feel, dt: f32) {
     match j.work.call.stage {
         .Going => {
             let v = j.carros[w]
-            if hip(v.x - j.work.call.x, v.z - j.work.call.z) > 4.0 {
+            if hip(v.x - j.work.call.x, v.z - j.work.call.z) > 2.0 {
                 j.work.call.x = v.x
                 j.work.call.z = v.z
                 j.guide_to(v.x, v.z)

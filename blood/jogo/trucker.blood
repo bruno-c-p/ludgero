@@ -120,11 +120,8 @@ pub fn Jogo.take_freight(mut j: Jogo, i: u64, n: u64) {
     let lent = truck == NAO
     if lent {
         let model = lent_truck(cargo.weight)
-        if !j.tem[model] {
-            j.avisa("O caminhão da firma está chegando. Tenta de novo.")
-            return
-        }
-        truck = j.lend(model, COMPANY_WHITE, x, z)
+        if j.on_its_way(model, i, WORK + n.to_u32(), "O caminhão da firma já vem.") { return }
+        truck = j.lend(model, COMPANY_WHITE, x, z, .Some([DOCKS[o.to].1, DOCKS[o.to].2]))
         if truck == NAO {
             j.avisa("A rua está cheia, não deu pra encostar o caminhão.")
             return

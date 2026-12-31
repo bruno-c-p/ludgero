@@ -12,6 +12,7 @@ const GIVES_UP: f32 = 150.0
 const DROP_REACH: f32 = 13.0
 const FARE_PACE: f32 = 10.0
 const FARE_SLACK: f32 = 25.0
+const CALMS_DOWN: f32 = 0.003
 const COMPLAINT: f32 = 0.45
 const T_OPEN: f32 = 0.45
 const T_SIT: f32 = 0.85
@@ -65,7 +66,7 @@ priv fn line_for(mood: Mood, place: str, night: bool, wet: bool, k: u64) -> str 
 
 pub fn Jogo.put_taxi(j: Jogo, mut l: Vec<Opcao>) { l.push(Opcao { codigo: WORK, nome: "Começar o turno no táxi" }) }
 
-pub fn Jogo.take_taxi(mut j: Jogo) {
+pub fn Jogo.take_taxi(mut j: Jogo, i: u64) {
     let taxi = NAO
     for k in 0..j.carros.len() {
         let f = FROTA[j.carros[k].tipo]
@@ -73,11 +74,8 @@ pub fn Jogo.take_taxi(mut j: Jogo) {
     }
     let lent = taxi == NAO
     if lent {
-        if !j.tem[SANTANA] {
-            j.avisa("O táxi está voltando pro ponto. Tenta de novo.")
-            return
-        }
-        taxi = j.lend(SANTANA, TAXI_WHITE, STAND.1, STAND.2)
+        if j.on_its_way(SANTANA, i, WORK, "O táxi do ponto já vem.") { return }
+        taxi = j.lend(SANTANA, TAXI_WHITE, STAND.1, STAND.2, .None)
         if taxi == NAO {
             j.avisa("O ponto está cheio, não tem onde encostar o táxi.")
             return
@@ -207,7 +205,7 @@ priv fn Jogo.pay_fare(mut j: Jogo) {
 
 pub fn ride_loss(feel: Feel, mood: Mood, dt: f32) -> f32 {
     let delicate: f32 = if mood == .Queasy { 1.7 } else if mood == .Hurry { 0.7 } else { 1.0 }
-    (std.f32.max(0.0, feel.crash - 0.09) * 0.8 + (std.f32.max(0.0, feel.brake - 5.0) * 0.06 + std.f32.max(0.0, feel.lean - 4.6) * 0.09) * dt) * delicate
+    (std.f32.max(0.0, feel.crash - 0.09) * 0.8 + (std.f32.max(0.0, feel.brake - 6.0) * 0.05 + std.f32.max(0.0, feel.lean - 5.2) * 0.08) * dt) * delicate
 }
 
 pub fn Jogo.step_taxi(mut j: Jogo, i: u64, feel: Feel, dt: f32) {
@@ -361,6 +359,7 @@ priv fn Jogo.ride_on(mut j: Jogo, i: u64, feel: Feel, ready: bool, dt: f32) {
     let c = j.carros[i]
     j.work.fare.left -= dt
     j.hurt_care(ride_loss(feel, j.work.fare.mood, dt), dt, "“Ô, vai com calma aí!”", "“Tás louco? Quase me mata!”")
+    j.work.care = std.f32.min(1.0, j.work.care + dt * CALMS_DOWN)
     if j.work.fare.left < -90.0 {
         j.lose_fare(false, "“Chega, vou a pé!” O passageiro desceu sem pagar.")
         return
@@ -398,6 +397,6 @@ test "a smooth quick ride earns a tip, a late one does not, and a rough one brin
 
 test "calm driving never bothers a passenger, and the queasy one feels more" {
     assert ride_loss(Feel { brake: 3.5, lean: 3.5 }, .Queasy, 1.0) == 0.0
-    let hard = Feel { brake: 7.0, lean: 6.0 }
+    let hard = Feel { brake: 8.0, lean: 6.5 }
     assert ride_loss(hard, .Queasy, 1.0) > ride_loss(hard, .Plain, 1.0)
 }

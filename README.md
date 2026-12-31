@@ -4,7 +4,7 @@
 
 **[Play in the browser](https://ludgero.bruno-cardozo-pereira.workers.dev)**
 
-A 3D open world in the browser, built on the real map of São Ludgero (Santa Catarina, Brazil). Streets, buildings, river and terrain come from real data. It is a free sandbox: walk, drive, explore and, if you like, deliver food by motorcycle for the restaurants. It has police, traffic, Brazilian cars and motorcycles, bicycles, and rooms for playing with friends. [CHANGELOG.md](CHANGELOG.md) lists what changed in each version, in Portuguese, for players. [PADRAO.md](PADRAO.md) holds the style conventions, and [CONTRIBUTING.md](CONTRIBUTING.md) the language policy and the glossary.
+A 3D open world in the browser, built on the real map of São Ludgero (Santa Catarina, Brazil). Streets, buildings, river and terrain come from real data. It is a free sandbox: walk, drive, explore and, if you like, deliver food by motorcycle, haul freight, drive a taxi or run the tow truck. It has police, traffic, Brazilian cars and motorcycles, bicycles, and rooms for playing with friends. [CHANGELOG.md](CHANGELOG.md) lists what changed in each version, in Portuguese, for players. [PADRAO.md](PADRAO.md) holds the style conventions, and [CONTRIBUTING.md](CONTRIBUTING.md) the language policy and the glossary.
 
 The game is played in Brazilian Portuguese. This documentation quotes menu labels as they appear on screen.
 

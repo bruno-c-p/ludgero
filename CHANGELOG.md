@@ -2,6 +2,13 @@
 
 ## Próxima versão
 
+**Três serviços novos: caminhoneiro, taxista e guincheiro**
+- Agora dá pra ganhar a vida de quatro jeitos. Os pontos aparecem no mapa como Trabalho, e os serviços valem no jogo sozinho.
+- **Caminhoneiro:** pega um frete na expedição da Copobras, da Moldurarte, da Nutricol, da Recalplast, da Packform ou da Andriani e leva até um mercado, outra firma ou Braço do Norte. A firma empresta o caminhão. Freada forte, curva rápida e batida estragam a carga, e carga estragada paga menos. Espelho quebra bem mais fácil que fardo de plástico.
+- **Taxista:** começa no ponto da praça. Alguém acena na calçada, entra no carro e diz pra onde vai. A corrida é pela distância, com gorjeta pra quem leva ligeiro e sem susto. Tem gente com pressa, gente que enjoa e, quando os bares fecham, gente que tomou umas.
+- **Guincheiro:** o guincho fica na Mecânica Ideal. O rádio passa um carro quebrado ou batido, tu para na frente dele, espera subir na prancha e leva pra oficina. Batida de verdade na rua também vira chamado, e o outro guincho da cidade espera por ti.
+- Com veículo teu, comprado, o serviço paga 15% a mais.
+
 **Ir direto pelo mapa**
 - Ir direto pra um comércio ou uma academia te deixa na porta ou no balcão, de frente pra ele, já podendo usar. Antes tu chegava a 5 m, longe demais pra comprar na maioria deles, e no Bar da esquina do outro lado da cerca.
 - O Quiosque da praça atende no balcão, do lado do deck, e não mais pela parede dos fundos.

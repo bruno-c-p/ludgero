@@ -22,7 +22,7 @@ pub struct Work {
     pub card: str = ""
     at: [f32; 2] = [0.0f32; 2], away: f32 = 0.0
     speed: f32 = 0.0, brake: f32 = 0.0, lean: f32 = 0.0, jolt: f32 = 0.0, told: f32 = 0.0, lost: f32 = 0.0
-    look: f32 = 0.0
+    look: f32 = 0.0, asked_at: u64 = 0, asked_code: u32 = 0, asks: f32 = 0.0
     pub desk: Desk = Desk {}, pub haul: Haul = Haul {}, pub fare: Fare = Fare {}, pub call: Call = Call {}
 }
 
@@ -52,9 +52,31 @@ priv fn Trade.quit(t: Trade) -> str {
 
 pub fn Jogo.answer_work(mut j: Jogo, i: u64, code: u32) {
     if code == QUIT { j.end_work(if j.work.trade == .Trucker { "Serviço largado." } else { "Turno encerrado." }) } else if code != CARRY_ON && j.work.trade == .Off && !j.ent.on && !j.sala.on {
-        if j.pontos[i].id == STAND_ID { j.take_taxi() } else if j.pontos[i].id == YARD_ID { j.take_tow() } else { j.take_freight(i, (code - WORK).to_u64()) }
+        if j.pontos[i].id == STAND_ID { j.take_taxi(i) } else if j.pontos[i].id == YARD_ID { j.take_tow(i) } else { j.take_freight(i, (code - WORK).to_u64()) }
     }
     j.fecha_balcao()
+}
+
+pub fn Jogo.on_its_way(mut j: Jogo, model: u64, i: u64, code: u32, message: str) -> bool {
+    if j.tem[model] { return false }
+    if j.work.asks <= 0.0 {
+        j.avisa(message)
+        j.work.asks = 30.0
+    }
+    j.work.asked_at = i
+    j.work.asked_code = code
+    true
+}
+
+priv fn Jogo.ask_again(mut j: Jogo, dt: f32) {
+    if j.work.asks <= 0.0 { return }
+    j.work.asks -= dt
+    let (i, code) = (j.work.asked_at, j.work.asked_code)
+    if i >= j.pontos.len() || j.ent.on || !j.pode_usar() || hip(j.pontos[i].x - j.eu.x, j.pontos[i].z - j.eu.z) > 15.0 {
+        j.work.asks = 0.0
+        return
+    }
+    j.answer_work(i, code)
 }
 
 pub fn Jogo.begin_work(mut j: Jogo, trade: Trade, i: u64) {
@@ -64,6 +86,7 @@ pub fn Jogo.begin_work(mut j: Jogo, trade: Trade, i: u64) {
     }
     let c = j.carros[i]
     j.work.trade = trade
+    j.work.asks = 0.0
     j.work.car = c.num
     j.work.own = c.owned
     j.work.at = [c.x, c.z]
@@ -125,12 +148,29 @@ pub fn distance(m: f32) -> str {
     "${k / 10},${k % 10} km"
 }
 
-pub fn Jogo.curb(j: Jogo, x: f32, z: f32, along: f32, half: f32) -> (f32, f32, f32) {
+pub fn Jogo.curb(j: Jogo, x: f32, z: f32, along: f32, half: f32) -> (f32, f32, f32) { j.curb_on(j.side_of(x, z), x, z, along, half) }
+
+priv fn Jogo.side_of(j: Jogo, x: f32, z: f32) -> f32 {
+    let (k, d, _) = j.ruas.perto_de_carro(x, z)
+    if k == NAO { return 1.0 }
+    let (mx, mz, ux, uz) = j.ruas.ruas[k].em(d)
+    if (x - mx) * (0.0f32 - uz) + (z - mz) * ux > 0.0 { 1.0 } else { -1.0 }
+}
+
+priv fn Jogo.side_toward(j: Jogo, x: f32, z: f32, tx: f32, tz: f32) -> f32 {
+    let (k, d, _) = j.ruas.perto_de_carro(x, z)
+    let l = j.ruas.rota(x, z, tx, tz)
+    if k == NAO || l.len() < 4 { return j.side_of(x, z) }
+    let (mx, mz, ux, uz) = j.ruas.ruas[k].em(d)
+    let n: u64 = 2
+    while n + 3 < l.len() && hip(l[n] - mx, l[n + 1] - mz) < 8.0 { n += 2 }
+    if (l[n] - mx) * ux + (l[n + 1] - mz) * uz >= 0.0 { 1.0 } else { -1.0 }
+}
+
+priv fn Jogo.curb_on(j: Jogo, side: f32, x: f32, z: f32, along: f32, half: f32) -> (f32, f32, f32) {
     let (k, d, _) = j.ruas.perto_de_carro(x, z)
     if k == NAO { return (x, z, 0.0) }
     let r = j.ruas.ruas[k]
-    let (mx, mz, ux, uz) = r.em(d)
-    let side: f32 = if (x - mx) * (0.0f32 - uz) + (z - mz) * ux > 0.0 { 1.0 } else { -1.0 }
     let (px, pz, tx, tz) = r.em(limita(d + along, 1.0, r.len - 1.0))
     let o = (r.larg / 2.0 - half - 0.15) * side
     let way: f32 = if r.canteiro || r.ring { 1.0 } else { side }
@@ -148,17 +188,29 @@ priv fn Jogo.fits(mut j: Jogo, v: Carrinho) -> bool {
     true
 }
 
-pub fn Jogo.lend(mut j: Jogo, model: u64, color: u32, x: f32, z: f32) -> u64 {
-    for along in [0.0f32, 6.0, -6.0, 12.0, -12.0, 18.0, -18.0, 26.0, -26.0, 34.0, -34.0] {
-        let (px, pz, yaw) = j.curb(x, z, along, FROTA[model].hx)
+pub fn Jogo.lend(mut j: Jogo, model: u64, color: u32, x: f32, z: f32, to: Option<[f32; 2]>) -> u64 {
+    let side = match to {
+        .Some(t) => j.side_toward(x, z, t[0], t[1])
+        .None => j.side_of(x, z)
+    }
+    for room in [7.0f32, 0.0] { for along in [0.0f32, 6.0, -6.0, 12.0, -12.0, 18.0, -18.0, 26.0, -26.0, 34.0, -34.0] {
+        let (px, pz, yaw) = j.curb_on(side, x, z, along, FROTA[model].hx)
         j.numero_carro += 1
         let v = Carrinho { x: px, z: pz, yaw, mao: true, tipo: model, cor: color, dono: .Ninguem, num: j.numero_carro }
         v.assenta(j.m, j.cid.paredes)
-        if !j.fits(v) { continue }
+        if !j.fits(v) || room > 0.0 && !j.fits(v.ahead(room)) { continue }
         j.entra_carro(v, Motorista { gente: j.vida.so.ate(9000).to_u32() + 1 })
         return j.carros.len() - 1
-    }
+    } }
     NAO
+}
+
+priv fn Carrinho.ahead(c: Carrinho, far: f32) -> Carrinho {
+    let (s, co) = std.f32.sin_cos(c.yaw)
+    let v = c
+    v.x += s * far
+    v.z += co * far
+    v
 }
 
 pub fn Jogo.came_in(j: Jogo, i: u64, x: f32, z: f32) -> bool {
@@ -196,7 +248,10 @@ pub fn Jogo.step_work(mut j: Jogo, dt: f32) {
     if j.estado != JOGANDO { return }
     if !j.sala.on { j.mind_desk(dt) }
     j.tidy_yard()
-    if j.work.trade == .Off { return }
+    if j.work.trade == .Off {
+        if !j.sala.on { j.ask_again(dt) }
+        return
+    }
     if j.sala.on {
         j.end_work("Serviço de motorista é só no jogo sozinho, por enquanto.")
         return

@@ -486,7 +486,9 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
     if j.accidents.towing { for i in 0..n { if j.mots[i].towed > 0 { vs[i].x = 1.0e9 } } }
     let gente: Vec<f32> = []
     if j.em() == .None {
-        j.stood = if hip(j.eu.vx, j.eu.vz) < 0.2 { j.stood + dt } else { 0.0 }
+        let same_place = hip(j.eu.x - j.stood_at[0], j.eu.z - j.stood_at[1]) < 0.5
+        if !same_place { j.stood_at = [j.eu.x, j.eu.z] }
+        j.stood = if same_place && hip(j.eu.vx, j.eu.vz) < 0.2 { j.stood + dt } else { 0.0 }
         if j.stood > PATIENT && j.m.piso_de(x, z, y) <= 3 && j.m.piso_de(x, z, y) > 0 {
             let (s, c) = std.f32.sin_cos(j.eu.yaw)
             vs.push(Vulto { x, z, s, c, hx: 0.75, hz: 0.75, v: 0.0, re: false, fora: false, freia: 4.4, dono: .Ninguem })

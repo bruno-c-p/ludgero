@@ -99,7 +99,7 @@ pub struct Jogo {
     chamadas: u32, tris: u64
     pub pontos: Vec<Ponto>, pub balcao: Balcao, pub grana: i32, pub porre: Porre
     pub arrival: Arrival = Arrival {}
-    pub stood: f32 = 0.0
+    pub stood: f32 = 0.0, pub stood_at: [f32; 2] = [0.0f32; 2]
 }
 
 @export("jogo_novo")

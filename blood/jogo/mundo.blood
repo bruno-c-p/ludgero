@@ -27,6 +27,7 @@ pub struct Mundo {
     pub rio: Vec<f32>
     pub casas: Vec<u8>
     pub pontes: Vec<Vao>
+    pub wet: f32
 }
 
 pub struct Vaga_ {
@@ -40,12 +41,25 @@ pub struct Vaga_ {
 @derive(Copy)
 pub struct Vao { pub x0: f32, pub z0: f32, pub y0: f32, pub x1: f32, pub z1: f32, pub y1: f32, pub hw: f32, pub pista: f32 }
 
+const SOAK_SECONDS: f32 = 60.0
+const DRY_SECONDS: f32 = 75.0
+const RAIN_WETS: f32 = 0.3
+const CRAWL_LOSS: f32 = 0.4
+const WET_GRIP: [f32; 9] = [0.6, 0.72, 0.68, 0.55, 0.72, 0.72, 1.0, 0.72, 0.68]
+
+pub fn Mundo.soak(mut m: Mundo, rain: f32, dt: f32) { m.wet = limita(m.wet + (if rain > RAIN_WETS { dt / SOAK_SECONDS } else { 0.0f32 - dt / DRY_SECONDS }), 0.0, 1.0) }
+
+pub fn Mundo.wet_grip(m: Mundo, surface: u64, speed: f32) -> f32 {
+    let sinks = if surface == 0 || surface == 3 { mistura(CRAWL_LOSS, 1.0, limita((speed - 2.0) / 5.0, 0.0, 1.0)) } else { 1.0f32 }
+    1.0f32 - (1.0f32 - WET_GRIP[surface]) * m.wet * sinks
+}
+
 pub fn Mundo.novo() -> Mundo {
     let vagas: Vec<Vaga_> = []
     for _ in 0..NA_JANELA { vagas.push(Vaga_ { id: SEM_CHUNK, cheio: false, pedido: false, ladrilhos: ladrilhos_lisos(0), sobra: [], laje: [], campo: [] }) }
     Mundo {
         bx: 0, bz: 0, mudou: [], vagas, h: Vec.filled(NA_JANELA * PONTOS_H, 0), qual: Vec.filled(NA_JANELA * LADRILHOS_H, 0), qual_sobra: Vec.filled(NA_JANELA * LADRILHOS_H, 0), qual_laje: Vec.filled(NA_JANELA * LADRILHOS_H, 0),
-        mata: Vec.filled(NA_JANELA * MASCARA_H, 0), terra: Vec.filled(NA_JANELA * MASCARA_H, 0), grosso: Vec.filled(((CX * 16 + 1) * (CZ * 16 + 1)).to_u64(), 0), faixa: [], rio: [], casas: Vec.filled((CX * 8 * CZ * 8).to_u64(), 0), pontes: []
+        mata: Vec.filled(NA_JANELA * MASCARA_H, 0), terra: Vec.filled(NA_JANELA * MASCARA_H, 0), grosso: Vec.filled(((CX * 16 + 1) * (CZ * 16 + 1)).to_u64(), 0), faixa: [], rio: [], casas: Vec.filled((CX * 8 * CZ * 8).to_u64(), 0), pontes: [], wet: 0.0
     }
 }
 

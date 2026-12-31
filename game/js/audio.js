@@ -99,7 +99,7 @@ function boca(b, fim) {
 let DIZ = null, FALANDO = 0; let SL = null, PN, BZ = [], SI = [], CAT, RP;
 function motores() {
   SL = []; for (let i = 0; i < 5; i++) { const v = new Voz('veic', 6, .06), n = new AudioWorkletNode(A, 'motor', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { tipo: 'fusca', sem: i + 3 } }), g = gn(0); n.connect(g); g.connect(v.g); const P = n.parameters; SL.push({ v, n, g, rpm: P.get('rpm'), carga: P.get('carga'), arr: P.get('arr'), fogo: P.get('fogo'), tipo: 'fusca', car: null, rol: i ? new Laco('rola_asfalto', v.g) : null, ate: 0, ur: 0, troca: 0 }); }
-  const v = new Voz('veic', 6, .05); PN = { v, asfalto: new Laco('rola_asfalto', v.g), lajota: new Laco('rola_lajota', v.g), terra: new Laco('rola_terra', v.g), der: new Laco('derrapa', v.g), dert: new Laco('derrapa_terra', v.g) };
+  const v = new Voz('veic', 6, .05); PN = { v, asfalto: new Laco('rola_asfalto', v.g), lajota: new Laco('rola_lajota', v.g), terra: new Laco('rola_terra', v.g), der: new Laco('derrapa', v.g), dert: new Laco('derrapa_terra', v.g), wet: new Laco('chuva', v.g) };
   const w = new Voz('veic', 6, .1); RP = { v: w, l: new Laco('raspa', w.g) };
   const c = new AudioWorkletNode(A, 'catraca', { numberOfInputs: 0, outputChannelCount: [1] }), cv = new Voz('veic', 4, .05), cg = gn(0); c.connect(cg); cg.connect(cv.g); CAT = { v: cv, g: cg, vel: c.parameters.get('vel'), pedal: c.parameters.get('pedal') };
   for (let i = 0; i < 3; i++) { const v = new Voz('veic', 9, .22); BZ.push({ v, l: new Corneta(v.g), car: null }); }
@@ -134,6 +134,7 @@ function veiculos(o, dt) {
   if (roda) PN.v.poe(roda.x, roda.y + .2, roda.z, { interno: dentro });
   const gr = clamp(vel / 30) ** 1.2 * .75 * fino * (1 + (o.chuva || 0) * .5), tr = .6 + vel / 40; for (const k of ['asfalto', 'lajota', 'terra']) PN[k].vol(k === chao ? gr : 0, .12, tr);
   const sk = roda ? clamp(roda.skid || 0) : 0, mole = chao === 'terra'; PN.der.vol(mole ? 0 : sk ** 1.3 * .55 * fino * (1 - (o.chuva || 0) * .6), .05, .88 + sk * .2 + vel / 200); PN.dert.vol(mole ? sk * .9 : sk * (o.chuva || 0) * .5, .06, .8 + vel / 60);
+  PN.wet.vol((o.wet || 0) * clamp((vel - 3) / 20) * (mole ? .2 : .7) * (fino < 1 ? .6 : 1), .15, .9 + vel / 50);
   let rp = v?.raspa ? v : null, rd = 60; if (!rp && o.estado === 'play') for (const c of o.carros || []) if (c.raspa) { const d = Math.hypot(c.x - L.x, c.z - L.z); if (d < rd) { rd = d; rp = c; } } if (rp) RP.v.poe(rp.x, rp.y + .2, rp.z, { interno: rp === v && dentro }); RP.l.vol(rp ? rp.raspa * (surfMole(rp) ? .2 : .6) : 0, .04, rp ? .8 + rp.speed / 45 : 1);
   const bi = v && semMotor(v) ? v : null; set(CAT.g.gain, bi ? 1.3 : 0, .1); if (bi) { CAT.v.poe(bi.x, bi.y + .4, bi.z); set(CAT.vel, bi.speed, .05); set(CAT.pedal, bi.th > 0 ? 1 : 0, .05); } else set(CAT.vel, 0, .05);
   if (t > tVez) {

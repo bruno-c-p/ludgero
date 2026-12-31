@@ -37,6 +37,7 @@ pub struct Carrinho {
     pub steering: bool = false, pub lado: f32 = 0.0
     pub chao: [f32; 4] = [0.0f32; 4], pub canto: [f32; 4] = [0.0f32; 4], pub cantov: [f32; 4] = [0.0f32; 4], pub carga: [f32; 4] = [1.0f32; 4]
     pub ph: f32 = 0.0, pub pp: f32 = 0.0, pub pr: f32 = 0.0
+    pub slick: f32 = 0.0
 }
 
 @inline
@@ -311,8 +312,11 @@ priv fn Carrinho.passo(mut c: Carrinho, fi: Ficha, m: Mundo, p: Paredes, dt: f32
     if no_chao {
         let sa = m.piso_de(c.x + s * fi.zf, c.z + co * fi.zf, c.y)
         let st = m.piso_de(c.x + s * (fi.zf - fi.wb), c.z + co * (fi.zf - fi.wb), c.y)
-        let ma = ATRITO[sa] * (if TREME[sa] > 0.0 { fi.piso } else { 1.0f32 }) * fi.grip * 1.12
-        let mt = ATRITO[st] * (if TREME[st] > 0.0 { fi.piso } else { 1.0f32 }) * fi.grip * 1.12 * 1.03
+        let speed = c.rapidez()
+        let wa = m.wet_grip(sa, speed)
+        c.slick = 1.0f32 - wa
+        let ma = ATRITO[sa] * wa * (if TREME[sa] > 0.0 { fi.piso } else { 1.0f32 }) * fi.grip * 1.12
+        let mt = ATRITO[st] * m.wet_grip(st, speed) * (if TREME[st] > 0.0 { fi.piso } else { 1.0f32 }) * fi.grip * 1.12 * 1.03
         if c.tomb != 0.0 { c.arrasta(dt, ma) } else if fi.moto {
             c.pilotar(fi, dt, ma, fora, std.f32.sin(c.pitch))
             c.empina(fi, dt, ma, std.f32.sin(c.pitch))

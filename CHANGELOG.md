@@ -29,6 +29,12 @@
 - Dá para vender o que é teu. Inteiro, volta 60% do que tu pagou. Estragado, menos.
 - Os preços mudaram, para valer a pena juntar: de R$ 350, na bicicleta motorizada e na motinha elétrica, até R$ 10.700, no Omega. O que já estava na garagem continua teu, mas vende por pouco.
 
+**Chuva que muda a direção**
+- Com chuva o asfalto vai ficando liso no primeiro minuto: o carro freia mais longe e segura menos na curva. Estrada de chão vira barro e fica bem pior. Quando para de chover, a pista seca aos poucos.
+- Cada veículo sente do seu jeito: tração traseira solta a traseira, caminhão carregado demora pra parar, e moto escorrega se tu frear ou acelerar deitado na curva.
+- O trânsito anda mais devagar e guarda mais distância na chuva.
+- Os pneus levantam água no asfalto e barro na estrada de chão, e dá pra ouvir a pista molhada.
+
 **Abertura com menos espera**
 - O jogo baixa uns 13 MB a menos antes de abrir no computador, e uns 11 MB a menos no celular. As fotos começam menores e ganham nitidez uma a uma, com o jogo já aberto.
 

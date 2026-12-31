@@ -9,6 +9,13 @@
 - Na entrada e na saída da aula, os pais esperam no portão da escola. Fábrica tem gente chegando e saindo no turno.
 - De manhã e no fim da tarde tem mais carro na avenida e nas estradas das fábricas. Depois da meia-noite a rua fica quase vazia.
 - As janelas das casas vão se apagando com a noite, e loja fechada baixa a porta de aço.
+- No almoço, na entrada da aula e no fim da tarde a rua enche de verdade, e no meio da manhã fica calma.
+- No balcão tem fila que anda. Quem compra sai com a sacola ou senta numa mesa do quiosque, e no bar o pessoal fica com o copo na mão. Os bancos da praça trocam de gente.
+- O Bar Menegasso, a Academia da SC-108 e as fábricas mais longe também recebem gente.
+
+**Ninguém fica parado do teu lado**
+- Ciclista não trava mais na praça: desvia de quem está na frente e segue.
+- Se tu ficar parado no meio da rua, carro, moto e caminhão esperam um pouco e desviam de ti.
 
 **Ir direto pelo mapa**
 - Ir direto pra um comércio ou uma academia te deixa na porta ou no balcão, de frente pra ele, já podendo usar. Antes tu chegava a 5 m, longe demais pra comprar na maioria deles, e no Bar da esquina do outro lado da cerca.

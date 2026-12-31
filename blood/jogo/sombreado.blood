@@ -450,7 +450,7 @@ void main(){float s=sin(aG.x),c=cos(aG.x);vec3 p=aP;vI=vec4(aI.xz,distance(aI.xz
   p+=vec3(sin(uTime*1.9+fa+f*23.),sin(uTime*2.3+f*31.)*.6,cos(uTime*1.7+f*17.))*b*.06+vec3(sin(uTime*6.3+f*61.+aU.x*7.),cos(uTime*7.1+f*47.),sin(uTime*5.7+aU.y*9.))*b*.012;}
  else for(int i=0;i<5;i++)if(uV[i].w>.5&&distance(aI.xz,uV[i].xy)<.3){float g=0.;vec2 e=vec2(1.18,0.);if(uV[i].w<1.5){if(abs(p.x)>.205&&p.y>.2)g=-sign(p.x)*(uV[i].z-.378);}else{e=vec2(1.42,.03);if(abs(p.x)>.09&&p.y>.95&&p.y<1.47&&p.z<.55)g=uV[i].z;}float a=cos(g),b=sin(g);vec2 r=p.yz-e;p.yz=e+vec2(a*r.x-b*r.y,b*r.x+a*r.y);}
  p*=aI.w;vY=p.y;p=vec3(c*p.x+s*p.z,p.y,c*p.z-s*p.x);vN=vec3(c*aN.x+s*aN.z,aN.y,c*aN.z-s*aN.x);
- vP=p+aI.xyz;vU=aU;vC=vec4(aC.rgb,aG.y);vQ=aC.a;
+ vP=p+aI.xyz;vU=aU;vC=vec4(aC.rgb,aG.y);vQ=max(aC.a,aG.w);
 #ifdef SOMBRA
  gl_Position=uL*vec4(vP,1.);
 #else

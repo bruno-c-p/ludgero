@@ -186,6 +186,7 @@
       "outputs": [
         "game/arv/c/*.bin",
         "game/arv/m/*.bin",
+        "game/arv/*.perto.bin",
         "game/arv/photos/c/*.webp",
         "game/arv/photos/m/*.webp"
       ],

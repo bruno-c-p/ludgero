@@ -31,6 +31,7 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
   const diz = t => { $('slm').textContent = t; };
   let convite = codigo(new URLSearchParams(location.search).get('sala') || '');
   const pinga = () => { if (ws?.readyState === 1) { foi = performance.now(); ws.send('.'); } };
+  const sayHidden = () => R.envia('{"t":"fora"}');
   const limpa = () => { on = false; for (const i of [...gente.keys()]) tiraNome(i); };
   const chave = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2, 8);
   /** @returns {Promise<void>} */
@@ -42,7 +43,7 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
         if (w !== ws) return; if (e.data === '.') { const d = Math.min(400, performance.now() - foi); lat = mediu ? Math.min(d, lat * 1.15 + 3) : d; mediu = true; linha(lat); return; }
         /** @type {RoomMessage} */ const m = JSON.parse(e.data); if (m.t === 'nao') { motivo = m.por; return; }
         if (m.t === 'ola' && novo && !cria && !m.g.length) { motivo = 'vazia'; w.close(); return fechou(); } // a sala nasce para qualquer nome: ninguém nela quer dizer código errado
-        if (m.t === 'ola') { clearTimeout(lim); on = true; novo = false; tenta = 0; mediu = false; eu = m.i; pub = !!m.pub; host = m.host; if (m.n === 'Visitante' && nome !== m.n) toast('Esse apelido não passa aqui. Os outros te veem como Visitante.', 6); nome = m.n; for (const i of [...gente.keys()]) tiraNome(i); for (const g of m.g) poeNome(g.i, g.n, g.a); for (const t of [0, 1500, 4000]) setTimeout(pinga, t); if (rejoining) holdPlace(() => recebe(e.data)); else recebe(e.data); joined(sala); mostra(); return ok(); }
+        if (m.t === 'ola') { clearTimeout(lim); on = true; novo = false; tenta = 0; mediu = false; eu = m.i; pub = !!m.pub; host = m.host; if (m.n === 'Visitante' && nome !== m.n) toast('Esse apelido não passa aqui. Os outros te veem como Visitante.', 6); nome = m.n; for (const i of [...gente.keys()]) tiraNome(i); for (const g of m.g) poeNome(g.i, g.n, g.a); for (const t of [0, 1500, 4000]) setTimeout(pinga, t); if (rejoining) holdPlace(() => recebe(e.data)); else recebe(e.data); if (document.hidden) sayHidden(); joined(sala); mostra(); return ok(); }
         if (!on) return; if (m.t === 'lista') { pub = !!m.pub; return mostra(); }
         if (m.t === 'chega' || m.t === 'tchau') host = m.host;
         if (m.t === 'chega') { poeNome(m.i, m.n, m.a); aviso(`${m.n} entrou`); mostra(); } else if (m.t === 'k') { const g = gente.get(m.i); if (g) aviso(m.por && m.por !== m.i ? `${m.por === eu ? nome : gente.get(m.por)?.n || 'Alguém'} derrubou ${g.n}` : `${g.n} se lascou`); }
@@ -105,5 +106,5 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
   };
   for (const n of ['resize', 'scroll']) vista?.addEventListener(n, teclado); if (vista) $('slf').addEventListener('focusin', teclado);
   setInterval(olha, 1000); for (const i of ['sla', 'slab']) new MutationObserver(olha).observe($(i), { attributes: true, attributeFilter: ['class', 'hidden'] });
-  setInterval(pinga, 25e3); document.addEventListener('visibilitychange', () => document.hidden && R.envia('{"t":"fora"}')); mostra(); if (rejoin && rejoin === convite && $('sln').value) rejoinRoom(rejoin); else if (convite) $('amg').click(); return R;
+  setInterval(pinga, 25e3); document.addEventListener('visibilitychange', () => document.hidden && sayHidden()); mostra(); if (rejoin && rejoin === convite && $('sln').value) rejoinRoom(rejoin); else if (convite) $('amg').click(); return R;
 }

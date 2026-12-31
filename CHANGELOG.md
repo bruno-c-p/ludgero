@@ -6,6 +6,9 @@
 - No fim da tarde, a partir das 18h20, quem passeia na praça começa a ir para a Igreja Matriz. Durante a missa a praça esvazia, e às 20h o povo sai pela porta e vai para casa.
 - Quem entra na igreja contigo por perto fica em pé no corredor, cada um no seu lugar, até a missa acabar.
 
+**Muros, cercas e portões**
+- Muro, cerca e portão que aparece no mapa agora também para quem anda. Antes dava para atravessar portão fechado, curral, muro em ladeira e a parede de casa encostada no morro.
+
 **Polícia**
 - Policial a pé contorna o prédio pelo lado mais curto para chegar em ti, em vez de ficar parado na parede ou sair correndo sem rumo.
 - Se não tem como te alcançar, ele desiste depois de um tempo, e volta para a viatura se ela estiver parada. Se tu sair do lugar, ele vem de novo.

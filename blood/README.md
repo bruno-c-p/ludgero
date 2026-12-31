@@ -299,6 +299,13 @@ The world is cut into 512 m chunks, and the game only keeps in memory the ones a
 
 Nothing that depends on ground height can be assembled before `Mundo.tem` says the chunk is there. These stay whole in memory: the lists of buildings and streets, the walls that stop whoever hits them, the list of hand-placed plants, the aerial photo and the woods mask.
 
+## Collision of the city blocks
+
+`solidos`, in `quadras.json`, are the boxes that stop people, vehicles and the camera. All of them load at startup, so nobody can reach a wall whose collision has not arrived. `pipeline/blood/world.mjs` takes them from `game/arv/q/lista.json` and `pipeline/blood/drawn_solids.mjs` completes them from the meshes in `game/arv/q`:
+
+- A garden wall on a slope follows the ground. After the six numbers of a box (`x0, x1, z0, z1, base, top`), more numbers cut it into that many equal pieces along its longer side. Each one is how far that piece goes up or down, in centimeters.
+- Anything drawn between 0.45 and 1.5 m above the ground, 2 m or longer, that nothing stops yet, gets a box: gates, railings, corrals, the uphill side of a house. Lawn, lights, posts and plants do not.
+
 ## Far versions
 
 - **Buildings.** Each block has a near mesh and a far one, and its triangles come in five size bands, dropped one by one with distance. Beyond `BOX_FROM` (`jogo/quadro.blood`) a building is its plain box, already on the GPU, even when the block's mesh is loaded.

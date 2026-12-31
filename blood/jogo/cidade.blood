@@ -282,8 +282,8 @@ pub fn Cidade.put_piece(mut c: Cidade, i: u64, far: bool, piece: Peca) {
 pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, move d: Vec<u8>) -> Vec<(f32, f32)> {
     c.fundo.v.reserve(2_200_000)
     c.fundo.i.reserve(450_000)
-    c.paredes.l.reserve(72_000)
-    c.paredes.prox.reserve(152_000)
+    c.paredes.l.reserve(96_000)
+    c.paredes.prox.reserve(200_000)
     c.views.shown.reserve(1100)
     c.views.bounds.reserve(1100)
     let cobertos: Vec<(f32, f32)> = []
@@ -373,11 +373,16 @@ priv fn solidos(mut p: Paredes, j: Json, o: u64, ob: Obra) {
     for i in j.itens(j.em(o, "solidos")) {
         let v = j.nums(i)
         if v.len() < 6 { continue }
-        let x = (v[0] + v[1]) / 2.0
-        let z = (v[2] + v[3]) / 2.0
-        let wx = ob.x + ob.e * x - ob.s * z
-        let wz = ob.z + ob.s * x + ob.e * z
-        p.poe(Solido { x: wx, z: wz, c: ob.e, s: ob.s, hx: (v[1] - v[0]) / 2.0, hz: (v[3] - v[2]) / 2.0, base: ob.y + v[4], topo: ob.y + v[5], r: 0.0 })
+        let n = std.num.max(v.len() - 6, 1u64)
+        let along_x = v[1] - v[0] >= v[3] - v[2]
+        let (lx, lz) = if along_x { ((v[1] - v[0]) / n.to_f32(), v[3] - v[2]) } else { (v[1] - v[0], (v[3] - v[2]) / n.to_f32()) }
+        for k in 0..n {
+            let at = k.to_f32() + 0.5
+            let x = if along_x { v[0] + lx * at } else { (v[0] + v[1]) / 2.0 }
+            let z = if along_x { (v[2] + v[3]) / 2.0 } else { v[2] + lz * at }
+            let up = if v.len() > 6 { v[6 + k] / 100.0 } else { 0.0f32 }
+            p.poe(Solido { x: ob.x + ob.e * x - ob.s * z, z: ob.z + ob.s * x + ob.e * z, c: ob.e, s: ob.s, hx: lx / 2.0, hz: lz / 2.0, base: ob.y + v[4] + up, topo: ob.y + v[5] + up, r: 0.0 })
+        }
     }
 }
 

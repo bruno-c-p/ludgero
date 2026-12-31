@@ -322,7 +322,7 @@ pub fn povoa_gente(mut j: Jogo, cheio: bool, noite: f32) {
             na_praca += 1.0
             if (noite > 0.8 || molha || sleeps || mass.sends_home()) && !p.embora && j.vida.so.u() < 0.03 { j.povo.l[i].embora = true }
         }
-        if p.faz == .Papel && (noite > 0.8 && !PAPEIS[p.papel].noite || sleeps || molha && !PAPEIS[p.papel].seco) && j.vida.so.u() < 0.04 { j.povo.l[i].passeia_de(mut j.vida.so) }
+        if p.faz == .Papel && (noite > 0.8 && !PAPEIS[p.papel].noite || sleeps || molha && !PAPEIS[p.papel].seco) && j.vida.so.u() < 0.04 && !(sleeps && j.leave_by_door(i)) { j.povo.l[i].passeia_de(mut j.vida.so) }
         i += 1
     }
     if j.sala.calma() { return }
@@ -990,9 +990,9 @@ pub fn movimenta(mut j: Jogo, dt: f32) {
                     chao = pe_no_chao(mut p, mut j)
                 }
             }
-            if p.faz == .Calcada && (p.visit == .None || p.visit == .Coming) {
+            if p.faz == .Calcada {
                 p.travou = if p.sv > 0.5 && hip(p.x - x0, p.z - z0) < p.sv * dt * 0.35 { p.travou + dt } else { 0.0f32 }
-                if p.travou > 1.5 {
+                if p.travou > 1.5 && (p.visit == .None || p.visit == .Coming) {
                     p.travou = 0.0
                     p.dir = 0.0f32 - p.dir
                     let (x, z, tx, tz) = j.ruas.ruas[p.rua].em(p.d)

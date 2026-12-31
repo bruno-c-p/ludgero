@@ -8,6 +8,9 @@ const POPS_FROM: f32 = 32.0
 const WALKS_FROM: f32 = 150.0
 const STEP_LIMIT: f32 = 9.0
 const AT_STEP: f32 = 0.35
+const CAUGHT: f32 = 1.2
+const NEARLY_OUT: f32 = 2.5
+const LEAVES_WITHIN: f32 = 11.0
 const CROSSES_AT: f32 = 9.0
 const WALK_LIMIT: f32 = 170.0
 
@@ -130,6 +133,29 @@ priv fn Alguem.next_step(mut p: Alguem, v: Visit, step: u64) {
     p.late = 0.0
 }
 
+pub fn Jogo.leave_by_door(mut j: Jogo, i: u64) -> bool {
+    let p = j.povo.l[i]
+    for k in j.town.near.clone() {
+        let (x, z) = step_of(k, DOORS[k].long - 1)
+        if hip(p.x - x, p.z - z) > LEAVES_WITHIN { continue }
+        let step = DOORS[k].long - 1
+        for back in 0..DOORS[k].long {
+            let (sx, sz) = step_of(k, back)
+            if j.can_walk([p.x, p.y, p.z], sx, sz) {
+                step = back
+                break
+            }
+        }
+        p.faz = .Calcada
+        p.espera = 0.0
+        p.door = k
+        p.next_step(.Leaving, step)
+        j.povo.l[i] = p
+        return true
+    }
+    false
+}
+
 pub fn Jogo.rejoin_door(j: Jogo, mut p: Alguem) {
     if p.faz != .Calcada || p.visit != .None { return }
     for k in j.town.near {
@@ -172,7 +198,10 @@ pub fn Jogo.visits(mut j: Jogo, mut p: Alguem, dt: f32) -> (bool, f32, f32) {
     }
     let served = p.visit == .Entering && p.step + 1 == DOORS[k].long && p.dist < 2.5 && far < 1.6
     if far > AT_STEP && !served {
-        if p.late > STEP_LIMIT + far { p.back_to_sidewalk(g) }
+        if p.travou > CAUGHT || p.late > STEP_LIMIT + far {
+            p.travou = 0.0
+            if !p.visto { p.some = true } else if p.visit == .Leaving && p.step == 0 && far < NEARLY_OUT { p.back_to_sidewalk(g) } else if p.visit == .Entering && p.step > 0 { p.next_step(.Leaving, p.step - 1) } else if p.visit == .Leaving && p.step + 1 < DOORS[k].long { p.next_step(.Leaving, p.step + 1) } else { p.back_to_sidewalk(g) }
+        }
         return (true, p.pv, std.f32.atan2(x - p.x, z - p.z))
     }
     if p.visit == .Leaving {

@@ -23,6 +23,7 @@
     "startup_files.mjs": "writes what jogo.wasm requests at startup: depends on the compiled game, which git does not keep",
     "recompress.py": "only recompresses .bin files that already exist, without changing the content",
     "join_south.mjs": "one-off tool to join two maps (takes three folders on the command line)",
+    "join_north.mjs": "joins the pavement recorded for a new strip to the north (takes three folders on the command line): docs/braco-do-norte-corridor.md",
     "page.mjs": "has not run since b21cf3c9: game/index.html no longer has the old game page, and game/blood/index.html is edited by hand",
     "skin_glsl.mjs": "part of skin.mjs, which imports it",
     "split_skin.mjs": "part of skin.mjs, which imports it",
@@ -138,7 +139,7 @@
       "reads": [
         "game/data/world.json",
         "game/data/surf.bin",
-        "game/data/ground.jpg"
+        "game/blood/north/ground.webp"
       ]
     },
     "weeds.mjs": {
@@ -206,7 +207,9 @@
       "outputs": [
         "game/blood/mundo.json",
         "game/blood/guias.bin",
-        "game/blood/quadras.json"
+        "game/blood/quadras.json",
+        "game/blood/north/world.json",
+        "game/blood/north/curbs.bin"
       ],
       "rebuild": "node pipeline/blood/world.mjs",
       "reads": [
@@ -268,7 +271,8 @@
     },
     "ground_tiles.py": {
       "outputs": [
-        "game/blood/chao/*.bin"
+        "game/blood/chao/*.bin",
+        "game/blood/north/coarse.bin"
       ],
       "rebuild": "python3 pipeline/blood/ground_tiles.py",
       "reads": [
@@ -277,6 +281,9 @@
         "game/data/mask.webp",
         "pipeline/raw/ground.bin.gz",
         "pipeline/raw/campo.webp",
+        "pipeline/raw/north_grass.webp",
+        "game/data/world.json",
+        "game/blood/north/mask.webp",
         "game/blood/quintal.webp"
       ]
     },

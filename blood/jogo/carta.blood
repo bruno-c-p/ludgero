@@ -6,7 +6,7 @@ const PISOS: [[u8; 3]; 9] = [[20, 27, 35], [150, 160, 172], [150, 160, 172], [10
 
 pub struct Carta {
     t: [u32; 2], x: [i32; 2], z: [i32; 2]
-    qual: u64, linha: i32, pronta: bool
+    qual: u64, linha: i32, pronta: bool, pub stale: bool = false
     zoom: f32
     faixa: Vec<u8>
     eixos: Vec<f32>
@@ -26,7 +26,9 @@ pub fn Jogo.traca_carta(mut j: Jogo, x: f32, z: f32) needs { placa.Gl } {
     if j.carta.linha < 0 {
         let k = j.carta.qual
         let m = LADO_CARTA / 2
-        if j.carta.pronta && std.num.max(px - j.carta.x[k] - m, j.carta.x[k] + m - px) < 200 && std.num.max(pz - j.carta.z[k] - m, j.carta.z[k] + m - pz) < 200 { return }
+        let repaint = j.carta.stale && j.m.completo()
+        if repaint { j.carta.stale = false }
+        if j.carta.pronta && !repaint && std.num.max(px - j.carta.x[k] - m, j.carta.x[k] + m - px) < 200 && std.num.max(pz - j.carta.z[k] - m, j.carta.z[k] + m - pz) < 200 { return }
         let q = if j.carta.pronta { 1 - k } else { k }
         if j.carta.t[q] == 0 { j.carta.t[q] = textura_2d(placa.RGBA8, LADO_CARTA, LADO_CARTA, 1, placa.BORDA) }
         j.carta.x[q] = px - m

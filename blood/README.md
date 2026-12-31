@@ -29,7 +29,8 @@ A weak GPU (Mali-G57 and similar; `placaFraca`, in `game/blood/aparelho.js`) get
 A phone with a weak GPU (`WEAK_PHONE`, in `ponte.js`, which tells the engine through `jogo_weak_phone`) also holds less memory. None of it changes a computer or another phone:
 
 - Pavement is loaded and kept only as far as that phone draws it (`Jogo.keeps_pavement`, in `piso.blood`), not as far as a computer does.
-- The ground photo stays at its startup size, and the photos of trees, plants and objects go to the GPU with half the side (`#2` after the address, in `refine`). The church and the leaves keep their size: the church floor is seen from up close, and smaller leaves show. [experiments/memory/README.md](../experiments/memory/README.md) has the comparison that chose them.
+- The ground photo, the two sign photos, the license plates and the relief of the undergrowth stay at their startup size (`light_photos`, in `pintor.blood`), and the photos of trees, plants and objects go to the GPU with half the side (`#2` after the address, in `refine`). The church and the leaves keep their size: the church floor is seen from up close, and smaller leaves show. [experiments/memory/README.md](../experiments/memory/README.md) has the comparison that chose them.
+- Sounds stay as 16-bit samples, and each one becomes an `AudioBuffer` when something plays it and is dropped 30 s after its last use (`buf`, in `game/js/audio.js`).
 - What loading leaves behind is released at once and does not wait for the collector: a downloaded file after it is copied into the engine, the helper's copy of a file it unpacked, and a raw sound after it becomes an `AudioBuffer`.
 
 ## Drawing from a worker (`?render=worker`)

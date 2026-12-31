@@ -346,6 +346,8 @@ The menu has four groups: Gráficos (Graphics), Controles (Controls), Som (Sound
 
 `node tests/blood/horas.mjs` runs many minutes of play in seconds, without drawing, and reports calculations that blow up over time. Run it before publishing.
 
+`node experiments/memory/long-session.mjs` plays 15 minutes as a weak Android phone opens the game, driving and walking, and samples the memory of the page and of the GPU. [experiments/memory/README.md](../experiments/memory/README.md) has what it measures and what it found.
+
 `node tests/blood/abertura.mjs` opens the game holding back one file at a time until all the others arrive. `node tests/blood/abertura.mjs longe mato` holds back only the files with those names.
 
 ## Crash telemetry

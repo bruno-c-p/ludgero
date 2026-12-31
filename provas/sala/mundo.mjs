@@ -31,7 +31,7 @@ class Soquete {
 export class Mundo {
   constructor(Sala, n, semRua = false, step = 0) {
     this.step = step;
-    this.Sala = Sala; this.semRua = semRua; this.soq = Array.from({ length: n }, () => ({ rs: 1, a: '{"i":0}' })); this.cli = this.soq.map(() => null); this.sql = new Map(); this.hora = null; this.t = 1e6; this.erro = ''; this.saida = [];
+    this.Sala = Sala; this.semRua = semRua; this.soq = Array.from({ length: n }, () => ({ rs: 1, a: '{"i":0}' })); this.cli = this.soq.map(() => null); this.sql = new Map(); this.hora = null; this.road = null; this.t = 1e6; this.erro = ''; this.saida = [];
     this.liga(); this.sala = new Sala(this.ctx, {});
   }
   liga() {
@@ -42,10 +42,11 @@ export class Mundo {
     if (q.startsWith('CREATE') || / lista\b/.test(q)) return []; if (q === 'SELECT id, estado FROM carros') return [...this.sql].map(([id, estado]) => ({ id, estado }));
     if (q === 'INSERT OR REPLACE INTO carros VALUES (?, ?)') return this.sql.set(...v), []; if (q === 'DELETE FROM carros WHERE id = ?') return this.sql.delete(v[0]), []; if (q === 'DELETE FROM carros') return this.sql.clear(), [];
     if (q === 'INSERT OR REPLACE INTO mundo VALUES (1, ?, ?, ?)') return this.hora = v, []; if (q.startsWith('SELECT hora')) return { one: () => { if (!this.hora) throw new Error('mundo sem linha'); return { hora: this.hora[0], chuva: this.hora[1], em: this.hora[2] }; } };
+    if (q === 'INSERT OR REPLACE INTO road VALUES (1, ?)') return this.road = v, []; if (q === 'SELECT wet FROM road WHERE k = 1') return this.road ? [{ wet: this.road[0] }] : [];
     throw new Error('a sala usa um comando novo do banco: ' + q);
   }
   copia() {
-    const m = Object.create(Mundo.prototype), s = this.sala, z = Object.create(this.Sala.prototype); m.Sala = this.Sala; m.step = this.step; m.semRua = this.semRua; m.soq = this.soq.map(q => ({ ...q })); m.cli = this.cli.map(c => c && { i: c.i, viv: new Map(c.viv), car: new Map(c.car) }); m.sql = new Map(this.sql); m.hora = this.hora; m.t = this.t; m.erro = ''; m.saida = []; m.liga();
+    const m = Object.create(Mundo.prototype), s = this.sala, z = Object.create(this.Sala.prototype); m.Sala = this.Sala; m.step = this.step; m.semRua = this.semRua; m.soq = this.soq.map(q => ({ ...q })); m.cli = this.cli.map(c => c && { i: c.i, viv: new Map(c.viv), car: new Map(c.car) }); m.sql = new Map(this.sql); m.hora = this.hora; m.road = this.road; m.t = this.t; m.erro = ''; m.saida = []; m.liga();
     z.ctx = m.ctx; z.sql = m.ctx.storage.sql; z.rev = s.rev; z.lista = structuredClone(s.lista); z.vista = s.vista; z.visto = new Map(s.visto); z.olho = new Map(s.olho);
     z.carros = new Map([...s.carros].map(([i, k]) => [i, { ...k, c: k.c.slice() }])); z.vivos = new Map([...s.vivos].map(([i, k]) => [i, { ...k, sabe: new Set(k.sabe) }])); z.budgets = new WeakMap(); z.known = new WeakMap(); z.latest = new Map(s.latest); z.paces = new Map([...s.paces].map(([to, l]) => [to, new Map([...l].map(([from, k]) => [from, { ...k, owed: new Set(k.owed) }]))])); m.sala = z; return m;
   }

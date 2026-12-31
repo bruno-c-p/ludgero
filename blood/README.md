@@ -249,7 +249,7 @@ Every vehicle has a spec of its own: weight, share on each axle, height, springs
 
 - **Motorcycles** also lose side grip when the player brakes or accelerates while leaning (`WET_GREED`, in `jogo/motos.blood`). The slide ends as soon as they let go.
 - **Traffic** goes slower by the square root of the grip, so its braking distances stay the ones it was tuned for, and leaves more room (`careful`, in `jogo/transito.blood`). Patrol cars slow down the same way.
-- **Rooms:** everyone fills `wet` from the rain of the host. Whoever joins cannot know since when it rains, so `oi`, `m` and `ola` carry it in `w`.
+- **Rooms:** everyone fills `wet` from the rain of the host. Whoever joins cannot know since when it rains, so `oi`, `m` and `ola` carry it in `w`. `m` goes to everyone at any distance, hidden tabs included, and `jogo_catch_up` moves `wet` by the time a tab was away.
 - `Tempo.molhado` is only the look of the ground and the rain on screen, and it changes in a few seconds.
 
 `node --test tests/propriedades/wet_handling.test.mjs tests/propriedades/wet_traffic.test.mjs` checks this.

@@ -45,7 +45,7 @@ pub struct Atleta {
     pico: f32 = 31.0, sant: f32 = 9.0, socos: u64 = 0
     sac: [f32; 3] = [0.0f32; 3], vsac: [f32; 3] = [0.0f32; 3], dant: f32 = 9.0
     emp: f32 = 0.0
-    salta: f32 = 0.0, passa: f32 = 0.0
+    salta: f32 = 0.0, passa: f32 = 0.0, pub away: bool = false
     /// How much the ground rises per meter along x and z, eased. Zero in the air.
     slope: [f32; 2] = [0.0f32; 2]
 }
@@ -245,6 +245,9 @@ priv fn Atleta.codigo(mut a: Atleta, p: [f32; 39], ja: bool, dt: f32) {
 pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], p: Pessoa, o: Ato, dt: f32, mut so: Sorte) {
     if dt < 0.0005 && a.tempo > 0.0 { return }
     a.tempo += dt
+    let back = a.away
+    a.away = false
+    if back { a.x = -99999.0 }
     a.mede(p, dt)
     let hq = g.av[a.av].hq
     let faz = o.faz
@@ -357,6 +360,7 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
         }
     }
     a.briga(g, o, dt)
+    if back { a.w = 1.0 }
     if a.w < 1.0 {
         a.w = std.f32.min(1.0, a.w + dt / a.dw)
         let k = suave(0.0, 1.0, a.w)

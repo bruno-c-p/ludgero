@@ -28,6 +28,7 @@ python3 pipeline/pads.py --dry      # counts only, writes nothing
 |---|---|
 | `pipeline/pads.py` | `game/data/height.bin` and the floor offset (`alt`) in `game/arv/q/*.bin` |
 | `pipeline/foundations.mjs [blocks]` | bases, terraces and stairs in `game/arv/q/*.bin` |
+| `pipeline/detail.mjs` | yards, fences, signs and the rest of the [street detail](city-detail.md) in `game/arv/q/*.bin`. `foundations.mjs` removes it, so it always runs after |
 | `pipeline/blocks.mjs <blocks>` | `game/arv/q/longe/*.bin` and `game/arv/q/lista.json` |
 | `pipeline/blood/world.mjs` | `quadras.json`, `mundo.json` and `guias.bin` in `game/blood` |
 | `pipeline/steep_lots.py` | `game/blood/quintal.webp`. Run it again after `skin.mjs`, which paints the lots |

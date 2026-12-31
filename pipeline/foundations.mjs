@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, readdirSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { pack, unpack } from './pack.mjs'; import { heightAt, floorAt, X0, Z0 } from './ground.mjs';
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { pack, unpack } from './pack.mjs'; import { heightAt, floorAt, X0, Z0 } from './ground.mjs'; import { withoutDetail } from './detail/block_file.mjs';
 
 const Q = new URL('../game/arv/q/', import.meta.url), surface = gunzipSync(readFileSync(new URL('../game/data/surf.bin', import.meta.url)));
 const wet = (x, z) => surface[Math.floor(z - Z0) * 8192 + Math.floor(x - X0)] === 6;
@@ -130,7 +130,7 @@ function buildBase(q, b, o, J) {
 let blocks = 0, bases = 0, relit = 0, triangles = 0, before = 0, after = 0; const only = process.argv.slice(2), crossed = [];
 for (const f of readdirSync(Q).filter(f => f.endsWith('.bin') && (!only.length || only.includes(f.slice(0, -4)))).sort()) {
   const file = new URL(f, Q), raw = readFileSync(file); let b = raw[0] === 31 ? gunzipSync(raw) : raw; if (b.toString('latin1', 0, 4) === 'PLN1') b = unpack(b);
-  const n = b.readUInt32LE(0), J = JSON.parse(b.subarray(4, 4 + n)), o = 4 + n, was = JSON.stringify(J), end = J.base_at ?? b.length - o; b = Buffer.from(b.subarray(0, o + end)); J.base_at = end;
+  const n = b.readUInt32LE(0), J = JSON.parse(b.subarray(4, 4 + n)), o = 4 + n, was = JSON.stringify(J), end = J.base_at ?? J.detail_at ?? b.length - o; withoutDetail(J); b = Buffer.from(b.subarray(0, o + end)); J.base_at = end;
   for (const q of J.obras) { q.malhas = q.malhas.filter(g => !g.base); delete q.base; if (q.own_solids !== undefined) q.solidos.length = q.own_solids; else if (q.terrace) q.own_solids = q.solidos.length; }
   const more = []; let at = end; const append = a => { const x = Buffer.from(a.buffer, a.byteOffset, a.byteLength), gap = (4 - at % 4) % 4; if (gap) { more.push(Buffer.alloc(gap)); at += gap; } more.push(x); at += x.length; return at - x.length; };
   const uses = new Map(); for (const g of [...(J.comum || []), ...J.obras.flatMap(q => q.malhas).filter(g => g.de === undefined)]) for (const k of 'cku') uses.set(k + g[k], (uses.get(k + g[k]) || 0) + 1);

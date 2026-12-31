@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 PYTHON=${PYTHON:-python3}
 "$PYTHON" -u pipeline/pads.py
 node pipeline/foundations.mjs
+node pipeline/detail.mjs
 names=$(ls game/arv/q/*.bin | sed 's#.*/##; s#[.]bin$##')
 for k in 0 1 2 3; do
   node pipeline/blocks.mjs $(echo "$names" | awk "NR % 4 == $k") >/dev/null &

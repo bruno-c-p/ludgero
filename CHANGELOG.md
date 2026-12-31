@@ -46,6 +46,7 @@
 
 **Abertura**
 - O jogo baixa uns 5 MB a menos antes de abrir, no computador e no celular. As casas e as calçadas longe da praça chegam logo depois, com o jogo já aberto.
+- A abertura baixa mais 0,7 MB a menos: as árvores e plantas longe da praça chegam logo depois.
 - Dá para jogar antes: só o Fusca da praça vem na abertura. Os outros carros e as motos aparecem segundos depois, todos de uma vez.
 - Quem dirige mais rápido do que a internet traz a cidade vê o aviso "Montando as ruas" enquanto o chão não chega. Antes a imagem só parava.
 - O jogo abre mais rápido no computador, principalmente no Firefox, e a página não fica mais parada na logo nem em 92% enquanto a placa de vídeo prepara os desenhos. A tela mostra quantos já ficaram prontos.

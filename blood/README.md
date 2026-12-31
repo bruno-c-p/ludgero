@@ -269,6 +269,7 @@ The corridor to Braço do Norte (z < -3196) is not part of startup. Its files ar
 | `game/blood/north/coarse.bin` | its coarse terrain, in the format of `longe.bin` | `pipeline/blood/ground_tiles.py` |
 | `game/blood/north/ground.webp`, `mask.webp` | the aerial photo of the whole world, and the woods mask of the north | `pipeline/north.py` |
 | `game/blood/north/pavement.bin`, `pavement/N.bin` | its asphalt, sidewalks and lamp posts | `pipeline/blood/join_north.mjs` |
+| `game/blood/far_plants.bin` | plants that do not stand on the ground loaded at startup. The game asks for it when it opens, a jump waits for it, and until its trunks can be hit the world stops before reaching them | `pipeline/blood/split_plants.mjs`, after `weeds.mjs` |
 
 Nothing that depends on ground height can be assembled before `Mundo.tem` says the chunk is there. These stay whole in memory: the lists of buildings and streets, the walls that stop whoever hits them, the list of hand-placed plants, the aerial photo and the woods mask.
 

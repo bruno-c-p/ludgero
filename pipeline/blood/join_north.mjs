@@ -1,5 +1,5 @@
 import fs from 'node:fs'; import path from 'node:path'; import { gunzipSync, gzipSync } from 'node:zlib'; import { execFileSync } from 'node:child_process';
-import { pack, unpack } from '../pack.mjs'; import { packFloor, WINDOW } from './pack_floor.mjs';
+import { pack, unpack } from '../pack.mjs'; import { packFloor, WINDOW } from './pack_floor.mjs'; import { readPlants, splitPlants } from './split_plants.mjs';
 const [TOWN, RECORDED, OUTPUT] = process.argv.slice(2), blood = p => path.join(p, 'game/blood'), raw = p => path.join(p, 'pipeline/raw');
 const world = JSON.parse(fs.readFileSync(path.join(OUTPUT, 'game/data/world.json'))), SHIFT = world.north.z - world.Z0, SEAM = 256, CELL = 128, BORDER = Math.floor((world.north.z + SEAM) / CELL) * CELL, SIDEWALK = 5, PART = 200000, AREA = 768;
 const read = f => { const d = fs.readFileSync(f), n = d.readUInt32LE(0), t = d.subarray(4, 4 + n); return [JSON.parse(t[0] === 31 ? gunzipSync(t) : t), d.subarray(4 + n)]; };
@@ -71,8 +71,9 @@ function heights(p) {
 }
 
 function plants() {
-  const file = 'mato.bin', [m, packed] = read(path.join(blood(TOWN), file)), d = gunzipSync(packed), body = d.toString('latin1', 0, 4) === 'PLN1' ? unpack(d) : d, start = m.nv * 28 + m.ni * 4, before = heights(path.join(TOWN, 'game/data')), now = heights(path.join(OUTPUT, 'game/data')); let moved = 0;
-  for (let i = 0; i < m.plantas; i++) { const o = start + i * 14, x = body.readFloatLE(o), z = body.readFloatLE(o + 4), step = Math.round((now(x, z) - before(x, z)) * 64); if (Math.abs(step) < 3) continue; body.writeUInt16LE(body.readUInt16LE(o + 8) + step, o + 8); moved++; }
-  const [z] = deflate([pack(body, [[0, m.nv, 7, 4], [m.nv * 28, m.ni / 3, 3, 4], [start, m.plantas, 7, 2]])]); const c = Buffer.from(JSON.stringify(m)), h = Buffer.alloc(4); h.writeUInt32LE(c.length); fs.writeFileSync(path.join(blood(OUTPUT), file), Buffer.concat([h, c, z])); console.log('plants moved with their ground:', moved);
+  const files = p => ['mato.bin', 'far_plants.bin'].map(f => path.join(blood(p), f)), [near, far] = files(TOWN), all = readPlants(fs.readFileSync(near), fs.existsSync(far) && fs.readFileSync(far)), before = heights(path.join(TOWN, 'game/data')), now = heights(path.join(OUTPUT, 'game/data')); let moved = 0;
+  for (const square of all.squares) { const d = square.plants = Buffer.from(square.plants); for (let o = 0; o < d.length; o += 14) { const x = d.readFloatLE(o), z = d.readFloatLE(o + 4), step = Math.round((now(x, z) - before(x, z)) * 64); if (Math.abs(step) < 3) continue; d.writeUInt16LE(d.readUInt16LE(o + 8) + step, o + 8); moved++; } }
+  const split = splitPlants(all); files(OUTPUT).forEach((f, k) => fs.writeFileSync(f, [split.near, split.far][k])); console.log('plants moved with their ground:', moved);
 }
-pavement(); ground(); plants();
+const STEPS = { pavement, ground, plants };
+for (const k of process.env.STEPS ? process.env.STEPS.split(',') : Object.keys(STEPS)) STEPS[k]();

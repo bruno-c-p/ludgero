@@ -8,6 +8,14 @@
 - Dois carros empurrando o mesmo carro parado não ficam mais disputando ele.
 - Quem estava com o jogo aberto precisa recarregar a página pra entrar em sala.
 
+**Três serviços novos: caminhoneiro, taxista e guincheiro**
+- Agora dá pra ganhar a vida de quatro jeitos. Os pontos aparecem no mapa como Trabalho, e os serviços valem no jogo sozinho.
+- **Caminhoneiro:** pega um frete na expedição da Copobras, da Moldurarte, da Nutricol, da Recalplast, da Packform ou da Andriani e leva até um mercado, outra firma ou Braço do Norte. A firma empresta o caminhão. Freada forte, curva rápida e batida estragam a carga, e carga estragada paga menos. Espelho quebra bem mais fácil que fardo de plástico.
+- **Taxista:** começa no ponto da praça. Alguém acena na calçada, entra no carro e diz pra onde vai. A corrida é pela distância, com gorjeta pra quem leva ligeiro e sem susto. Tem gente com pressa, gente que enjoa e, quando os bares fecham, gente que tomou umas.
+- **Guincheiro:** o guincho fica na Mecânica Ideal. O rádio passa um carro quebrado ou batido, tu para na frente dele, espera subir na prancha e leva pra oficina. Batida de verdade na rua também vira chamado, e o outro guincho da cidade espera por ti.
+- Com veículo teu, comprado, o serviço paga 15% a mais.
+- Os serviços seguem o horário da cidade. A expedição das firmas abre das 6h às 19h e não manda carga pra lugar fechado. O táxi roda a noite toda: de manhã é gente indo pra escola e pra firma, de noite é gente saindo do bar. O guincho começa turno das 7h às 22h, e quem já está nele recebe chamado até de madrugada.
+
 **A cidade tem horário**
 - Comércio abre e fecha. Mercado abre às 8h, bar vai até de madrugada, restaurante serve almoço e janta, e academia abre cedo e no fim do dia. Fechado, o balcão avisa a hora em que abre.
 - Tem entrega só em restaurante aberto. De madrugada, a Lanchonete da SC-108 e a Loja do posto continuam abertas.

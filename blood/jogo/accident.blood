@@ -25,6 +25,8 @@ pub struct Scene {
 
 pub struct Accidents { pub scenes: Vec<Scene>, clock: f32, survey: f32, so: Sorte, id: u32, pub towing: bool }
 
+pub fn Scene.answered(s: Scene) -> bool { s.sent[2] != 0 && !s.done[2] }
+
 pub fn Accidents.none() -> Accidents { Accidents { scenes: Vec.filled(SCENES, Scene {}), clock: 0.0, survey: 0.0, so: Sorte { s: 90210 }, id: 0, towing: false } }
 
 pub struct Lead { id: u32, road: u64, d: f32, dir: f32, far: Vec<f32> }
@@ -164,7 +166,7 @@ priv fn Jogo.look_at_cars(mut j: Jogo) {
         let k = i
         i += 1
         let wreck = j.carros[k].morreu()
-        if j.carros[k].longe > 0 || j.carros[k].dono == .Jogador || j.carros[k].entrando || j.carros[k].fundo || j.mots[k].on_call() || j.mots[k].towed > 0 { continue }
+        if j.carros[k].longe > 0 || j.carros[k].dono == .Jogador || j.carros[k].entrando || j.carros[k].fundo || j.mots[k].on_call() || j.mots[k].towed > 0 || j.claimed(j.carros[k].num) { continue }
         if !wreck && (j.carros[k].dono != .Ninguem || j.mots[k].vaga > 0) || j.carros[k].rapidez() > 0.5 { continue }
         let c = j.carros[k]
         if hip(c.x - j.mots[k].idle_x, c.z - j.mots[k].idle_z) > 0.6 {
@@ -232,7 +234,7 @@ pub fn Jogo.accident_near(j: Jogo, x: f32, z: f32) -> bool {
     false
 }
 
-priv fn Jogo.unit(j: Jogo, num: u32) -> u64 {
+pub fn Jogo.unit(j: Jogo, num: u32) -> u64 {
     for i in 0..j.carros.len() { if j.carros[i].num == num { return i } }
     NAO
 }
@@ -261,7 +263,7 @@ priv fn Jogo.answer_scene(mut j: Jogo, k: u64) {
     let present = j.accidents.clock - s.seen < 1.0
     if s.serious && present && age > 3.0 && s.sent[0] == 0 && !s.done[0] { j.send(mut s, k, .Ambulance) }
     if s.serious && present && age > 6.0 && s.sent[1] == 0 && !s.done[1] { j.send(mut s, k, .Patrol) }
-    if s.blocks && s.sent[2] == 0 && !s.done[2] && (!s.serious || age > 30.0 && s.done[0] || age > 75.0) { j.send(mut s, k, .Tow) }
+    if s.blocks && s.sent[2] == 0 && !s.done[2] && !j.tow_is_yours(s, age) && (!s.serious || age > 30.0 && s.done[0] || age > 75.0) { j.send(mut s, k, .Tow) }
     j.accidents.scenes[k] = s
     if s.serious && !s.burning && age > 1.5 && age < 180.0 { j.gather_onlookers(k) }
 }
@@ -417,6 +419,16 @@ priv fn Jogo.load_wreck(mut j: Jogo, c: Carrinho, q: Motorista, s: Scene) -> boo
     w = j.unit(s.car)
     if w == NAO || j.carros[w].longe > 0 || j.carros[w].dono == .Jogador || j.carros[w].entrando || q.work > 20.0 { return true }
     if q.work < 2.5 || c.rapidez() > 0.1 { return false }
+    j.hook_to(w, c)
+    false
+}
+
+pub fn Jogo.hook_up(mut j: Jogo, w: u64, truck: u64) {
+    let c = j.carros[truck]
+    j.hook_to(w, c)
+}
+
+priv fn Jogo.hook_to(mut j: Jogo, w: u64, c: Carrinho) {
     let v = j.carros[w]
     let (sn, co) = std.f32.sin_cos(c.yaw)
     let (dx, dz) = (v.x - c.x, v.z - c.z)
@@ -427,7 +439,6 @@ priv fn Jogo.load_wreck(mut j: Jogo, c: Carrinho, q: Motorista, s: Scene) -> boo
     j.mots[w].hooked = 0.0
     j.mots[w].hook = [dx * co - dz * sn, v.y - c.y, dx * sn + dz * co, volta(v.yaw - c.yaw)]
     j.accidents.towing = true
-    false
 }
 
 pub fn Jogo.carry_wrecks(mut j: Jogo, dt: f32) {
@@ -441,7 +452,7 @@ pub fn Jogo.carry_wrecks(mut j: Jogo, dt: f32) {
             let _ = j.clear_away(w)
             return
         }
-        j.mots[w].hooked = std.f32.min(1.0, j.mots[w].hooked + dt / 7.0)
+        j.mots[w].hooked = limita(j.mots[w].hooked + j.hook_speed(w) * dt / 7.0, 0.0, 1.0)
         let h = j.mots[w].hook
         let u = j.mots[w].hooked
         let along = macia(u)

@@ -67,10 +67,9 @@ pub fn Jogo.mede_entrega(j: Jogo, k: u32) -> f64 {
     }).to_f64()
 }
 
-priv fn Jogo.pega_entrega(mut j: Jogo, i: u64) {
-    let cx = j.pontos[i].x
-    let cz = j.pontos[i].z
-    let achou = false
+pub struct Address { pub x: f32 = 0.0, pub z: f32 = 0.0, pub yaw: f32 = 0.0, pub street: str = "", pub meters: f32 = 0.0 }
+
+pub fn Jogo.draw_door(mut j: Jogo, cx: f32, cz: f32, near: f32, far: f32, longest: f32) -> Option<Address> {
     let contas: u64 = 0
     for _ in 0..400u64 {
         if contas >= 6 { break }
@@ -80,7 +79,7 @@ priv fn Jogo.pega_entrega(mut j: Jogo, i: u64) {
         let d = 8.0f32 + j.vida.so.u() * (r.len - 16.0)
         let (x, z, tx, tz) = r.em(d)
         let e = hip(x - cx, z - cz)
-        if e < CORRIDA_MENOR || e > CORRIDA_MAIOR { continue }
+        if e < near || e > far { continue }
         let lado: f32 = if j.vida.so.u() < 0.5 { 1.0 } else { -1.0 }
         let o = (r.larg / 2.0 + 1.15) * lado
         let px = x - tz * o
@@ -91,15 +90,26 @@ priv fn Jogo.pega_entrega(mut j: Jogo, i: u64) {
         if l.len() < 4 { continue }
         let anda: f32 = hip(l[0] - cx, l[1] - cz)
         for q in 1..l.len() / 2 { anda += hip(l[q * 2] - l[q * 2 - 2], l[q * 2 + 1] - l[q * 2 - 1]) }
-        if anda > CAMINHO_MAIOR { continue }
-        j.ent.x = px
-        j.ent.z = pz
-        j.ent.yaw = std.f32.atan2(tz * lado, 0.0f32 - tx * lado)
-        j.ent.rua = r.nome.clone()
-        j.ent.prazo = anda / RITMO + FOLGA_ENTREGA
-        j.ent.paga = 6 + (anda / 100.0).to_u32()
-        achou = true
-        break
+        if anda > longest { continue }
+        return .Some(Address { x: px, z: pz, yaw: std.f32.atan2(tz * lado, 0.0f32 - tx * lado), street: r.nome.clone(), meters: anda })
+    }
+    .None
+}
+
+priv fn Jogo.pega_entrega(mut j: Jogo, i: u64) {
+    let cx = j.pontos[i].x
+    let cz = j.pontos[i].z
+    let achou = match j.draw_door(cx, cz, CORRIDA_MENOR, CORRIDA_MAIOR, CAMINHO_MAIOR) {
+        .Some(d) => {
+            j.ent.x = d.x
+            j.ent.z = d.z
+            j.ent.yaw = d.yaw
+            j.ent.rua = d.street.clone()
+            j.ent.prazo = d.meters / RITMO + FOLGA_ENTREGA
+            j.ent.paga = 6 + (d.meters / 100.0).to_u32()
+            true
+        }
+        .None => false
     }
     if !achou {
         j.avisa("Nenhum pedido agora. Tenta de novo daqui a pouco.")
@@ -357,8 +367,7 @@ priv fn Gente.nas_costas(g: Gente, av: u64, lin: u64) -> [f32; 16] {
     m
 }
 
-pub fn Jogo.desenha_entrega(mut j: Jogo) needs { placa.Gl } {
-    if !j.ent.on { return }
+priv fn Jogo.bind_delivery_mesh(mut j: Jogo) needs { placa.Gl } {
     if j.ent.malha == 0 {
         let (f, _) = mochila()
         let (vao, _, _) = sobe(f, .Material)
@@ -366,6 +375,11 @@ pub fn Jogo.desenha_entrega(mut j: Jogo) needs { placa.Gl } {
     }
     placa.Gl.liga_vao(j.ent.malha)
     placa.Gl.u4f(j.p.carro.ue, 0.0, 0.0, 0.0, 0.0)
+}
+
+pub fn Jogo.desenha_entrega(mut j: Jogo) needs { placa.Gl } {
+    if !j.ent.on { return }
+    j.bind_delivery_mesh()
     if !j.some_eu && !j.la_dentro() {
         let yaw = match j.em() {
             .Some(_) => j.carros[j.volante_de()].yaw
@@ -377,12 +391,17 @@ pub fn Jogo.desenha_entrega(mut j: Jogo) needs { placa.Gl } {
             j.tri(DA_MOCHILA, 0, 1)
         }
     }
-    let d = hip(j.cam[0] - j.ent.x, j.cam[2] - j.ent.z)
+    j.draw_arrow(j.ent.x, j.ent.z)
+}
+
+pub fn Jogo.draw_arrow(mut j: Jogo, x: f32, z: f32) needs { placa.Gl } {
+    let d = hip(j.cam[0] - x, j.cam[2] - z)
     if d > 260.0 { return }
+    j.bind_delivery_mesh()
     let k = std.f32.max(1.0, d * 0.15)
-    let y = j.m.pisa(j.ent.x, j.ent.z, ALTO) + 2.1 + d * 0.1 + std.f32.sin(j.tempo * 3.0) * 0.1
+    let y = j.m.pisa(x, z, ALTO) + 2.1 + d * 0.1 + std.f32.sin(j.tempo * 3.0) * 0.1
     placa.Gl.u4f(j.p.carro.ut, 1.6, 0.0, 0.0, 0.0)
-    placa.Gl.um4(j.p.carro.um, vezes(lugar(j.ent.x, y, j.ent.z, j.tempo * 1.6, 0.0, 0.0), escala(k)))
+    placa.Gl.um4(j.p.carro.um, vezes(lugar(x, y, z, j.tempo * 1.6, 0.0, 0.0), escala(k)))
     j.tri(DA_SETA, DA_MOCHILA, 1)
 }
 

@@ -1,0 +1,492 @@
+namespace jogo
+
+pub const STAND_ID: u32 = 720
+pub const STAND: (str, f32, f32) = ("Ponto de táxi da praça", 19.5, -71.6)
+pub const SANTANA: u64 = 24
+const TAXI_WHITE: u32 = 0xF2F2EC
+const HAIL_NEAR: f32 = 70.0
+const HAIL_FAR: f32 = 420.0
+const SHOWS_UP: f32 = 130.0
+const DOOR_FAR: f32 = 1000.0
+const JUST_SHUT: f32 = 0.5
+const HAIL_REACH: f32 = 9.0
+const GIVES_UP: f32 = 150.0
+const DROP_REACH: f32 = 13.0
+const FARE_PACE: f32 = 10.0
+const FARE_SLACK: f32 = 25.0
+const CALMS_DOWN: f32 = 0.003
+const COMPLAINT: f32 = 0.45
+const T_OPEN: f32 = 0.45
+const T_SIT: f32 = 0.85
+
+@derive(Copy, Eq)
+pub enum Ride { Idle, Hail, Walk, Open, Sit, On, Out }
+
+@derive(Copy, Eq)
+pub enum Mood { Plain, Hurry, Queasy, Tipsy }
+
+pub struct Fare {
+    pub ride: Ride = .Idle, pub id: u32 = 0, pub mood: Mood = .Plain
+    pub x: f32 = 0.0, pub z: f32 = 0.0, yaw: f32 = 0.0
+    to_x: f32 = 0.0, to_z: f32 = 0.0, place: str = "", street: str = ""
+    pub left: f32 = 0.0, pub due: f32 = 1.0, t: f32 = 0.0, wait: f32 = 3.0
+    path: Vec<[f32; 2]> = [], step: u64 = 0, side: f32 = 1.0, warned: bool = false, tried: u32 = 0
+    pub row: u32 = 0
+}
+
+const LANDMARKS: [(str, f32, f32); 6] = [
+    ("pra Matriz", 13.6, 24.0), ("pro cemitério", 448.7, 55.1), ("pra Encosta do Sol", -142.3, 1384.0),
+    ("pro estádio", -306.6, 1307.4), ("pro museu", -473.2, -317.3), ("pra praça da Sagrada Família", -277.8, 323.8),
+]
+
+@derive(Copy)
+pub struct Demand { pub from: Option<[Place; 2]> = .None, pub to: Option<[Place; 2]> = .None, pub often: f32 = 0.0 }
+
+pub fn demand_at(hour: f32) -> Demand {
+    if hour >= 5.5 && hour < 8.5 { Demand { to: .Some([.School, .Works]), often: 0.8 } } else if hour >= 11.3 && hour < 13.7 { Demand { to: .Some([.Restaurant, .School]), often: 0.5 } } else if hour >= 16.6 && hour < 18.6 { Demand { from: .Some([.Works, .School]), often: 0.6 } } else if hour >= 18.6 && hour < 20.5 { Demand { to: .Some([.Restaurant, .Bar]), often: 0.5 } } else if hour >= 20.5 || hour < 3.0 { Demand { from: .Some([.Bar, .Restaurant]), often: 0.85 } } else { Demand { to: .Some([.Shop, .Gym]), often: 0.35 } }
+}
+
+priv fn feminine(name: str) -> bool {
+    for start in ["Pizz", "Lanch", "Merc", "Bode", "Loja", "APAE", "EEB", "Copo", "Reci", "Recal", "MYB"] { if name.starts_with(start) { return true } }
+    false
+}
+
+priv fn Jogo.door_for(mut j: Jogo, kinds: [Place; 2], x: f32, z: f32, near: f32, far: f32, leaving: bool) -> u64 {
+    j.resolve_gates()
+    let found = NAO
+    let n: f32 = 0.0
+    for k in 0..DOORS.len() {
+        if DOORS[k].kind != kinds[0] && DOORS[k].kind != kinds[1] { continue }
+        let h = j.town.gates[k].hours
+        let just_shut = if j.hora < JUST_SHUT { j.hora + 24.0 - JUST_SHUT } else { j.hora - JUST_SHUT }
+        if !h.open_at(j.hora) && !(leaving && h.open_at(just_shut)) { continue }
+        let (px, pz, _, _) = j.ruas.ruas[j.town.gates[k].road].em(j.town.gates[k].d)
+        let e = hip(px - x, pz - z)
+        if e < near || e > far { continue }
+        n += 1.0
+        if j.vida.so.u() * n < 1.0 { found = k }
+    }
+    found
+}
+
+priv fn Jogo.beside_door(mut j: Jogo, k: u64) -> Option<Address> {
+    let g = j.town.gates[k]
+    let r = j.ruas.ruas[g.road]
+    let o = (r.larg / 2.0 + 1.15) * g.side
+    for along in [7.0f32, -7.0, 10.0, -10.0, 14.0, -14.0, 19.0, -19.0] {
+        if g.d + along < 6.0 || g.d + along > r.len - 6.0 { continue }
+        let (x, z, tx, tz) = r.em(g.d + along)
+        let (px, pz) = (x - tz * o, z + tx * o)
+        let floor = j.m.piso(px, pz)
+        if floor == 5 || floor == 6 || floor >= 1 && floor <= 3 { continue }
+        let y = j.m.pisa(px, pz, ALTO)
+        j.cid.paredes.perto(px, pz, 0.6, mut j.perto)
+        if j.cid.paredes.ocupa(j.perto, px, pz, 0.5, y + 0.3, y + 1.8) { continue }
+        return .Some(Address { x: px, z: pz, yaw: std.f32.atan2(tz * g.side, 0.0f32 - tx * g.side), street: DOORS[k].name.clone(), meters: 0.0 })
+    }
+    .None
+}
+
+pub fn put_stand(mut l: Vec<Ponto>) { l.push(Ponto { id: STAND_ID, x: STAND.1, z: STAND.2, r: 4.0, ramo: .Trabalho, nome: STAND.0.clone() }) }
+
+pub fn fare_pay(meters: f32) -> u32 { (5.0f32 + meters / 100.0 * 0.8 + 0.5).to_u32() }
+
+pub fn fare_tip(left: f32, due: f32, care: f32, row: u32, mood: Mood) -> u32 {
+    if left <= 0.0 || care < COMPLAINT { return 0 }
+    let most: f32 = match mood {
+        .Hurry => 16.0
+        .Queasy => 12.0
+        .Tipsy => 13.0
+        .Plain => 10.0
+    }
+    (std.f32.min(1.0, left / due * 1.6) * most * care * care + std.num.min(row, 5).to_f32() + 0.5).to_u32()
+}
+
+pub fn fare_total(pay: u32, care: f32) -> u32 { if care < COMPLAINT { pay * 6 / 10 } else { pay } }
+
+priv fn line_for(mood: Mood, place: str, night: bool, wet: bool, k: u64) -> str {
+    match mood {
+        .Hurry => if k % 2 == 0 { "“Toca $place, ligeiro! Tô atrasado.”" } else { "“Vamo $place, e pisa que eu te dou um troco a mais.”" }
+        .Queasy => if k % 2 == 0 { "“Vou $place, mas vai na manha que eu enjoo.”" } else { "“Devagar nas curvas, tá? Me leva $place.”" }
+        .Tipsy => if k % 2 == 0 { "“Me leva $place, que hoje eu já tomei umas e não dirijo.”" } else { "“Fechou o bar... Toca $place, meu amigo.”" }
+        .Plain => if wet { "“Que chuvarada, né? Me deixa $place, faz favor.”" } else if night { "“Boa noite. Toca $place, faz favor.”" } else if k % 3 == 0 { "“Opa, tás livre? Me leva $place.”" } else if k % 3 == 1 { "“Toca $place, faz favor.”" } else { "“E aí, vamo $place?”" }
+    }
+}
+
+pub fn Jogo.put_taxi(j: Jogo, mut l: Vec<Opcao>) { l.push(Opcao { codigo: WORK, nome: "Começar o turno no táxi" }) }
+
+pub fn Jogo.take_taxi(mut j: Jogo, i: u64) {
+    let taxi = NAO
+    for k in 0..j.carros.len() {
+        let f = FROTA[j.carros[k].tipo]
+        if !f.moto && !f.caminhao && f.cabem > 2 && j.came_in(k, STAND.1, STAND.2) && (taxi == NAO || j.carros[k].owned) { taxi = k }
+    }
+    let lent = taxi == NAO
+    if lent {
+        if j.on_its_way(SANTANA, i, WORK, "O táxi do ponto já vem.") { return }
+        taxi = j.lend(SANTANA, TAXI_WHITE, STAND.1, STAND.2, .None)
+        if taxi == NAO {
+            j.avisa("O ponto está cheio, não tem onde encostar o táxi.")
+            return
+        }
+    }
+    j.begin_work(.Taxi, taxi)
+    j.work.pay = 0
+    j.work.fare = Fare {}
+    j.avisa(if lent { "O Santana do ponto é teu até o fim do turno." } else if j.work.own { "Turno no teu carro: a corrida paga mais." } else { "Turno começado. Roda por aí." })
+}
+
+pub fn Jogo.rides_with(j: Jogo, id: u32) -> bool { id != 0 && id == j.work.fare.id && (j.work.fare.ride == .Open || j.work.fare.ride == .Sit || j.work.fare.ride == .On || j.work.fare.ride == .Out) }
+
+pub fn Jogo.hails(j: Jogo, id: u32) -> bool { id != 0 && id == j.work.fare.id && j.work.fare.ride == .Hail }
+
+priv fn Jogo.next_wait(mut j: Jogo) -> f32 { (3.0f32 + j.vida.so.u() * 6.0) / limita(if j.hora >= 20.5 || j.hora < 2.5 { 1.3f32 } else { bustle(j.hora) }, 0.35, 1.3) }
+
+priv fn Jogo.bring_fare(mut j: Jogo, c: Carrinho) {
+    let (x, z) = (j.work.fare.x, j.work.fare.z)
+    j.work.fare.id = 0
+    if hip(c.x - x, c.z - z) > SHOWS_UP { return }
+    let (s, co) = std.f32.sin_cos(j.work.fare.yaw)
+    for step in [0.0f32, 1.3, -1.3, 2.6, -2.6] {
+        if j.povo.someone_at(x + co * step, z - s * step, 0.9) { continue }
+        x += co * step
+        z -= s * step
+        break
+    }
+    let id = j.nova_pessoa(x, z)
+    if id == 0 { return }
+    let k = j.povo.l.len() - 1
+    j.povo.l[k].faz = .Cliente
+    j.povo.l[k].des = j.work.fare.yaw
+    j.povo.l[k].yaw = j.work.fare.yaw
+    j.work.fare.id = id
+}
+
+priv fn Jogo.find_fare(mut j: Jogo, i: u64) {
+    let c = j.carros[i]
+    j.work.fare.wait = 1.0
+    j.work.fare.tried = std.num.min(j.work.fare.tried + 1, 20)
+    let demand = demand_at(j.hora)
+    let usual = j.vida.so.u() < demand.often
+    let from = Address {}
+    let door = NAO
+    match demand.from {
+        .Some(kinds) => if usual { door = j.door_for(kinds, c.x, c.z, 45.0, DOOR_FAR, true) }
+        .None => {}
+    }
+    if door != NAO {
+        match j.beside_door(door) {
+            .Some(d) => from = d
+            .None => door = NAO
+        }
+    }
+    if door == NAO {
+        match j.draw_door(c.x, c.z, HAIL_NEAR, HAIL_FAR + j.work.fare.tried.to_f32() * 60.0, 1100.0) {
+            .Some(d) => from = d
+            .None => return
+        }
+    }
+    if j.visto(from.x, from.z) && hip(from.x - c.x, from.z - c.z) < 150.0 && (door == NAO || j.work.fare.tried < 6) { return }
+    let (to_x, to_z) = (0.0f32, 0.0f32)
+    let place = ""
+    let meters: f32 = 0.0
+    match demand.to {
+        .Some(kinds) => if usual {
+            let k = j.door_for(kinds, from.x, from.z, 350.0, 1400.0, false)
+            if k != NAO {
+                let g = j.town.gates[k]
+                let r = j.ruas.ruas[g.road]
+                let (x, z, tx, tz) = r.em(g.d)
+                let o = (r.larg / 2.0 + 1.15) * g.side
+                to_x = x - tz * o
+                to_z = z + tx * o
+                place = "${if feminine(DOORS[k].name) { "pra" } else { "pro" }} ${DOORS[k].name}"
+            }
+        }
+        .None => {}
+    }
+    if place == "" && !asleep(j.hora) && j.vida.so.u() < 0.2 {
+        let p = LANDMARKS[j.vida.so.ate(LANDMARKS.len())]
+        let e = hip(p.1 - from.x, p.2 - from.z)
+        if e > 350.0 && e < 1300.0 {
+            place = p.0.clone()
+            to_x = p.1
+            to_z = p.2
+        }
+    }
+    if place != "" {
+        meters = j.road_meters(from.x, from.z, to_x, to_z)
+        if meters > 2600.0 { place = "" }
+    }
+    if place == "" {
+        match j.draw_door(from.x, from.z, 380.0, 1200.0, 2600.0) {
+            .Some(d) => {
+                to_x = d.x
+                to_z = d.z
+                meters = d.meters
+                place = "pra ${d.street}"
+            }
+            .None => return
+        }
+    }
+    let party = door != NAO && (DOORS[door].kind == .Bar || DOORS[door].kind == .Restaurant) && (j.hora >= 20.5 || j.hora < 3.0)
+    let luck = j.vida.so.u()
+    let late_for_work = j.hora >= 5.5 && j.hora < 8.5
+    let mood: Mood = if party && luck < 0.7 { .Tipsy } else if luck < (if late_for_work { 0.5f32 } else { 0.25f32 }) { .Hurry } else if luck < 0.6 && luck > 0.4 { .Queasy } else { .Plain }
+    let (tx, tz, _) = j.curb(to_x, to_z, 0.0, 0.9)
+    let due = (meters / FARE_PACE + FARE_SLACK) * (if mood == .Hurry { 0.85f32 } else { 1.0f32 })
+    let row = j.work.fare.row
+    j.work.fare = Fare { ride: .Hail, mood, x: from.x, z: from.z, yaw: from.yaw, to_x: tx, to_z: tz, place, street: from.street.clone(), left: due, due, row }
+    j.work.pay = j.wage(fare_pay(meters))
+    j.fresh_care()
+    j.guide_to(from.x, from.z)
+    j.avisa("Alguém chama ${if door != NAO && !feminine(j.work.fare.street) { "no" } else { "na" }} ${j.work.fare.street}.")
+}
+
+pub fn Jogo.drop_fare(mut j: Jogo, scared: bool) {
+    let id = j.work.fare.id
+    let inside = j.work.fare.ride == .Sit || j.work.fare.ride == .On
+    for k in 0..j.povo.l.len() {
+        if j.povo.l[k].id != id || id == 0 { continue }
+        let p = j.povo.l[k]
+        if p.preso && p.banco.tem && p.banco.i < j.carros.len() && inside {
+            let v = j.carros[p.banco.i]
+            let spot = match j.exit_spot(v, 0.0f32 - p.banco.lado) {
+                .Some(s) => s
+                .None => ao_lado(v, FROTA[v.tipo].hx + 0.7, 0.0)
+            }
+            p.x = spot[0]
+            p.z = spot[1]
+            p.y = j.pisa_em(p.x, p.z, v.y + 0.8)
+        }
+        p.preso = false
+        p.banco.tem = false
+        if p.faz != .Caido { p.retoma(j.ruas, mut j.vida.so) }
+        if scared && p.faz != .Caido {
+            p.faz = .Foge
+            p.foge = 7.0
+        }
+        j.povo.l[k] = p
+    }
+    let row = j.work.fare.row
+    let wait = j.next_wait()
+    j.work.fare = Fare { row, wait }
+    j.work.pay = 0
+    j.clear_target()
+}
+
+priv fn Jogo.lose_fare(mut j: Jogo, scared: bool, message: str) {
+    j.drop_fare(scared)
+    j.work.fare.row = 0
+    j.avisa(message)
+}
+
+priv fn Jogo.pay_fare(mut j: Jogo) {
+    let care = j.work.care
+    let (left, id, row) = (j.work.fare.left, j.work.fare.id, j.work.fare.row)
+    let tip = fare_tip(left, j.work.fare.due, care, row, j.work.fare.mood)
+    let total = fare_total(j.work.pay, care) + tip
+    j.work.done += 1
+    j.work.fare.row = if care < COMPLAINT || left <= 0.0 { 0 } else { row + 1 }
+    j.ganha(total.to_i32())
+    for p in j.povo.l { if p.id == id { j.eco(CUMPRIMENTA, p.x, p.y + 1.2, p.z, p.id.to_f32()) } }
+    j.avisa(if care < COMPLAINT { "“Deus me livre! Vou reclamar lá no ponto.” R$ $total" } else if left <= 0.0 { "“Demorou, hein?” Sem gorjeta. R$ $total" } else if care > 0.9 { "“Assim dá gosto!” R$ $total, com R$ $tip de gorjeta" } else { "“Valeu, vai com Deus.” R$ $total, com R$ $tip de gorjeta" })
+}
+
+pub fn ride_loss(feel: Feel, mood: Mood, dt: f32) -> f32 {
+    let delicate: f32 = if mood == .Queasy { 1.7 } else if mood == .Hurry { 0.7 } else { 1.0 }
+    (std.f32.max(0.0, feel.crash - 0.09) * 0.8 + (std.f32.max(0.0, feel.brake - 6.0) * 0.05 + std.f32.max(0.0, feel.lean - 5.2) * 0.08) * dt) * delicate
+}
+
+pub fn Jogo.step_taxi(mut j: Jogo, i: u64, feel: Feel, dt: f32) {
+    let c = j.carros[i]
+    let driving = j.at_the_wheel(i)
+    let stopped = c.rapidez() < 0.6
+    if j.work.fare.ride == .Idle {
+        j.work.fare.wait -= dt
+        if j.work.fare.wait <= 0.0 && driving { j.find_fare(i) }
+        j.work.card = if driving { "Táxi livre|Roda por aí que alguém chama|||" } else { "Táxi livre|Volta pro táxi|||" }
+        return
+    }
+    let who = NAO
+    if j.work.fare.id != 0 { for k in 0..j.povo.l.len() { if j.povo.l[k].id == j.work.fare.id { who = k } } }
+    if who == NAO {
+        if j.work.fare.ride != .Hail {
+            j.lose_fare(false, "O passageiro foi embora.")
+            return
+        }
+        j.work.fare.t += dt
+        if j.work.fare.t > GIVES_UP {
+            j.lose_fare(false, "A pessoa cansou de esperar.")
+            return
+        }
+        j.bring_fare(c)
+        j.write_fare_card(i, driving)
+        return
+    }
+    if j.povo.l[who].vida <= 0.0 || !j.povo.l[who].preso && (j.povo.l[who].faz == .Caido || j.povo.l[who].faz == .Foge) {
+        j.lose_fare(true, "O passageiro foi embora.")
+        return
+    }
+    j.work.fare.t += dt
+    match j.work.fare.ride {
+        .Hail => j.wait_hail(i, who, driving && stopped)
+        .Walk => j.walk_to_taxi(i, who, stopped)
+        .Open => {
+            let door = j.junto_da_porta(c.tipo, j.work.fare.side)
+            let at = ao_lado(c, door[0], door[1])
+            let far = hip(at[0] - j.povo.l[who].x, at[1] - j.povo.l[who].z)
+            let k = std.f32.min(1.0, dt * 2.4 / std.f32.max(far, 0.01))
+            j.povo.l[who].x += (at[0] - j.povo.l[who].x) * k
+            j.povo.l[who].z += (at[1] - j.povo.l[who].z) * k
+            if far > 0.2 { j.work.fare.t = 0.0 }
+            j.hold_door(i, limita(j.work.fare.t / 0.36, 0.0, 1.0))
+            j.povo.l[who].yaw = volta(j.povo.l[who].yaw + volta(c.yaw - 1.5708 * j.work.fare.side - j.povo.l[who].yaw) * k)
+            if j.work.fare.t > T_OPEN {
+                j.work.fare.t = 0.0
+                j.work.fare.ride = .Sit
+                j.seat_fare(i, who, 0.0)
+            }
+        }
+        .Sit => {
+            let s = limita(j.work.fare.t / T_SIT, 0.0, 1.0)
+            j.hold_door(i, 1.0)
+            j.seat_fare(i, who, s)
+            if s >= 1.0 { j.set_off(who) }
+        }
+        .On => {
+            j.seat_fare(i, who, 1.0)
+            j.ride_on(i, feel, driving && stopped, dt)
+        }
+        .Out => {
+            let s = 1.0f32 - limita((j.work.fare.t - 0.3) / T_SIT, 0.0, 1.0)
+            j.hold_door(i, limita(j.work.fare.t / 0.3, 0.0, 1.0))
+            j.seat_fare(i, who, s)
+            if s <= 0.0 { j.drop_fare(false) }
+        }
+        .Idle => {}
+    }
+    j.write_fare_card(i, driving)
+}
+
+priv fn Jogo.hold_door(mut j: Jogo, i: u64, open: f32) { j.carros[i].abre_porta(j.work.fare.side, open, 0.12) }
+
+priv fn Jogo.seat_fare(mut j: Jogo, i: u64, who: u64, s: f32) {
+    let p = j.povo.l[who]
+    p.preso = true
+    p.sai = s
+    p.sv = 0.0
+    p.faz = .Cliente
+    p.nova = false
+    p.banco = Banco { tem: true, i, par: true, lado: 0.0f32 - j.work.fare.side }
+    j.poe_no_banco(mut p)
+    j.povo.l[who] = p
+}
+
+priv fn Jogo.wait_hail(mut j: Jogo, i: u64, who: u64, ready: bool) {
+    let c = j.carros[i]
+    let p = j.povo.l[who]
+    if j.work.fare.t > GIVES_UP {
+        j.lose_fare(false, "A pessoa cansou de esperar.")
+        return
+    }
+    if !ready || hip(p.x - c.x, p.z - c.z) > HAIL_REACH + FROTA[c.tipo].hz { return }
+    let side = j.passenger_side(i, 1)
+    if side == 0.0 {
+        if !j.work.fare.warned { j.avisa("Encosta onde dê pra abrir a porta do passageiro.") }
+        j.work.fare.warned = true
+        return
+    }
+    let path = j.path_to_seat(i, side, [p.x, p.z])
+    if path.len() == 0 { return }
+    j.work.fare.side = side
+    j.work.fare.path = path
+    j.work.fare.step = 1
+    j.work.fare.t = 0.0
+    j.work.fare.ride = .Walk
+}
+
+priv fn Jogo.walk_to_taxi(mut j: Jogo, i: u64, who: u64, stopped: bool) {
+    let c = j.carros[i]
+    let n = j.work.fare.path.len()
+    if c.rapidez() > 1.5 {
+        j.work.fare.ride = .Hail
+        j.work.fare.t = 20.0
+        j.povo.l[who].tx = j.povo.l[who].x
+        j.povo.l[who].tz = j.povo.l[who].z
+        return
+    }
+    let q = j.work.fare.path[j.work.fare.step]
+    let at = ao_lado(c, q[0], q[1])
+    let far = hip(at[0] - j.povo.l[who].x, at[1] - j.povo.l[who].z)
+    j.povo.l[who].tx = at[0]
+    j.povo.l[who].tz = at[1]
+    let tired = j.work.fare.t > 9.0
+    if far > 0.75 && !tired { return }
+    if j.work.fare.step + 1 < n && !tired {
+        j.work.fare.step += 1
+        return
+    }
+    if !stopped { return }
+    j.povo.l[who].preso = true
+    j.work.fare.t = 0.0
+    j.work.fare.ride = .Open
+    j.eco(PORTA, c.x, c.y + 1.0, c.z, 0.0)
+}
+
+priv fn Jogo.set_off(mut j: Jogo, who: u64) {
+    let (to_x, to_z, mood, place) = (j.work.fare.to_x, j.work.fare.to_z, j.work.fare.mood, j.work.fare.place.clone())
+    j.work.fare.ride = .On
+    j.work.fare.t = 0.0
+    j.fresh_care()
+    j.guide_to(to_x, to_z)
+    j.pol.aviso = line_for(mood, place, j.hora > 19.0 || j.hora < 5.0, j.tempo_.chuva > 0.4, j.povo.l[who].id.to_u64())
+    j.pol.aviso_t = 5.0
+    j.eco(CUMPRIMENTA, j.povo.l[who].x, j.povo.l[who].y + 1.2, j.povo.l[who].z, j.povo.l[who].id.to_f32())
+}
+
+priv fn Jogo.ride_on(mut j: Jogo, i: u64, feel: Feel, ready: bool, dt: f32) {
+    let c = j.carros[i]
+    j.work.fare.left -= dt
+    j.hurt_care(ride_loss(feel, j.work.fare.mood, dt), dt, "“Ô, vai com calma aí!”", "“Tás louco? Quase me mata!”")
+    j.work.care = std.f32.min(1.0, j.work.care + dt * CALMS_DOWN)
+    if j.work.fare.left < -90.0 {
+        j.lose_fare(false, "“Chega, vou a pé!” O passageiro desceu sem pagar.")
+        return
+    }
+    j.work.hold = if ready && hip(c.x - j.work.fare.to_x, c.z - j.work.fare.to_z) < DROP_REACH { j.work.hold + dt } else { 0.0 }
+    if j.work.hold < 0.5 { return }
+    j.pay_fare()
+    j.clear_target()
+    j.work.fare.t = 0.0
+    j.work.fare.ride = .Out
+}
+
+priv fn Jogo.write_fare_card(mut j: Jogo, i: u64, driving: bool) {
+    let f = j.work.fare
+    let c = j.carros[i]
+    let far = hip(c.x - j.work.x, c.z - j.work.z)
+    j.work.card = match f.ride {
+        .Hail => "Passageiro chamando|${if driving { f.street } else { "Volta pro táxi" }}|${distance(far)}|R$ ${j.work.pay}||"
+        .Walk | .Open | .Sit => "Passageiro chamando|Espera entrar||R$ ${j.work.pay}||"
+        .On => {
+            let s = std.f32.ceil(modulo(f.left)).to_u32()
+            let mood = if j.work.care < COMPLAINT { "bad" } else if f.left <= 0.0 { "late" } else if f.left < 15.0 { "soon" } else { "" }
+            "Corrida ${f.place}|${distance(far)}|${if f.left < 0.0 { "-" } else { "" }}${s / 60}:${s % 60 / 10}${s % 10}|R$ ${j.work.pay}${if f.left > 0.0 { " + gorjeta" } else { "" }}|${(j.work.care * 100.0).to_u32()}|$mood"
+        }
+        _ => "Corrida paga|O passageiro está descendo|||"
+    }
+}
+
+test "a smooth quick ride earns a tip, a late one does not, and a rough one brings a complaint" {
+    assert fare_tip(60.0, 100.0, 1.0, 0, .Plain) > fare_tip(10.0, 100.0, 1.0, 0, .Plain)
+    assert fare_tip(60.0, 100.0, 1.0, 0, .Plain) > fare_tip(60.0, 100.0, 0.6, 0, .Plain)
+    assert fare_tip(-1.0, 100.0, 1.0, 5, .Hurry) == 0 && fare_tip(60.0, 100.0, 0.3, 5, .Hurry) == 0
+    assert fare_total(20, 0.3) == 12 && fare_total(20, 0.8) == 20
+}
+
+test "calm driving never bothers a passenger, and the queasy one feels more" {
+    assert ride_loss(Feel { brake: 3.5, lean: 3.5 }, .Queasy, 1.0) == 0.0
+    let hard = Feel { brake: 8.0, lean: 6.5 }
+    assert ride_loss(hard, .Queasy, 1.0) > ride_loss(hard, .Plain, 1.0)
+}

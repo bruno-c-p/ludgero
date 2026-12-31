@@ -1,0 +1,247 @@
+namespace jogo
+
+const GATES: u64 = 6
+const GATE_ID: u32 = 700
+const OFFERS: u64 = 3
+const FAR_AWAY: f32 = 1.0e9
+const FIRST_SHOP: u64 = 7
+const LAST_SHOP: u64 = 10
+const UNLOAD: f32 = 3.0
+const DOCK_REACH: f32 = 16.0
+const HARD_BRAKE: f32 = 3.6
+const REFUSED: f32 = 0.25
+const FLAWLESS: f32 = 0.97
+
+const DOCKS: [(str, f32, f32); 13] = [
+    ("Copobras", -457.1, -322.8),
+    ("Moldurarte", -557.7, -578.8),
+    ("Nutricol", -404.2, 1312.5),
+    ("Recalplast", -299.7, 1016.5),
+    ("Packform", 2397.3, -1452.5),
+    ("Andriani", 2530.1, -1801.6),
+    ("Nilsat Distribuidora", 905.5, -347.2),
+    ("Supermercado Becker", 602.1, -324.6),
+    ("Supermercado Econômico", 536.6, -55.1),
+    ("Supermercado Medeiros", -523.1, 360.2),
+    ("Sacolão da Economia", -359.0, 626.2),
+    ("Açosul", 2476.1, -3166.7),
+    ("Depósito em Braço do Norte", 1601.7, -4903.6),
+]
+
+const NORTHERN: u64 = 12
+const CORRIDOR: [f32; 2] = [2482.0, -3168.0]
+const CORRIDOR_LONG: f32 = 2010.0
+
+struct Cargo { gate: u64, name: str, weight: f32, fragile: f32, rate: f32, to: [u64; 4] }
+
+const CARGOS: [Cargo; 13] = [
+    Cargo { gate: 0, name: "Copos descartáveis", weight: 800.0, fragile: 0.8, rate: 1.0, to: [7, 8, 9, 6] },
+    Cargo { gate: 0, name: "Bobinas de plástico", weight: 4000.0, fragile: 0.6, rate: 1.15, to: [4, 11, 12, 3] },
+    Cargo { gate: 0, name: "Tampas e potes", weight: 1500.0, fragile: 1.0, rate: 1.05, to: [2, 10, 9, 12] },
+    Cargo { gate: 1, name: "Molduras prontas", weight: 1500.0, fragile: 1.3, rate: 1.15, to: [6, 12, 5, 8] },
+    Cargo { gate: 1, name: "Espelhos", weight: 900.0, fragile: 1.9, rate: 1.4, to: [7, 9, 6, 8] },
+    Cargo { gate: 2, name: "Ração ensacada", weight: 4200.0, fragile: 0.5, rate: 1.1, to: [6, 11, 12, 10] },
+    Cargo { gate: 2, name: "Farinha em fardos", weight: 1900.0, fragile: 0.8, rate: 1.0, to: [7, 8, 9, 10] },
+    Cargo { gate: 3, name: "Fardos de reciclado", weight: 2000.0, fragile: 0.4, rate: 0.95, to: [0, 4, 1, 0] },
+    Cargo { gate: 3, name: "Plástico moído", weight: 4200.0, fragile: 0.5, rate: 1.1, to: [0, 4, 11, 0] },
+    Cargo { gate: 4, name: "Caixas de papelão", weight: 1200.0, fragile: 0.7, rate: 1.0, to: [0, 2, 1, 6] },
+    Cargo { gate: 4, name: "Embalagens", weight: 1800.0, fragile: 0.9, rate: 1.05, to: [7, 9, 12, 2] },
+    Cargo { gate: 5, name: "Peças de máquina", weight: 4200.0, fragile: 1.0, rate: 1.25, to: [3, 12, 0, 11] },
+    Cargo { gate: 5, name: "Ferragens", weight: 1900.0, fragile: 0.6, rate: 1.0, to: [1, 6, 11, 4] },
+]
+
+@derive(Copy)
+pub struct Freight { pub cargo: u64 = 0, pub to: u64 = 0, pub pay: u32 = 0, pub meters: f32 = 0.0 }
+
+pub struct Desk { pub gate: u64 = NAO, key: u64 = NAO, pub offers: Vec<Freight> = [], pub models: [u64; 2] = [NAO, NAO], look: f32 = 0.0 }
+
+priv fn dock_hours(k: u64) -> Hours { hours_of(if k >= FIRST_SHOP && k <= LAST_SHOP { .Loja } else { .Trabalho }, DOCKS[k].0) }
+
+priv fn Cargo.receiver(c: Cargo, hour: f32, mut so: Sorte, taken: Vec<Freight>, cargo: u64) -> u64 {
+    let first = so.ate(4)
+    for n in 0..4u64 {
+        let to = c.to[(first + n) % 4]
+        let again = false
+        for o in taken { if o.cargo == cargo && o.to == to { again = true } }
+        if !again && dock_hours(to).open_at(hour) { return to }
+    }
+    NAO
+}
+
+pub struct Haul { cargo: u64 = 0, to: u64 = 0, meters: f32 = 0.0, on_the_way: bool = false }
+
+pub fn put_gates(mut l: Vec<Ponto>) { for k in 0..GATES { l.push(Ponto { id: GATE_ID + k.to_u32(), x: DOCKS[k].1, z: DOCKS[k].2, r: 4.0, ramo: .Trabalho, nome: "Expedição da ${DOCKS[k].0}" }) } }
+
+priv fn gate_of(p: Ponto) -> u64 { if p.id >= GATE_ID && p.id < GATE_ID + GATES.to_u32() { (p.id - GATE_ID).to_u64() } else { NAO } }
+
+pub fn freight_pay(meters: f32, rate: f32) -> u32 { (12.0f32 + meters / 100.0 * 1.6 * rate + 0.5).to_u32() }
+
+priv fn lent_truck(weight: f32) -> u64 { if weight <= 1900.0 { MB710 } else if weight <= 2300.0 { ACCELO } else { ATEGO } }
+
+const MB710: u64 = 54
+const ACCELO: u64 = 56
+const ATEGO: u64 = 57
+const COMPANY_WHITE: u32 = 0xEDEDE8
+
+pub fn Jogo.mind_desk(mut j: Jogo, dt: f32) {
+    j.work.desk.look -= dt
+    if j.work.desk.look > 0.0 { return }
+    j.work.desk.look = 0.4
+    let (x, _, z) = j.onde_esta()
+    let gate = NAO
+    for k in 0..GATES { if hip(DOCKS[k].1 - x, DOCKS[k].2 - z) < 90.0 { gate = k } }
+    if gate == NAO {
+        if j.work.desk.gate != NAO { j.work.desk = Desk {} }
+        return
+    }
+    let key = gate * 100000 + j.work.done.to_u64() * 100 + j.hora.to_u64()
+    if key == j.work.desk.key { return }
+    let offers: Vec<Freight> = []
+    let models = [NAO, NAO]
+    let so = Sorte.de(key, 77)
+    let mine: Vec<u64> = []
+    for k in 0..CARGOS.len() { if CARGOS[k].gate == gate { mine.push(k) } }
+    let first = so.ate(mine.len())
+    for n in 0..OFFERS * 2 {
+        if offers.len() >= OFFERS { break }
+        let cargo = mine[(first + n) % mine.len()]
+        let to = CARGOS[cargo].receiver(j.hora, mut so, offers, cargo)
+        if to == NAO { continue }
+        let meters = if to == NORTHERN { j.road_meters(DOCKS[gate].1, DOCKS[gate].2, CORRIDOR[0], CORRIDOR[1]) + CORRIDOR_LONG } else { j.road_meters(DOCKS[gate].1, DOCKS[gate].2, DOCKS[to].1, DOCKS[to].2) }
+        offers.push(Freight { cargo, to, meters, pay: freight_pay(meters, CARGOS[cargo].rate) })
+        let m = lent_truck(CARGOS[cargo].weight)
+        if models[0] == NAO || models[0] == m { models[0] = m } else { models[1] = m }
+    }
+    j.work.desk = Desk { gate, key, offers, models, look: 0.4 }
+    j.balcao.olha_de_novo()
+}
+
+pub fn Jogo.put_freights(j: Jogo, mut l: Vec<Opcao>, p: Ponto) {
+    let gate = gate_of(p)
+    if gate == NAO || gate != j.work.desk.gate { return }
+    for n in 0..j.work.desk.offers.len() {
+        let o = j.work.desk.offers[n]
+        l.push(Opcao { codigo: WORK + n.to_u32(), nome: "${CARGOS[o.cargo].name} pra ${DOCKS[o.to].0}, ${distance(o.meters)}", preco: o.pay.to_i32() })
+    }
+}
+
+pub fn Jogo.take_freight(mut j: Jogo, i: u64, n: u64) {
+    let gate = gate_of(j.pontos[i])
+    if gate == NAO || gate != j.work.desk.gate || n >= j.work.desk.offers.len() { return }
+    let o = j.work.desk.offers[n]
+    let cargo = CARGOS[o.cargo]
+    let (x, z) = (DOCKS[gate].1, DOCKS[gate].2)
+    let truck = NAO
+    let small = false
+    for k in 0..j.carros.len() {
+        if !FROTA[j.carros[k].tipo].caminhao || !j.came_in(k, x, z) { continue }
+        if FROTA[j.carros[k].tipo].load < cargo.weight { small = true } else if truck == NAO || j.carros[k].owned { truck = k }
+    }
+    let lent = truck == NAO
+    if lent {
+        let model = lent_truck(cargo.weight)
+        if j.on_its_way(model, i, WORK + n.to_u32(), "O caminhão da firma já vem.") { return }
+        truck = j.lend(model, COMPANY_WHITE, x, z, .Some(if o.to == NORTHERN { CORRIDOR } else { [DOCKS[o.to].1, DOCKS[o.to].2] }))
+        if truck == NAO {
+            j.avisa("A rua está cheia, não deu pra encostar o caminhão.")
+            return
+        }
+    }
+    j.begin_work(.Trucker, truck)
+    j.work.haul = Haul { cargo: o.cargo, to: o.to, meters: o.meters }
+    j.work.pay = j.wage(o.pay)
+    if o.to == NORTHERN && !j.north_has_roads() {
+        j.work.haul.on_the_way = true
+        j.guide_to(CORRIDOR[0], CORRIDOR[1])
+    } else { j.guide_to_dock() }
+    j.avisa(if lent && small { "Teu caminhão não aguenta essa carga. Vai com o da firma, ali na rua." } else if lent { "Carregado. O ${TITULOS[j.carros[truck].tipo]} da firma está na rua." } else if j.work.own { "Carregado no teu caminhão. Com ele o frete paga mais." } else { "Carregado. Vai na manha." })
+}
+
+priv fn Jogo.north_has_roads(j: Jogo) -> bool { j.ruas.perto_de_carro(DOCKS[NORTHERN].1, DOCKS[NORTHERN].2).2 < 40.0 }
+
+priv fn Jogo.guide_to_dock(mut j: Jogo) {
+    let to = j.work.haul.to
+    let (x, z, _) = j.curb(DOCKS[to].1, DOCKS[to].2, 0.0, 1.2)
+    j.work.haul.on_the_way = false
+    j.guide_to(x, z)
+}
+
+pub fn cargo_loss(f: Ficha, feel: Feel, fragile: f32, roll: f32, dt: f32) -> f32 {
+    let steady = 4.1f32 * f.ef / f.cg
+    let slide = std.f32.max(0.0, feel.brake - HARD_BRAKE) * 0.065 + std.f32.max(0.0, feel.lean - steady) * 0.12
+    let tipping = if modulo(roll) > 0.5 { 0.3f32 } else { 0.0f32 }
+    (std.f32.max(0.0, feel.crash - 0.09) * 0.6 + (slide + tipping) * dt) * fragile
+}
+
+pub fn freight_total(pay: u32, care: f32) -> u32 {
+    if care < REFUSED { return 0 }
+    let p = pay.to_f32()
+    (p * (0.3f32 + 0.7 * care) + (if care >= FLAWLESS { p * 0.1 } else { 0.0f32 }) + 0.5).to_u32()
+}
+
+pub fn Jogo.step_freight(mut j: Jogo, i: u64, feel: Feel, dt: f32) {
+    let c = j.carros[i]
+    let to = j.work.haul.to
+    let cargo = CARGOS[j.work.haul.cargo]
+    j.hurt_care(cargo_loss(FROTA[c.tipo], feel, cargo.fragile, c.roll, dt), dt, "A carga correu lá atrás. Vai na manha.", "Ouviste? Quebrou coisa lá atrás.")
+    if j.work.haul.on_the_way && j.work.look <= dt && j.north_has_roads() { j.guide_to_dock() }
+    let beyond = if j.work.haul.on_the_way { CORRIDOR_LONG } else { 0.0f32 }
+    let far = hip(c.x - j.work.x, c.z - j.work.z) + beyond
+    let there = far < DOCK_REACH && c.rapidez() < 0.6 && j.at_the_wheel(i)
+    j.work.hold = if there { j.work.hold + dt } else { 0.0 }
+    if j.work.hold > UNLOAD {
+        j.deliver_freight()
+        return
+    }
+    let line = if there { "Descarregando" } else if !j.at_the_wheel(i) { "Volta pro caminhão" } else { DOCKS[to].0 }
+    j.work.card = "${cargo.name}|$line|${distance(far)}|R$ ${freight_total(j.work.pay, j.work.care)}|${(j.work.care * 100.0).to_u32()}|${if j.work.care < 0.5 { "bad" } else { "" }}"
+}
+
+priv fn Jogo.deliver_freight(mut j: Jogo) {
+    let care = j.work.care
+    let total = freight_total(j.work.pay, care)
+    let gate = j.work.haul.to < GATES
+    j.work.done += 1
+    j.ganha(total.to_i32())
+    j.end_work(if total == 0 { "Chegou tudo quebrado. Não quiseram receber." } else if care >= FLAWLESS { "Entregue sem um arranhão! R$ $total" } else if care < 0.6 { "Entregue, mas descontaram o que quebrou. R$ $total" } else if gate { "Entregue! R$ $total. Aqui também tem frete." } else { "Entregue! R$ $total" })
+}
+
+test "a careless trip pays less, and a ruined load pays nothing" {
+    assert freight_total(100, 1.0) == 110
+    assert freight_total(100, 0.9) < 100 && freight_total(100, 0.5) < freight_total(100, 0.9)
+    assert freight_total(100, 0.2) == 0
+}
+
+test "a calm truck keeps its load, and glass breaks before plastic" {
+    let f = FROTA[MB710]
+    assert cargo_loss(f, Feel { brake: 2.5, lean: 2.0 }, 1.9, 0.05, 1.0) == 0.0
+    let hard = Feel { brake: 6.0, lean: 5.0 }
+    assert cargo_loss(f, hard, 1.9, 0.05, 1.0) > cargo_loss(f, hard, 0.4, 0.05, 1.0)
+    assert cargo_loss(f, Feel { crash: 0.5 }, 1.0, 0.0, 0.016) > 0.2
+}
+
+test "every cargo leaves from its gate to somewhere else, in a truck the company has" {
+    for c in CARGOS {
+        assert c.gate < GATES && FROTA[lent_truck(c.weight)].load >= c.weight
+        for t in c.to { assert t != c.gate && t < DOCKS.len() }
+    }
+}
+
+test "a gate that is open always has somewhere open to send a load, and never a closed shop" {
+    for q in 0..96u64 {
+        let hour = q.to_f32() / 4.0
+        for gate in 0..GATES {
+            if !dock_hours(gate).open_at(hour) { continue }
+            let found = false
+            for k in 0..CARGOS.len() {
+                if CARGOS[k].gate != gate { continue }
+                let so = Sorte.de(q, k)
+                let to = CARGOS[k].receiver(hour, mut so, [], k)
+                if to == NAO { continue }
+                found = true
+                assert dock_hours(to).open_at(hour)
+            }
+            assert found
+        }
+    }
+}

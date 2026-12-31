@@ -24,11 +24,12 @@ pub fn hours_of(trade: Ramo, name: str) -> Hours {
         .Loja => if name == "Loja do posto" { NEVER_SHUTS } else if name.contains("Supermercado") { Hours { opens: 8.0, shuts: 20.5 } } else { Hours { opens: 7.0, shuts: 20.0 } }
         .Restaurante => if name == "Lanchonete da SC-108" { NEVER_SHUTS } else if name == "Sabores da Paty" { Hours { opens: 6.0, shuts: 19.5 } } else if name == "Lanchonete" { Hours { opens: 6.5, shuts: 22.0 } } else if name == "Vikings Lanches" { Hours { opens: 11.0, shuts: 15.5, again: 18.0, ends: 25.0 } } else { Hours { opens: 11.0, shuts: 15.5, again: 18.0, ends: 23.5 } }
         .Academia => if name == "Academia da praça" { NEVER_SHUTS } else { Hours { opens: 5.5, shuts: 11.5, again: 14.0, ends: 22.0 } }
+        .Trabalho => if name.contains("táxi") { NEVER_SHUTS } else if name.contains("Guincho") { Hours { opens: 7.0, shuts: 22.0 } } else { Hours { opens: 6.0, shuts: 19.0 } }
         .Outro => NEVER_SHUTS
     }
 }
 
-pub fn Jogo.serves(j: Jogo, i: u64) -> bool { j.pontos[i].hours.open_at(j.hora) }
+pub fn Jogo.serves(j: Jogo, i: u64) -> bool { j.pontos[i].hours.open_at(j.hora) || (j.pontos[i].ramo == .Trabalho && j.work.trade != .Off) }
 
 pub fn Jogo.closed_text(j: Jogo, i: u64) -> str { "Fechado. Abre às ${clock_text(j.pontos[i].hours.next_opening(j.hora))}." }
 

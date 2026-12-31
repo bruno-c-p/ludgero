@@ -116,14 +116,14 @@ test('be7332ee: placa desligada com a página na frente conta como queda; com el
   } finally { [globalThis.addEventListener, globalThis.setInterval] = antes; }
 }));
 
-test('a851241f: depois de Parar, o que a medida ainda grava não faz parecer que a página fechou sozinha', () => paraTodo(100, s => ({ antes: s.inteiro(1, 4), depois: s.lista(1, 6, s => s.um(['passo', 'salva', 'fim'])) }), async ({ antes, depois }) => {
+test('a851241f: depois de Parar, o que a medida ainda grava não faz parecer que a página fechou sozinha', () => paraTodo(100, s => ({ antes: s.inteiro(1, 4), depois: s.lista(1, 6, s => s.um(['step', 'save', 'finish'])) }), async ({ antes, depois }) => {
   const guardado = {}, botoes = [], el = () => { const o = { style: {}, dataset: {}, append() { }, insertRow: () => el(), insertCell: () => el() }; botoes.push(o); return o; }; let foi = '';
   Object.defineProperty(globalThis, 'localStorage', { value: { getItem: k => guardado[k] ?? null, setItem: (k, v) => { guardado[k] = String(v); } }, configurable: true }); Object.defineProperty(globalThis, 'navigator', { value: {}, configurable: true });
   Object.assign(globalThis, { window: globalThis, document: { createElement: el, getElementById: el, body: { append() { }, dataset: {}, classList: { contains: () => false } } }, location: { href: 'http://localhost/blood/?custo=benchmark', replace: u => { foi = u; } } });
-  const t = (await novoModulo('game/blood/partes.js')).telaDoCusto('v', () => ''), lido = () => JSON.parse(guardado.gtasl_blood_partes);
-  t.passo('medindo'); for (let i = 0; i < antes; i++) t.salva([['linha', i]], 'linha ' + i); assert.equal(lido().fim, 0, 'o caso não prova nada');
+  const t = (await novoModulo('game/blood/partes.js')).createCostScreen('v', () => ''), lido = () => JSON.parse(guardado.gtasl_blood_partes);
+  t.step('medindo'); for (let i = 0; i < antes; i++) t.save([['linha', i]], 'linha ' + i); assert.equal(lido().fim, 0, 'o caso não prova nada');
   botoes.find(b => b.textContent === 'Parar').onclick(); assert.ok(foi && !/custo/.test(foi), 'o caso não prova nada: não voltou pro jogo');
-  for (const [i, k] of depois.entries()) { if (k === 'passo') t.passo('x'); else if (k === 'salva') t.salva([['depois', i]], 'depois'); else t.fim([['depois', i]], 'x'); assert.equal(lido().fim, 1, `parou o Benchmark e o "${k}" que ainda veio fez parecer que a página fechou`); }
+  for (const [i, k] of depois.entries()) { if (k === 'step') t.step('x'); else if (k === 'save') t.save([['depois', i]], 'depois'); else t.finish([['depois', i]], 'x'); assert.equal(lido().fim, 1, `parou o Benchmark e o "${k}" que ainda veio fez parecer que a página fechou`); }
 }));
 
 const soma = (f, n) => createHash('sha256').update(le(f)).digest('hex').slice(0, n);

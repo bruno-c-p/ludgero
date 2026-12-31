@@ -8,6 +8,8 @@ const POPS_FROM: f32 = 32.0
 const WALKS_FROM: f32 = 150.0
 const STEP_LIMIT: f32 = 9.0
 const AT_STEP: f32 = 0.35
+const ON_THE_COVER: u32 = 0
+const SETTLES_IN: u32 = 10
 const CAUGHT: f32 = 1.2
 const NEARLY_OUT: f32 = 2.5
 const LEAVES_WITHIN: f32 = 11.0
@@ -25,9 +27,9 @@ pub enum Visit { None, Coming, Entering, Standing, Leaving }
 @derive(Copy)
 pub struct Gate { pub road: u64, pub d: f32, pub side: f32, pub hours: Hours }
 
-pub struct Town { pub gates: Vec<Gate>, pub works: Vec<bool>, near: Vec<u64>, inside: Vec<f32>, turn: u64, so: Sorte, visitors: Sorte, x: f32, z: f32, crowd: f32 }
+pub struct Town { pub gates: Vec<Gate>, pub works: Vec<bool>, near: Vec<u64>, inside: Vec<f32>, turn: u64, so: Sorte, visitors: Sorte, wait: u32, x: f32, z: f32, crowd: f32 }
 
-pub fn Town.new() -> Town { Town { gates: [], works: [], near: [], inside: [], turn: 0, so: Sorte { s: 31337 }, visitors: Sorte { s: 47 }, x: 1.0e9, z: 0.0, crowd: 0.0 } }
+pub fn Town.new() -> Town { Town { gates: [], works: [], near: [], inside: [], turn: 0, so: Sorte { s: 31337 }, visitors: Sorte { s: 27182 }, wait: SETTLES_IN, x: 1.0e9, z: 0.0, crowd: 0.0 } }
 
 pub fn Visit.number(v: Visit) -> f32 {
     match v {
@@ -290,9 +292,16 @@ pub fn Jogo.swap_luck(mut j: Jogo) {
 }
 
 pub fn Jogo.keep_visits(mut j: Jogo, fill: bool, max: f32) {
+    if !j.ja_abriu || j.estado == ON_THE_COVER { return }
+    if !fill && j.town.wait > 0 {
+        j.town.wait -= 1
+        return
+    }
+    let worn = j.povo.tons.clone()
     j.swap_luck()
     j.send_visitors(fill, max)
     j.swap_luck()
+    j.povo.tons = worn
 }
 
 priv fn Jogo.send_visitors(mut j: Jogo, fill: bool, max: f32) {

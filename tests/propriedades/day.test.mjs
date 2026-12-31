@@ -74,7 +74,7 @@ test('a fleeing crowd leaves the bar and nobody stays frozen, and later the bar 
   assert.deepEqual(frozen(g, 120), []); assert.ok(people(g).filter(p => p.visit === STANDING).length >= 2, 'the bar stayed empty');
 });
 test('closing time sends everyone home without leaving anyone frozen', () => {
-  const g = open(beside(SHOP.corner), 1.9); run(g, 20); assert.ok(people(g).some(p => p.visit === STANDING), 'nobody at the bar: the case proves nothing'); g.e.jogo_tempo(g.j, 0, 2.05); assert.deepEqual(frozen(g, 60), []); assert.deepEqual(people(g).filter(p => p.visit), []);
+  const g = open(beside(SHOP.corner), 1.7); run(g, 20); assert.ok(people(g).some(p => p.visit === STANDING), 'nobody at the bar: the case proves nothing'); g.e.jogo_tempo(g.j, 0, 2.05); assert.deepEqual(frozen(g, 60), []); assert.deepEqual(people(g).filter(p => p.visit), []);
 });
 
 test('the people at the kiosk tables go home at night instead of walking against the rail', () => {

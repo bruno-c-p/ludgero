@@ -1,6 +1,7 @@
 import { PROTO } from '../js/proto.js';
 import { cor } from './mapa.js?v=';
 import { currentBody } from './body.js?v=';
+import { readableTags } from './name_tags.js?v=';
 import { pergunta } from '../js/dialogo.js';
 const $ = i => document.getElementById(i), MAX_PEOPLE = 32, MAX_CHIPS = 12;
 const NOMES = ['fusca', 'cuca', 'praca', 'matriz', 'ponte', 'sino', 'morro', 'polka', 'jeriva', 'ganso'];
@@ -11,7 +12,7 @@ const sorteia = () => { const n = crypto.getRandomValues(new Uint32Array(2)); re
 const setFace = (e, a) => { e.style.backgroundPosition = `${a / 14 * 100}% 0`; };
 const link = s => { const u = new URL(location.href); u.hash = ''; u.searchParams.delete('telemetria'); if (s) u.searchParams.set('sala', s); else u.searchParams.delete('sala'); return u.href; };
 
-export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga, estado, pronta, toast, rejoin, holdPlace, tellOnCover, joined }) {
+export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga, estado, pronta, toast, rejoin, holdPlace, tellOnCover, joined, catchUp }) {
   /** @type {WebSocket | null} */ let ws = null; let on = false, sala = '', nome = '', av = currentBody(guarda), eu = 0, tenta = 0, foi = 0, lat = 0, mediu = false, novo = true, cria = true, quer = false, volta = 0, rejoining = false, pub = false, host = 0;
   const gente = new Map(), aviso = t => { const d = document.createElement('div'); d.textContent = t; $('avisos').append(d); while ($('avisos').children.length > 6) $('avisos').firstChild.remove(); setTimeout(() => d.classList.add('vai'), 9000); setTimeout(() => d.remove(), 10000); };
   const poeNome = (i, n, a) => { tiraNome(i); const e = document.createElement('div'); e.className = 'amigo'; e.style.setProperty('--c', cor(i)); const b = document.createElement('b'); b.textContent = n; e.append(b); $('amigos').append(e); gente.set(i, { n, a, e, b }); }, tiraNome = i => { gente.get(i)?.e.remove(); gente.delete(i); };
@@ -33,6 +34,8 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
   let convite = codigo(new URLSearchParams(location.search).get('sala') || '');
   const pinga = () => { if (ws?.readyState === 1) { foi = performance.now(); ws.send('.'); } };
   const sayHidden = () => R.envia('{"t":"fora"}');
+  let hiddenAt = 0, clockAt = 0;
+  const tabChanged = () => { const now = performance.now(); if (document.hidden) { hiddenAt = now; sayHidden(); } else if (on) catchUp((now - Math.max(hiddenAt, clockAt)) / 1000); };
   const limpa = () => { on = false; for (const i of [...gente.keys()]) tiraNome(i); };
   const chave = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2, 8);
   /** @returns {Promise<void>} */
@@ -43,6 +46,7 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
       w.onmessage = e => {
         if (w !== ws) return; if (e.data === '.') { const d = Math.min(400, performance.now() - foi); lat = mediu ? Math.min(d, lat * 1.15 + 3) : d; mediu = true; linha(lat); return; }
         /** @type {RoomMessage} */ const m = JSON.parse(e.data); if (m.t === 'nao') { motivo = m.por; return; }
+        if (m.t === 'ola' || m.t === 'm') clockAt = performance.now();
         if (m.t === 'ola' && novo && !cria && !m.g.length) { motivo = 'vazia'; w.close(); return fechou(); } // a sala nasce para qualquer nome: ninguém nela quer dizer código errado
         if (m.t === 'ola') { clearTimeout(lim); on = true; novo = false; tenta = 0; mediu = false; eu = m.i; pub = !!m.pub; host = m.host; if (m.n === 'Visitante' && nome !== m.n) toast('Esse apelido não passa aqui. Os outros te veem como Visitante.', 6); nome = m.n; for (const i of [...gente.keys()]) tiraNome(i); for (const g of m.g) poeNome(g.i, g.n, g.a); for (const t of [0, 1500, 4000]) setTimeout(pinga, t); if (rejoining) holdPlace(() => recebe(e.data)); else recebe(e.data); if (document.hidden) sayHidden(); joined(sala); mostra(); return ok(); }
         if (!on) return; if (m.t === 'lista') { pub = !!m.pub; return mostra(); }
@@ -90,7 +94,11 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
   const R = { aviso, suspend() { const s = quer ? sala : ''; larga(); return s; }, nome: i => gente.get(i)?.n, envia: s => { if (on && ws?.readyState === 1) ws.send(s); },
     // the body only travels in the join message: whoever changes it joins again, with the same key and in the same place
     wear() { if (!on || av === currentBody(guarda)) return; av = currentBody(guarda); liga().catch(() => { }); },
-    placas(d) { for (let k = 0; k + 4 < d.length; k += 5) { const g = gente.get(d[k]); if (!g) continue; const s = g.e.style, D = d[k + 3]; if (!d[k + 4]) { s.display = 'none'; continue; } s.display = 'flex'; s.transform = `translate(-50%,-100%) translate(${d[k + 1] * TELA.w}px,${d[k + 2] * TELA.h}px) scale(${Math.max(.68, Math.min(1, 1.1 - D / 220))})`; const t = D > 40 ? `${g.n} · ${Math.round(D)} m` : g.n; if (g.b.textContent !== t) g.b.textContent = t; } } };
+    placas(d) {
+      const tags = [];
+      for (let k = 0; k + 4 < d.length; k += 5) { const g = gente.get(d[k]); if (!g) continue; if (!d[k + 4]) { g.shown = false; g.e.style.display = 'none'; continue; } const D = d[k + 3], text = D > 40 ? `${g.n} · ${Math.round(D)} m` : g.n; tags.push({ g, text, D, shown: g.shown, x: d[k + 1] * TELA.w, y: d[k + 2] * TELA.h, scale: Math.max(.68, Math.min(1, 1.1 - D / 220)) }); }
+      const readable = readableTags(tags); for (const t of tags) { const { g } = t, s = g.e.style; g.shown = readable.has(t); if (!g.shown) { s.display = 'none'; continue; } s.display = 'flex'; s.transform = `translate(-50%,-100%) translate(${t.x}px,${t.y}px) scale(${t.scale})`; if (g.b.textContent !== t.text) g.b.textContent = t.text; }
+    } };
   try { const r = await fetch('../sala/', { cache: 'no-store' }); if (!r.ok || (await r.json()).gtasl !== 1) return R; } catch { return R; }
   for (const b of document.querySelectorAll('[data-tab=sla]')) b.hidden = false; $('sln').value = guarda.get('nome', '');
   $('slf').onsubmit = v => { v.preventDefault(); vai(convite || sorteia(), true, !convite && $('slb').checked); }; $('slzb').onclick = () => vai(sorteia(), true, true); $('slu').onchange = () => { diz(''); R.envia(JSON.stringify({ t: 'pub', v: +$('slu').checked })); }; $('sle').onclick = () => { const s = codigo($('slc').value); vai(s, s === convite); };
@@ -107,5 +115,5 @@ export async function ligaSala({ guarda, recebe, entra, sai, linha, lugar, joga,
   };
   for (const n of ['resize', 'scroll']) vista?.addEventListener(n, teclado); if (vista) $('slf').addEventListener('focusin', teclado);
   setInterval(olha, 1000); for (const i of ['sla', 'slab']) new MutationObserver(olha).observe($(i), { attributes: true, attributeFilter: ['class', 'hidden'] });
-  setInterval(pinga, 25e3); document.addEventListener('visibilitychange', () => document.hidden && sayHidden()); mostra(); if (rejoin && rejoin === convite && $('sln').value) rejoinRoom(rejoin); else if (convite) $('amg').click(); return R;
+  setInterval(pinga, 25e3); document.addEventListener('visibilitychange', tabChanged); mostra(); if (rejoin && rejoin === convite && $('sln').value) rejoinRoom(rejoin); else if (convite) $('amg').click(); return R;
 }

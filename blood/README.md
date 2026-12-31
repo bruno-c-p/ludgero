@@ -129,6 +129,10 @@ Sending every update to everyone makes traffic grow with the square of the room.
 
 None of this changes a message, so pages from before it can stay in the room. `node --test tests/propriedades/room_interest.test.mjs` checks it. `node tests/room_load.mjs --port 8787 --players 32` fills a local room with simulated players and prints the traffic. `--layout crowd` puts them all in one block, and `--ground` gives them the real height of the ground, for joining them in a browser. If the ping it prints is high with the server's processor idle, the computer is busy with something else. `X_LOCAL_OBSERVABILITY=false` turns off wrangler's tracing of each message, which slows a full room down.
 
+A friend gets a body only with their first position (`chega_pessoa`, in `rede.blood`), so whoever joins while a tab is hidden is not drawn at 0,0 when it comes back. On return, `jogo_catch_up` advances the clock by the time since the page hid or last heard the room's clock.
+
+`game/blood/name_tags.js` hides the name tags that would cover a nearer one. Anyone within 20 m always keeps theirs.
+
 Only the host changes the time and the rain. The host is whoever created the room and, while they are away, whoever has been in it the longest. A creator who returns from the same page is the host again. The server decides (`host`, in `sala.js`), ignores the message from anyone else, and tells the page in `ola`, `chega` and `tchau`.
 
 A room starts private. If its creator makes it public, it appears in "Salas abertas" (Open rooms), which comes from `GET /salas`: `{ salas: [{ sala, n, cheia, ha }] }`, with `ha` in seconds and at most 50 rooms. A single object, `servidor/src/indice.js`, keeps the list. A public room reports when it opens, closes or its head count changes, renews every 2 minutes, and drops out after 5 minutes without renewing. Each IP address can request the list 60 times per minute. The page asks every 10 seconds, only while the list is visible.

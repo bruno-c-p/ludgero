@@ -1,0 +1,187 @@
+namespace sound
+
+struct Song { d: Vec<f32>, step: f64, seed: u64 = 7 }
+
+priv fn Song.new(bpm: f64) -> Song {
+    let step = 15.0 / bpm
+    Song { d: blank(whole(64.0 * step * HALF.hz)), step }
+}
+
+@inline
+priv fn hiss(mut seed: u64) -> f64 {
+    seed = seed * 16807 % 2147483647
+    seed.to_f64() / 1073741823.5 - 1.0
+}
+
+priv fn Song.lay(mut s: Song, at: f64, long: f64, v: f64, f: f64 -> f64) {
+    let first = whole(at * s.step * HALF.hz)
+    let n = (long * HALF.hz).to_u64()
+    let total = s.d.len()
+    for i in 0..n {
+        let k = (first + i) % total
+        let edge = std.f64.min(1.0, std.f64.min(i.to_f64() / 40.0, (n - i).to_f64() / 200.0))
+        s.d[k] = (s.d[k].to_f64() + f(i.to_f64() / HALF.hz) * v * edge).to_f32()
+    }
+}
+
+const TURN: f64 = 6.2832
+
+priv fn note(n: f64) -> f64 { 440.0 * std.f64.pow(2.0, (n - 69.0) / 12.0) }
+
+priv fn saw(x: f64) -> f64 { 2.0 * (x - std.f64.floor(x + 0.5)) }
+
+priv fn square(x: f64) -> f64 { if x - std.f64.floor(x) < 0.5 { 1.0 } else { -1.0 } }
+
+priv fn Song.kick(mut s: Song, at: f64, v: f64, long: f64, f: f64) {
+    s.lay(at, long, v) { t => std.f64.sin(TURN * (f * t + 5.2 * (1.0 - std.f64.exp(-t * 26.0)))) * std.f64.exp(-t * 7.0 / long * 0.32) }
+}
+
+priv fn Song.snare(mut s: Song, at: f64, v: f64, f: f64) {
+    let q = s.seed
+    s.lay(at, 0.2, v) { t => hiss(mut q) * std.f64.exp(-t * 22.0) + 0.6 * std.f64.sin(TURN * f * t) * std.f64.exp(-t * 30.0) }
+    s.seed = q
+}
+
+priv fn Song.clap(mut s: Song, at: f64, v: f64) {
+    let q = s.seed
+    s.lay(at, 0.2, v) { t => hiss(mut q) * (if t < 0.033 { std.f64.exp(-(t % 0.011) * 220.0) } else { std.f64.exp(-(t - 0.033) * 28.0) }) }
+    s.seed = q
+}
+
+priv fn Song.hat(mut s: Song, at: f64, v: f64, long: f64) {
+    let a = 0.0f64
+    let q = s.seed
+    s.lay(at, long, v) { t =>
+        let r = hiss(mut q)
+        let y = r - a
+        a = r
+        y * std.f64.exp(-t * 4.0 / long)
+    }
+    s.seed = q
+}
+
+priv fn Song.drum(mut s: Song, at: f64, v: f64, f: f64) {
+    s.lay(at, 0.16, v) { t => std.f64.sin(TURN * (f * t + 1.1 * (1.0 - std.f64.exp(-t * 40.0)))) * std.f64.exp(-t * 20.0) }
+}
+
+priv fn Song.bass(mut s: Song, at: f64, n: f64, long: f64, v: f64) {
+    let f = note(n)
+    s.lay(at, long, v) { t => std.f64.tanh(1.8 * std.f64.sin(TURN * f * t) + 0.5 * std.f64.sin(12.566 * f * t)) * std.f64.exp(-t * 1.2) }
+}
+
+priv fn Song.lead(mut s: Song, at: f64, n: f64, long: f64, v: f64, bright: f64, square_wave: bool) {
+    let f = note(n)
+    let y = 0.0f64
+    s.lay(at, long, v) { t =>
+        let w = if square_wave { square(f * t) + square(f * 1.006 * t) } else { saw(f * t) + saw(f * 1.006 * t) }
+        y += (w - 2.0 * y) * bright * (0.35 + 0.65 * std.f64.exp(-t * 7.0))
+        y * std.f64.exp(-t * 2.5)
+    }
+}
+
+priv fn Song.accordion(mut s: Song, at: f64, n: f64, long: f64, v: f64) {
+    let f = note(n)
+    let y = 0.0f64
+    s.lay(at, long, v) { t =>
+        y += (saw(f * t) + saw(f * 1.009 * t) - 2.0 * y) * 0.45
+        y * (0.85 + 0.15 * std.f64.sin(t * 38.0))
+    }
+}
+
+priv fn Song.piano(mut s: Song, at: f64, n: f64) {
+    let f = note(n)
+    s.lay(at, 0.9, 0.16) { t => (std.f64.sin(TURN * f * t) + 0.35 * std.f64.sin(12.5664 * f * t)) * std.f64.exp(-t * 4.0) }
+}
+
+const FUNK: [(f64, f64); 21] = [(0.0, 69.0), (3.0, 69.0), (6.0, 70.0), (8.0, 69.0), (11.0, 65.0), (14.0, 64.0), (16.0, 69.0), (19.0, 69.0), (22.0, 70.0), (24.0, 72.0), (28.0, 70.0), (32.0, 69.0), (35.0, 69.0), (38.0, 70.0), (40.0, 69.0), (43.0, 65.0), (46.0, 64.0), (48.0, 62.0), (51.0, 64.0), (54.0, 65.0), (56.0, 64.0)]
+const RAP: [(f64, f64); 20] = [(0.0, 74.0), (2.0, 77.0), (4.0, 81.0), (7.0, 80.0), (10.0, 77.0), (16.0, 74.0), (18.0, 77.0), (20.0, 81.0), (23.0, 82.0), (26.0, 81.0), (32.0, 77.0), (34.0, 81.0), (36.0, 84.0), (39.0, 82.0), (42.0, 81.0), (48.0, 73.0), (50.0, 76.0), (52.0, 79.0), (56.0, 76.0), (60.0, 73.0)]
+const BANDINHA: [(f64, f64); 37] = [(0.0, 76.0), (2.0, 79.0), (3.0, 76.0), (4.0, 72.0), (6.0, 74.0), (7.0, 76.0), (8.0, 79.0), (10.0, 77.0), (12.0, 76.0), (14.0, 74.0), (16.0, 74.0), (18.0, 77.0), (19.0, 74.0), (20.0, 71.0), (22.0, 72.0), (23.0, 74.0), (24.0, 77.0), (26.0, 76.0), (28.0, 74.0), (30.0, 71.0), (32.0, 74.0), (34.0, 77.0), (35.0, 74.0), (36.0, 71.0), (38.0, 72.0), (39.0, 74.0), (40.0, 79.0), (42.0, 77.0), (44.0, 74.0), (46.0, 71.0), (48.0, 72.0), (50.0, 76.0), (52.0, 79.0), (54.0, 84.0), (56.0, 79.0), (58.0, 76.0), (60.0, 72.0)]
+
+priv fn funk() -> Song {
+    let s = Song.new(130.0)
+    for c in 0..4 {
+        let p = c.to_f64() * 16.0
+        for k in [0.0f64, 8.0, 10.0] { s.kick(p + k, 1.0, 0.28, 50.0) }
+        for k in [3.0f64, 6.0, 12.0] {
+            s.clap(p + k, 0.55)
+            s.drum(p + k, 0.5, 210.0)
+        }
+        for k in [2.0f64, 5.0, 14.0, 15.0] { s.drum(p + k, 0.4, if k == 14.0 { 300.0 } else { 260.0 }) }
+        for k in 0..8 { s.hat(p + k.to_f64() * 2.0, 0.09, 0.05) }
+        s.bass(p, 33.0, 0.5, 0.5)
+        s.bass(p + 8.0, if c == 3 { 34.0 } else { 33.0 }, 0.4, 0.5)
+    }
+    for (p, n) in FUNK { s.lead(p, n, 0.22, 0.2, 0.3, true) }
+    s.lead(60.0, 64.0, 0.22, 0.2, 0.3, true)
+    s
+}
+
+priv fn house() -> Song {
+    let s = Song.new(128.0)
+    let chords = [[57.0f64, 60.0, 64.0], [53.0, 57.0, 60.0], [48.0, 55.0, 64.0], [55.0, 59.0, 62.0]]
+    let low = [33.0f64, 29.0, 36.0, 31.0]
+    for c in 0..4 {
+        let p = c.to_f64() * 16.0
+        for k in [0.0f64, 4.0, 8.0, 12.0] {
+            s.kick(p + k, 1.0, 0.3, 48.0)
+            s.hat(p + k + 2.0, 0.22, 0.09)
+        }
+        s.clap(p + 4.0, 0.5)
+        s.clap(p + 12.0, 0.5)
+        for k in [2.0f64, 3.0, 6.0, 7.0, 10.0, 11.0, 14.0, 15.0] { s.lead(p + k, low[c], 0.11, 0.5, 0.18, false) }
+        for k in [0.0f64, 3.0, 6.0, 10.0, 13.0] { for n in chords[c] { s.lead(p + k, n + 12.0, 0.26, 0.12, 0.5, false) } }
+    }
+    s
+}
+
+priv fn rap() -> Song {
+    let s = Song.new(88.0)
+    let low = [26.0f64, 26.0, 29.0, 25.0]
+    for c in 0..4 {
+        let p = c.to_f64() * 16.0
+        for k in if c % 2 == 1 { [0.0f64, 7.0, 10.0] } else { [0.0f64, 3.0, 10.0] } { s.kick(p + k, 1.0, 0.4, 44.0) }
+        s.snare(p + 4.0, 0.7, 190.0)
+        s.snare(p + 12.0, 0.7, 190.0)
+        for k in 0..8 { s.hat(p + k.to_f64() * 2.0 + (if k % 2 == 1 { 0.25 } else { 0.0 }), 0.13, 0.05) }
+        if c == 3 { for k in [13.0f64, 13.5, 14.0, 14.5, 15.0] { s.hat(p + k, 0.13, 0.05) } }
+        s.bass(p, low[c] + 12.0, 1.1, 0.6)
+        s.bass(p + 10.0, low[c] + 12.0, 0.7, 0.6)
+    }
+    for (p, n) in RAP { s.piano(p, n) }
+    s
+}
+
+priv fn bandinha() -> Song {
+    let s = Song.new(124.0)
+    let chords = [[60.0f64, 64.0, 67.0], [59.0, 62.0, 67.0], [59.0, 62.0, 65.0], [60.0, 64.0, 67.0]]
+    let low = [48.0f64, 43.0, 43.0, 48.0]
+    for c in 0..4 {
+        let p = c.to_f64() * 16.0
+        for (k, drop) in [(0.0f64, 0.0f64), (8.0, 5.0)] {
+            s.kick(p + k, 0.8, 0.22, 55.0)
+            s.bass(p + k, low[c] - drop, 0.28, 0.5)
+        }
+        s.bass(p + 6.0, low[c], 0.14, 0.4)
+        s.bass(p + 14.0, low[c], 0.14, 0.4)
+        s.snare(p + 4.0, 0.4, 220.0)
+        s.snare(p + 12.0, 0.4, 220.0)
+        for k in 0..16 { s.hat(p + k.to_f64(), if k % 4 == 2 { 0.15 } else { 0.06 }, 0.05) }
+        for k in [3.0f64, 4.0, 7.0, 11.0, 12.0, 15.0] { for n in chords[c] { s.accordion(p + k, n, 0.09, 0.1) } }
+    }
+    for (p, n) in BANDINHA { s.accordion(p, n, 0.17, 0.22) }
+    s
+}
+
+pub fn music(style: u32) -> Option<Clip> {
+    let s = match style {
+        1 => funk(),
+        2 => house(),
+        3 => rap(),
+        4 => bandinha(),
+        _ => return .None,
+    }
+    let k = 0.30 / loudness(s.d)
+    let Song { d, .. } = move s
+    for i in 0..d.len() { d[i] = (std.f64.tanh(d[i].to_f64() * k * 1.25) * 0.8).to_f32() }
+    .Some(Clip { left: d, hz: HALF.hz })
+}

@@ -239,6 +239,14 @@ Takes the WebGL context away from the running game and checks where the player l
 node tests/blood/recovery.mjs [cases] [--port=8792] [--photos=folder]
 ```
 
+### `tests/blood/sound_drive.mjs`
+
+Drives, walks, crashes, stands in the rain and shoots in the street and in the church, and listens to what goes to the speakers: each scene sounds, no block is missing, also when frames take 250 ms, and the church echoes. It prints how long the page's thread spends on sound. `--touch` does it as a weak phone. With the folder, writes each scene there as WAV. RAIZ=other/game listens to another version of the game.
+
+```sh
+node tests/blood/sound_drive.mjs [folder] [--touch]
+```
+
 ### `tests/name_readouts.mjs`
 
 Replaces the numbers of the readouts with their names: g.n(48) becomes g.n(GAME.nearVehicle). Safe to run again. A branch from before the names merges main as CONTRIBUTING.md says (adopt.mjs, or git merge). If these files conflict, what main did to the lines in question is mostly this script, so take one side, bring back by hand what the other side really changed, and let the script name the numbers. A branch with arms of its own in mede, veiculo or alguem resolves blood/jogo first: its arms need names too.

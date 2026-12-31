@@ -1,0 +1,53 @@
+namespace sound
+
+@derive(Copy)
+pub enum Recipe {
+    Step { on: Surface, v: u32 }, Splash { v: u32 }, Swing, Punch { v: u32 }, Thud { v: u32 }, Fall
+    DoorShut, DoorOpen, Crash { force: u32, v: u32 }, Glass { v: u32 }
+    Shot { v: u32 }, DryFire, Gulp, Hiccup, Casing { v: u32 }, BulletWall { v: u32 }, BulletMetal { v: u32 }, Ricochet
+    Hit, HeadHit, LastHit, MenuFocus, MenuOk, MenuBack, MenuTab, MenuPlay
+    Horn { of: Horn }, BicycleBell, RollAsphalt, RollPaver, RollDirt, Skid, SkidDirt, Scrape, Siren
+    Bell { note: f64, seed: u32, seconds: f64 }, Boom, Drone, Leaves, Wind, ChatOfTwo, ChatOfThree, Scream { v: u32 }, Moo { v: u32 }
+    Rain, Drops, Roof, Thunder { v: u32 }, River
+}
+
+pub const BOOK: [(str, Recipe); 98] = [
+    ("passo_calcada0", .Step { on: .Sidewalk, v: 0 }), ("passo_calcada1", .Step { on: .Sidewalk, v: 1 }), ("passo_calcada2", .Step { on: .Sidewalk, v: 2 }), ("passo_calcada3", .Step { on: .Sidewalk, v: 3 }),
+    ("passo_asfalto0", .Step { on: .Asphalt, v: 0 }), ("passo_asfalto1", .Step { on: .Asphalt, v: 1 }), ("passo_asfalto2", .Step { on: .Asphalt, v: 2 }), ("passo_asfalto3", .Step { on: .Asphalt, v: 3 }),
+    ("passo_lajota0", .Step { on: .Paver, v: 0 }), ("passo_lajota1", .Step { on: .Paver, v: 1 }), ("passo_lajota2", .Step { on: .Paver, v: 2 }), ("passo_lajota3", .Step { on: .Paver, v: 3 }),
+    ("passo_piso0", .Step { on: .Floor, v: 0 }), ("passo_piso1", .Step { on: .Floor, v: 1 }), ("passo_piso2", .Step { on: .Floor, v: 2 }), ("passo_piso3", .Step { on: .Floor, v: 3 }),
+    ("passo_terra0", .Step { on: .Dirt, v: 0 }), ("passo_terra1", .Step { on: .Dirt, v: 1 }), ("passo_terra2", .Step { on: .Dirt, v: 2 }), ("passo_terra3", .Step { on: .Dirt, v: 3 }),
+    ("passo_grama0", .Step { on: .Grass, v: 0 }), ("passo_grama1", .Step { on: .Grass, v: 1 }), ("passo_grama2", .Step { on: .Grass, v: 2 }), ("passo_grama3", .Step { on: .Grass, v: 3 }),
+    ("passo_agua0", .Splash { v: 0 }), ("passo_agua1", .Splash { v: 1 }), ("passo_agua2", .Splash { v: 2 }),
+    ("soco_ar", .Swing), ("soco0", .Punch { v: 0 }), ("soco1", .Punch { v: 1 }), ("soco2", .Punch { v: 2 }), ("baque0", .Thud { v: 0 }), ("baque1", .Thud { v: 1 }), ("queda", .Fall),
+    ("porta_fecha", .DoorShut), ("porta_abre", .DoorOpen),
+    ("batida_leve0", .Crash { force: 0, v: 0 }), ("batida_leve1", .Crash { force: 0, v: 1 }), ("batida_media0", .Crash { force: 1, v: 0 }), ("batida_media1", .Crash { force: 1, v: 1 }), ("batida_forte0", .Crash { force: 2, v: 0 }), ("batida_forte1", .Crash { force: 2, v: 1 }),
+    ("vidro0", .Glass { v: 0 }), ("vidro1", .Glass { v: 1 }), ("tiro0", .Shot { v: 0 }), ("tiro1", .Shot { v: 1 }), ("tiro2", .Shot { v: 2 }), ("tiro_seco", .DryFire), ("gole", .Gulp), ("soluco", .Hiccup),
+    ("capsula0", .Casing { v: 0 }), ("capsula1", .Casing { v: 1 }), ("impacto0", .BulletWall { v: 0 }), ("impacto1", .BulletWall { v: 1 }), ("impacto_lata0", .BulletMetal { v: 0 }), ("impacto_lata1", .BulletMetal { v: 1 }), ("ricochete", .Ricochet),
+    ("acerto", .Hit), ("acerto_cabeca", .HeadHit), ("acerto_fim", .LastHit), ("ui_foco", .MenuFocus), ("ui_ok", .MenuOk), ("ui_volta", .MenuBack), ("ui_troca", .MenuTab), ("ui_jogar", .MenuPlay),
+    ("buzina_passeio", .Horn { of: .Car }), ("buzina_fusca", .Horn { of: .Beetle }), ("buzina_moto", .Horn { of: .Motorcycle }), ("buzina_caminhao", .Horn { of: .Truck }), ("campainha", .BicycleBell),
+    ("rola_asfalto", .RollAsphalt), ("rola_lajota", .RollPaver), ("rola_terra", .RollDirt), ("derrapa", .Skid), ("derrapa_terra", .SkidDirt), ("raspa", .Scrape),
+    ("sino0", .Bell { note: 329.63, seed: 301, seconds: 12.0 }), ("sino1", .Bell { note: 415.3, seed: 302, seconds: 10.0 }), ("sino2", .Bell { note: 493.88, seed: 303, seconds: 9.0 }), ("lascou", .Boom), ("drone", .Drone), ("folhas", .Leaves), ("vento", .Wind),
+    ("conversa0", .ChatOfTwo), ("conversa1", .ChatOfThree), ("grito0", .Scream { v: 0 }), ("grito1", .Scream { v: 1 }), ("grito2", .Scream { v: 2 }), ("grito3", .Scream { v: 3 }), ("vaca0", .Moo { v: 0 }), ("vaca1", .Moo { v: 1 }),
+    ("chuva", .Rain), ("pingos", .Drops), ("teto", .Roof), ("trovao0", .Thunder { v: 0 }), ("trovao1", .Thunder { v: 1 }), ("rio", .River), ("sirene", .Siren),
+]
+
+pub fn make(r: Recipe) -> Clip {
+    match r {
+        .Step { on, v } => step(on, v), .Splash { v } => splash(v), .Swing => swing(), .Punch { v } => punch(v), .Thud { v } => thud(v), .Fall => fall(),
+        .DoorShut => door_shut(), .DoorOpen => door_open(), .Crash { force, v } => crash(force, v), .Glass { v } => glass(v),
+        .Shot { v } => shot(v), .DryFire => dry_fire(), .Gulp => gulp(), .Hiccup => hiccup(), .Casing { v } => casing(v), .BulletWall { v } => bullet_wall(v), .BulletMetal { v } => bullet_metal(v), .Ricochet => ricochet(),
+        .Hit => knock(76, [[1250.0, 0.03, 1.0], [2700.0, 0.02, 0.5], [4600.0, 0.01, 0.25]], 0.5, 0.1),
+        .HeadHit => knock(77, [[2350.0, 0.06, 1.0], [4900.0, 0.035, 0.5], [7600.0, 0.015, 0.2]], 0.5, 0.16),
+        .LastHit => knock(78, [[520.0, 0.08, 1.0], [1250.0, 0.05, 0.8], [2700.0, 0.03, 0.35]], 0.7, 0.2),
+        .MenuFocus => knock(71, [[1350.0, 0.028, 1.0], [2900.0, 0.018, 0.45], [4700.0, 0.01, 0.2]], 0.32, 0.08),
+        .MenuOk => knock(72, [[640.0, 0.07, 1.0], [1490.0, 0.045, 0.6], [2750.0, 0.03, 0.32], [4300.0, 0.016, 0.15]], 0.62, 0.16),
+        .MenuBack => knock(73, [[430.0, 0.075, 1.0], [1010.0, 0.05, 0.55], [1900.0, 0.03, 0.25]], 0.55, 0.16),
+        .MenuTab => knock(74, [[880.0, 0.05, 1.0], [2050.0, 0.03, 0.5], [3600.0, 0.016, 0.22]], 0.45, 0.12),
+        .MenuPlay => start_game(), .Horn { of } => horn(of), .BicycleBell => bicycle_bell(),
+        .RollAsphalt => roll_asphalt(), .RollPaver => roll_paver(), .RollDirt => roll_dirt(), .Skid => skid(), .SkidDirt => skid_dirt(), .Scrape => scrape(), .Siren => siren(),
+        .Bell { note, seed, seconds } => bell(note, seed, seconds), .Boom => boom(), .Drone => drone(), .Leaves => leaves(), .Wind => wind(),
+        .ChatOfTwo => chat(701, [(118.0, 1.0, 1.0), (208.0, 1.16, 0.9)]), .ChatOfThree => chat(702, [(196.0, 1.15, 1.0), (132.0, 1.02, 0.9), (228.0, 1.2, 0.8)]),
+        .Scream { v } => scream(v), .Moo { v } => moo(v), .Rain => rain(), .Drops => drops(), .Roof => roof(), .Thunder { v } => thunder(v), .River => river(),
+    }
+}

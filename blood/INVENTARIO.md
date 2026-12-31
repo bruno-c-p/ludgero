@@ -128,7 +128,7 @@ Só vale o computador; o que é de celular ficou de fora.
 
 | Item | No jogo | Na Blood |
 |---|---|---|
-| Motor, passos, batidas, chuva, sirene, sino, bichos | `audio.js`, `som/` | Igual: usa os mesmos arquivos |
+| Motor, passos, batidas, chuva, sirene, sino, bichos | `audio.js`, `som/` | Igual: as amostras são calculadas em `blood/sound` |
 | Vozes de cumprimento, medo e polícia | `falas.js` | Igual |
 | Conversa das rodas de gente | `falas.js` | Igual: voz, resposta com outra voz e boca mexendo |
 | Sino na abertura | `main.js` | Igual |

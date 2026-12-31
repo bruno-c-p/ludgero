@@ -1,0 +1,373 @@
+namespace sound
+
+@derive(Copy) pub enum Horn { Car, Beetle, Motorcycle, Truck }
+
+@derive(Copy) struct HornShape { notes: [(f64, f64); 2], fall: f64, mouth: [f64; 3], ceiling: f64, attack: f64, air: f64 }
+
+priv fn horn_shape(h: Horn) -> HornShape {
+    match h {
+        .Car => HornShape { notes: [(420.0, 1.0), (507.0, 0.9)], fall: 0.75, mouth: [2100.0, 800.0, 1.6], ceiling: 5200.0, attack: 0.014, air: 0.0 },
+        .Beetle => HornShape { notes: [(498.0, 1.0), (595.0, 0.7)], fall: 0.95, mouth: [1700.0, 450.0, 1.8], ceiling: 3800.0, attack: 0.018, air: 0.0 },
+        .Motorcycle => HornShape { notes: [(640.0, 1.0), (0.0, 0.0)], fall: 0.6, mouth: [2700.0, 700.0, 1.7], ceiling: 6000.0, attack: 0.010, air: 0.0 },
+        .Truck => HornShape { notes: [(185.0, 1.0), (233.0, 0.9)], fall: 0.5, mouth: [900.0, 600.0, 1.4], ceiling: 3400.0, attack: 0.045, air: 0.05 },
+    }
+}
+
+pub fn horn(h: Horn) -> Clip {
+    let s = horn_shape(h)
+    let r = Rng.new(201)
+    let second = FULL.hz.to_u64()
+    let d = blank(std.f64.ceil(s.attack * 14.0 * FULL.hz).to_u64() + second)
+    for c in 0..2 {
+        let (f0, force) = s.notes[c]
+        if f0 == 0.0 { continue }
+        let late = c.to_f64() * 0.006
+        let count = std.f64.floor(9000.0 / f0)
+        let levels: Vec<f64> = []
+        for k in 1..=count.to_u64() {
+            let f = k.to_f64() * f0
+            let off = (f - s.mouth[0]) / s.mouth[1]
+            levels.push(force * std.f64.pow(k.to_f64(), -s.fall) * (1.0 + s.mouth[2] * std.f64.exp(-(off * off))) / (1.0 + std.f64.pow(f / s.ceiling, 4.0)))
+        }
+        for i in whole(late * FULL.hz)..d.len() {
+            let t = i.to_f64() / FULL.hz
+            let rise = std.f64.exp(-(t - late) / s.attack)
+            let turn = TAU * f0 * (t + 0.035 * s.attack * rise) + 0.05 * std.f64.sin(TAU * (6.0 + c.to_f64()) * t) + 0.02 * std.f64.sin(TAU * (17.0 + 4.0 * c.to_f64()) * t)
+            let y = 0.0f64
+            let g = 1.0 - rise
+            for k in 0..levels.len() {
+                let n = k.to_f64()
+                y += levels[k] * g * std.f64.sin(turn * (n + 1.0) + 0.35 * n * n / count)
+                g *= 1.0 - 0.25 * rise
+            }
+            d[i] = (d[i].to_f64() + y).to_f32()
+        }
+    }
+    if s.air > 0.0 {
+        let air = FULL.looped(FULL.filtered(FULL.white(1.25, mut r), .Band, 2600.0, 0.6), 0.25)
+        let g = s.air * loudness(d) / loudness(air)
+        for i in 0..d.len() { d[i] = (d[i].to_f64() + air[i % second].to_f64() * g * (1.0 - std.f64.exp(-i.to_f64() / FULL.hz / s.attack))).to_f32() }
+    }
+    Clip.of(levelled(driven(normal(move d, 1.0), 0.8), 0.2))
+}
+
+pub fn bicycle_bell() -> Clip {
+    let r = Rng.new(205)
+    let d = FULL.silence(1.5)
+    for t in [0.0f64, 0.043, 0.088, 0.135, 0.36, 0.402, 0.447, 0.49] {
+        let modes = detuned(mut r, [[2180.0, 1.1, 1.0], [2196.0, 0.9, 0.6], [5650.0, 0.6, 0.5], [5694.0, 0.5, 0.3], [10300.0, 0.3, 0.22], [14100.0, 0.15, 0.1]], 0.001, 0.2)
+        let ring = FULL.modal(1.0, modes, FULL.struck(FULL.white(0.002, mut r), 0.0002, 0.0005))
+        FULL.lay(mut d, ring, t, r.range(0.6, 1.0))
+    }
+    Clip.of(FULL.ends(normal(move d, 0.6), 0.0003, 0.1))
+}
+
+priv fn bed(move d: Vec<f32>, seam: f64) -> Clip { Clip.of(levelled(FULL.looped(move d, seam), 0.1)) }
+
+priv fn swayed(move d: Vec<f32>, m: [f32], base: f64, by: f64) -> Vec<f32> {
+    for i in 0..d.len() { d[i] = (d[i].to_f64() * (base + by * m[i].to_f64())).to_f32() }
+    d
+}
+
+pub fn roll_asphalt() -> Clip {
+    let r = Rng.new(211)
+    let s = 4.4f64
+    let hum = FULL.filtered(FULL.pink(s, mut r), .Band, 850.0, 0.5)
+    let hiss = FULL.filtered(FULL.pink(s, mut r), .Band, 2400.0, 0.8)
+    let low = FULL.filtered(FULL.filtered(FULL.brown(s, mut r), .Low, 140.0, 0.707), .High, 45.0, 0.707)
+    let d = blend([(move hum, 1.0), (move hiss, 0.35), (move low, 0.5)])
+    bed(swayed(move d, FULL.drift(s, 9.0, mut r), 0.85, 0.3), 0.4)
+}
+
+pub fn roll_paver() -> Clip {
+    let r = Rng.new(212)
+    let s = 4.4f64
+    let d = scaled(FULL.filtered(FULL.pink(s, mut r), .Band, 700.0, 0.5), 1.0 / 0.012)
+    let joints = FULL.filtered(FULL.grains(s, 30.0, 1.0, mut r), .Low, 1200.0, 0.707)
+    let o = FULL.silence(s)
+    for (f, q, g) in [(92.0f64, 3.0f64, 1.0f64), (228.0, 4.0, 0.7), (470.0, 2.5, 0.35), (1300.0, 2.0, 0.12)] { FULL.lay(mut o, FULL.filtered(joints.clone(), .Band, f, q), 0.0, g) }
+    FULL.lay(mut d, o, 0.0, 9.0)
+    bed(move d, 0.4)
+}
+
+pub fn roll_dirt() -> Clip {
+    let r = Rng.new(213)
+    let s = 4.4f64
+    let grit = FULL.filtered(FULL.grains(s, 520.0, 2.0, mut r), .Band, 1700.0, 0.5)
+    grit = swayed(move grit, FULL.drift(s, 6.0, mut r), 0.6, 0.8)
+    let mid = FULL.filtered(FULL.pink(s, mut r), .Low, 420.0, 0.707)
+    let low = FULL.filtered(FULL.filtered(FULL.brown(s, mut r), .Low, 110.0, 0.707), .High, 40.0, 0.707)
+    bed(blend([(move grit, 1.0), (move mid, 0.5), (move low, 0.3)]), 0.4)
+}
+
+pub fn skid() -> Clip {
+    let r = Rng.new(214)
+    let s = 3.4f64
+    let d = FULL.silence(s)
+    let wander = FULL.drift(s, 2.5, mut r)
+    let shake = FULL.drift(s, 12.0, mut r)
+    for (f, g, q) in [(985.0f64, 1.0f64, 14.0f64), (1470.0, 0.5, 16.0), (2160.0, 0.28, 16.0), (2950.0, 0.12, 14.0)] {
+        let b = FULL.swept(FULL.white(s, mut r), .Band, q, { t => f * (1.0 + 0.07 * (at(wander, t) - 0.5)) })
+        b = FULL.swept(move b, .Band, q * 0.6, { t => f * (1.0 + 0.07 * (at(wander, t) - 0.5)) })
+        FULL.lay(mut d, b, 0.0, g * 30.0)
+    }
+    d = swayed(move d, shake, 0.65, 0.6)
+    let rubber = FULL.filtered(FULL.pink(s, mut r), .Band, 3000.0, 0.5)
+    let p = peak(d)
+    FULL.lay(mut d, rubber, 0.0, p * 0.6)
+    bed(driven(normal(move d, 1.0), 1.4), 0.3)
+}
+
+pub fn skid_dirt() -> Clip {
+    let r = Rng.new(215)
+    let s = 3.4f64
+    let grit = FULL.filtered(FULL.grains(s, 1100.0, 2.0, mut r), .Band, 1400.0, 0.4)
+    grit = swayed(move grit, FULL.drift(s, 8.0, mut r), 0.7, 0.6)
+    let low = FULL.filtered(FULL.pink(s, mut r), .Band, 600.0, 0.5)
+    bed(blend([(move grit, 1.0), (move low, 0.5)]), 0.3)
+}
+
+pub fn scrape() -> Clip {
+    let r = Rng.new(216)
+    let s = 3.2f64
+    let grit = FULL.grains(s, 900.0, 2.0, mut r)
+    let shake = FULL.drift(s, 14.0, mut r)
+    let o = FULL.silence(s)
+    for (f, q, a) in [(620.0f64, 5.0f64, 0.7f64), (1480.0, 9.0, 1.0), (2350.0, 12.0, 0.8), (3900.0, 10.0, 0.5), (6100.0, 6.0, 0.3)] {
+        let b = FULL.filtered(grit.clone(), .Band, f, q)
+        FULL.lay(mut o, b, 0.0, a / loudness(b))
+    }
+    o = swayed(move o, shake, 0.45, 0.9)
+    let air = FULL.filtered(FULL.pink(s, mut r), .Band, 2600.0, 0.5)
+    bed(driven(normal(blend([(move o, 1.0), (move air, 0.55)]), 1.0), 1.6), 0.3)
+}
+
+pub fn siren() -> Clip {
+    let d = FULL.silence(4.4)
+    let turn = 0.0f64
+    for i in 0..d.len() {
+        let t = i.to_f64() / FULL.hz
+        let f = if t < 2.4 { 640.0 + 780.0 * (1.0 - std.f64.exp(-t / 0.9)) / (1.0 - std.f64.exp(-2.4 / 0.9)) } else { 640.0 + 780.0 * std.f64.exp(-(t - 2.4) / 0.55) }
+        turn = std.f64.fract(turn + f / FULL.hz)
+        let y = 0.0f64
+        let k = 1.0f64
+        while k * f < 7000.0 {
+            y += std.f64.sin(TAU * turn * k) / k
+            k += 1.0
+        }
+        d[i] = y.to_f32()
+    }
+    d = FULL.filtered(FULL.filtered(move d, .High, 600.0, 0.707), .Peak { gain: 8.0 }, 1500.0, 2.0)
+    d = FULL.filtered(FULL.filtered(move d, .Peak { gain: 6.0 }, 2800.0, 2.0), .Low, 5000.0, 0.707)
+    d = FULL.filtered(driven(normal(move d, 1.0), 2.0), .High, 300.0, 0.707)
+    Clip.of(levelled(FULL.ends(move d, 0.004, 0.004), 0.15))
+}
+
+const PARTIALS: [(f64, f64, f64); 14] = [(0.5, 15.0, 0.5), (1.0, 9.0, 0.62), (1.183, 6.5, 0.8), (1.506, 4.2, 0.26), (2.0, 3.8, 1.0), (2.51, 2.4, 0.32), (2.66, 2.1, 0.2), (3.01, 1.9, 0.7), (3.67, 1.3, 0.25), (4.17, 1.2, 0.55), (5.43, 0.8, 0.32), (6.8, 0.55, 0.22), (8.2, 0.4, 0.14), (9.8, 0.3, 0.08)]
+
+pub fn bell(note: f64, seed: u32, s: f64) -> Clip {
+    let r = Rng.new(seed)
+    let k = std.f64.pow(392.0 / note, 0.7)
+    let modes: Vec<[f64; 3]> = []
+    for (ratio, t, a) in PARTIALS {
+        let f = note * ratio * (1.0 + r.signed() * 0.004)
+        let split = r.range(0.0006, 0.0028)
+        let other = r.range(0.35, 0.9)
+        modes.push([f * (1.0 - split), t * k * r.range(0.9, 1.1), a])
+        modes.push([f * (1.0 + split), t * k * r.range(0.8, 1.0), a * other])
+    }
+    let d = HALF.modal(s, modes, HALF.struck(HALF.filtered(HALF.white(0.012, mut r), .Low, 5000.0, 0.707), 0.0005, 0.0025))
+    let clapper = HALF.struck(HALF.filtered(HALF.white(0.06, mut r), .Band, 3200.0, 0.6), 0.0003, 0.008)
+    let p = peak(d)
+    HALF.lay(mut d, clapper, 0.0, p * 0.35)
+    Clip { left: HALF.ends(normal(HALF.filtered(move d, .High, 60.0, 0.707), 0.9), 0.0003, 0.6), hz: HALF.hz }
+}
+
+pub fn drone() -> Clip {
+    let r = Rng.new(733)
+    let s = 3.4f64
+    let n = FULL.silence(s)
+    let air = FULL.filtered(FULL.pink(s, mut r), .Band, 2300.0, 0.7)
+    for f in [184.0f64, 189.3, 193.1, 199.6] {
+        let w = FULL.drift(s, 5.0, mut r)
+        let p = r.next()
+        let phase = [0.0f64; 16]
+        let level = [0.0f64; 16]
+        for h in 0..16 {
+            phase[h] = r.next() * TAU
+            level[h] = (if h % 2 == 1 { 1.0 } else { 0.62 }) / std.f64.pow((h + 1).to_f64(), 0.85)
+        }
+        for i in 0..n.len() {
+            p = std.f64.fract(p + f * (1.0 + (w[i].to_f64() - 0.5) * 0.012) / FULL.hz)
+            let v = 0.0f64
+            for h in 0..16 { v += std.f64.sin(TAU * p * (h + 1).to_f64() + phase[h]) * level[h] }
+            n[i] = (n[i].to_f64() + v).to_f32()
+        }
+    }
+    n = FULL.filtered(FULL.filtered(move n, .High, 160.0, 0.707), .Peak { gain: 5.0 }, 1500.0, 1.1)
+    bed(blend([(move n, 1.0), (move air, 0.42)]), 0.5)
+}
+
+pub fn leaves() -> Clip {
+    let r = Rng.new(601)
+    let s = 8.6f64
+    let d = FULL.filtered(FULL.filtered(FULL.pink(s, mut r), .High, 1700.0, 0.7), .High, 1700.0, 0.7)
+    d = FULL.filtered(FULL.filtered(move d, .Peak { gain: 5.0 }, 5200.0, 0.6), .Low, 10500.0, 0.707)
+    FULL.lay(mut d, FULL.filtered(FULL.pink(s, mut r), .Band, 750.0, 0.5), 0.0, 0.22)
+    let flutter = FULL.drift(s, 15.0, mut r)
+    let gust = FULL.drift(s, 1.4, mut r)
+    for i in 0..d.len() { d[i] = (d[i].to_f64() * ((0.75 + 0.5 * flutter[i].to_f64()) * (0.65 + 0.7 * gust[i].to_f64()))).to_f32() }
+    bed(move d, 0.6)
+}
+
+pub fn wind() -> Clip {
+    let r = Rng.new(602)
+    let s = 8.6f64
+    let d = FULL.pink(s, mut r)
+    let w = FULL.drift(s, 0.35, mut r)
+    d = FULL.filtered(FULL.swept(move d, .Band, 1.1, { t => 210.0 + 330.0 * at(w, t) }), .Low, 1100.0, 0.707)
+    let low = FULL.filtered(FULL.filtered(FULL.brown(s, mut r), .Low, 140.0, 0.707), .High, 40.0, 0.707)
+    bed(blend([(move d, 1.0), (move low, 0.3)]), 0.6)
+}
+
+pub fn rain() -> Clip {
+    let r = Rng.new(801)
+    let s = 6.6f64
+    let d = FULL.filtered(FULL.filtered(FULL.grains(s, 2600.0, 2.0, mut r), .Band, 3200.0, 0.45), .High, 700.0, 0.707)
+    let mid = FULL.filtered(FULL.filtered(FULL.pink(s, mut r), .High, 500.0, 0.707), .Low, 9000.0, 0.707)
+    let low = FULL.filtered(FULL.filtered(FULL.brown(s, mut r), .Low, 220.0, 0.707), .High, 50.0, 0.707)
+    bed(blend([(move d, 1.0), (move mid, 0.7), (move low, 0.18)]), 0.5)
+}
+
+pub fn drops() -> Clip {
+    let r = Rng.new(802)
+    let s = 5.3f64
+    let e = FULL.grains(s, 38.0, 2.5, mut r)
+    let d = scaled(FULL.filtered(e.clone(), .High, 2000.0, 0.707), 0.3)
+    for (f, q) in [(2250.0f64, 6.0f64), (3700.0, 8.0), (5600.0, 8.0), (1350.0, 5.0)] { FULL.lay(mut d, FULL.filtered(e.clone(), .Band, f * r.range(0.9, 1.1), q), 0.0, 1.0) }
+    bed(move d, 0.3)
+}
+
+pub fn roof() -> Clip {
+    let r = Rng.new(803)
+    let s = 5.3f64
+    let e = FULL.filtered(FULL.grains(s, 230.0, 2.0, mut r), .Low, 2500.0, 0.707)
+    let d = FULL.silence(s)
+    for (f, q, g) in [(190.0f64, 5.0f64, 1.0f64), (330.0, 6.0, 0.8), (510.0, 7.0, 0.6), (760.0, 7.0, 0.4), (1150.0, 6.0, 0.25), (1900.0, 4.0, 0.1)] { FULL.lay(mut d, FULL.filtered(e.clone(), .Band, f, q), 0.0, g) }
+    let wash = FULL.filtered(FULL.pink(s, mut r), .Low, 700.0, 0.707)
+    let p = peak(d)
+    FULL.lay(mut d, wash, 0.0, p * 0.06)
+    bed(move d, 0.3)
+}
+
+pub fn thunder(v: u32) -> Clip {
+    let r = Rng.new(810 + v)
+    let d = HALF.swept(HALF.brown(7.5, mut r), .Low, 0.7, { t => 90.0 + 520.0 * std.f64.exp(-t / 1.2) })
+    let shape = blank(d.len())
+    for k in 0..7 {
+        let c = if k > 0 { r.range(0.3, 5.0) } else { 0.15 }
+        let w = r.range(0.15, 0.5)
+        let a = std.f64.exp(-c / 2.2) * r.range(0.5, 1.0)
+        for i in 0..d.len() {
+            let x = (i.to_f64() / HALF.hz - c) / w
+            shape[i] = (shape[i].to_f64() + a * std.f64.exp(-x * x)).to_f32()
+        }
+    }
+    for i in 0..d.len() { d[i] = (d[i].to_f64() * (shape[i].to_f64() + 0.08 * std.f64.exp(-i.to_f64() / HALF.hz / 2.5))).to_f32() }
+    d = normal(move d, 1.0)
+    let crack = HALF.silence(0.6)
+    for k in 0..8 {
+        let snap = HALF.white(0.06, mut r)
+        snap = HALF.struck(move snap, 0.001, r.range(0.008, 0.03))
+        let t = r.range(0.0, 0.4)
+        HALF.lay(mut crack, snap, t, r.range(0.3, 1.0) * std.f64.exp(-k.to_f64() * 0.2))
+    }
+    crack = HALF.filtered(HALF.filtered(move crack, .High, 180.0, 0.7), .Low, 4000.0, 0.7)
+    HALF.lay(mut d, crack, 0.05, (if v == 0 { 1.6 } else { 0.1 }) / peak(crack))
+    Clip { left: HALF.ends(normal(HALF.filtered(move d, .High, 28.0, 0.7), 0.9), 0.002, 1.0), hz: HALF.hz }
+}
+
+pub fn river() -> Clip {
+    let r = Rng.new(901)
+    let s = 6.6f64
+    let d = FULL.filtered(FULL.pink(s, mut r), .Band, 900.0, 0.4)
+    FULL.lay(mut d, FULL.filtered(FULL.pink(s, mut r), .Band, 2600.0, 0.6), 0.0, 0.4)
+    d = swayed(move d, FULL.drift(s, 5.0, mut r), 0.8, 0.4)
+    let p = loudness(d)
+    for _i in 0..300 {
+        let f = r.range(450.0, 1700.0)
+        let bubble = FULL.tone(0.045, [], { t => f * (1.0 + t * 7.0) }, { t => std.f64.exp(-t / 0.012) })
+        let t = r.range(0.0, s - 0.1)
+        FULL.lay(mut d, bubble, t, p * r.range(0.5, 2.5))
+    }
+    bed(move d, 0.5)
+}
+
+priv fn room_side(mut r: Rng, s: f64, t60: f64, gap: f64, taps: u64, bright: f64, dark: f64) -> Vec<f32> {
+    let d = FULL.swept(FULL.white(s, mut r), .Low, 0.6, { t => dark + (bright - dark) * std.f64.exp(-t / (t60 * 0.25)) })
+    let first = whole(gap * FULL.hz)
+    for i in 0..d.len() {
+        let since = i.to_f64() - first.to_f64()
+        d[i] = if i < first { 0.0 } else { (d[i].to_f64() * std.f64.min(1.0, since / (0.02 * FULL.hz)) * std.f64.exp(-6.9 * since / FULL.hz / t60)).to_f32() }
+    }
+    for _i in 0..taps {
+        let t = r.range(gap, gap + 0.19)
+        let f = r.range(1200.0, 3500.0)
+        let e = click(mut r, 0.01, f, 0.5, 0.0015)
+        let v = loudness(d)
+        FULL.lay(mut d, e, t, r.range(0.25, 0.6) * std.f64.exp(-t * 6.0) * 12.0 * v)
+    }
+    FULL.ends(move d, 0.0, 0.1)
+}
+
+@derive(Copy) pub enum Room { Street, Church }
+
+pub fn room(k: Room) -> Clip {
+    match k {
+        .Street => {
+            let r = Rng.new(951)
+            let left = room_side(mut r, 1.3, 1.1, 0.03, 9, 5200.0, 1000.0)
+            Clip { left, right: room_side(mut r, 1.3, 1.1, 0.03, 9, 5200.0, 1000.0) }
+        },
+        .Church => {
+            let r = Rng.new(952)
+            let left = room_side(mut r, 3.6, 3.4, 0.02, 6, 4800.0, 700.0)
+            Clip { left, right: room_side(mut r, 3.6, 3.4, 0.02, 6, 4800.0, 700.0) }
+        },
+    }
+}
+
+const TAIL_LEFT: f64 = 1e-4
+const FADE: u64 = 2048
+
+priv fn heard(c: Clip) -> u64 {
+    let all = 0.0f64
+    for x in c.left { all += x.to_f64() * x.to_f64() }
+    for x in c.right { all += x.to_f64() * x.to_f64() }
+    let n = c.left.len()
+    let left = 0.0f64
+    while n > 0 && left < all * TAIL_LEFT {
+        n -= 1
+        let (a, b) = (c.left[n].to_f64(), c.right[n].to_f64())
+        left += a * a + b * b
+    }
+    n
+}
+
+priv fn resampled(d: [f32], n: u64, step: f64, fade: bool) -> Vec<f32> {
+    let o = blank(n)
+    for i in 0..n {
+        let x = i.to_f64() * step
+        let j = std.num.min(x.to_u64(), d.len() - 1)
+        let a = d[j].to_f64()
+        o[i] = (a + (d[std.num.min(j + 1, d.len() - 1)].to_f64() - a) * (x - j.to_f64())).to_f32()
+    }
+    if fade { for i in 0..std.num.min(FADE, n) { o[n - 1 - i] = (o[n - 1 - i].to_f64() * (i.to_f64() / FADE.to_f64())).to_f32() } }
+    o
+}
+
+pub fn fitted(move c: Clip, hz: f64, short: bool) -> Clip {
+    let step = c.hz / hz
+    let n = std.f64.floor((if short { heard(c) } else { c.left.len() }).to_f64() / step).to_u64()
+    Clip { left: resampled(c.left, n, step, short), right: resampled(c.right, n, step, short), hz }
+}

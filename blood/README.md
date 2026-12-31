@@ -1,6 +1,6 @@
 # Ludgero in Blood
 
-The game, written in [Blood](https://blood-lang.org/) (0.0.28) and compiled to WebAssembly. It reads the data in `game/data` and `game/arv`, and the page uses some modules from `game/js` (sounds, menus, dialogue and vehicle specs).
+The game, written in [Blood](https://blood-lang.org/) (0.0.28) and compiled to WebAssembly. It reads the data in `game/data` and `game/arv`, and the page uses some modules from `game/js` (where each sound plays, menus, dialogue and vehicle specs).
 
 It opens at `/blood/`. `?medir` runs through seven scenes by itself and shows the result in a panel you can screenshot (`game/blood/medir.js`), `?medir=trancos` does the same with where the time of a frame goes and with the worst moments: the first seconds after opening, coming back from the options, a fast drive and the approach to the concrete mixer (`game/blood/bottleneck.js`), `?tempos` shows how long each startup step took (`game/blood/tempos.js`), `?fps` shows frames per second and processor time, `?escala=0.7` fixes the resolution (the automatic quality lowers it and brings it back by itself, in `game/blood/resolution.js`; `?auto=0` turns that off), `?leve` uses the smaller photos that go to phones, `?solta` leaves the photos uncompressed on the GPU.
 
@@ -30,7 +30,7 @@ A phone with a weak GPU (`WEAK_PHONE`, in `ponte.js`, which tells the engine thr
 
 - Pavement is loaded and kept only as far as that phone draws it (`Jogo.keeps_pavement`, in `piso.blood`), not as far as a computer does.
 - The ground photo, the two sign photos, the license plates and the relief of the undergrowth stay at their startup size (`light_photos`, in `pintor.blood`), and the photos of trees, plants and objects go to the GPU with half the side (`#2` after the address, in `refine`). The church and the leaves keep their size: the church floor is seen from up close, and smaller leaves show. [experiments/memory/README.md](../experiments/memory/README.md) has the comparison that chose them.
-- The two reverbs use impulse responses that stop where 40 dB of their energy is spent (`heard`, in `game/js/audio.js`). On every device the church reverb only has its response while the listener is indoors: a reverb costs about 10 MB for each second of response.
+- The two reverbs use impulse responses that stop where 40 dB of their energy is spent (`heard`, in `sound/beds.blood`). On every device the church reverb only has its response while the listener is indoors: a reverb costs about 10 MB for each second of response.
 - Sounds stay as 16-bit samples, and each one becomes an `AudioBuffer` when something plays it and is dropped 30 s after its last use (`buf`, in `game/js/audio.js`).
 - What loading leaves behind is released at once and does not wait for the collector: a downloaded file after it is copied into the engine, the helper's copy of a file it unpacked, and a raw sound after it becomes an `AudioBuffer`.
 
@@ -70,6 +70,8 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/trucker.blood`, `taxi.blood`, `tow.blood` | the three driving jobs: freights from the factory gates, taxi passengers, and calls for the tow truck |
 | `jogo/drone.blood` | launching, flying, returning to the hand, and the arm poses |
 | `jogo/relato.blood` | what the page needs to know to play sound (`game/blood/som.js` uses the current game's sounds) |
+| `jogo/audio.blood` | the calls that hand sound samples to the page |
+| `sound/` | the synthesis of every sound: see [Sound](#sound) |
 | `jogo/equilibrio.blood`, `motos.blood` | leaning, wheelies, falling and the rider's body |
 | `jogo/transito.blood`, `maneuver.blood`, `vida.blood`, `povo.blood`, `gente.blood` | traffic, parked cars and people |
 | `jogo/mass.blood` | evening Mass at the Igreja Matriz: its hours, how strongly it draws the people strolling in the square, and where they stand inside |
@@ -96,6 +98,31 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/lugares.blood` | places recorded by `pipeline/blood/places.mjs` |
 
 `jogo/praca_planta.blood` copies the measurements in `pipeline/gerador/js/square_plan.js`: if the square changes there, it changes here too.
+
+## Sound
+
+Every sample except the recorded voices in `game/voz` is computed by the `sound` package, inside `jogo.wasm`:
+
+| File | What it computes |
+|---|---|
+| `sound/signal.blood` | filters, noise, resonances, envelopes and the random numbers the recipes are made with |
+| `sound/engine.blood` | the engine of each vehicle and the bicycle's ratchet, live |
+| `sound/strikes.blood` | footsteps, punches, doors, crashes, glass, shots and the menu |
+| `sound/beds.blood` | tires, rain, wind, river, horns, siren, bells, thunder and the two reverbs |
+| `sound/voices.blood` | the murmur of a group, screams and cows |
+| `sound/music.blood` | the four styles of the car stereo |
+| `sound/book.blood` | the name of each sound and its recipe |
+
+`game/blood/sound_relay.js` only carries samples. It opens a second copy of the module that the page already compiled, with its own memory of 1.6 MB, in two places:
+
+- **On the audio thread**, for what is computed live. The clock is the audio device: it asks for 128 samples, the copy computes them and they are copied to the output. The page only sends speed, throttle and starter, as `AudioParam`s, so a slow frame delays a change and never leaves a hole.
+- **In a worker**, for what is computed once. The worker makes the list, hands each sound over without a copy and closes. The reverbs are made in a second short run, after the first touch, because they need the sample rate of the device.
+
+The samples do not come from the page's own copy of the engine because a slow frame would stop them, and shared memory would need headers that the site does not send.
+
+`game/js/audio.js` still decides what plays, where and how loud, and the browser's own nodes mix it: volume, muffling filter, position, reverb and limiter.
+
+`tests/propriedades/sound.test.mjs` compares every sound with the length, level and brightness it had when it was JavaScript (`sounds.json`). A recipe changed on purpose changes its line there.
 
 ## Building
 
@@ -227,7 +254,7 @@ Tab, the wrench button on touch screens, or "Oficina e garagem" (Workshop and ga
 | 26-28 | wheel design (0 is the original) |
 | 29-31 | stereo style (0 is none; the page plays it) |
 
-The spoiler and the new wheels only become meshes when the first car that uses them appears. The stereo's music is made in `game/blood/batida.js`, in a Worker, with up to 1 MB per style; it leaves memory 15 s after nobody can hear it.
+The spoiler and the new wheels only become meshes when the first car that uses them appears. The stereo's music is made in `sound/music.blood`, in a Worker, with up to 1 MB per style; it leaves memory 15 s after nobody can hear it.
 
 `game/blood/oficina.js` puts a dot over each part of the car (height, wheels, paint, glass, neon, engine, spoiler and stereo), shows the cards and settings for the chosen part, and shows the garage (each car's photo is in `gtasl_garagem_fotos`). Changing a car is free, but only a bought one stays in the garage, which also repairs and sells it. Keyboard and gamepad arrive through `navega()`, from `game/js/menu.js`. `jogo_parte`, read after each frame, says where each part is on screen; `jogo_oficina_vao` receives the free space between the panels, and the camera frames the whole car in it. The room server must be published together with the page: the old one rejects a modified car.
 

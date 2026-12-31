@@ -1,4 +1,4 @@
-import { connectOutput, voiceCache } from './som/output.js';
+import { connectOutput, voiceCache } from './som/output.js'; import { engineNumbers } from './som/engines.js';
 const android = /Android/i.test(navigator.userAgent);
 const voices = voiceCache((android ? 4 : 24) * 1024 * 1024), loadingVoices = new Set();
 import { semMotor } from './pedalada.js'; import { posicao } from './falas.js'; import { FROTA } from './frota/catalogo.js';
@@ -13,28 +13,30 @@ export const som = {
 function aplica() { if (!A) return; const t = A.currentTime; saida.gain.setTargetAtTime(cfg.mudo ? 0 : cfg.geral ** 1.6, t, .03); for (const k in G) { G[k].gain.setTargetAtTime(cfg[k] ** 1.6, t, .03); REV[k]?.gain.setTargetAtTime(cfg[k] ** 1.6, t, .03); } }
 
 const BRUTO = {}, BUF = {}, VAR = {}, ULT = {}; let fimForja; const forjado = new Promise(r => fimForja = r);
-const USED = {}, pack = d => { const o = new Int16Array(d.length); for (let i = 0; i < d.length; i++) o[i] = Math.round(Math.max(-1, Math.min(1, d[i])) * 32767); d.buffer.transfer?.(0); return o; };
+const USED = {};
 function buf(n) {
   let b = BUF[n]; const m = BRUTO[n];
   if (!b && A && m?.d instanceof Int16Array) { b = BUF[n] = A.createBuffer(m.d2 ? 2 : 1, m.d.length, m.sr); [m.d, m.d2].forEach((d, c) => { if (!d) return; const o = b.getChannelData(c); for (let i = 0; i < d.length; i++) o[i] = d[i] / 32767; }); }
   if (b) USED[n] = A.currentTime; return b;
 }
-function recebe(m) { if (m.forged && audio.lean) { m.d = pack(m.d); if (m.d2) m.d2 = pack(m.d2); } BRUTO[m.n] = m; const q = /^(.*?)(\d+)$/.exec(m.n); if (q) VAR[q[1]] = Math.max(VAR[q[1]] || 0, +q[2] + 1); if (A) monta(m.n); }
-function monta(n) { const { d, d2, sr } = BRUTO[n]; if (!d) return; if (d instanceof Int16Array) { if (n.startsWith('ir_')) sala(n); return; } BRUTO[n] = { n }; const b = A.createBuffer(d2 ? 2 : 1, d.length, sr); b.copyToChannel(d, 0); if (d2) b.copyToChannel(d2, 1); BUF[n] = b; if (n.startsWith('ir_')) sala(n); }
-async function naMao() { const { R } = await import('./som/sons.js'), { SR } = await import('./som/dsp.js'); for (const n in R) if (!BRUTO[n]) { const o = R[n](); recebe({ n, d: o.d || o, d2: o.d2, sr: o.sr || SR }); await new Promise(r => setTimeout(r)); } fimForja(); }
-(function forja() { try { const w = new Worker(new URL('./som/forja.js', import.meta.url), { type: 'module' }); w.onmessage = e => { if (e.data.fim) { w.terminate(); fimForja(); } else recebe({ ...e.data, forged: true }); }; w.onerror = () => { w.terminate(); naMao(); }; w.postMessage(1); } catch { naMao(); } })();
+function recebe(m) { BRUTO[m.n] = m; const q = /^(.*?)(\d+)$/.exec(m.n); if (q) VAR[q[1]] = Math.max(VAR[q[1]] || 0, +q[2] + 1); if (A) monta(m.n); }
+function buffer({ d, d2, sr }) { const b = A.createBuffer(d2 ? 2 : 1, d.length, sr); b.copyToChannel(d, 0); if (d2) b.copyToChannel(d2, 1); return b; }
+function monta(n) { const m = BRUTO[n]; if (!m.d || m.d instanceof Int16Array) return; BRUTO[n] = { n }; BUF[n] = buffer(m); }
+async function makeHere(order, use) { const { makeSounds } = await import(M.relay); for (const m of makeSounds(order)) { use(m); await new Promise(r => setTimeout(r)); } }
+function makeSounds(order, use) {
+  const all = { program: M.program, lean: audio.lean, ...order };
+  return new Promise(done => {
+    let w = null; const here = () => { w?.terminate(); makeHere(all, use).catch(e => console.warn('sem som', e)).then(done); };
+    try { w = new Worker(M.relay, { type: 'module' }); w.onmessage = ({ data }) => { if (data.fim) { w.terminate(); done(null); } else use(data); }; w.onerror = w.onmessageerror = here; w.postMessage(all); } catch { here(); }
+  });
+}
 
-let A, saida, mundoG, G = {}, REV = {}, CONV = {}, POOL = [], M = {};
+let A, saida, mundoG, G = {}, REV = {}, CONV = {}, POOL = [], M = Object({});
 const L = { x: 0, y: 0, z: 0, cab: 0, int: 0 };
 const gn = (v = 1) => { const g = A.createGain(); g.gain.value = v; return g; };
 const set = (p, v, tc = .06) => p.setTargetAtTime(v, A.currentTime, tc);
-export function ligaSom(m) { Object.assign(M, m); }
-const TAIL = 1e-4, FADE = 2048;
-function heard(b) { let all = 0, left = 0, n = b.length; const l = []; for (let ch = 0; ch < b.numberOfChannels; ch++) l.push(b.getChannelData(ch)); for (const d of l) for (let i = 0; i < n; i++) all += d[i] * d[i]; for (; n > 0 && left < all * TAIL; n--) for (const d of l) left += d[n - 1] * d[n - 1]; return n; }
-function sala(n) {
-  const k = n.slice(3), c = CONV[k]; if (!c || c.ir) return; const b = buf(n), q = b.sampleRate / A.sampleRate, N = Math.floor((audio.lean ? heard(b) : b.length) / q), o = A.createBuffer(2, N, A.sampleRate);
-  for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch), e = o.getChannelData(ch); for (let i = 0; i < N; i++) { const x = i * q, j = x | 0; e[i] = d[j] + (d[Math.min(j + 1, d.length - 1)] - d[j]) * (x - j); } if (audio.lean) for (let i = 0; i < FADE && i < N; i++) e[N - 1 - i] *= i / FADE; } c.ir = o; if (k === 'rua') c.buffer = o;
-}
+export function ligaSom(m) { Object.assign(M, m); makeSounds({}, recebe).then(fimForja); }
+function room(m) { const k = m.n.slice(3), c = CONV[k]; c.ir = buffer(m); if (k === 'rua') c.buffer = c.ir; }
 
 export function initAudio(ctx) {
   if (A) { if (A.state === 'suspended') A.resume?.(); return; }
@@ -47,7 +49,7 @@ export function initAudio(ctx) {
   for (let i = 0; i < 22; i++) POOL.push(new Voz('gente'));
   for (const n in BRUTO) monta(n); if (audio.lean) setInterval(() => { for (const n in BUF) if (BRUTO[n].d && A.currentTime - USED[n] > 30) delete BUF[n]; }, 10000);
   const li = A.listener; if (li.upX) { li.upX.value = 0; li.upY.value = 1; li.upZ.value = 0; }
-  audio.pronto = Promise.all([forjado, A.audioWorklet ? A.audioWorklet.addModule(new URL('./som/motor.js', import.meta.url)).then(() => { motores(); }).catch(e => console.warn('motor sem som:', e)) : 0]);
+  const rooms = makeSounds({ rooms: A.sampleRate }, room); audio.pronto = Promise.all([forjado.then(() => rooms), A.audioWorklet ? A.audioWorklet.addModule(M.relay).then(() => { motores(); }).catch(e => console.warn('motor sem som:', e)) : 0]);
   ambiente(); aplica(); audio.on = true;
 }
 
@@ -104,15 +106,15 @@ function boca(b, fim) {
 }
 let DIZ = null, FALANDO = 0; let SL = null, PN, BZ = [], SI = [], CAT, RP;
 function motores() {
-  SL = []; for (let i = 0; i < 5; i++) { const v = new Voz('veic', 6, .06), n = new AudioWorkletNode(A, 'motor', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { tipo: 'fusca', sem: i + 3 } }), g = gn(0); n.connect(g); g.connect(v.g); const P = n.parameters; SL.push({ v, n, g, rpm: P.get('rpm'), carga: P.get('carga'), arr: P.get('arr'), fogo: P.get('fogo'), tipo: 'fusca', car: null, rol: i ? new Laco('rola_asfalto', v.g) : null, ate: 0, ur: 0, troca: 0 }); }
+  SL = []; for (let i = 0; i < 5; i++) { const v = new Voz('veic', 6, .06), n = new AudioWorkletNode(A, 'motor', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { program: M.program, numbers: engineNumbers('fusca'), seed: i + 3 } }), g = gn(0); n.connect(g); g.connect(v.g); const P = n.parameters; SL.push({ v, n, g, rpm: P.get('rpm'), carga: P.get('carga'), arr: P.get('arr'), fogo: P.get('fogo'), tipo: 'fusca', car: null, rol: i ? new Laco('rola_asfalto', v.g) : null, ate: 0, ur: 0, troca: 0 }); }
   const v = new Voz('veic', 6, .05); PN = { v, asfalto: new Laco('rola_asfalto', v.g), lajota: new Laco('rola_lajota', v.g), terra: new Laco('rola_terra', v.g), der: new Laco('derrapa', v.g), dert: new Laco('derrapa_terra', v.g), wet: new Laco('chuva', v.g) };
   const w = new Voz('veic', 6, .1); RP = { v: w, l: new Laco('raspa', w.g) };
-  const c = new AudioWorkletNode(A, 'catraca', { numberOfInputs: 0, outputChannelCount: [1] }), cv = new Voz('veic', 4, .05), cg = gn(0); c.connect(cg); cg.connect(cv.g); CAT = { v: cv, g: cg, vel: c.parameters.get('vel'), pedal: c.parameters.get('pedal') };
+  const c = new AudioWorkletNode(A, 'catraca', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { program: M.program } }), cv = new Voz('veic', 4, .05), cg = gn(0); c.connect(cg); cg.connect(cv.g); CAT = { v: cv, g: cg, vel: c.parameters.get('vel'), pedal: c.parameters.get('pedal') };
   for (let i = 0; i < 3; i++) { const v = new Voz('veic', 9, .22); BZ.push({ v, l: new Corneta(v.g), car: null }); }
   for (let i = 0; i < 2; i++) { const v = new Voz('veic', 14, .3); SI.push({ v, l: new Laco('sirene', v.g), car: null }); }
 }
 const poeCarro = (vz, c, interno) => { const s = Math.sin(c.yaw), k = Math.cos(c.yaw), tr = c.big || c.moto ? 0 : -1.5; vz.poe(c.x + s * tr, c.y + .6, c.z + k * tr, { interno }); };
-function trocaTipo(s, tipo) { if (s.tipo !== tipo) { s.tipo = tipo; s.n.port.postMessage({ tipo }); } }
+function trocaTipo(s, tipo) { if (s.tipo !== tipo) { s.tipo = tipo; s.n.port.postMessage({ numbers: engineNumbers(tipo) }); } }
 function desliga(s, t) { for (const p of [s.g.gain, s.fogo, s.rpm, s.arr]) p.cancelScheduledValues(t); s.g.gain.setTargetAtTime(0, t + .25, .12); s.fogo.setValueAtTime(0, t); s.rpm.setTargetAtTime(120, t, .22); s.arr.setValueAtTime(0, t); s.car = null; }
 function giroDe(s, c) { const [lenta, corte] = GIRO[s.tipo], r = c.rpm ?? .12 + clamp(c.speed / 30) * .6; return lerp(lenta, corte, clamp((r - .12) / .88)); }
 let tVez = 0; const surfMole = c => { const s = M.surf ? M.surf(c.x, c.z) : 1; return s === 0 || s === 3; };

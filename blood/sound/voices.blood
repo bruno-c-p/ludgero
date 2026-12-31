@@ -1,0 +1,190 @@
+namespace sound
+
+@derive(Copy) struct Vowel { a: f64, b: f64, c: f64 }
+
+const OPEN_A: Vowel = Vowel { a: 760.0, b: 1380.0, c: 2550.0 }
+const CLOSE_I: Vowel = Vowel { a: 300.0, b: 2250.0, c: 3000.0 }
+const OPEN_O: Vowel = Vowel { a: 600.0, b: 1050.0, c: 2500.0 }
+const CLOSE_U: Vowel = Vowel { a: 330.0, b: 820.0, c: 2400.0 }
+const VOWELS: [Vowel; 8] = [OPEN_A, Vowel { a: 450.0, b: 1950.0, c: 2600.0 }, Vowel { a: 590.0, b: 1800.0, c: 2500.0 }, CLOSE_I, Vowel { a: 460.0, b: 900.0, c: 2500.0 }, OPEN_O, CLOSE_U, Vowel { a: 620.0, b: 1250.0, c: 2400.0 }]
+
+@derive(Copy, Eq) enum Consonant { P, M, S, L, X, Silent }
+const CONSONANTS: [Consonant; 8] = [.P, .P, .M, .S, .L, .L, .X, .Silent]
+
+const FRAME: u64 = 64
+
+struct Throat { pitch: Vec<f32>, level: Vec<f32>, f1: Vec<f32>, f2: Vec<f32>, f3: Vec<f32> }
+
+priv fn Throat.new(n: u64) -> Throat {
+    let m = n / FRAME + 2
+    Throat { pitch: Vec.filled<f32>(m, 120.0), level: blank(m), f1: Vec.filled<f32>(m, 500.0), f2: Vec.filled<f32>(m, 1500.0), f3: Vec.filled<f32>(m, 2500.0) }
+}
+
+priv fn Throat.shape(mut c: Throat, k: u64, v: Vowel, size: f64) {
+    c.f1[k] = (v.a * size).to_f32()
+    c.f2[k] = (v.b * size).to_f32()
+    c.f3[k] = (v.c * size).to_f32()
+}
+
+@derive(Copy) struct Manner { breath: f64, rough: f64 = 0.0, effort: f64 = 0.0 }
+
+priv fn sung(n: u64, c: Throat, m: Manner, mut r: Rng) -> Vec<f32> {
+    let d = blank(n)
+    let (one, two) = (Filter {}, Filter {})
+    let (three, four) = (Filter {}, Filter {})
+    let turn = 0.0f64
+    let before = 0.0f64
+    let skipped = 0.0f64
+    let close = 0.42 - m.effort * 0.1
+    for i in 0..n {
+        let k = i / FRAME
+        let next = std.num.min(k + 1, c.pitch.len() - 1)
+        let x = (i % FRAME).to_f64() / 64.0
+        if i % FRAME == 0 {
+            one.tune(.Band, FULL.angle(c.f1[k].to_f64()), 5.0)
+            two.tune(.Band, FULL.angle(c.f2[k].to_f64()), 9.0)
+            three.tune(.Band, FULL.angle(c.f3[k].to_f64()), 11.0)
+            four.tune(.Band, FULL.angle(c.f3[k].to_f64() * 1.38), 9.0)
+        }
+        let pitch = mix(c.pitch[k].to_f64(), c.pitch[next].to_f64(), x)
+        let level = mix(c.level[k].to_f64(), c.level[next].to_f64(), x)
+        turn += pitch / FULL.hz
+        if turn >= 1.0 {
+            turn -= 1.0
+            skipped = 1.0 - skipped
+        }
+        let g = if turn < close { 0.5 - 0.5 * std.f64.cos(PI * turn / close) } else if turn < close + 0.14 { std.f64.cos(PI / 2.0 * (turn - close) / 0.14) } else { 0.0 }
+        let push = (g - before) * FULL.hz / (pitch * 28.0)
+        before = g
+        let s = push * (1.0 - m.rough * 0.5 * skipped) + r.signed() * m.breath * (0.4 + g)
+        d[i] = ((one.step(s) + two.step(s) * (0.55 + m.effort * 0.5) + three.step(s) * (0.3 + m.effort * 0.5) + four.step(s) * (0.12 + m.effort * 0.3)) * level).to_f32()
+    }
+    d
+}
+
+priv fn eased(move v: Vec<f32>, ms: f64) -> Vec<f32> {
+    let k = 1.0 - std.f64.exp(-64.0 / FULL.hz / (ms / 1000.0))
+    let n = v.len()
+    let a = v[0].to_f64()
+    for i in 0..n {
+        a += (v[i].to_f64() - a) * k
+        v[i] = a.to_f32()
+    }
+    a = v[n - 1].to_f64()
+    for i in 0..n {
+        let j = n - 1 - i
+        a += (v[j].to_f64() - a) * k
+        v[j] = a.to_f32()
+    }
+    v
+}
+
+priv fn talker(mut r: Rng, s: f64, pitch: f64, size: f64, turns: [(f64, f64)]) -> Vec<f32> {
+    let n = whole(s * FULL.hz)
+    let c = Throat.new(n)
+    let noise = FULL.silence(s)
+    let last = c.pitch.len() - 1
+    for (from, to) in turns {
+        let t = from
+        let asks = r.next() < 0.25
+        while t < to - 0.15 {
+            let x = (t - from) / (to - from)
+            let cons = CONSONANTS[r.below(8)]
+            let stop = if cons is .Silent { 0.0 } else { r.range(0.04, 0.08) }
+            let open = r.range(0.08, 0.17)
+            if r.next() < 0.15 { open *= 1.6 }
+            let v = VOWELS[r.below(8)]
+            let force = r.range(0.55, 1.0)
+            let accent = 1.0 + r.signed() * 0.07
+            let tone = pitch * (1.16 - 0.3 * x + (if asks && x > 0.8 { 0.5 * (x - 0.8) / 0.2 } else { 0.0 })) * accent
+            for k in std.num.min(last, whole(t * FULL.hz / 64.0))..std.num.min(last, whole((t + stop + open) * FULL.hz / 64.0)) {
+                c.pitch[k] = tone.to_f32()
+                if k.to_f64() * 64.0 / FULL.hz < t + stop {
+                    match cons {
+                        .M => {
+                            c.level[k] = 0.3
+                            c.shape(k, Vowel { a: 260.0, b: 1100.0, c: 2300.0 }, size)
+                        },
+                        .L => {
+                            c.level[k] = 0.45
+                            c.shape(k, Vowel { a: 400.0, b: 1300.0, c: 2500.0 }, size)
+                        },
+                        _ => { c.level[k] = 0.0 },
+                    }
+                } else {
+                    c.level[k] = force.to_f32()
+                    c.shape(k, v, size)
+                }
+            }
+            if cons is .S | .X {
+                let hiss = FULL.filtered(FULL.white(stop + 0.02, mut r), .High, if cons is .S { 4200.0 } else { 2300.0 }, 0.8)
+                FULL.lay(mut noise, FULL.struck(move hiss, 0.01, stop * 0.6), t, 0.1)
+            } else if cons is .P { FULL.lay(mut noise, click(mut r, 0.03, 1800.0, 0.6, 0.004), t + stop - 0.008, 0.12) }
+            t += stop + open
+            if r.next() < 0.12 { t += r.range(0.08, 0.25) }
+        }
+    }
+    let Throat { pitch: p, level, f1, f2, f3 } = move c
+    let calm = Throat { pitch: eased(move p, 30.0), level: eased(move level, 14.0), f1: eased(move f1, 22.0), f2: eased(move f2, 22.0), f3: eased(move f3, 22.0) }
+    let d = sung(n, calm, Manner { breath: 0.05 }, mut r)
+    FULL.lay(mut d, noise, 0.0, 1.0)
+    d
+}
+
+pub fn chat(seed: u32, people: [(f64, f64, f64)]) -> Clip {
+    let r = Rng.new(seed)
+    let s = 13.0f64
+    let turns: Vec<Vec<(f64, f64)>> = [Vec.new<(f64, f64)>() for _p in people]
+    let t = 0.2f64
+    let who: u64 = 0
+    while t < s - 1.6 {
+        let long = r.range(1.0, 2.6)
+        turns[who].push((t, std.f64.min(s - 0.5, t + long)))
+        t += long + r.range(-0.25, 0.7)
+        who = (who + 1 + (if r.next() < 0.3 { 1 } else { 0 })) % people.len()
+    }
+    let d = FULL.silence(s)
+    for i in 0..people.len() {
+        let (pitch, size, level) = people[i]
+        FULL.lay(mut d, talker(mut r, s, pitch, size, turns[i]), 0.0, level)
+    }
+    d = FULL.filtered(FULL.filtered(move d, .High, 110.0, 0.707), .Low, 3000.0, 0.707)
+    Clip.of(levelled(FULL.ends(move d, 0.05, 0.3), 0.1))
+}
+
+pub fn scream(v: u32) -> Clip {
+    let r = Rng.new(720 + v)
+    let woman = v & 1 == 1
+    let n = whole(r.range(0.38, 0.55) * FULL.hz)
+    let c = Throat.new(n)
+    let pitch = if woman { r.range(330.0, 400.0) } else { r.range(190.0, 240.0) }
+    let size = (if woman { 1.17 } else { 1.0 }) * 1.08
+    let (a, b) = if v < 2 { (OPEN_A, CLOSE_I) } else { (OPEN_O, CLOSE_U) }
+    let last = (c.pitch.len() - 1).to_f64()
+    for k in 0..c.pitch.len() {
+        let x = k.to_f64() / last
+        let m = unit((x - 0.45) / 0.3)
+        let lift = arch(std.f64.min(1.0, x * 1.6))
+        c.pitch[k] = (pitch * (1.0 + 0.55 * lift * lift - 0.25 * x)).to_f32()
+        c.level[k] = std.f64.min(1.0, std.f64.min(x / 0.06, (1.0 - x) / 0.25)).to_f32()
+        c.shape(k, Vowel { a: mix(a.a, b.a, m), b: mix(a.b, b.b, m), c: mix(a.c, b.c, m) }, size)
+    }
+    Clip.of(FULL.ends(normal(sung(n, c, Manner { breath: 0.1, rough: 0.25, effort: 1.0 }, mut r), 0.8), 0.003, 0.03))
+}
+
+pub fn moo(v: u32) -> Clip {
+    let r = Rng.new(740 + v)
+    let n = whole(r.range(1.5, 2.0) * FULL.hz)
+    let c = Throat.new(n)
+    let pitch = r.range(88.0, 104.0)
+    let last = (c.pitch.len() - 1).to_f64()
+    for k in 0..c.pitch.len() {
+        let x = k.to_f64() / last
+        let open = unit((x - 0.12) / 0.2) * unit((1.0 - x) / 0.25)
+        c.pitch[k] = (pitch * (1.0 + 0.45 * std.f64.pow(arch(unit(x * 1.25)), 1.5) - 0.2 * x) * (1.0 + 0.02 * std.f64.sin(k.to_f64() * 0.9))).to_f32()
+        c.level[k] = (std.f64.min(1.0, std.f64.min(x / 0.1, (1.0 - x) / 0.2)) * (0.45 + 0.55 * open)).to_f32()
+        c.shape(k, Vowel { a: mix(240.0, 520.0, open), b: mix(820.0, 980.0, open), c: mix(2000.0, 2250.0, open) }, 1.0)
+    }
+    let d = FULL.filtered(sung(n, c, Manner { breath: 0.12, rough: 0.5, effort: 0.3 }, mut r), .Low, 3000.0, 0.707)
+    Clip.of(FULL.ends(normal(move d, 0.8), 0.01, 0.1))
+}

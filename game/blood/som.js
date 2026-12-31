@@ -3,11 +3,13 @@ import { POLICIA, PAPO, fala, vozDe, outraVoz } from '../js/falas.js';
 const BICI = { ficha: { v: 9.5, m: 95, r: .335 } }, NOMES = [...Object.keys(FROTA), 'bici', 'barra', 'caixote'], MOTOS = new Set(NOMES.filter(k => FROTA[k]?.moto)), acaso = l => l[Math.random() * l.length | 0];
 const TORRE = [13.6, 60, -3.1];
 
-export function liga(a, e, jogo, estado) {
+export function liga(a, e, jogo, estado, program) {
+  const relay = new URL('./sound_relay.js?v=', import.meta.url).href;
   const carros = new Map(), gente = new Map(), fila = [], drone = {}; let q = null, arv = [], conta = 0;
   const P = { x: 0, y: 0, z: 0, vx: 0, vz: 0 }, cam = { matrixWorld: { elements: new Float32Array(16) } }, o = { cam, P, estado: 'play', carros: [], peds: [], interior: false };
   const piso = (x, z) => e.jogo_piso(jogo, x, z);
   a.ligaSom({
+    program, relay,
     surf: piso, H: (x, z) => e.jogo_altura(jogo, x, z), ray: (...p) => e.jogo_parede(jogo, ...p), torre: TORRE,
     arvores: (x, z, r) => { const l = []; for (let i = 0; i < arv.length; i += 3) if (Math.hypot(arv[i] - x, arv[i + 2] - z) < r) l.push([arv[i], arv[i + 1], arv[i + 2]]); return l; },
   });
@@ -55,7 +57,7 @@ export function liga(a, e, jogo, estado) {
   }
   const musicas = new Map(), caixas = [{}, {}];
   function musica(n) {
-    let m = musicas.get(n); if (!m) { musicas.set(n, m = { b: null }); const w = new Worker(new URL('batida.js?v=', import.meta.url)); w.onmessage = r => { m.b = r.data; w.terminate(); }; w.onerror = () => w.terminate(); w.postMessage(n); }
+    let m = musicas.get(n); if (!m) { musicas.set(n, m = { b: null }); const w = new Worker(relay, { type: 'module' }); w.onmessage = r => { m.b = r.data; w.terminate(); }; w.onerror = () => w.terminate(); w.postMessage({ program, style: n }); }
     m.visto = agora; return m.b;
   }
   function pancadao() {

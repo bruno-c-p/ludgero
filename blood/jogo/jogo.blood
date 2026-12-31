@@ -707,7 +707,7 @@ priv fn mede(j: Jogo, k: u32) -> f64 {
         168 => if j.p.mask_is_whole() { 1.0 } else { 0.0 } // wholeMask: 1 when the woods mask on the GPU is the whole one, not the half-size copy startup opens with
         169 => j.near_missing().to_f64() // nearMissing: models whose near level of detail is not on the GPU yet
         171 => j.gente.bodies_missing().to_f64() // bodiesMissing: bodies whose mesh is not on the GPU yet
-        172 => j.people_hidden.to_f64() // peopleHidden: people the last frame did not draw because their body has not arrived
+        172 => j.people_hidden.to_f64() // peopleStandIns: people the last frame drew with the stand-in body because their own has not arrived
         170 => j.near.stand_ins.to_f64() // nearStandIns: draws of the last frame in which a medium level stood in for a near one that has not arrived
         2 => j.tris.to_f64() // triangles
         3 => x.to_f64() // x: of the player, or of the vehicle they are in
@@ -2092,7 +2092,6 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         if !j.can_assemble() { recebe(mut j, 200.0) }
         diz_quanto(mut j)
         if j.abertos < ABERTURA.len() { return }
-        ask_bodies(mut j)
         if !j.gente.av[j.first_body].here { return }
         if !j.assentou {
             j.assentou = true
@@ -2187,6 +2186,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
                 j.ja_abriu = true
                 j.piso.startup = false
                 j.det.startup = false
+                ask_bodies(mut j)
                 ask_near(mut j)
                 for f in FIXOS { j.pede_carro(qual_veiculo(f.3)) }
                 j.pede_carro(CG)

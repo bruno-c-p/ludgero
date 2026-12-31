@@ -45,6 +45,7 @@ pub struct Gente {
     pub jeitos: Vec<Jeito>
     pub drunk: u64 = NAO
     pub ibo: u32 = 0, pub vbo: u32 = 0
+    pub bound: Vec<u64> = []
     muscles: Vec<Vec<u8>> = []
     pub tela: Vec<f32>, dirty: Vec<bool>
     pub l: Vec<f32>, pub q: Vec<f32>, pub p: Vec<f32>
@@ -178,6 +179,8 @@ pub fn Gente.learn_drunk(mut g: Gente, d: [u8]) {
     for i in 0..g.av.len() { g.av[i].sola.push(soles[i]) }
 }
 
+pub const STAND_IN: u64 = 6
+
 pub struct BodyMesh { pub f: Malha, pub x: Vec<u32>, pub n: [u32; 3] }
 
 pub fn body_mesh(j: Json, a: u64, b: [u8], qual: u64, homem: bool) -> BodyMesh {
@@ -253,6 +256,7 @@ pub fn le_gente(d: [u8]) -> (Gente, Malha, Vec<u32>) {
     let j = Json.le(d[4..4 + n])
     let b = d[4 + n..]
     let g = Gente.nova()
+    g.bound = Vec.filled(LINHAS, NAO)
     let f = Malha.nova()
     let x: Vec<u32> = []
     for p in j.itens(j.em(0, "pai")) { g.pai.push(j.num(p).to_i32()) }
@@ -541,7 +545,11 @@ pub fn Gente.send_rows(mut g: Gente) needs { placa.Gl } {
     }
 }
 
-pub fn Gente.grava(mut g: Gente, av: u64, lin: u64) {
+pub fn Gente.shown(g: Gente, av: u64) -> u64 { if g.av[av].here { av } else { STAND_IN } }
+
+pub fn Gente.grava(mut g: Gente, body: u64, lin: u64) {
+    if g.bound[lin] != NAO && g.bound[lin] != g.shown(g.jeitos[lin].av) { g.arruma(g.jeitos[lin], lin) }
+    let av = if g.bound[lin] == NAO { g.shown(body) } else { g.bound[lin] }
     g.dirty[lin] = true
     let o = lin * PONTOS * 4
     for i in 0..OSSOS {
@@ -1031,6 +1039,8 @@ priv fn Gente.ponto(mut g: Gente, o: u64, x: f32, y: f32, z: f32, w: f32) {
 
 pub fn Gente.arruma(mut g: Gente, j: Jeito, lin: u64) {
     g.jeitos[lin] = j
+    let av = g.shown(j.av)
+    g.bound[lin] = av
     let o = lin * PONTOS + OSSOS * 2
     let branco = Cor { r: 1.0, g: 1.0, b: 1.0 }
     let c = if j.camisa == DA_FOTO { branco } else { cor_de(j.camisa) }
@@ -1038,31 +1048,31 @@ pub fn Gente.arruma(mut g: Gente, j: Jeito, lin: u64) {
     let c = if j.calca == DA_FOTO { branco } else { cor_de(j.calca) }
     g.ponto(o + 1, c.r, c.g, c.b, if j.calca == DA_FOTO { 0.0 } else { 1.0 })
     let p = PELES[j.pele]
-    let foto = g.av[j.av].pele
+    let foto = g.av[av].pele
     let q: [f32; 3] = [0.0f32; 3]
     for k in 0..3u64 { q[k] = p[k] * std.f32.pow(TOM[k] / foto[k], 0.75) }
     g.ponto(o + 2, q[0], q[1], q[2], j.barba)
-    let claro = j.av == 0 || j.av == 4 || j.av == 5 || j.av == 13
+    let claro = av == 0 || av == 4 || av == 5 || av == 13
     let h: [f32; 3] = if j.cabelo < 3 && claro { CABELOS[j.cabelo] } else if j.pele > 1 { [0.7, 0.65, 0.62] } else { [1.0, 1.0, 1.0] }
-    let cm = g.av[j.av].cabelo
+    let cm = g.av[av].cabelo
     let e = std.f32.max(1.0, 0.036 / (cm[0] * 0.3 + cm[1] * 0.6 + cm[2] * 0.1))
     g.ponto(o + 3, h[0] * e, h[1] * e, h[2] * e, j.grisalho)
     g.ponto(o + 4, j.c[0], j.c[1], j.c[2], j.c[3])
     g.ponto(o + 5, j.c[4], j.c[5], j.c[6], if j.estampa > 0.5 { j.estampa + j.k * 3.7 % 1.0 * 0.4 } else { 0.0f32 })
     let c = cor_de(j.cor2)
-    g.ponto(o + 6, c.r, c.g, c.b, j.av.to_f32())
-    let r = g.av[j.av].ros
+    g.ponto(o + 6, c.r, c.g, c.b, av.to_f32())
+    let r = g.av[av].ros
     g.ponto(o + 7, r[0], r[1], r[2], r[3])
-    let t = g.av[j.av].tr
-    g.ponto(o + 8, t[0], t[1], t[2], g.av[j.av].luz[0])
+    let t = g.av[av].tr
+    g.ponto(o + 8, t[0], t[1], t[2], g.av[av].luz[0])
     let cano: f32 = if j.barba > 2.5 { 0.0044 } else if j.barba > 1.5 { 0.0048 } else { 0.0 }
-    let louro: f32 = if j.av == 2 { -1.0 } else { suave(0.36, 0.46, cm[2] / cm[0]) * suave(0.05, 0.1, cm[0]) }
-    g.ponto(o + 9, g.av[j.av].luz[1], FIO[j.av] * (if j.k > 0.0 { 0.75f32 + j.k * 3.1 % 1.0 * 0.75 } else { 1.0f32 }), cano, louro)
+    let louro: f32 = if av == 2 { -1.0 } else { suave(0.36, 0.46, cm[2] / cm[0]) * suave(0.05, 0.1, cm[0]) }
+    g.ponto(o + 9, g.av[av].luz[1], FIO[av] * (if j.k > 0.0 { 0.75f32 + j.k * 3.1 % 1.0 * 0.75 } else { 1.0f32 }), cano, louro)
     let i = IRIS[(j.k * 7.0).to_u64() % (if j.pele > 1 { 2u64 } else { 5u64 })]
-    g.ponto(o + 10, i[0], i[1], i[2], g.av[j.av].olho)
-    g.ponto(o + 11, cm[0], cm[1], cm[2], if g.av[j.av].homem { 1.0 } else { 0.0 })
+    g.ponto(o + 10, i[0], i[1], i[2], g.av[av].olho)
+    g.ponto(o + 11, cm[0], cm[1], cm[2], if g.av[av].homem { 1.0 } else { 0.0 })
     g.ponto(o + 12, 0.0, 0.0, 0.0, 0.0)
-    g.amassa(j.av, lin, j.chapeu)
+    g.amassa(av, lin, j.chapeu)
 }
 
 priv fn Gente.amassa(mut g: Gente, av: u64, lin: u64, c: Chapeu) {

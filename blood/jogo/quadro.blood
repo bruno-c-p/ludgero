@@ -432,7 +432,7 @@ pub fn Jogo.vive_eu(mut j: Jogo, inteiro: bool, dt: f32) {
     let mira = j.apontando()
     let alto = p.no_ar && p.y - j.m.pisa(p.x, p.z, p.y + 0.3) > 0.25
     let faz: Estado_ = if !inteiro { .Parado } else if p.vence.jeito != .Nenhum { .Passa } else if p.nada { .Nada } else if alto { .Ar } else if mira { .Mira } else if v > (if j.quer_andar { 0.25f32 } else if p.calma { 0.4 } else { 1.1f32 }) { .Anda } else { .Parado }
-    let o = Ato { faz, v, pitch: j.e.pitch, soco: if j.pol.arma { 9.0 } else { j.pol.soco }, canhota: j.pol.canhota, ocupada: j.corpo.fe > 0.1 || j.corpo.fd > 0.1, solto: !inteiro, arma: p.arma, freia: p.freia, dor: if j.pol.dor > 0.0 { (1.0f32 - j.pol.dor) / 2.0 } else { 9.0 }, dor_x: 0.25, dor_z: -0.6, tiro: j.pol.tiro }
+    let o = Ato { faz, v, pitch: j.e.pitch, soco: if j.pol.arma { 9.0 } else { j.pol.soco }, canhota: j.pol.canhota, ocupada: j.corpo.fe > 0.1 || j.corpo.fd > 0.1, solto: !inteiro, arma: p.arma, freia: p.freia, dor: if j.pol.dor > 0.0 { (1.0f32 - j.pol.dor) / 2.0 } else { 9.0 }, dor_x: 0.25, dor_z: -0.6, tiro: j.pol.tiro, tipsy: j.tonto() }
     if faz == .Passa {
         let (jeito, borda) = p.apoio()
         o.jeito = jeito

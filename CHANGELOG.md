@@ -11,6 +11,12 @@
 - Se não tem como te alcançar, ele desiste depois de um tempo, e volta para a viatura se ela estiver parada. Se tu sair do lugar, ele vem de novo.
 - Com três estrelas ou mais, policial que não te enxerga vem atrás em vez de ficar mirando na parede.
 
+**Casas no morro**
+- Casa em terreno inclinado agora tem porão de verdade embaixo, com porta, janela ou garagem, em vez de uma caixa preta.
+- Galpão e aviário não ficam mais enterrados: o terreno foi cortado em volta deles.
+- Algumas casas abaixo da rua ganharam um terraço na frente, com escada que dá para subir.
+- Os pátios de concreto que subiam o morro viraram grama e terra.
+
 **Conexão lenta**
 - Quando tu corres mais rápido do que a cidade chega pela internet, o jogo espera e agora avisa: aparece "Carregando a cidade…" e some assim que dá pra seguir. Antes a tela só parava, parecendo travada.
 

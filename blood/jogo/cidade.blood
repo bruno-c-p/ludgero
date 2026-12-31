@@ -394,14 +394,15 @@ priv fn caixas(mut f: Malha, mut tons: Tons, j: Json, o: u64, ob: Obra, io: u32)
         let z0 = s[2]
         let z1 = s[3]
         let h = s[5]
+        let low: f32 = if s[4] < -1.5 { s[4] } else { -1.0 }
         let topo = v[2]
         let k = Lugar { ob, mx: (x0 + x1) / 2.0, my: h / 2.0, mz: (z0 + z1) / 2.0 }
         let so = ((io * 7 + v[0].to_u32()) % 88).to_f32()
         let t = Tinta { tipo: 4, cor: hexa(v[1].to_u32()), semente: 255, linha: tons.linha(4, so, x1 - x0, h) }
-        k.face(mut f, [x0, -1.0, z0, x1, -1.0, z0, x1, h, z0, x0, h, z0], t)
-        k.face(mut f, [x1, -1.0, z0, x1, -1.0, z1, x1, h, z1, x1, h, z0], t)
-        k.face(mut f, [x1, -1.0, z1, x0, -1.0, z1, x0, h, z1, x1, h, z1], t)
-        k.face(mut f, [x0, -1.0, z1, x0, -1.0, z0, x0, h, z0, x0, h, z1], t)
+        k.face(mut f, [x0, low, z0, x1, low, z0, x1, h, z0, x0, h, z0], t)
+        k.face(mut f, [x1, low, z0, x1, low, z1, x1, h, z1, x1, h, z0], t)
+        k.face(mut f, [x1, low, z1, x0, low, z1, x0, h, z1, x1, h, z1], t)
+        k.face(mut f, [x0, low, z1, x0, low, z0, x0, h, z0, x0, h, z1], t)
         let te = Tinta { tipo: v[4].to_u32(), cor: hexa(v[3].to_u32()), semente: 255, linha: tons.linha(v[4].to_u32(), so, 1.0, 99.0) }
         if topo - h < 0.5 {
             k.face(mut f, [x0, topo, z0, x1, topo, z0, x1, topo, z1, x0, topo, z1], te)

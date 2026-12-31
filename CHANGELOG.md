@@ -31,6 +31,13 @@
 - Quem entra na igreja contigo por perto fica em pé no corredor, cada um no seu lugar, até a missa acabar.
 - Quem passeia na praça não fica mais andando parado contra a parede do palco.
 
+**Muros, cercas, portões e escadas**
+- Muro, cerca e portão que aparece no mapa agora também barra quem anda. Antes dava para atravessar portão fechado, curral, muro em ladeira e a parede de casa encostada no morro.
+- Varanda, escada e pátio alto seguram quem pisa neles. Antes o boneco ficava enterrado até a cintura, como na Praça Espaço da Família.
+- O guarda-corpo do terraço segura quem está em cima. Antes tu passava por ele e caía.
+- Policial e gente correndo não atravessam mais muro fino quando o jogo está lento ou quando um carro empurra.
+- Policial que desiste de ti volta para a viatura sem ficar andando de um lado para o outro na ponta do muro.
+
 **Polícia**
 - Policial a pé contorna o prédio pelo lado mais curto para chegar em ti, em vez de ficar parado na parede ou sair correndo sem rumo.
 - Se não tem como te alcançar, ele desiste depois de um tempo, e volta para a viatura se ela estiver parada. Se tu sair do lugar, ele vem de novo.
@@ -71,6 +78,8 @@
 
 **Celular com placa de vídeo fraca**
 - O jogo ocupa menos memória nesses celulares: ao tocar em Jogar, a página chega a 368 MB em vez de 415, e a placa de vídeo guarda uns 24 MB a menos enquanto tu jogas. A imagem é a mesma.
+- Logo depois de tocar em Jogar a página ocupa uns 90 MB a menos: o que sobrava do carregamento agora é solto na hora.
+- Os sons ocupam metade da memória até tocarem pela primeira vez, e o som é o mesmo.
 - Se o jogo fechar sozinho, o quadro que aparece na volta mostra a memória da placa na hora em que fechou, e não a dos primeiros 20 segundos.
 
 ## 0.5.0 (30/12/2026)

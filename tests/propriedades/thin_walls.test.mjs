@@ -5,7 +5,7 @@ const THIN_WALLS = [[70.174, -171.377, -.715], [-29.891, -363.487, .851], [-85.3
 const FUSCA = 2, step = (seconds, dt) => { for (let t = 0; t < seconds; t += dt) { g.e.jogo_perdoa(g.j); g.e.jogo_simula(g.j, dt); } };
 const put = (x, z) => g.e.jogo_enfia(g.j, x, g.e.jogo_altura(g.j, x, z), z), beyond = ([x, z, a]) => (g.n(GAME.x) - x) * Math.sin(a) + (g.n(GAME.z) - z) * Math.cos(a);
 
-test('nobody runs through a thin wall, however long a frame takes', t => {
+test('e48971dd: nobody runs through a thin wall, however long a frame takes', t => {
   abre(); let tried = 0; const crossed = [];
   for (const w of THIN_WALLS) for (const [a, side] of [[w[2], 1], [w[2] + Math.PI, -1]]) {
     g.vai(w[0] - Math.sin(a) * 3, w[1] - Math.cos(a) * 3, a, 15); g.e.jogo_rua_vazia(g.j);

@@ -263,7 +263,7 @@ pub struct BlockViews { pub shown: Vec<Shown>, pub bounds: Vec<Caixa> }
 @derive(Copy)
 pub struct BlockBoxes { pub block: u64, pub start: u32, pub end: u32, pub bounds: Caixa, pub outer: Caixa }
 
-pub struct Cidade { pub quadras: Vec<Quadra>, pub views: BlockViews, pub boxes: Vec<BlockBoxes>, pub paredes: Paredes, pub fundo: Malha, pub rampas: Vec<f32> }
+pub struct Cidade { pub quadras: Vec<Quadra>, pub views: BlockViews, pub boxes: Vec<BlockBoxes>, pub paredes: Paredes, pub far_walls: FarWalls = FarWalls {}, pub fundo: Malha, pub rampas: Vec<f32> }
 
 pub fn Cidade.nova() -> Cidade { Cidade { quadras: [], views: BlockViews { shown: [], bounds: [] }, boxes: [], paredes: Paredes.novas(), fundo: Malha.nova(), rampas: [] } }
 
@@ -283,8 +283,8 @@ pub fn Cidade.put_piece(mut c: Cidade, i: u64, far: bool, piece: Peca) {
 pub fn Cidade.lista(mut c: Cidade, mut tons: Tons, move d: Vec<u8>) -> Vec<(f32, f32)> {
     c.fundo.v.reserve(2_200_000)
     c.fundo.i.reserve(450_000)
-    c.paredes.l.reserve(72_000)
-    c.paredes.prox.reserve(152_000)
+    c.paredes.l.reserve(110_000)
+    c.paredes.prox.reserve(204_000)
     c.views.shown.reserve(1100)
     c.views.bounds.reserve(1100)
     let cobertos: Vec<(f32, f32)> = []
@@ -374,11 +374,7 @@ priv fn solidos(mut p: Paredes, j: Json, o: u64, ob: Obra) {
     for i in j.itens(j.em(o, "solidos")) {
         let v = j.nums(i)
         if v.len() < 6 { continue }
-        let x = (v[0] + v[1]) / 2.0
-        let z = (v[2] + v[3]) / 2.0
-        let wx = ob.x + ob.e * x - ob.s * z
-        let wz = ob.z + ob.s * x + ob.e * z
-        p.poe(Solido { x: wx, z: wz, c: ob.e, s: ob.s, hx: (v[1] - v[0]) / 2.0, hz: (v[3] - v[2]) / 2.0, base: ob.y + v[4], topo: ob.y + v[5], r: 0.0 })
+        p.stand_box(ob, v)
     }
 }
 

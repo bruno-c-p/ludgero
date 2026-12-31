@@ -12,10 +12,12 @@ const GIRTH: f32 = 0.285
 const SQUEEZE: f32 = 0.25
 const LEDGE: f32 = 0.55
 const LOOK_EVERY: f32 = 0.4
+const AT_CORNER: f32 = 0.25
 const SEES_WITHIN: f32 = 45.0
 const PLANS_WITHIN: f32 = 60.0
 const PATIENCE: f32 = 60.0
 const SNAGS: u32 = 3
+const RESTS: f32 = 20.0
 const REACH_UP: f32 = 1.7
 const BLOCKED: f32 = -9000.0
 const WALL: u32 = 0xFFFFFFFF
@@ -365,8 +367,11 @@ pub fn Jogo.pursue(mut j: Jogo, mut p: Alguem, c: u64) -> (f32, f32) {
             j.pol.chases[c].look = 0.0
             return (speed, std.f32.atan2(x - p.x, z - p.z))
         }
-        j.pol.chases[c].at = at + 1
-        q = j.pol.chases[c].route[at + 1]
+        let next = j.pol.chases[c].route[at + 1]
+        if hip(q[0] - p.x, q[2] - p.z) < AT_CORNER || j.walkable([p.x, p.y, p.z], next, if at + 2 >= n { 1.2 } else { 0.0 }, SQUEEZE) {
+            j.pol.chases[c].at = at + 1
+            q = next
+        }
     }
     (speed, std.f32.atan2(q[0] - p.x, q[2] - p.z))
 }
@@ -377,7 +382,10 @@ pub fn Jogo.replan(mut j: Jogo, p: Alguem) -> bool {
     j.pol.chases[c].snags += 1
     if j.pol.chases[c].snags > SNAGS {
         j.pol.chases[c].snags = 0
-        return false
+        if !j.pol.chases[c].resting { return false }
+        j.pol.chases[c].plan = .Lost
+        j.pol.chases[c].retry = RESTS
+        return true
     }
     if j.pol.chases[c].plan == .Straight { j.pol.chases[c].waits = true }
     j.pol.chases[c].plan = .Straight

@@ -297,8 +297,8 @@ pub fn Jogo.board_beside(mut j: Jogo, i: u64, seat: u64) -> bool {
 pub fn Jogo.leave_beside(mut j: Jogo, i: u64) -> bool {
     let seat = j.lugar
     let lado = j.passenger_side(i, seat)
-    if lado == 0.0 { return false }
     let v = j.carros[i]
+    if lado == 0.0 || !j.way_from_inside(v, (FROTA[v.tipo].hx + 0.65) * lado, FROTA[v.tipo].caronas[0][2]) { return false }
     j.carona = .None
     j.corpo = Corpo { av: j.av }
     j.eu = Pessoa { x: v.x, y: v.y, z: v.z, yaw: v.yaw }

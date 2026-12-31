@@ -1428,6 +1428,10 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
             j.bosque.read_far(aberto(d))
             return
         }
+        FAR_WALLS => {
+            j.cid.far_walls.d = aberto(d)
+            return
+        }
         WHOLE_MASK => {
             j.p.put_mask(d)
             return
@@ -2024,6 +2028,9 @@ priv fn assemble(mut j: Jogo) -> bool needs { placa.Gl, placa.Pagina } {
     j.bosque.troncos(mut j.cid.paredes, ALL_SQUARES)
     let plants = if j.ja_abriu { j.bosque.whole() } else { j.bosque.ready_at(x, z, STARTUP_PLANTS) }
     if !plants { j.bosque.ask_far() }
+    j.cid.raise_far_walls(ALL_BOXES)
+    let walls = if j.ja_abriu { j.cid.has_walls() } else { j.cid.walls_ready_at(x, z, STARTUP_PLANTS) }
+    if !walls { j.cid.ask_far_walls() }
     j.piso.abrindo = true
     traz(mut j)
     let t0 = placa.Pagina.agora()
@@ -2036,7 +2043,7 @@ priv fn assemble(mut j: Jogo) -> bool needs { placa.Gl, placa.Pagina } {
     let falta_piso = true
     j.keeps_pavement()
     while falta_piso && placa.Pagina.agora() - t0 < 400.0 && placa.Pagina.cabe() != 0 { falta_piso = j.piso.traz(x, z, 12) }
-    chao && plants && !falta && !detalhe && !falta_piso && j.piso.vindo == 0 && j.obra.len() == 0 && j.pedidos == 0 && j.chegadas.len() == 0
+    chao && plants && walls && !falta && !detalhe && !falta_piso && j.piso.vindo == 0 && j.obra.len() == 0 && j.pedidos == 0 && j.chegadas.len() == 0
 }
 
 priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
@@ -2086,7 +2093,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     }
     j.sala.agora = placa.Pagina.agora()
     let (ex, ez) = j.foco()
-    let arrived = j.m.tem(ex, ez, 40.0) && j.bosque.ready_at(ex, ez, 40.0)
+    let arrived = j.m.tem(ex, ez, 40.0) && j.bosque.ready_at(ex, ez, 40.0) && j.cid.walls_ready_at(ex, ez, 40.0)
     let outran = j.pronto && j.estado == JOGANDO && !arrived
     if outran && j.stalled <= 0.3 && j.stalled + dt > 0.3 { placa.Pagina.texto(0, "Montando as ruas") }
     if !outran && j.stalled > 0.3 { placa.Pagina.texto(0, "") }
@@ -2096,6 +2103,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     if j.pronto {
         traz_chao(mut j)
         j.bosque.troncos(mut j.cid.paredes, SQUARES_A_FRAME)
+        j.cid.raise_far_walls(BOXES_A_FRAME)
         j.piso.abrindo = false
         traz(mut j)
         ask_near(mut j)
@@ -2141,6 +2149,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
                 for f in FIXOS { j.pede_carro(qual_veiculo(f.3)) }
                 j.pede_carro(CG)
                 j.bosque.ask_far()
+                j.cid.ask_far_walls()
                 ask_near(mut j)
                 if !j.p.rapido { placa.Pagina.pede(21, "beira.bin") } // tufts and fallen leaves: nothing waits for them, so they must not take the network from what startup needs
                 placa.Pagina.pede(24, if j.p.rapido { "../arv/c/mesas.bin" } else { "../arv/m/mesas.bin" })

@@ -1,7 +1,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import { gunzipSync } from 'node:zlib'; import { fileURLToPath } from 'node:url'; import { pack, unpack } from '../pack.mjs';
-const ROOT = fileURLToPath(new URL('../..', import.meta.url)), GAME = path.join(ROOT, 'game/blood'), START = [41.2, -27.8], SQUARE = 256, EDGE = 6, PLANT = 14, VERTEX = 28;
-export const UNITS = 1e5;
-const constant = (file, name) => { const m = new RegExp(`const ${name}: \\w+ = (-?[\\d.]+)`).exec(fs.readFileSync(path.join(ROOT, 'blood/jogo', file), 'utf8')); if (!m) throw Error(`${name} is not in ${file}`); return +m[1]; };
+const ROOT = fileURLToPath(new URL('../..', import.meta.url)), GAME = path.join(ROOT, 'game/blood'), SQUARE = 256, EDGE = 6, PLANT = 14, VERTEX = 28;
+export const UNITS = 1e5, START = [41.2, -27.8];
+export const constant = (file, name) => { const m = new RegExp(`const ${name}: \\w+ = (-?[\\d.]+)`).exec(fs.readFileSync(path.join(ROOT, 'blood/jogo', file), 'utf8')); if (!m) throw Error(`${name} is not in ${file}`); return +m[1]; };
 
 export function startupChunks() {
   const reach = constant('jogo.blood', 'STARTUP_GROUND'), side = constant('mundo.blood', 'LADO_CHUNK'), wide = constant('mundo.blood', 'CX'), [x0, z0] = ['X0', 'TOWN_Z0'].map(n => constant('mundo.blood', n)), [x, z] = START, chunks = new Set();

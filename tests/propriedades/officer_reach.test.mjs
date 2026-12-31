@@ -4,7 +4,7 @@ import { test } from 'node:test'; import assert from 'node:assert/strict'; impor
 const FPS = 30, OFFICER = 5, BODIES = .6;
 const nearest = g => { let d = 99; for (let i = 0; i < g.n(GAME.personCount); i++) if (A(i, PERSON.activity) === OFFICER && Math.abs(A(i, PERSON.y) - g.n(GAME.y)) < 1.5) d = Math.min(d, Math.hypot(A(i, PERSON.x) - g.n(GAME.x), A(i, PERSON.z) - g.n(GAME.z))); return d; };
 
-test('officers who arrest the player stop at arm\'s length, without walking into them', t => {
+test('ef96d2c8: officers who arrest the player stop at arm\'s length, without walking into them', t => {
   const g = abre(), arrests = [];
   for (const [street, spot] of [[[43.4, -69.9], [58, -87]], [[54.9, 16.2], [72, 39]], [[73.4, -158.3], [54, -136]], [[73.4, -158.3], [76, -155]]]) {
     hideFromOfficers(street, spot); let closest = 99, held = 0;

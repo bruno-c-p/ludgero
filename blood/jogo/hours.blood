@@ -1,6 +1,6 @@
 namespace jogo
 
-const ALWAYS: Hours = Hours { opens: 0.0, shuts: 24.0 }
+const NEVER_SHUTS: Hours = Hours { opens: 0.0, shuts: 24.0 }
 
 @derive(Copy)
 pub struct Hours { pub opens: f32 = 0.0, pub shuts: f32 = 24.0, pub again: f32 = 0.0, pub ends: f32 = 0.0 }
@@ -21,10 +21,10 @@ pub fn clock_text(hour: f32) -> str {
 pub fn hours_of(trade: Ramo, name: str) -> Hours {
     match trade {
         .Bar => if name == "Quiosque da praça" { Hours { opens: 9.0, shuts: 24.0 } } else if name == "Bar da esquina" { Hours { opens: 10.0, shuts: 26.0 } } else { Hours { opens: 14.0, shuts: 25.0 } }
-        .Loja => if name == "Loja do posto" { ALWAYS } else if name.contains("Supermercado") { Hours { opens: 8.0, shuts: 20.5 } } else { Hours { opens: 7.0, shuts: 20.0 } }
-        .Restaurante => if name == "Lanchonete da SC-108" { ALWAYS } else if name == "Sabores da Paty" { Hours { opens: 6.0, shuts: 19.5 } } else if name == "Lanchonete" { Hours { opens: 6.5, shuts: 22.0 } } else if name == "Vikings Lanches" { Hours { opens: 11.0, shuts: 15.5, again: 18.0, ends: 25.0 } } else { Hours { opens: 11.0, shuts: 15.5, again: 18.0, ends: 23.5 } }
-        .Academia => if name == "Academia da praça" { ALWAYS } else { Hours { opens: 5.5, shuts: 11.5, again: 14.0, ends: 22.0 } }
-        .Outro => ALWAYS
+        .Loja => if name == "Loja do posto" { NEVER_SHUTS } else if name.contains("Supermercado") { Hours { opens: 8.0, shuts: 20.5 } } else { Hours { opens: 7.0, shuts: 20.0 } }
+        .Restaurante => if name == "Lanchonete da SC-108" { NEVER_SHUTS } else if name == "Sabores da Paty" { Hours { opens: 6.0, shuts: 19.5 } } else if name == "Lanchonete" { Hours { opens: 6.5, shuts: 22.0 } } else if name == "Vikings Lanches" { Hours { opens: 11.0, shuts: 15.5, again: 18.0, ends: 25.0 } } else { Hours { opens: 11.0, shuts: 15.5, again: 18.0, ends: 23.5 } }
+        .Academia => if name == "Academia da praça" { NEVER_SHUTS } else { Hours { opens: 5.5, shuts: 11.5, again: 14.0, ends: 22.0 } }
+        .Outro => NEVER_SHUTS
     }
 }
 

@@ -101,6 +101,7 @@ pub struct Jogo {
     chao_n: Vec<f32>, chao_buf: u32
     chamadas: u32, tris: u64
     pub pontos: Vec<Ponto>, pub balcao: Balcao, pub grana: i32, pub porre: Porre
+    pub arrival: Arrival = Arrival {}
 }
 
 @export("jogo_novo")
@@ -314,7 +315,7 @@ priv fn Jogo.poe_de_pe(mut j: Jogo, x: f32, z: f32, yaw: f32) {
     j.eu = Pessoa { x, z, yaw, y: j.pisa_em(x, z, ALTO) }
 }
 
-priv fn Jogo.cabe_em_pe(mut j: Jogo, x: f32, y: f32, z: f32) -> bool {
+pub fn Jogo.cabe_em_pe(mut j: Jogo, x: f32, y: f32, z: f32) -> bool {
     j.cid.paredes.perto(x, z, 1.0, mut j.perto)
     if j.cid.paredes.ocupa(j.perto, x, z, 0.6, y + 0.1, y + 1.8) { return false }
     for c in j.carros { if modulo(c.y - y) < 4.0 && c.solido().empurra(x, z, 0.9).2 > 0.0 { return false } }
@@ -2135,6 +2136,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     } else {
         if assemble(mut j) {
             j.eu.y = j.pisa_em(j.eu.x, j.eu.z, ALTO)
+            j.arrive()
             if j.ja_abriu && j.em() == .None { j.arrive_outside_walls() }
             let fusca = j.carros[0]
             fusca.assenta(j.m, j.cid.paredes)
@@ -2534,14 +2536,10 @@ pub fn vai_direto(h: u64) {
             }
             j.dirige = .None
             let a = std.f32.atan2(0.0f32 - mx, 0.0f32 - mz)
-            let x = mx + std.f32.sin(a) * 5.0
-            let z = mz + std.f32.cos(a) * 5.0
-            let y = j.m.pisa(x, z, ALTO)
-            j.cid.paredes.perto(x, z, 3.0, mut j.perto)
-            if j.cid.paredes.ocupa(j.perto, x, z, 0.4, y + 0.4, y + 1.6) {
-                x = mx + 2.5
-                z = mz + 2.5
-            }
+            let far = j.stand_off(mx, mz)
+            let x = mx + std.f32.sin(a) * far
+            let z = mz + std.f32.cos(a) * far
+            j.arrival = Arrival { on: true, x: mx, z: mz }
             let yaw = std.f32.atan2(mx - x, mz - z)
             j.eu = Pessoa { x, z, yaw, y: j.pisa_em(x, z, ALTO) }
             j.sala.jumped = true

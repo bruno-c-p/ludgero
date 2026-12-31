@@ -1,7 +1,7 @@
-import { readFileSync, writeFileSync, readdirSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { pack, unpack } from './pack.mjs'; import { heightAt, floorAt } from './ground.mjs';
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { pack, unpack } from './pack.mjs'; import { heightAt, floorAt, X0, Z0 } from './ground.mjs';
 
 const Q = new URL('../game/arv/q/', import.meta.url), surface = gunzipSync(readFileSync(new URL('../game/data/surf.bin', import.meta.url)));
-const wet = (x, z) => surface[Math.floor(z + 3196) * 8192 + Math.floor(x + 4296)] === 6;
+const wet = (x, z) => surface[Math.floor(z - Z0) * 8192 + Math.floor(x - X0)] === 6;
 const PLINTH = 1, STOREY = 2, LEDGE = .16, OUT = .04, GRID = 50, STEP = 1, SINK = .4, SHED = 30;
 const PLASTER = 4, BLOCK = 5, BRICK = 6, CONCRETE = 12, WOOD = 13, SHUTTER = 17, PLAIN = 24, STONE = 30, GLASS = 34;
 const FACING = [[STONE, 0x8f8679], [PLASTER, 0], [BRICK, 0xa87a62], [BLOCK, 0xa9a59b], [PLASTER, 0], [STONE, 0x7f7a70]], UNDERFLOOR = [[BLOCK, 0x9a968c], [BRICK, 0x9b6f59], [STONE, 0x7f786c]];
@@ -49,10 +49,27 @@ function relight(b, o, J, q, append, uses) {
   return changed;
 }
 
+function treads(edge, [x0, x1, , z1], drop) {
+  const steps = [], z2 = z1 + STAIR; let at = edge > 0 ? x1 - .3 : x0 + .3, y = 0;
+  for (let i = 0; i < 40; i++) {
+    const width = i ? TREAD : 1.1, a = edge > 0 ? at - width : at, c = a + width, low = -Math.max(drop(a, z2), drop(c, z2), drop(a, z1), drop(c, z1)) - SINK; if (i && y < -Math.min(drop(a, z2), drop(c, z1)) + .1 || a < x0 - 4 || c > x1 + 4) break;
+    steps.push({ a, c, y, low }); at = edge > 0 ? a : c; y -= RISER;
+  }
+  return steps;
+}
+
+function yardSolids(J, world, floor) {
+  return J.obras.filter(y => y.cola).flatMap(y => {
+    const L = Math.hypot(y.b[0] - y.a[0], y.b[1] - y.a[1]) + 1e-5, e = (y.b[0] - y.a[0]) / L, s = (y.b[1] - y.a[1]) / L;
+    return y.solidos.map(w => { const x = (w[0] + w[1]) / 2, z = (w[2] + w[3]) / 2, ground = heightAt(y.a[0] + e * x - s * z, y.a[1] + s * x + e * z) - floor; return { top: ground + w[5], bottom: ground + w[4], reach: (px, pz) => { const [X, Z] = world(px, pz), u = (X - y.a[0]) * e + (Z - y.a[1]) * s, v = (Z - y.a[1]) * e - (X - y.a[0]) * s; return Math.hypot(Math.max(w[0] - u, u - w[1], 0), Math.max(w[2] - v, v - w[3], 0)); } }; });
+  });
+}
+
 function buildBase(q, b, o, J) {
   const L = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) + 1e-5, e = (q.b[0] - q.a[0]) / L, s = (q.b[1] - q.a[1]) / L, floor = floorAt(q.a, q.b, q.D, q.alt), walls = q.solidos.filter(isWall), houseWalls = [...walls], world = (x, z) => [q.a[0] + e * x - s * z, q.a[1] + s * x + e * z], drop = (x, z) => floor - heightAt(...world(x, z));
   if (!walls.length) return null;
   const fronts = walls.map(w => w[3]), terrace = q.terrace && [Math.min(...walls.map(w => w[0])), Math.max(...walls.map(w => w[1])), Math.min(...fronts), Math.max(...fronts) + TERRACE, -1.5, 0];
+  const obstacles = terrace ? [...houseWalls.map(w => ({ reach: (x, z) => Math.hypot(Math.max(w[0] - x, x - w[1], 0), Math.max(w[2] - z, z - w[3], 0)), top: w[5], bottom: w[4] })), ...yardSolids(J, world, floor)] : [];
   if (terrace) { q.solidos.push(terrace); walls.push(terrace); }
   const runs = []; let tallest = 0;
   for (const w of walls) {
@@ -89,24 +106,24 @@ function buildBase(q, b, o, J) {
     }
   }
   if (terrace) {
-    const [x0, x1, z0, z1] = terrace, slab = stored(0xa79f90, .9), plain = [CONCRETE, 0, 9, 99], edge = drop(x0 + .6, z1 + .5) < drop(x1 - .6, z1 + .5) ? 1 : -1, near = edge > 0 ? x1 - .3 : x0 + .3, z2 = z1 + STAIR;
+    const [x0, x1, z0, z1] = terrace, slab = stored(0xa79f90, .9), plain = [CONCRETE, 0, 9, 99], z2 = z1 + STAIR, first = drop(x0 + .6, z1 + .5) < drop(x1 - .6, z1 + .5) ? 1 : -1;
+    const flights = [first, -first].map(edge => { const steps = treads(edge, terrace, drop), end = steps.at(-1), foot = { ...end, a: end.a - edge * .8, c: end.c - edge * .8 }; return { edge, steps, blocked: [...steps, foot].filter(t => obstacles.some(k => k.reach((t.a + t.c) / 2, (z1 + z2) / 2) < .45 && k.top > t.y + .4 && k.bottom < t.y + 1.6)).length }; });
+    const { edge, steps, blocked } = flights[1].blocked < flights[0].blocked ? flights[1] : flights[0], near = edge > 0 ? x1 - .3 : x0 + .3; if (blocked) crossed.push(q.nome);
     const flat = (a, c, y, za, zb) => mesh.quad([[a, y, zb], [c, y, zb], [c, y, za], [a, y, za]], [0, 1, 0], [[a, -zb], [c, -zb], [c, -za], [a, -za]], slab, plain);
     flat(x0 - .05, x1 + .05, 0, z0, z1 + .05);
-    let at = near, y = 0;
-    for (let i = 0; i < 40; i++) {
-      const width = i ? TREAD : 1.1, a = edge > 0 ? at - width : at, c = a + width, low = -Math.max(drop(a, z2), drop(c, z2), drop(a, z1), drop(c, z1)) - SINK; if (i && y < -Math.min(drop(a, z2), drop(c, z1)) + .1 || a < x0 - 4 || c > x1 + 4) break;
+    steps.forEach(({ a, c, y, low }, i) => {
       flat(a, c, y, z1, z2); mesh.quad([[a, low, z2], [c, low, z2], [c, y, z2], [a, y, z2]], [0, 0, 1], [[a, low], [c, low], [c, y], [a, y]], face, row);
       const x = edge > 0 ? a : c, riser = [[x, y - RISER - .02, z1], [x, y - RISER - .02, z2], [x, y, z2], [x, y, z1]]; mesh.quad(edge > 0 ? riser : [riser[1], riser[0], riser[3], riser[2]], [-edge, 0, 0], [[0, 0], [STAIR, 0], [STAIR, RISER], [0, RISER]], slab, plain);
       if (!i) { const back = edge > 0 ? c : a, wall = [[back, low, z2], [back, low, z1], [back, y, z1], [back, y, z2]]; mesh.quad(edge > 0 ? wall : [wall[1], wall[0], wall[3], wall[2]], [edge, 0, 0], [[0, low], [STAIR, low], [STAIR, y], [0, y]], face, row); }
-      q.solidos.push([a, c, z1, z2, Math.round(low * 100) / 100, Math.round(y * 1000) / 1000]); at = edge > 0 ? a : c; y -= RISER;
-    }
+      q.solidos.push([a, c, z1, z2, Math.round(low * 100) / 100, Math.round(y * 1000) / 1000]);
+    });
     const [r0, r1] = edge > 0 ? [x0, near - 1.1] : [near + 1.1, x1], rail = stored(0x8b8f91, .9), bar = (a, c, ya, yb) => { for (const [z, m] of [[z1, 1], [z1 - .05, -1]]) { const p = [[a, ya, z], [c, ya, z], [c, yb, z], [a, yb, z]]; mesh.quad(m > 0 ? p : [p[1], p[0], p[3], p[2]], [0, 0, m], p, rail, [PLAIN, 0, 9, 99]); } };
     if (r1 - r0 > 1) { bar(r0, r1, RAIL - .05, RAIL); bar(r0, r1, .45, .49); const m = Math.max(1, Math.round((r1 - r0) / 1.6)); for (let i = 0; i <= m; i++) { const x = Math.min(r1 - .05, r0 + (r1 - r0) * i / m); bar(x, x + .05, 0, RAIL); } }
   }
   return { mesh, tallest };
 }
 
-let blocks = 0, bases = 0, relit = 0, triangles = 0, before = 0, after = 0; const only = process.argv.slice(2), touched = [];
+let blocks = 0, bases = 0, relit = 0, triangles = 0, before = 0, after = 0; const only = process.argv.slice(2), crossed = [];
 for (const f of readdirSync(Q).filter(f => f.endsWith('.bin') && (!only.length || only.includes(f.slice(0, -4)))).sort()) {
   const file = new URL(f, Q), raw = readFileSync(file); let b = raw[0] === 31 ? gunzipSync(raw) : raw; if (b.toString('latin1', 0, 4) === 'PLN1') b = unpack(b);
   const n = b.readUInt32LE(0), J = JSON.parse(b.subarray(4, 4 + n)), o = 4 + n, was = JSON.stringify(J), end = J.base_at ?? b.length - o; b = Buffer.from(b.subarray(0, o + end)); J.base_at = end;
@@ -117,6 +134,6 @@ for (const f of readdirSync(Q).filter(f => f.endsWith('.bin') && (!only.length |
   if (at > end) { J.base_at = at; }
   for (const q of J.obras) { if (q.cola) continue; const r = buildBase(q, b, o, J); if (!r) continue; bases++; q.base = Math.round(r.tallest * 10) / 10; triangles += r.mesh.I.length / 3; q.malhas.push(r.mesh.save(append)); }
   if (J.base_at === at) delete J.base_at; if (JSON.stringify(J) === was) continue;
-  let j = Buffer.from(JSON.stringify(J)); j = Buffer.concat([j, Buffer.alloc((4 - j.length % 4) % 4, 32)]); const t = Buffer.alloc(4); t.writeUInt32LE(j.length); const z = pack(Buffer.concat([t, j, b.subarray(o), ...more])); writeFileSync(file, z); blocks++; before += raw.length; after += z.length; touched.push(f.slice(0, -4));
+  let j = Buffer.from(JSON.stringify(J)); j = Buffer.concat([j, Buffer.alloc((4 - j.length % 4) % 4, 32)]); const t = Buffer.alloc(4); t.writeUInt32LE(j.length); const z = pack(Buffer.concat([t, j, b.subarray(o), ...more])); writeFileSync(file, z); blocks++; before += raw.length; after += z.length;
 }
-console.log(blocks, 'blocks rewritten;', bases, 'bases,', triangles, 'triangles;', relit, 'dark underfloors made masonry;', before, '->', after, 'bytes');
+console.log(blocks, 'blocks rewritten;', bases, 'bases,', triangles, 'triangles;', relit, 'dark underfloors made masonry;', before, '->', after, 'bytes; terrace stairs still crossed:', crossed.length, crossed.join(', '));

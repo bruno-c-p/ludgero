@@ -1,9 +1,10 @@
 import { readFileSync, readdirSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { unpack } from './pack.mjs'; import { comum } from './gerador/js/common.js';
-const Q = new URL('../game/arv/q/', import.meta.url), LOWEST = .3, HIGHEST = 6, FLOORS = new Set([12, 29, 37]), SHUTTER = 17, SEE_THROUGH = new Set([2, 23, 34]), out = [], garages = [];
+const Q = new URL('../game/arv/q/', import.meta.url), LOWEST = .3, HIGHEST = 6, FLOORS = new Set([12, 29, 37]), SHUTTER = 17, SEE_THROUGH = new Set([2, 23, 34]), out = [], garages = [], lifted = [];
 for (const f of readdirSync(Q).filter(f => f.endsWith('.bin'))) {
   let b = gunzipSync(readFileSync(new URL(f, Q))); if (b.toString('latin1', 0, 4) === 'PLN1') b = unpack(b);
   const n = b.readUInt32LE(0), J = JSON.parse(b.subarray(4, 4 + n)), o = 4 + n; comum(J);
   for (const q of J.obras) {
+    if (q.lift) lifted.push([f.slice(0, -4), J.obras.indexOf(q)]);
     const L = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]), e = (q.b[0] - q.a[0]) / L, s = (q.b[1] - q.a[1]) / L;
     if (!q.cola) {
       for (const h of q.malhas) {
@@ -26,4 +27,4 @@ for (const f of readdirSync(Q).filter(f => f.endsWith('.bin'))) {
     }
   }
 }
-process.stdout.write(JSON.stringify({ ramps: out, garages }));
+process.stdout.write(JSON.stringify({ ramps: out, garages, lifted }));

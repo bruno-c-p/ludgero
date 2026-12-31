@@ -23,6 +23,7 @@ def unpack(path):
 class Ground:
     def __init__(self):
         w = json.load(open(f'{GAME}/data/world.json'))
+        self.edge = w['north']['z'] if w.get('north') else w['Z0']
         self.x0, self.z0, self.nx, self.nz = w['X0'], w['Z0'], w['N'], w.get('NZ') or w['N']
         b = unpack(f'{GAME}/data/height.bin').astype(np.int64)
         e = b[:b.size // 2] | b[b.size // 2:] << 8
@@ -101,7 +102,8 @@ def untouchable(g):
     water = np.zeros(g.h.shape, bool)
     water[:-1, :-1] = (surface == WATER).reshape(g.nz - 1, 4, g.nx - 1, 4).any((1, 3))
     fixed |= binary_dilation(water, iterations=2)
-    fixed[:4] = fixed[-4:] = fixed[:, :4] = fixed[:, -4:] = True
+    fixed[:int((g.edge - g.z0) / CELL) + 4] = True
+    fixed[-4:] = fixed[:, :4] = fixed[:, -4:] = True
     return fixed
 
 
@@ -117,7 +119,7 @@ def driveways(g):
     garages = {}
     for block, n, x, z in found['garages']:
         garages.setdefault((block, n), []).append((x, z))
-    return fixed, garages
+    return fixed, garages, {(block, n) for block, n in found['lifted']}
 
 
 def spread(level, step, lower):
@@ -191,7 +193,7 @@ def terrace_fits(g, o, sites, surface):
 def lift_floors(g, sites, h, surface):
     lifted = 0
     for o, up in zip(sites, report(g, sites, h)[2]):
-        if up <= BURIED:
+        if up <= BURIED or o['settled']:
             continue
         y, easy = up - SILL, max(LIFT_ANYWAY, street_side(g, o, h) + LIFT_ANYWAY)
         x0, x1, z0, z1 = o['whole']
@@ -214,13 +216,13 @@ def lift_floors(g, sites, h, surface):
 
 
 def offsets(g, sites, h):
-    floors = {(o['block'], o['n']): [o['floor'], o.get('terrace', 0)] for o in sites}
+    floors = {(o['block'], o['n']): [o['floor'], o.get('terrace', 0), int(o.get('lift', 0) > 0)] for o in sites}
     out = {}
     for block in json.load(open(f'{GAME}/blood/quadras.json')):
         listed = {}
         for n, o in enumerate(block['obras']):
             if not o.get('cola'):
-                listed[n] = floors.get((block['nome'], n), [o['y'], 0])
+                listed[n] = floors.get((block['nome'], n), [o['y'], 0, 0])
         out[block['nome']] = listed
     return out
 
@@ -231,9 +233,10 @@ def main():
     print('buildings', len(sites))
     print('ground above the floor by more than 1 / 1.5 / 2.5 m, wall below the floor by more than 1 / 2 / 3 m')
     print('before', *report(g, sites, g.h)[:2])
-    fixed, garages = driveways(g)
+    fixed, garages, lifted = driveways(g)
     fixed |= untouchable(g)
     for o in sites:
+        o['settled'] = (o['block'], o['n']) in lifted
         o['garages'] = None if o['block'].startswith(FARMS) else garages.get((o['block'], o['n']))
     surface = unpack(f'{GAME}/data/surf.bin').reshape(-1, 8192)
     h = make_pads(g, sites, fixed)

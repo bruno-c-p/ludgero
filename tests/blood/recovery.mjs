@@ -81,7 +81,12 @@ const CASES = {
   },
   async full() {
     const code = room(), p = await player('full', '&sala=' + code, 'Caio'); await joins(p); await lose(p); await wait(300); const others = [];
-    for (let i = 0; i < 6; i++) { const w = new WebSocket(`ws://localhost:${PORT}/sala/${code}`); await new Promise((ok, no) => { w.onopen = () => w.send(JSON.stringify({ t: 'oi', v: PROTO, k: 'full-' + i, n: 'X' + i, a: 1, h: 15, c: 0 })); w.onmessage = ok; w.onerror = no; }); others.push(w); }
+    for (let i = 0, refused = false; !refused; i++) {
+      if (i > 500) throw new Error('the room took 500 players and never said it was full');
+      const w = new WebSocket(`ws://localhost:${PORT}/sala/${code}`), answer = await new Promise((ok, no) => { w.onopen = () => w.send(JSON.stringify({ t: 'oi', v: PROTO, k: 'full-' + i, n: 'X' + i, a: 1, h: 15, c: 0 })); w.onmessage = m => ok(JSON.parse(m.data)); w.onerror = no; });
+      refused = answer.t === 'nao' && answer.por === 'cheia'; others.push(w);
+    }
+    check(others.length > 1, 'full: the room took players before it refused one', String(others.length - 1));
     await p.waitForFunction('!window.OLD', null, { timeout: 15000 }); await opened(p); await p.waitForFunction("/encheu/.test(document.querySelector('.so-pronta').textContent)", null, { timeout: 15000 }).catch(() => { }); await wait(2500);
     check(await cover(p) === `A sala ${code} encheu` && !await inRoom(p) && await p.evaluate('OPENED') === 1, 'full: says so and does not insist', await cover(p)); for (const w of others) w.close();
     await p.goto(`${BASE}/blood/?mudo&escala=.4&sala=${code}`); await opened(p); await wait(1500); check(!await inRoom(p) && await p.evaluate('OPENED') === 0, 'full: opening the link again waits for the player');

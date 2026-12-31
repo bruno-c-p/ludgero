@@ -183,6 +183,16 @@
         "/js/square_objects.js"
       ]
     },
+    "split_bodies.mjs": {
+      "outputs": [
+        "game/gente/people.bin",
+        "game/gente/body/*.bin"
+      ],
+      "rebuild": "pipeline/blood/compila.sh && node pipeline/blood/split_bodies.mjs",
+      "reads": [
+        "game/gente/gente.bin"
+      ]
+    },
     "models.py": {
       "outputs": [
         "game/arv/c/*.bin",

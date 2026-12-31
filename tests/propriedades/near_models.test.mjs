@@ -1,35 +1,22 @@
 import { GAME } from '../../game/js/readouts.js';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import zlib from 'node:zlib'; import { abreJogo, le } from './base.mjs';
-import { unpack } from '../../pipeline/pack.mjs';
+import { unpack } from '../../pipeline/pack.mjs'; import { watchDraws } from './draws.mjs';
 
-const MODELS = ['arvores', 'sibipiruna', 'jeriva', 'igreja', 'canteiro', 'objetos'], NEAR = /arv\/(\w+)\.perto\.bin/, VBO = 0x8892, IBO = 0x8893, isNear = name => name.split('_').includes('perto');
+const MODELS = ['arvores', 'sibipiruna', 'jeriva', 'igreja', 'canteiro', 'objetos'], NEAR = /arv\/(\w+)\.perto\.bin/, isNear = name => name.split('_').includes('perto');
 const readModel = f => { const b = unpack(zlib.gunzipSync(le(f))), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n)), body = b.subarray(28 + n); return { j, view: a => { const v = j.bufferViews[j.accessors[a].bufferView]; return body.subarray(v.byteOffset, v.byteOffset + v.byteLength); }, parts: j.nodes.map(q => ({ name: q.name, near: q.near, ...j.meshes[q.mesh].primitives[0] })) }; };
 
-function watchDraws() {
-  const buffers = new Map(), ofArray = new Map(), draws = [], vertices = new Set(); let array = 0, bound = 0, boundVertices = 0, filled = 0;
-  const zeroRuns = d => { const l = []; for (let i = 0; i < d.length; i++) { if (d[i]) continue; let e = i; while (e < d.length && !d[e]) e++; if (e - i >= 6) l.push([i, e - i]); i = e; } return l; };
-  const gl = {
-    gl_liga_vao: (mem, v) => { array = v; bound = ofArray.get(v) || 0; }, gl_liga_buffer: (mem, a, b) => { if (a === VBO) boundVertices = b; else if (a === IBO) { bound = b; ofArray.set(array, b); } },
-    gl_dados: (mem, a, p, n) => { const d = new Uint32Array(mem(), p >>> 0, n); if (a === VBO) vertices[zeroRuns(d).some(r => r[1] >= 42) ? 'add' : 'delete'](boundVertices); else if (a === IBO) buffers.set(bound, { d: d.slice(), late: zeroRuns(d) }); },
-    gl_reserva: (mem, a) => { if (a === IBO) buffers.delete(bound); else vertices.delete(boundVertices); },
-    gl_dados_em: (mem, a, off, p, n) => { const q = a === IBO && buffers.get(bound); if (q) q.d.set(new Uint32Array(mem(), p >>> 0, n), off / 4); if (q && q.late.length || a === VBO && vertices.has(boundVertices)) filled += n; },
-    gl_elementos: (mem, n, off) => { const q = buffers.get(ofArray.get(array)); if (q?.late.length) draws.push({ q, at: off / 4, n }); },
-  };
-  const inLate = d => d.q.late.some(([at, n]) => d.at < at + n && at < d.at + d.n), empty = d => !d.q.d[d.at] && !d.q.d[d.at + (d.n >> 1)] && !d.q.d[d.at + d.n - 1];
-  return { gl, take: () => draws.splice(0), inLate, empty, late: () => [...buffers.values()].filter(q => q.late.length).length, filled: () => { const n = filled; filled = 0; return n; } };
-}
 
 test('the game opens without the near level of the models, the medium one stands in up close, and the near one comes in without the world waiting', () => {
   const startup = Object.values(JSON.parse(le('pipeline/blood/startup_files.json'))).flat(2); assert.ok(!startup.some(u => NEAR.test(u)), 'startup downloads a near level');
   const asked = new Set(), w = watchDraws(), g = abreJogo({ traffic: false, gl: w.gl, hold: u => NEAR.test(u) && !!asked.add(NEAR.exec(u)[1]) }); g.e.jogo_estado(g.j, 1);
-  assert.equal(w.late(), MODELS.length, 'the models did not leave room for their near level'); assert.equal(g.n(GAME.nearMissing), MODELS.length);
+  assert.ok(w.late() >= MODELS.length, 'the models did not leave room for their near level'); assert.equal(g.n(GAME.nearMissing), MODELS.length);
   const clock = g.n(GAME.clock); w.take(); for (let i = 0; i < 120; i++) g.passo();
   assert.equal(asked.size, MODELS.length, 'a near level was not asked for when the game opened'); assert.ok(g.n(GAME.clock) !== clock, 'the world waited for a level that only draws'); assert.equal(g.textos[0] || '', '', 'the waiting notice came up for a near level');
   assert.ok(g.n(GAME.nearStandIns) > 0, 'nothing close to the player has a near level: this case proves nothing');
-  const before = w.take(); assert.ok(before.length > 0, 'no model was drawn: this case proves nothing'); assert.ok(!before.some(w.inLate), 'a near level was drawn before it arrived: a hole where the model should be');
+  const before = w.take(); assert.ok(before.length > 0, 'no model was drawn: this case proves nothing'); assert.ok(!before.some(d => d.hole), 'a level was drawn before it arrived: a hole where the model should be');
   g.holdFiles(null); for (let i = 0; i < 900 && g.n(GAME.nearMissing); i++) g.passo(); assert.equal(g.n(GAME.nearMissing), 0, 'the near levels were let through and did not all reach the GPU');
   w.take(); g.passo(); const after = w.take(); assert.equal(g.n(GAME.nearStandIns), 0, 'a medium level still stands in after the near one arrived');
-  assert.ok(after.some(w.inLate), 'the near levels arrived and nothing draws them'); assert.ok(!after.some(w.empty), 'a draw reads indices that never arrived');
+  assert.ok(after.some(w.inLate), 'the near levels arrived and nothing draws them'); assert.ok(!after.some(d => d.hole), 'a draw reads indices that never arrived');
 });
 
 test('a near level goes to the GPU a slice a frame, never the whole file at once', () => {

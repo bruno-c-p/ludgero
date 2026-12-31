@@ -36,11 +36,12 @@ const TECLAS: u64 = 24
 const NA_CAPA: u32 = 0
 const JOGANDO: u32 = 1
 const PARADO_: u32 = 2
-const ABERTURA: [(u32, str); 19] = [
+const BODY_FILE: u32 = 40
+const ABERTURA: [(u32, str); 20] = [
     (1, "mundo.json"), (2, "chao/longe.bin"), (3, "guias.bin"),
     (5, "quadras.json"), (MASCARA, "../data/mask.m.webp"), (7, "modelo arvores"), (8, "modelo sibipiruna"),
     (9, "modelo jeriva"), (10, "modelo igreja"), (11, "modelo canteiro"), (15, "modelo objetos"),
-    (12, "../data/frota/fusca.bin+portas/fusca.bin"), (13, "../gente/gente.bin"), (16, "pecinhas.bin"), (17, "nave.bin"), (20, "serra.bin"),
+    (12, "../data/frota/fusca.bin+portas/fusca.bin"), (13, "../gente/people.bin"), (46, "../gente/body/06.bin"), (16, "pecinhas.bin"), (17, "nave.bin"), (20, "serra.bin"),
     (14, "detalhe.bin"), (18, "mato.bin"), (19, "pele.bin"),
 ]
 const MASCARA: u32 = 6
@@ -59,6 +60,7 @@ pub struct Jogo {
     /// a partir de quando dá para desbugar de novo, no relógio do jogo
     desbuga_de: f32 = 0.0
     pub botao: [f32; 16] = [0.0f32; 16]
+    first_body: u64 = 6, bodies_asked: bool = false, wearing: u64 = NAO, pub people_hidden: u32 = 0
     modelos: Vec<Modelo>, near: NearLevels = NearLevels {}, model_at: u64 = 0, model_photo: u64 = 0, model_sharp: u32 = 0, frota: Vec<Carro>, de_perto: Vec<Carro>, lendo: Vec<Lendo>, capacete: Peca, miudos: Carro, relogio: u32
     modo: u32, modo_carro: u32, largura: f32, pub estado: u32, gira_menu: f32, pub some_eu: bool
     olhava: f32, cabeca: [f32; 3], cabeca_v: [f32; 3], vf_antes: f32, pub ponteiros: [f32; 4], nave: (u32, u32), cabe_nave: Caixa, montes: u32, gomos: Vec<Gomo>, malha_rodas: u32, onde_rodas: [[u32; 2]; 6], malha_asas: u32, pub malha_barra: (u32, u32), pub treino: Treino, pub forma: f32, onde_asas: [[u32; 2]; 5], pub oficina: bool, pub ofi_vao: [f32; 4], pub ofi_quer: [f32; 4], pub ofi_gira: f32, pub ofi_dist: f32, capim: Capim, pub beira: Beira, pub pombos: Pombos, pub vacas: Vacas, pub soltos: Soltos, pub turnos: Turnos, tem: Vec<bool>, gente: Gente, povo: Povo, corpo: Corpo, copias_gente: Vec<f32>, buf_gente: u32, lotes_gente: Vec<LoteGente>
@@ -101,6 +103,7 @@ pub struct Jogo {
     chao_n: Vec<f32>, chao_buf: u32
     chamadas: u32, tris: u64
     pub pontos: Vec<Ponto>, pub balcao: Balcao, pub grana: i32, pub porre: Porre
+    pub arrival: Arrival = Arrival {}
 }
 
 @export("jogo_novo")
@@ -164,10 +167,38 @@ pub fn aceita(h: u64, id: u32) -> u32 {
     std.hot.with_box<Jogo, u32>(h) { j =>
         if j.can_assemble() { return 1 }
         if j.chegadas.len() > 2 { return 0 }
+        if late_body(id) { return if j.gente.vao != 0 { 1 } else { 0 } }
         if j.abertos >= ABERTURA.len() { return if id >= 500 && id < 600 { 1 } else { 0 } }
         for k in j.abertos..std.num.min(j.abertos + 2, ABERTURA.len()) { if ABERTURA[k].0 == id { return 1 } }
         0
     }
+}
+
+priv fn late_body(id: u32) -> bool { id >= BODY_FILE && id < BODY_FILE + CORPOS.to_u32() && id != BODY_FILE + 6 }
+
+priv fn body_file(k: u64) -> str { if k < 10 { "../gente/body/0$k.bin" } else { "../gente/body/$k.bin" } }
+
+@export("jogo_first_body")
+pub fn first_body(h: u64, av: u32) needs { placa.Pagina } {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        let k = std.num.min(av.to_u64(), CORPOS - 1)
+        if j.fase == 3 || k == j.first_body { return }
+        j.first_body = k
+        placa.Pagina.pede(BODY_FILE + k.to_u32(), body_file(k))
+    }
+}
+
+priv fn ask_bodies(mut j: Jogo) needs { placa.Pagina } {
+    if j.bodies_asked { return }
+    j.bodies_asked = true
+    for k in 0..CORPOS { if k != 6 && k != j.first_body { placa.Pagina.pede(BODY_FILE + k.to_u32(), body_file(k)) } }
+}
+
+priv fn body_arrived(mut j: Jogo, d: [u8]) needs { placa.Gl } {
+    let k = j.gente.body_arrived(d)
+    if k == NAO || k != j.wearing { return }
+    j.wearing = NAO
+    j.wear_look(Jeito.jogador(k))
 }
 
 /// Quantos arquivos da abertura já foram baixados, para o andamento.
@@ -314,7 +345,7 @@ priv fn Jogo.poe_de_pe(mut j: Jogo, x: f32, z: f32, yaw: f32) {
     j.eu = Pessoa { x, z, yaw, y: j.pisa_em(x, z, ALTO) }
 }
 
-priv fn Jogo.cabe_em_pe(mut j: Jogo, x: f32, y: f32, z: f32) -> bool {
+pub fn Jogo.cabe_em_pe(mut j: Jogo, x: f32, y: f32, z: f32) -> bool {
     j.cid.paredes.perto(x, z, 1.0, mut j.perto)
     if j.cid.paredes.ocupa(j.perto, x, z, 0.6, y + 0.1, y + 1.8) { return false }
     for c in j.carros { if modulo(c.y - y) < 4.0 && c.solido().empurra(x, z, 0.9).2 > 0.0 { return false } }
@@ -676,6 +707,8 @@ priv fn mede(j: Jogo, k: u32) -> f64 {
         167 => j.det.missing(x, z).to_f64() // detailMissing: detail blocks within their draw distance of the player whose mesh is not on the GPU yet
         168 => if j.p.mask_is_whole() { 1.0 } else { 0.0 } // wholeMask: 1 when the woods mask on the GPU is the whole one, not the half-size copy startup opens with
         169 => j.near_missing().to_f64() // nearMissing: models whose near level of detail is not on the GPU yet
+        171 => j.gente.bodies_missing().to_f64() // bodiesMissing: bodies whose mesh is not on the GPU yet
+        172 => j.people_hidden.to_f64() // peopleStandIns: people the last frame drew with the stand-in body because their own has not arrived
         170 => j.near.stand_ins.to_f64() // nearStandIns: draws of the last frame in which a medium level stood in for a near one that has not arrived
         2 => j.tris.to_f64() // triangles
         3 => x.to_f64() // x: of the player, or of the vehicle they are in
@@ -1117,6 +1150,7 @@ priv fn Jogo.da_vez(j: Jogo) -> u64 {
     for k in 0..j.chegadas.len() {
         let id = j.chegadas[k].id
         if if j.abertos < ABERTURA.len() { id == ABERTURA[j.abertos].0 } else { id >= 500 && id < 600 } { return k }
+        if late_body(id) && j.gente.vao != 0 { return k }
     }
     NAO
 }
@@ -1381,7 +1415,7 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
         return
     }
     if id >= MUSCULO {
-        j.gente.poe_musculo((id - MUSCULO).to_u64(), aberto(d))
+        j.gente.keep_muscle((id - MUSCULO).to_u64(), aberto(d))
         return
     }
     if id >= 600 {
@@ -1393,6 +1427,10 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
     if id >= 500 {
         j.poe_carro((id - 500).to_u64(), d)
         return
+    }
+    if id >= BODY_FILE && id < BODY_FILE + CORPOS.to_u32() {
+        body_arrived(mut j, aberto(d))
+        if late_body(id) { return }
     }
     match id {
         1 => j.mundo_json = Json.toma(d)
@@ -1468,7 +1506,7 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
         }
         13 => {
             let (g, f, x) = le_gente(aberto(d))
-            let (vao, _, _) = sobe(f, .Material)
+            let (vao, vbo, ibo) = sobe(f, .Material)
             let rosto = sobe_rosto(vao, x)
             let (casca, _, _) = sobe(capacete(), .Material)
             j.capacete.vao = casca
@@ -1476,6 +1514,8 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
             j.relogio = relogio
             j.gente = g
             j.gente.vao = vao
+            j.gente.vbo = vbo
+            j.gente.ibo = ibo
             j.gente.rosto = rosto
             j.gente.arruma(Jeito.jogador(6), 0)
         }
@@ -2055,6 +2095,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         if !j.can_assemble() { recebe(mut j, 200.0) }
         diz_quanto(mut j)
         if j.abertos < ABERTURA.len() { return }
+        if !j.gente.av[j.first_body].here { return }
         if !j.assentou {
             j.assentou = true
             assenta_mundo(mut j)
@@ -2137,6 +2178,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     } else {
         if assemble(mut j) {
             j.eu.y = j.pisa_em(j.eu.x, j.eu.z, ALTO)
+            j.arrive()
             if j.ja_abriu && j.em() == .None { j.arrive_outside_walls() }
             let fusca = j.carros[0]
             fusca.assenta(j.m, j.cid.paredes)
@@ -2148,11 +2190,12 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
                 j.ja_abriu = true
                 j.piso.startup = false
                 j.det.startup = false
+                ask_bodies(mut j)
+                ask_near(mut j)
                 for f in FIXOS { j.pede_carro(qual_veiculo(f.3)) }
                 j.pede_carro(CG)
                 j.bosque.ask_far()
                 j.cid.ask_far_walls()
-                ask_near(mut j)
                 if !j.p.rapido { placa.Pagina.pede(21, "beira.bin") } // tufts and fallen leaves: nothing waits for them, so they must not take the network from what startup needs
                 placa.Pagina.pede(24, if j.p.rapido { "../arv/c/mesas.bin" } else { "../arv/m/mesas.bin" })
                 placa.Pagina.pede_pontos(WHOLE_MASK, "../data/mask.webp")
@@ -2536,14 +2579,10 @@ pub fn vai_direto(h: u64) {
             }
             j.dirige = .None
             let a = std.f32.atan2(0.0f32 - mx, 0.0f32 - mz)
-            let x = mx + std.f32.sin(a) * 5.0
-            let z = mz + std.f32.cos(a) * 5.0
-            let y = j.m.pisa(x, z, ALTO)
-            j.cid.paredes.perto(x, z, 3.0, mut j.perto)
-            if j.cid.paredes.ocupa(j.perto, x, z, 0.4, y + 0.4, y + 1.6) {
-                x = mx + 2.5
-                z = mz + 2.5
-            }
+            let far = j.stand_off(mx, mz)
+            let x = mx + std.f32.sin(a) * far
+            let z = mz + std.f32.cos(a) * far
+            j.arrival = Arrival { on: true, x: mx, z: mz }
             let yaw = std.f32.atan2(mx - x, mz - z)
             j.eu = Pessoa { x, z, yaw, y: j.pisa_em(x, z, ALTO) }
             j.sala.jumped = true

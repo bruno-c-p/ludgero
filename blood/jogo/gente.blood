@@ -27,6 +27,7 @@ pub struct Avatar {
     pub q0: Vec<f32>
     pub ini: [u32; 3], pub n: [u32; 3]
     pub v0: u32 = 0, pub musculo: bool = false
+    pub here: bool = false, pub hair: u32 = 0
     pub sola: Vec<f32>
     pub ros: [f32; 4], pub tr: [f32; 3], pub luz: [f32; 2]
     pub pele: [f32; 3], pub cabelo: [f32; 3], pub olho: f32, pub chapeu: [f32; 2]
@@ -43,6 +44,9 @@ pub struct Gente {
     pub rosto: u32 = 0
     pub jeitos: Vec<Jeito>
     pub drunk: u64 = NAO
+    pub ibo: u32 = 0, pub vbo: u32 = 0
+    pub bound: Vec<u64> = []
+    muscles: Vec<Vec<u8>> = []
     pub tela: Vec<f32>, dirty: Vec<bool>
     pub l: Vec<f32>, pub q: Vec<f32>, pub p: Vec<f32>
 }
@@ -175,51 +179,107 @@ pub fn Gente.learn_drunk(mut g: Gente, d: [u8]) {
     for i in 0..g.av.len() { g.av[i].sola.push(soles[i]) }
 }
 
+pub const STAND_IN: u64 = 6
+
+pub struct BodyMesh { pub f: Malha, pub x: Vec<u32>, pub n: [u32; 3] }
+
+pub fn body_mesh(j: Json, a: u64, b: [u8], qual: u64, homem: bool) -> BodyMesh {
+    let f = Malha.nova()
+    let x: Vec<u32> = []
+    let nv = j.num(j.em(a, "n")).to_u64()
+    let p = solta(b, n_de(j, a, "p"), nv, 3, 1.0 / 16000.0)
+    let nr = solta(b, n_de(j, a, "nr"), nv, 3, 1.0 / 127.0)
+    let uv = solta(b, n_de(j, a, "uv"), nv, 2, 8192.0 / 32767.0)
+    let si = solta(b, n_de(j, a, "si"), nv, 4, 1.0)
+    let sw = solta(b, n_de(j, a, "sw"), nv, 4, 1.0)
+    let tp = solta(b, n_de(j, a, "tp"), nv, 1, 1.0)
+    if qual == 13 || qual > 2 && qual < 6 { for i in 0..nv { if tp[i] == 2.0 && modulo(p[i * 3]) > 0.46 && p[i * 3 + 1] < 1.1375 { tp[i] = 4.0 } } }
+    for i in 0..nv {
+        for k in 0..3u64 { f.v.push(p[i * 3 + k].to_bits()) }
+        f.v.push(normal(nr[i * 3], nr[i * 3 + 1], nr[i * 3 + 2]) | tp[i].to_u32() << 24)
+        f.v.push(si[i * 4].to_u32() | si[i * 4 + 1].to_u32() << 8 | si[i * 4 + 2].to_u32() << 16 | si[i * 4 + 3].to_u32() << 24)
+        f.v.push(cabe16(uv[i * 2]) | cabe16(uv[i * 2 + 1]) << 16)
+        f.v.push(sw[i * 4].to_u32() | sw[i * 4 + 1].to_u32() << 8 | sw[i * 4 + 2].to_u32() << 16 | sw[i * 4 + 3].to_u32() << 24)
+    }
+    rosto(j, a, b, nv, mut x)
+    let n = [0u32; 3]
+    for k in 0..3u64 {
+        let nt = j.num(j.item(j.em(a, "t"), k)).to_u64()
+        n[k] = nt.to_u32()
+        let ix = solta(b, j.num(j.item(j.em(a, "ix"), k)).to_u64(), nt, 1, 1.0)
+        for x in ix { f.i.push(x.to_u32()) }
+        if k == 0 { n[0] += fios(j, a, b, nv, ix, 0, homem, qual, mut f, mut x) }
+    }
+    BodyMesh { f, x, n }
+}
+
+@export("jogo_body_room")
+pub fn body_room(d: [u8]) -> u64 {
+    if d.len() < 8 { return 0 }
+    let n = u32le(d, 0).to_u64()
+    let j = Json.le(d[4..4 + n])
+    let m = body_mesh(j, 0, d[4 + n..], j.num(j.em(0, "k")).to_u64(), j.str(j.em(0, "s")) == "m")
+    m.f.conta().to_u64() | m.n[0].to_u64() << 32
+}
+
+pub fn Gente.body_arrived(mut g: Gente, d: [u8]) -> u64 needs { placa.Gl } {
+    if d.len() < 8 || g.vao == 0 { return NAO }
+    let n = u32le(d, 0).to_u64()
+    let j = Json.le(d[4..4 + n])
+    let k = j.num(j.em(0, "k")).to_u64()
+    if k >= g.av.len() || g.av[k].here { return NAO }
+    let m = body_mesh(j, 0, d[4 + n..], k, g.av[k].homem)
+    if m.f.conta() != g.av[k].hair || m.n != g.av[k].n { return NAO }
+    falange(0, j.num(j.em(0, "n")).to_u64(), g.av[k].rq, g.av[k].rp, mut m.f)
+    let v0 = g.av[k].v0
+    for i in 0..m.f.i.len() { m.f.i[i] += v0 }
+    placa.Gl.liga_buffer(placa.VBO, g.vbo)
+    placa.Gl.dados_em(placa.VBO, (v0.to_u64() * PASSO * 4).to_i32(), m.f.v)
+    placa.Gl.liga_buffer(placa.VBO, g.rosto)
+    placa.Gl.dados_em(placa.VBO, (v0 * 16).to_i32(), m.x)
+    placa.Gl.liga_vao(g.vao)
+    placa.Gl.dados_em(placa.IBO, (g.av[k].ini[0] * 4).to_i32(), m.f.i)
+    placa.Gl.liga_vao(0)
+    g.av[k].here = true
+    if g.muscles[k].len() > 0 { g.poe_musculo(k, g.muscles[k]) }
+    k
+}
+
+pub fn Gente.bodies_missing(g: Gente) -> u64 {
+    let n: u64 = 0
+    for a in g.av { if !a.here { n += 1 } }
+    n
+}
+
 pub fn le_gente(d: [u8]) -> (Gente, Malha, Vec<u32>) {
     let n = u32le(d, 0).to_u64()
     let j = Json.le(d[4..4 + n])
     let b = d[4 + n..]
     let g = Gente.nova()
+    g.bound = Vec.filled(LINHAS, NAO)
     let f = Malha.nova()
     let x: Vec<u32> = []
     for p in j.itens(j.em(0, "pai")) { g.pai.push(j.num(p).to_i32()) }
     let nb = g.pai.len()
     for a in j.itens(j.em(0, "av")) {
-        let nv = j.num(j.em(a, "n")).to_u64()
-        let p = solta(b, n_de(j, a, "p"), nv, 3, 1.0 / 16000.0)
-        let nr = solta(b, n_de(j, a, "nr"), nv, 3, 1.0 / 127.0)
-        let uv = solta(b, n_de(j, a, "uv"), nv, 2, 8192.0 / 32767.0)
-        let si = solta(b, n_de(j, a, "si"), nv, 4, 1.0)
-        let sw = solta(b, n_de(j, a, "sw"), nv, 4, 1.0)
-        let tp = solta(b, n_de(j, a, "tp"), nv, 1, 1.0)
-        let v0 = f.conta()
-        let qual = g.av.len()
-        if qual == 13 || qual > 2 && qual < 6 { for i in 0..nv { if tp[i] == 2.0 && modulo(p[i * 3]) > 0.46 && p[i * 3 + 1] < 1.1375 { tp[i] = 4.0 } } }
-        for i in 0..nv {
-            for k in 0..3u64 { f.v.push(p[i * 3 + k].to_bits()) }
-            f.v.push(normal(nr[i * 3], nr[i * 3 + 1], nr[i * 3 + 2]) | tp[i].to_u32() << 24)
-            f.v.push(si[i * 4].to_u32() | si[i * 4 + 1].to_u32() << 8 | si[i * 4 + 2].to_u32() << 16 | si[i * 4 + 3].to_u32() << 24)
-            f.v.push(cabe16(uv[i * 2]) | cabe16(uv[i * 2 + 1]) << 16)
-            f.v.push(sw[i * 4].to_u32() | sw[i * 4 + 1].to_u32() << 8 | sw[i * 4 + 2].to_u32() << 16 | sw[i * 4 + 3].to_u32() << 24)
-        }
-        rosto(j, a, b, nv, mut x)
         let v = Avatar { pele: tres(j, j.em(a, "pele")), cabelo: tres(j, j.em(a, "cabelo")), olho: 0.0, chapeu: [1.0f32; 2], homem: j.str(j.em(a, "s")) == "m", t: [], rq: [], rp: [], q0: [], hq: 1.0, ini: [0u32; 3], n: [0u32; 3], sola: [], ros: [0.0f32; 4], tr: [0.0f32; 3], luz: [1.0f32; 2] }
-        v.v0 = v0
+        let room = j.em(a, "room")
+        v.v0 = f.conta()
+        v.hair = j.num(j.item(room, 0)).to_u32()
         for k in 0..3u64 {
             v.ini[k] = f.i.len().to_u32()
-            let nt = j.num(j.item(j.em(a, "t"), k)).to_u64()
-            v.n[k] = nt.to_u32()
-            let ix = solta(b, j.num(j.item(j.em(a, "ix"), k)).to_u64(), nt, 1, 1.0)
-            for x in ix { f.i.push(v0 + x.to_u32()) }
-            if k == 0 { v.n[0] += fios(j, a, b, nv, ix, v0, v.homem, g.av.len(), mut f, mut x) }
+            v.n[k] = if k == 0 { j.num(j.item(room, 1)).to_u32() } else { j.num(j.item(j.em(a, "t"), k)).to_u32() }
+            f.i.append_copy(Vec.filled(v.n[k].to_u64(), 0u32))
         }
+        f.v.append_copy(Vec.filled(v.hair.to_u64() * PASSO, 0u32))
+        x.append_copy(Vec.filled(v.hair.to_u64() * 4, 0u32))
+        g.muscles.push([])
         for q in j.itens(j.em(a, "T")) { for k in 0..3u64 { v.t.push(j.f(j.item(q, k))) } }
         for k in 0..nb * 4 { g.l[k] = f32le(b, n_de(j, a, "Q") + k * 4) }
         v.q0 = g.l.clone()
         g.monta(v.t, v.t[0], v.t[1], v.t[2])
         v.rq = g.q.clone()
         v.rp = g.p.clone()
-        falange(v0.to_u64(), nv, v.rq, v.rp, mut f)
         v.hq = v.rp[1 * 3 + 1]
         for nome in NOMES_PASSO { v.sola.push(j.f(j.em(j.em(a, "sola"), nome))) }
         let cab = j.nums(j.em(a, "cab"))
@@ -485,7 +545,11 @@ pub fn Gente.send_rows(mut g: Gente) needs { placa.Gl } {
     }
 }
 
-pub fn Gente.grava(mut g: Gente, av: u64, lin: u64) {
+pub fn Gente.shown(g: Gente, av: u64) -> u64 { if g.av[av].here { av } else { STAND_IN } }
+
+pub fn Gente.grava(mut g: Gente, body: u64, lin: u64) {
+    if g.bound[lin] != NAO && g.bound[lin] != g.shown(g.jeitos[lin].av) { g.arruma(g.jeitos[lin], lin) }
+    let av = if g.bound[lin] == NAO { g.shown(body) } else { g.bound[lin] }
     g.dirty[lin] = true
     let o = lin * PONTOS * 4
     for i in 0..OSSOS {
@@ -975,6 +1039,8 @@ priv fn Gente.ponto(mut g: Gente, o: u64, x: f32, y: f32, z: f32, w: f32) {
 
 pub fn Gente.arruma(mut g: Gente, j: Jeito, lin: u64) {
     g.jeitos[lin] = j
+    let av = g.shown(j.av)
+    g.bound[lin] = av
     let o = lin * PONTOS + OSSOS * 2
     let branco = Cor { r: 1.0, g: 1.0, b: 1.0 }
     let c = if j.camisa == DA_FOTO { branco } else { cor_de(j.camisa) }
@@ -982,31 +1048,31 @@ pub fn Gente.arruma(mut g: Gente, j: Jeito, lin: u64) {
     let c = if j.calca == DA_FOTO { branco } else { cor_de(j.calca) }
     g.ponto(o + 1, c.r, c.g, c.b, if j.calca == DA_FOTO { 0.0 } else { 1.0 })
     let p = PELES[j.pele]
-    let foto = g.av[j.av].pele
+    let foto = g.av[av].pele
     let q: [f32; 3] = [0.0f32; 3]
     for k in 0..3u64 { q[k] = p[k] * std.f32.pow(TOM[k] / foto[k], 0.75) }
     g.ponto(o + 2, q[0], q[1], q[2], j.barba)
-    let claro = j.av == 0 || j.av == 4 || j.av == 5 || j.av == 13
+    let claro = av == 0 || av == 4 || av == 5 || av == 13
     let h: [f32; 3] = if j.cabelo < 3 && claro { CABELOS[j.cabelo] } else if j.pele > 1 { [0.7, 0.65, 0.62] } else { [1.0, 1.0, 1.0] }
-    let cm = g.av[j.av].cabelo
+    let cm = g.av[av].cabelo
     let e = std.f32.max(1.0, 0.036 / (cm[0] * 0.3 + cm[1] * 0.6 + cm[2] * 0.1))
     g.ponto(o + 3, h[0] * e, h[1] * e, h[2] * e, j.grisalho)
     g.ponto(o + 4, j.c[0], j.c[1], j.c[2], j.c[3])
     g.ponto(o + 5, j.c[4], j.c[5], j.c[6], if j.estampa > 0.5 { j.estampa + j.k * 3.7 % 1.0 * 0.4 } else { 0.0f32 })
     let c = cor_de(j.cor2)
-    g.ponto(o + 6, c.r, c.g, c.b, j.av.to_f32())
-    let r = g.av[j.av].ros
+    g.ponto(o + 6, c.r, c.g, c.b, av.to_f32())
+    let r = g.av[av].ros
     g.ponto(o + 7, r[0], r[1], r[2], r[3])
-    let t = g.av[j.av].tr
-    g.ponto(o + 8, t[0], t[1], t[2], g.av[j.av].luz[0])
+    let t = g.av[av].tr
+    g.ponto(o + 8, t[0], t[1], t[2], g.av[av].luz[0])
     let cano: f32 = if j.barba > 2.5 { 0.0044 } else if j.barba > 1.5 { 0.0048 } else { 0.0 }
-    let louro: f32 = if j.av == 2 { -1.0 } else { suave(0.36, 0.46, cm[2] / cm[0]) * suave(0.05, 0.1, cm[0]) }
-    g.ponto(o + 9, g.av[j.av].luz[1], FIO[j.av] * (if j.k > 0.0 { 0.75f32 + j.k * 3.1 % 1.0 * 0.75 } else { 1.0f32 }), cano, louro)
+    let louro: f32 = if av == 2 { -1.0 } else { suave(0.36, 0.46, cm[2] / cm[0]) * suave(0.05, 0.1, cm[0]) }
+    g.ponto(o + 9, g.av[av].luz[1], FIO[av] * (if j.k > 0.0 { 0.75f32 + j.k * 3.1 % 1.0 * 0.75 } else { 1.0f32 }), cano, louro)
     let i = IRIS[(j.k * 7.0).to_u64() % (if j.pele > 1 { 2u64 } else { 5u64 })]
-    g.ponto(o + 10, i[0], i[1], i[2], g.av[j.av].olho)
-    g.ponto(o + 11, cm[0], cm[1], cm[2], if g.av[j.av].homem { 1.0 } else { 0.0 })
+    g.ponto(o + 10, i[0], i[1], i[2], g.av[av].olho)
+    g.ponto(o + 11, cm[0], cm[1], cm[2], if g.av[av].homem { 1.0 } else { 0.0 })
     g.ponto(o + 12, 0.0, 0.0, 0.0, 0.0)
-    g.amassa(j.av, lin, j.chapeu)
+    g.amassa(av, lin, j.chapeu)
 }
 
 priv fn Gente.amassa(mut g: Gente, av: u64, lin: u64, c: Chapeu) {

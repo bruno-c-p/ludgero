@@ -278,6 +278,12 @@ pub fn Jogo.treina_amigo(mut j: Jogo, mut p: Alguem, antes: u32, mao: u32, dt: f
     true
 }
 
+pub fn Gente.keep_muscle(mut g: Gente, av: u64, d: [u8]) needs { placa.Gl } {
+    if av >= g.av.len() { return }
+    g.muscles[av] = d.to_vec()
+    if g.av[av].here { g.poe_musculo(av, d) }
+}
+
 pub fn Gente.poe_musculo(g: Gente, av: u64, d: [u8]) needs { placa.Gl } {
     if av >= g.av.len() || d.len() < 4 { return }
     let n = u32le(d, 0).to_u64()

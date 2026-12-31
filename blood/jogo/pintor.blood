@@ -64,7 +64,7 @@ pub struct Pintor {
     pub w: i32, pub h: i32, pub a_ms: u32, pub r_cor: u32, pub r_z: u32, pub a_cor: u32, pub t_cor: u32
     pub funda: bool = false, pub t_z: u32 = 0
     pub rapido: bool
-    pub light_ground: bool = false
+    pub light_photos: bool = false
     pub a_brilho: [u32; 4], pub t_brilho: [u32; 4]
     pub n: u32
 }
@@ -313,9 +313,9 @@ pub fn Pintor.refine(mut p: Pintor) needs { placa.Gl, placa.Pagina } {
     let k = p.refined
     // It starts when no other photo is on the way: a light copy that comes late has the same number as the real one
     if k >= PHOTOS || p.sharp != 0 || placa.Pagina.fotos() > 0 { return }
-    if p.light_ground && k == SIGNS + 3 {
+    while p.light_photos && (k == PLANTS + 1 || (k >= SIGNS && k <= SIGNS + 3)) {
+        if k == SIGNS + 3 { for q in p.pilhas { q.fecha() } }
         p.refined += 1
-        for q in p.pilhas { q.fecha() }
         k += 1
     }
     p.sharp = placa.Gl.textura()

@@ -13,8 +13,14 @@ export const som = {
 function aplica() { if (!A) return; const t = A.currentTime; saida.gain.setTargetAtTime(cfg.mudo ? 0 : cfg.geral ** 1.6, t, .03); for (const k in G) { G[k].gain.setTargetAtTime(cfg[k] ** 1.6, t, .03); REV[k]?.gain.setTargetAtTime(cfg[k] ** 1.6, t, .03); } }
 
 const BRUTO = {}, BUF = {}, VAR = {}, ULT = {}; let fimForja; const forjado = new Promise(r => fimForja = r);
-function recebe(m) { BRUTO[m.n] = m; const q = /^(.*?)(\d+)$/.exec(m.n); if (q) VAR[q[1]] = Math.max(VAR[q[1]] || 0, +q[2] + 1); if (A) monta(m.n); }
-function monta(n) { const { d, d2, sr, forged } = BRUTO[n]; if (!d) return; BRUTO[n] = { n }; const b = A.createBuffer(d2 ? 2 : 1, d.length, sr); b.copyToChannel(d, 0); if (d2) b.copyToChannel(d2, 1); BUF[n] = b; if (n.startsWith('ir_')) sala(n); if (forged && audio.lean) for (const x of [d, d2]) x?.buffer.transfer?.(0); }
+const USED = {}, pack = d => { const o = new Int16Array(d.length); for (let i = 0; i < d.length; i++) o[i] = Math.round(Math.max(-1, Math.min(1, d[i])) * 32767); d.buffer.transfer?.(0); return o; };
+function buf(n) {
+  let b = BUF[n]; const m = BRUTO[n];
+  if (!b && A && m?.d instanceof Int16Array) { b = BUF[n] = A.createBuffer(m.d2 ? 2 : 1, m.d.length, m.sr); [m.d, m.d2].forEach((d, c) => { if (!d) return; const o = b.getChannelData(c); for (let i = 0; i < d.length; i++) o[i] = d[i] / 32767; }); }
+  if (b) USED[n] = A.currentTime; return b;
+}
+function recebe(m) { if (m.forged && audio.lean) { m.d = pack(m.d); if (m.d2) m.d2 = pack(m.d2); } BRUTO[m.n] = m; const q = /^(.*?)(\d+)$/.exec(m.n); if (q) VAR[q[1]] = Math.max(VAR[q[1]] || 0, +q[2] + 1); if (A) monta(m.n); }
+function monta(n) { const { d, d2, sr } = BRUTO[n]; if (!d) return; if (d instanceof Int16Array) { if (n.startsWith('ir_')) sala(n); return; } BRUTO[n] = { n }; const b = A.createBuffer(d2 ? 2 : 1, d.length, sr); b.copyToChannel(d, 0); if (d2) b.copyToChannel(d2, 1); BUF[n] = b; if (n.startsWith('ir_')) sala(n); }
 async function naMao() { const { R } = await import('./som/sons.js'), { SR } = await import('./som/dsp.js'); for (const n in R) if (!BRUTO[n]) { const o = R[n](); recebe({ n, d: o.d || o, d2: o.d2, sr: o.sr || SR }); await new Promise(r => setTimeout(r)); } fimForja(); }
 (function forja() { try { const w = new Worker(new URL('./som/forja.js', import.meta.url), { type: 'module' }); w.onmessage = e => { if (e.data.fim) { w.terminate(); fimForja(); } else recebe({ ...e.data, forged: true }); }; w.onerror = () => { w.terminate(); naMao(); }; w.postMessage(1); } catch { naMao(); } })();
 
@@ -24,7 +30,7 @@ const gn = (v = 1) => { const g = A.createGain(); g.gain.value = v; return g; };
 const set = (p, v, tc = .06) => p.setTargetAtTime(v, A.currentTime, tc);
 export function ligaSom(m) { Object.assign(M, m); }
 function sala(n) {   // o reverberador exige a taxa do contexto: reamostra a resposta da sala
-  const k = n.slice(3), c = CONV[k]; if (!c || c.buffer) return; const b = BUF[n], q = b.sampleRate / A.sampleRate, N = Math.floor(b.length / q), o = A.createBuffer(2, N, A.sampleRate);
+  const k = n.slice(3), c = CONV[k]; if (!c || c.buffer) return; const b = buf(n), q = b.sampleRate / A.sampleRate, N = Math.floor(b.length / q), o = A.createBuffer(2, N, A.sampleRate);
   for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch), e = o.getChannelData(ch); for (let i = 0; i < N; i++) { const x = i * q, j = x | 0; e[i] = d[j] + (d[Math.min(j + 1, d.length - 1)] - d[j]) * (x - j); } } c.buffer = o;
 }
 
@@ -37,7 +43,7 @@ export function initAudio(ctx) {
   for (const k of ['rua', 'igreja']) { const c = CONV[k] = A.createConvolver(), g = gn(k === 'rua' ? 1 : 0); c.connect(g); g.connect(mundoG); c.g = g; }
   for (const k of ['veic', 'amb', 'gente']) { REV[k] = gn(1); REV[k].connect(CONV.rua); REV[k].connect(CONV.igreja); }
   for (let i = 0; i < 22; i++) POOL.push(new Voz('gente'));
-  for (const n in BRUTO) monta(n);
+  for (const n in BRUTO) monta(n); if (audio.lean) setInterval(() => { for (const n in BUF) if (BRUTO[n].d && A.currentTime - USED[n] > 30) delete BUF[n]; }, 10000);
   const li = A.listener; if (li.upX) { li.upX.value = 0; li.upY.value = 1; li.upZ.value = 0; }
   audio.pronto = Promise.all([forjado, A.audioWorklet ? A.audioWorklet.addModule(new URL('./som/motor.js', import.meta.url)).then(() => { motores(); }).catch(e => console.warn('motor sem som:', e)) : 0]);
   ambiente(); aplica(); audio.on = true;
@@ -62,7 +68,7 @@ class Voz {
 const tapado = (x, y, z, d) => d > 6 && d < 260 && M.ray ? (M.ray(L.x, L.y, L.z, x, y + .4, z) < .96 ? 1 : 0) : 0;
 function toca(nome, x, y, z, o = {}, clip = null) {
   if (!audio.on) return; let n = nome; const nv = VAR[nome]; if (nv) { let k; do k = Math.random() * nv | 0; while (nv > 1 && k === ULT[nome]); ULT[nome] = k; n = nome + k; }
-  const b = clip || BUF[n]; if (!b) return; const { vol = 1, tom = 1, jit = .05, grupo = 'gente', ref = 5, rev = .12, max = 260, em = 0, interno } = o;
+  const b = clip || buf(n); if (!b) return; const { vol = 1, tom = 1, jit = .05, grupo = 'gente', ref = 5, rev = .12, max = 260, em = 0, interno } = o;
   const d = Math.hypot(x - L.x, y - L.y, z - L.z); if (d > max) return; const t0 = A.currentTime; let v = POOL[0];
   for (const q of POOL) { if (q.ate <= t0) { v = q; break; } if (q.ate < v.ate) v = q; }
   if (v.src) { try { v.src.stop(); } catch { } v.src.disconnect(); }
@@ -70,15 +76,15 @@ function toca(nome, x, y, z, o = {}, clip = null) {
   const s = v.src = A.createBufferSource(), r = tom * (1 + (Math.random() * 2 - 1) * jit), t = t0 + em + Math.min(2.5, d / 343);
   s.onended = () => { s.disconnect(); if (v.src === s) v.src = null; }; s.buffer = b; s.playbackRate.value = r; v.g.gain.cancelScheduledValues(t0); v.g.gain.setValueAtTime(vol, t0); s.connect(v.g); s.start(t); v.ate = t + b.duration / r + .05; return v;
 }
-function toca2(nome, vol = 1, grupo = 'menu', tom = 1) { if (!audio.on) return; const b = BUF[nome]; if (!b) return; const s = A.createBufferSource(), g = gn(vol); s.buffer = b; s.playbackRate.value = tom; s.connect(g); g.connect(G[grupo]); s.start(); s.onended = () => g.disconnect(); }
+function toca2(nome, vol = 1, grupo = 'menu', tom = 1) { if (!audio.on) return; const b = buf(nome); if (!b) return; const s = A.createBufferSource(), g = gn(vol); s.buffer = b; s.playbackRate.value = tom; s.connect(g); g.connect(G[grupo]); s.start(); s.onended = () => g.disconnect(); }
 class Laco {
   constructor(nome, dst, v = 0) { this.nome = nome; this.g = gn(v); this.g.connect(dst); this.v = v; }
-  vol(v, tc = .12, tom) { if (!this.src) { const b = BUF[this.nome]; if (!b || (v <= 0 && this.v <= 0)) { this.v = v; return; } const s = this.src = A.createBufferSource(); s.buffer = b; s.loop = true; s.connect(this.g); s.start(0, Math.random() * b.duration); } if (v !== this.v) { this.v = v; set(this.g.gain, v, tc); } if (tom) set(this.src.playbackRate, tom, .08); }
+  vol(v, tc = .12, tom) { if (!this.src) { const b = v <= 0 && this.v <= 0 ? null : buf(this.nome); if (!b) { this.v = v; return; } const s = this.src = A.createBufferSource(); s.buffer = b; s.loop = true; s.connect(this.g); s.start(0, Math.random() * b.duration); } if (v !== this.v) { this.v = v; set(this.g.gain, v, tc); this.since = A.currentTime; } else if (audio.lean && v <= 0 && A.currentTime - this.since > Math.max(4, tc * 8)) { this.src.stop(); this.src.disconnect(); this.src = null; return; } if (tom) set(this.src.playbackRate, tom, .08); }
 }
 // O som tem o ataque e, no último segundo, a volta que se repete até soltar. Ao soltar, a corneta perde força e cai um pouco de tom.
 class Corneta {
   constructor(dst) { this.dst = dst; }
-  aperta(nome, v) { const b = BUF[nome], s = this.src = A.createBufferSource(), g = this.g = gn(v); s.buffer = b; s.loop = true; s.loopStart = b.duration - 1; s.loopEnd = b.duration; s.connect(g); g.connect(this.dst); s.onended = () => g.disconnect(); s.start(); }
+  aperta(nome, v) { const b = buf(nome), s = this.src = A.createBufferSource(), g = this.g = gn(v); s.buffer = b; s.loop = true; s.loopStart = b.duration - 1; s.loopEnd = b.duration; s.connect(g); g.connect(this.dst); s.onended = () => g.disconnect(); s.start(); }
   solta() { const t = A.currentTime; this.g.gain.setTargetAtTime(0, t, .035); this.src.playbackRate.setTargetAtTime(.95, t, .06); this.src.stop(t + .35); }
 }
 let driven = null;
@@ -145,7 +151,7 @@ function veiculos(o, dt) {
   for (let i = 1; i < 5; i++) { const s = SL[i], c = s.car; if (!c) continue; if (c.gone || !tipoDe(c)) { s.g.gain.setTargetAtTime(0, t, .1); s.rol.vol(0, .2); s.car = null; continue; } poeCarro(s.v, c); set(s.g.gain, GIRO[s.tipo][2] * .8, .15); set(s.rpm, giroDe(s, c), .05); set(s.carga, clamp(c.th || 0), .05); s.rol.vol(clamp(c.speed / 30) ** 1.2 * .7, .15, .6 + c.speed / 40); }
   driven = v; const bz = []; if (o.estado === 'play') { for (const c of o.carros || []) if (c.buz && c !== v) { const d = Math.hypot(c.x - L.x, c.z - L.z); if (d < 260) bz.push([d, c]); } bz.sort((a, b) => a[0] - b[0]); bz.forEach((q, i) => { bz[i] = q[1]; }); } if (v && o.buzina) bz.unshift(v);
   for (const h of BZ) if (h.car && !bz.includes(h.car)) { h.l.solta(); h.car = null; }
-  for (const c of bz) { if (c.bici) { if (!c._tr) toca('campainha', c.x, c.y + 1, c.z, { vol: .5, grupo: 'veic', ref: 5, jit: .01 }); continue; } if (BZ.some(h => h.car === c)) continue; const h = BZ.find(q => !q.car), n = buzinaDe(c); if (!h) break; if (!BUF['buzina_' + n]) continue; h.car = c; h.v.poe(c.x, c.y + .7, c.z, { ja: 1 }); h.l.aperta('buzina_' + n, BUZINA[n]); }
+  for (const c of bz) { if (c.bici) { if (!c._tr) toca('campainha', c.x, c.y + 1, c.z, { vol: .5, grupo: 'veic', ref: 5, jit: .01 }); continue; } if (BZ.some(h => h.car === c)) continue; const h = BZ.find(q => !q.car), n = buzinaDe(c); if (!h) break; if (!buf('buzina_' + n)) continue; h.car = c; h.v.poe(c.x, c.y + .7, c.z, { ja: 1 }); h.l.aperta('buzina_' + n, BUZINA[n]); }
   for (const c of o.carros || []) if (c.bici) c._tr = bz.includes(c);
   for (const h of BZ) if (h.car) h.v.poe(h.car.x + Math.sin(h.car.yaw) * 1.6, h.car.y + .7, h.car.z + Math.cos(h.car.yaw) * 1.6, { interno: dentro && h.car === v });
   const si = []; if (o.estado === 'play') for (const c of o.carros || []) if ((c.cop || c.remoto) && c.siren && c.dmg < 1) si.push([Math.hypot(c.x - L.x, c.z - L.z), c]); si.sort((a, b) => a[0] - b[0]);

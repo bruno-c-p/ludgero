@@ -52,6 +52,7 @@ The end of the run prints the first and last value, the highest, and the slope p
 | `--renderer` | the GPU name the game reads. An empty one leaves the Mac's |
 | `--save`, `--name` | folder and name of the JSON |
 | `--hour=22` | sets the time of day when the session starts |
+| `--game` | the `game` folder to open, when it is not the one of this checkout. `node pipeline/blood/game_at.mjs <commit>` prints the folder of another commit |
 | `--stops="2570,-2789;1335,-5202"` | the places to drive to, as `x,z` pairs, in place of the ten around the city |
 | `--shots` | saves a picture of the screen with each sample, as `<name>-<seconds>.png` |
 | `--stacks` | records which code made each texture and buffer. The JSON ends with `inventory`: every live texture with its format, size, layers and levels, and every buffer with its size. The names are those of the engine's functions only with a `jogo.wasm` built with `--symbols` |
@@ -161,4 +162,58 @@ Pictures of the same ten views on both commits differ as much between two runs o
 - People at half the side would take 11 MB less, and signs, plates and undergrowth 14 MB less. They need a look from up close first.
 - The far mesh of a `bairro` block stays until 620 m on a weak phone, and beyond 350 m its houses are drawn as plain boxes.
 - Meshes that go up through `sobe` (trees, church, people) keep 32-bit indices. Vehicles already use 16.
+
+## A weak phone, second round
+
+On the commit before this round and on the one after it, the same 15 minutes, with the Mac at a load of 9 to 18:
+
+| | Before | After |
+| --- | --- | --- |
+| page process | 241 to 278 MB (255) | 240 to 282 MB (256) |
+| held on the GPU | 338 to 381 MB (355) | 320 to 373 MB (342) |
+| of that, textures | 196 MB | 180 MB |
+| buffers | 134 to 178 MB (151) | 131 to 184 MB (153) |
+| WebAssembly memory | 61.1 to 74.8 MB | 62.0 to 71.3 MB |
+| sound | 31 MB, all of it built | 15.6 MB of samples and 7.5 to 18.7 MB built (12) |
+| page process when Jogar is pressed | 381 MB | 347 MB, and 296 to 318 MB in three shorter sessions |
+| page process right after, once the page has collected | 362 MB | 274 MB |
+
+### Where the start went
+
+A memory dump of the browser (`Tracing.requestMemoryDump`) at Jogar and a minute later showed 119 MB of ArrayBuffers at Jogar and 44 MB two minutes later, with only 4 MB of them in the page's own thread. Asking each worker (`Runtime.getHeapUsage`) named them: the worker that checks the hash of each downloaded file held 45 to 59 MB, a copy of every file it had hashed, until it collected by itself about 25 s after Jogar. The helper that unpacks files held 11 to 18 MB. The page cannot collect another thread, so each copy is now released where it is made. The hash worker holds nothing afterwards.
+
+The same dump names what is still above the settled level in the first half minute: two pictures of the menu decoded for the screen (16 MB), its tiles (10 MB) and 8 MB the browser keeps to reuse. The browser lets them go by itself once the menu is hidden.
+
+### Sound
+
+Every one of the hundred sounds was built as a 32-bit `AudioBuffer` at Jogar. On a weak phone they stay as 16-bit samples, and a sound is built when something plays it. One that nothing used for 30 s is dropped, and a loop silent for 4 s lets go of its source.
+
+- Against the 32-bit original, over all hundred sounds: the peak is the same to four places, the largest error in a sample is half a 16-bit step (1.5e-5), and the noise is 71 to 87 dB below the sound. The energy above 8 kHz and above 11 kHz is the same to a tenth of a dB where there is any.
+- A lower sample rate was measured and left out: only wind, one bell and a cracking sound have nothing above 5.5 kHz, 1 MB in all.
+
+### Measured and left out
+
+- 16-bit indices for the meshes of trees, church and people: 0.9 MB. The large ones have more than 65535 points.
+- Shadow maps of 1024: 15 MB less, and over ten views 0.2% to 4.7% of the pixels change by more than 8 of 255. The player's own shadow loses the shape of arms and legs, in the middle of the screen.
+- People at half the side, 11 MB: the whole scene is drawn on the character screen with the same stack of people, so a sharper copy for that screen alone needs its own draw of the player. Not done.
+- The far mesh of a `bairro` block between 350 m and 620 m: not done. The block's collision and its far detail come with that mesh.
+
+## What the page process is made of
+
+A memory dump of the browser (`Tracing.requestMemoryDump`, detailed) three minutes into a session as a weak phone, with the page process at 248 MB, and the same dump two minutes into a session with `?mudo`, which never loads the sound, at 159 MB:
+
+| What | With sound | Without | Could it shrink |
+| --- | --- | --- | --- |
+| WebAssembly memory of the game | 64 MB | 58 MB | not from the page: it only grows, and what fills it was not looked at |
+| ArrayBuffers | 34 to 42 MB | 9 MB | 16 MB are the 16-bit samples and 8 to 18 MB the sounds built at the moment. The other 9 MB are files on their way to the game |
+| sound nodes, outside the samples (`malloc` 31 MB more, and 26 MB more in the browser's own vectors) | 57 MB | 0 | the largest piece nobody has touched. The game makes about 290 nodes at Jogar (165 gains, 45 filters, 40 panners, two reverbs, six engines) with some 680 parameters, and they are kept whether they sound or not. Not measured: how much of it a silent node costs |
+| JavaScript heaps, page and workers | 17 MB | 10 MB | 7 MB are the sound's worklets |
+| other `malloc` of the page: WebGL calls on their way, DOM, fonts | 32 MB | 32 MB | not looked at |
+| the browser's own collected heap (DOM and WebGL objects) | 10 MB | 9 MB | no |
+| shared with the GPU process: the buffers WebGL calls travel in, 16 MB each, two at three minutes and three at five | part of 21 MB | part of 21 MB | they are the browser's. Smaller uploads at a time might keep it at one |
+| tiles and pictures of the page itself | 3 MB | 3 MB | no |
+
+Decoded pictures are zero in steady state: the game's photos live on the GPU. Compiled code does not show as an entry of its own above 1.5 MB.
+
+So sound is about 90 MB of the 250, and two thirds of that are the nodes and not the samples. Half of 250 is not within reach: without any sound at all the page is 159 MB. Making the voices when a sound needs one, and letting idle ones go, is where the next round should look, for up to 50 MB.
 

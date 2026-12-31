@@ -1,5 +1,5 @@
-import { THREE, U, hook, gunzip, mark, solta } from '../core.js'; import { FROTA, daRua } from './catalogo.js'; import { silhouetteOf, emptyGeo } from './silhouette.js'; import { withStreet, SHINE } from './street.js';
-export { FROTA, ELENCO, elenco, daRua, eMoto } from './catalogo.js';
+import { THREE, U, hook, gunzip, mark, solta } from '../core.js'; import { FROTA } from './catalogo.js'; import { daRua } from './street_draw.js'; import { silhouetteOf, emptyGeo } from './silhouette.js'; import { withStreet, SHINE } from './street.js';
+export { FROTA } from './catalogo.js'; export { ELENCO, elenco, daRua, eMoto } from './street_draw.js';
 export const LEVEL_DISTANCE = { detalhe: 7, rua: 27, longe: 38, parado: 14 };
 const VP = 'attribute vec4 aP; varying vec4 vP; varying vec3 vCar; varying vec4 vCor;', VB = 'vP=aP; vCar=position; vCor=aCor;';
 const FP = `varying vec4 vP; varying vec3 vCar; varying vec4 vCor; uniform vec3 uC,uC2; uniform float uBr,uHL,uRe,uDmg,uSi,uIda,uMet; uniform vec2 uPi; uniform vec3 uLcd,uMo; uniform float uRel; uniform vec4 uPlaca; uniform sampler2D uPlacas; uniform vec3 uCab; uniform highp sampler3D uRuido;

@@ -1,4 +1,4 @@
-import { elenco } from './frota/catalogo.js'; import { isTouch } from './effects.js';
+import { elenco } from './frota/street_draw.js'; import { isTouch } from './effects.js';
 const PATIOS = [
   ['munsterc1: garagem da PM', [[551.31, -105.31, -1.758], [550.66, -101.88, -1.758]], 'pm'],
   ['munsterc1: pátio do mercado', [[547.38, -92.62, 1.384], [545.94, -84.96, 1.384], [545.45, -82.4, 1.384], [544, -74.74, 1.384]]],

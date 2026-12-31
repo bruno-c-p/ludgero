@@ -318,6 +318,11 @@ priv fn Jogo.cabe_em_pe(mut j: Jogo, x: f32, y: f32, z: f32) -> bool {
     true
 }
 
+priv fn Jogo.inside_a_wall(mut j: Jogo) -> bool {
+    j.cid.paredes.perto(j.eu.x, j.eu.z, 1.0, mut j.perto)
+    j.cid.paredes.ocupa(j.perto, j.eu.x, j.eu.z, 0.2, j.m.pisa(j.eu.x, j.eu.z, ALTO) + 0.5, j.eu.y + 1.7)
+}
+
 /// O chão livre mais perto, a pelo menos 2 m, para sair também do que prende sem estar nas paredes. Calçada e praça valem mais que rua, e rua mais que o resto.
 pub fn Jogo.lugar_seguro(mut j: Jogo) -> (f32, f32) {
     let (x, _, z) = j.onde_esta()
@@ -897,16 +902,12 @@ pub fn Jogo.apeia_eu(mut j: Jogo, i: u64, calma: bool) {
     j.descendo = false
     j.sobe = 1.0
     let (s, co) = std.f32.sin_cos(v.yaw)
-    let (x, z) = (v.x, v.z)
-    for lado in [1.0f32, -1.0] {
-        let l = lado * (if calma && lado > 0.0 { 0.62f32 } else { fi.hx + 0.6 })
-        let tras: f32 = if calma && lado > 0.0 { 0.12 } else { 0.0 }
-        let (a, b, livre) = j.ao_pe(i, l, 0.0f32 - tras)
-        x = a
-        z = b
-        if livre { break }
-    }
-    j.eu = Pessoa { x, y: v.y, z, yaw: v.yaw, vx: v.vx * 0.6, vz: v.vz * 0.6 }
+    if calma && j.way_out(v, 0.62, -0.12) {
+        let p = ao_lado(v, 0.62, -0.12)
+        j.eu = Pessoa { x: p[0], y: v.y, z: p[1], yaw: v.yaw }
+    } else { j.eu = j.stand_beside(v, 1.0) }
+    j.eu.vx = v.vx * 0.6
+    j.eu.vz = v.vz * 0.6
     j.dirige = .None
     j.atras = 0.5
     if !fi.moto {
@@ -1011,19 +1012,10 @@ pub fn Jogo.desce_carona(mut j: Jogo) {
         .Some(i) => {
             let v = j.carros[i]
             let fi = FROTA[v.tipo]
-            let (s, c) = std.f32.sin_cos(v.yaw)
-            let tras: f32 = if j.lugar > 1 { 0.9 } else { 0.0 }
-            let lado: f32 = if j.lugar % 2 == 1 { -1.0 } else { 1.0 }
-            j.cid.paredes.perto(v.x, v.z, 3.0, mut j.perto)
-            let (x, z) = (v.x, v.z)
-            for k in [lado, 0.0f32 - lado] {
-                let l = k * (fi.hx + 0.6)
-                x = v.x + c * l - s * tras
-                z = v.z - s * l - c * tras
-                if !j.cid.paredes.ocupa(j.perto, x, z, 0.35, v.y + 0.4, v.y + 1.7) { break }
-            }
             j.carona = .None
-            j.eu = Pessoa { x, z, y: v.y, yaw: v.yaw, vx: v.vx * 0.6, vz: v.vz * 0.6 }
+            j.eu = j.stand_beside(v, if j.lugar % 2 == 1 { -1.0 } else { 1.0 })
+            j.eu.vx = v.vx * 0.6
+            j.eu.vz = v.vz * 0.6
             j.corpo = Corpo { av: j.av }
             let r = v.rapidez()
             if r > 9.0 { j.machuca((r - 7.0) * 1.4) }
@@ -2023,6 +2015,12 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     } else {
         if assemble(mut j) {
             j.eu.y = j.pisa_em(j.eu.x, j.eu.z, ALTO)
+            if j.ja_abriu && j.em() == .None && j.inside_a_wall() {
+                let (sx, sz) = j.lugar_seguro()
+                j.eu.x = sx
+                j.eu.z = sz
+                j.eu.y = j.pisa_em(sx, sz, ALTO)
+            }
             let fusca = j.carros[0]
             fusca.assenta(j.m, j.cid.paredes)
             j.carros[0] = fusca

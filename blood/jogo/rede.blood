@@ -346,10 +346,8 @@ pub fn Jogo.larga_volante(mut j: Jogo, recado: str) {
     match j.dirige {
         .Some(c) => {
             let v = j.carros[c]
-            let (s, co) = std.f32.sin_cos(v.yaw)
-            let l = FROTA[v.tipo].hx + 0.7
             j.carros[c].dono = .Ninguem
-            j.eu = Pessoa { x: v.x + co * l, y: v.y, z: v.z - s * l, yaw: v.yaw }
+            j.eu = j.stand_beside(v, 1.0)
             j.dirige = .None
             if recado != "" { j.avisa(recado) }
         }

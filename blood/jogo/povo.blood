@@ -601,9 +601,10 @@ pub fn Jogo.ao_pe(mut j: Jogo, c: u64, l: f32, f: f32) -> (f32, f32, bool) {
 }
 
 pub fn Jogo.porta_livre(mut j: Jogo, c: u64) -> f32 {
-    let l = FROTA[j.carros[c].tipo].hx + 0.65
-    let f = if FROTA[j.carros[c].tipo].caminhao { FROTA[j.carros[c].tipo].banco[2] } else { 0.0f32 }
-    for lado in [1.0f32, -1.0] { if j.ao_pe(c, l * lado, f).2 { return lado } }
+    let v = j.carros[c]
+    let l = FROTA[v.tipo].hx + 0.65
+    let f = if FROTA[v.tipo].caminhao { FROTA[v.tipo].banco[2] } else { 0.0f32 }
+    for lado in [1.0f32, -1.0] { if j.way_out(v, l * lado, f) { return lado } }
     0.0
 }
 
@@ -632,6 +633,18 @@ pub fn Jogo.expulsa(mut j: Jogo, c: u64, lado: f32, segura: bool) -> [u32; 2] {
     }
     let (x, z) = if moto { (v.x, v.z) } else { (v.x + co * l, v.z - s * l) }
     let voa = !moto && v.golpe >= VOA
+    let lado = lado
+    if !moto && !voa && !segura {
+        match j.exit_spot(v, lado) {
+            .Some(p) => {
+                x = p[0]
+                z = p[1]
+                let a = (x - v.x) * co - (z - v.z) * s
+                if modulo(a) > 0.1 { lado = sinal(a) }
+            }
+            .None => {}
+        }
+    }
     let (onde, voo) = if voa { j.pelo_vidro(c, v.voa) } else { ([x, v.y, z], Tombo {}) }
     if voa {
         x = onde[0]
@@ -651,12 +664,8 @@ pub fn Jogo.expulsa(mut j: Jogo, c: u64, lado: f32, segura: bool) -> [u32; 2] {
     let k = j.povo.l.len()
     j.povo.l.push(p)
     if v.pm && m.dentro > 1 {
-        let (x, z, livre) = j.ao_pe(c, 0.0f32 - l, 0.0)
-        if !livre {
-            let (a, b, _) = j.ao_pe(c, l, -1.0)
-            x = a
-            z = b
-        }
+        let out = j.stand_beside(v, 0.0f32 - lado)
+        let (x, z) = (out.x, out.z)
         let n = j.povo.l.len()
         j.novo_policial(x, z, v.y)
         if j.povo.l.len() > n {

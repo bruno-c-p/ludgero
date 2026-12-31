@@ -52,6 +52,7 @@ The end of the run prints the first and last value, the highest, and the slope p
 | `--renderer` | the GPU name the game reads. An empty one leaves the Mac's |
 | `--save`, `--name` | folder and name of the JSON |
 | `--hour=22` | sets the time of day when the session starts |
+| `--game` | the `game` folder to open, when it is not the one of this checkout. `node pipeline/blood/game_at.mjs <commit>` prints the folder of another commit |
 | `--stops="2570,-2789;1335,-5202"` | the places to drive to, as `x,z` pairs, in place of the ten around the city |
 | `--shots` | saves a picture of the screen with each sample, as `<name>-<seconds>.png` |
 | `--stacks` | records which code made each texture and buffer. The JSON ends with `inventory`: every live texture with its format, size, layers and levels, and every buffer with its size. The names are those of the engine's functions only with a `jogo.wasm` built with `--symbols` |

@@ -13,7 +13,7 @@ export function siteOf(work, faces) {
   const bodies = work.solidos.filter(isBody); if (!bodies.length) return null; const frame = Frame.of(work), box = boundsOf(bodies), [cx, cz] = frame.out((box[0] + box[1]) / 2, (box[2] + box[3]) / 2);
   return { work, frame, box, cx, cz, doors: [...stairFoot(work, frame), ...faces.flatMap(f => doors(f).map(([a, b]) => { const u = (a + b) / 2, [x, z] = f.frame.out(u, f.plane), [X, Z] = f.frame.out(u, f.plane + 1); return { x, z, nx: X - x, nz: Z - z, w: b - a, ground: Math.abs(heightAt(X, Z) - f.floor) < .9 }; }))] };
 }
-export function isRural(site) { let n = 0; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, r = Math.max(site.box[1] - site.box[0], site.box[3] - site.box[2]) / 2 + 5; if (surfaceAt(site.cx + Math.sin(a) * r, site.cz + Math.cos(a) * r) === GRASS) n++; if (pavedAt(site.cx + Math.sin(a) * r, site.cz + Math.cos(a) * r)) n -= 2; } return n >= 9 && buildingsNear(site.cx, site.cz, 42) < 9; }
+export function isRural(site, paved = pavedAt) { let n = 0; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, r = Math.max(site.box[1] - site.box[0], site.box[3] - site.box[2]) / 2 + 5; if (surfaceAt(site.cx + Math.sin(a) * r, site.cz + Math.cos(a) * r) === GRASS) n++; if (paved(site.cx + Math.sin(a) * r, site.cz + Math.cos(a) * r)) n -= 2; } return n >= 9 && buildingsNear(site.cx, site.cz, 42) < 9; }
 
 function carFits(x, z) { const s = surfaceAt(x, z); return s !== WATER && s !== undefined && !onPitch(x, z, 1) && !solidWithin(x, z, CAR) && !propWithin(x, z, CAR); }
 export function route(starts, fits = carFits, reach = FARTHEST, alone = false, step = STEP) {

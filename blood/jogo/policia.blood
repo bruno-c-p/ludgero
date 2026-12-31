@@ -492,9 +492,9 @@ pub fn Jogo.persegue(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: f32) {
     if q.work == 0.0 || d < q.work - 4.0 || d > q.work + 15.0 {
         q.work = d
         q.waits = 0.0
-    } else if c.rapidez() < 6.0 { q.waits += dt }
+    } else if c.rapidez() < 4.0 { q.waits += dt }
     let still = !de_carro || pv < 2.0
-    if still && ((d < 20.0 && modulo(c.vf) < 5.0) || (d < WALKS_IN && q.waits > 6.0 && modulo(c.vf) < 5.0)) {
+    if still && ((d < 20.0 && modulo(c.vf) < 5.0) || (d < WALKS_IN && q.waits > 12.0 && modulo(c.vf) < 5.0)) {
         j.let_out(mut c, mut q)
         return
     }

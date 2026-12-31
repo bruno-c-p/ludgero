@@ -758,7 +758,13 @@ pub fn Pessoa.anda(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: 
     p.x += p.vx * dt
     p.z += p.vz * dt
     w.perto(p.x, p.z, 1.0, mut perto)
-    p.leave_walls(w, perto)
+    for _ in 0..2u64 {
+        for id in perto {
+            let s = w.l[id.to_u64()]
+            if s.topo < p.y + 0.4 || s.base > p.y + 1.7 { continue }
+            p.sai(s)
+        }
+    }
     for c in carros {
         if hip(c.x - p.x, c.z - p.z) > 3.6 { continue }
         let cabe = (c.rapidez() + hip(p.vx, p.vz) + 2.0) * dt
@@ -827,17 +833,11 @@ pub fn Pessoa.anda(mut p: Pessoa, m: Mundo, w: Paredes, carros: [Carrinho], mx: 
     p.ta += dt
 }
 
-pub fn Pessoa.leave_walls(mut p: Pessoa, w: Paredes, near: [u32]) {
-    for _ in 0..2u64 {
-        for id in near {
-            let s = w.l[id.to_u64()]
-            if s.topo < p.y + 0.4 || s.base > p.y + 1.7 { continue }
-            p.empurra_de(s.empurra(p.x, p.z, 0.3))
-        }
-    }
+priv fn Pessoa.sai(mut p: Pessoa, s: Solido) {
+    p.empurra_de(s.empurra(p.x, p.z, 0.3))
 }
 
-pub fn Pessoa.empurra_de(mut p: Pessoa, para: (f32, f32, f32)) {
+priv fn Pessoa.empurra_de(mut p: Pessoa, para: (f32, f32, f32)) {
     let (nx, nz, q) = para
     if q <= 0.0 { return }
     p.x += nx * q

@@ -147,7 +147,7 @@ pub fn Jogo.stop_at_cows(mut j: Jogo, dt: f32) {
         if b.topo < j.eu.y + 0.4 || b.base > j.eu.y + 1.7 { continue }
         let (nx, nz, q) = b.empurra(j.eu.x, j.eu.z, 0.3)
         if q <= 0.0 { continue }
-        j.eu.empurra_de((nx, nz, std.f32.min(q, most)))
+        j.eu.pushed((nx, nz, std.f32.min(q, most)))
         j.cid.paredes.perto(j.eu.x, j.eu.z, 1.0, mut j.perto)
         j.eu.leave_walls(j.cid.paredes, j.perto)
         if c.longe > 0 || c.corre > 0.0 { continue }

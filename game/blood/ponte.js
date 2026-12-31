@@ -3,6 +3,7 @@ import { liga as ligaSom } from './som.js?v=';
 import { ligaMapa } from './mapa.js?v=';
 import { ligaPainel } from './painel.js?v=';
 import { startCharacter } from './character.js?v=';
+import { currentBody } from './body.js?v=';
 import { ligaComando, guarda } from './comando.js?v=';
 import { openEconomy, STARTING_CASH } from './economy.js?v=';
 import { openGarage } from './garage.js?v=';
@@ -265,7 +266,7 @@ const askUniform = env.gl_uniforme; env.gl_uniforme = (p, a, n) => { const x = p
 const downloading = setInterval(() => stage('game', null, megabytes()), 250); program = await programa(s => diga(0, s)).finally(() => clearInterval(downloading)); ajudantes.forEach(lend); 
 e = /** @type {any} */ (await WebAssembly.instantiate(program, { env: /** @type {any} */ (env) })).exports; e.__wasm_call_ctors?.(); nota('compilado'); jogo = e.jogo_novo(); await programs.until(0);
 if (gl.isContextLost()) await new Promise(() => { }); // from here to the cover nothing waits, so a later failure already finds the cover open
-programs.until(SCENE).then(() => acorda()); nota('nascido'); e.jogo_forma(jogo, +guarda.get('forma', 0) || 0); const WEIGHT = +qs.get('peso') || (FRACO ? 4 : DEDO || qs.has('leve') ? 2 : 1); e.jogo_peso(jogo, WEIGHT); if (WEAK_PHONE) e.jogo_weak_phone(jogo, 1); if (ULTRA) e.jogo_simple_shadows(jogo, 1);
+programs.until(SCENE).then(() => acorda()); nota('nascido'); e.jogo_forma(jogo, +guarda.get('forma', 0) || 0); const WEIGHT = +qs.get('peso') || (FRACO ? 4 : DEDO || qs.has('leve') ? 2 : 1); e.jogo_peso(jogo, WEIGHT); e.jogo_first_body(jogo, currentBody(guarda)); if (WEAK_PHONE) e.jogo_weak_phone(jogo, 1); if (ULTRA) e.jogo_simple_shadows(jogo, 1);
   if ((qs.get('sem') || '').split(',').includes('longe')) e.jogo_sem_longe(jogo); if ((qs.get('sem') || '').split(',').includes('perto')) e.jogo_sem_perto(jogo); if ((qs.get('sem') || '').split(',').includes('guarda')) e.jogo_sem_guarda(jogo); if ((qs.get('sem') || '').split(',').includes('oculto')) e.jogo_sem_oculto(jogo, 1);
 // The test hooks (window.T) reach the whole engine, so ?teste only works on the machine that serves the page, never on the published site.
 const TESTE = qs.has('teste') && ['localhost', '127.0.0.1'].includes(location.hostname), MEDE = qs.has('medir'), dedo = DEDO;

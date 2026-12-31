@@ -37,7 +37,7 @@ const modulo = () => modulo.m ??= new WebAssembly.Module(process.env.LUDGERO_WAS
 const FECHADOS = new RegExp(/pagina_pede: .*?busca\(u\)\.then\(b => \/(.+?)\/\.test\(u\)/.exec(process.env.PONTE === 'hoje' ? fs.readFileSync(path.join(RAIZ, 'game/blood/ponte.js')) : le('game/blood/ponte.js'))?.[1].replaceAll('\\/', '/') || '^$');
 const infla = b => { if (b[0] !== 31 || b[1] !== 139) return b; try { const r = zlib.gunzipSync(b); return b.readUInt32LE(b.length - 4) === r.length ? r : b; } catch { return b; } };
 // `demora` alonga a abertura em tantos quadros em que nada chega. O relógio da página para neles, porque a hora de verdade decide o semáforo.
-export function abreJogo({ data = 1.79e9, celular = 1, peso = 2, troca = (_, b) => b, demora = 0, caps = (d, find) => find(d), traffic = true, hold = null, gl = {}, weakPhone = false } = {}) {
+export function abreJogo({ data = 1.79e9, celular = 1, peso = 2, troca = (_, b) => b, demora = 0, caps = (d, find) => find(d), traffic = true, hold = null, gl = {}, weakPhone = false, firstBody = -1 } = {}) {
   let e, found, nid = 1, relogio = 1000, late = hold, opened = false; const fotos = [], photos = [], pedidos = [], capJobs = [], sai = [], relatos = [], textos = [], perdidos = [], U8 = () => new Uint8Array(e.memory.buffer), texto = (p, n) => Buffer.from(U8().subarray(p >>> 0, (p >>> 0) + n)).toString();
   const faz = {
     pagina_pede: (id, p, n) => { pedidos.push([id, texto(p, n).split('+')[0]]); },
@@ -50,7 +50,7 @@ export function abreJogo({ data = 1.79e9, celular = 1, peso = 2, troca = (_, b) 
   };
   const nada = () => 0, novo = () => nid++, dado = /^gl_(buffer|vao|textura|alvo|alvo_amostras|programa|pede_programa|uniforme)$/;
   e = new WebAssembly.Instance(modulo(), { env: Object.fromEntries(WebAssembly.Module.imports(modulo()).map(({ name }) => [name, faz[name] || gl[name]?.bind(null, () => e.memory.buffer) || (dado.test(name) ? novo : nada)])) }).exports; e.__wasm_call_ctors?.();
-  const j = e.jogo_novo(), PEDACO = 1 << 18; let baixados = 0; e.jogo_peso?.(j, peso); if (weakPhone) e.jogo_weak_phone(j, 1);
+  const j = e.jogo_novo(), PEDACO = 1 << 18; let baixados = 0; e.jogo_peso?.(j, peso); if (weakPhone) e.jogo_weak_phone(j, 1); if (firstBody >= 0) e.jogo_first_body(j, firstBody);
   const comBytes = (d, f) => { const p = e.blood_alloc(Math.max(d.length, 1), 16) >>> 0; U8().set(d, p); try { return f(p, d.length); } finally { e.blood_free(p, Math.max(d.length, 1)); } };
   const entrega = (id, d) => { for (let k = 0; !k || k < d.length; k += PEDACO) comBytes(d.subarray(k, k + PEDACO), (p, n) => e.jogo_chegou(j, id, d.length, p, n)); };
   const floats = (d, f) => comBytes(new Uint8Array(d.buffer), p => f(p, d.length)), findCaps = d => { floats(d, (p, n) => e.jogo_find_caps(p, n)); return found; };

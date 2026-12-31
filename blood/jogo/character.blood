@@ -203,7 +203,7 @@ pub fn fit_character(h: u64, x: f32, y: f32, w: f32, a: f32) {
 }
 
 /// The player takes on this look without dropping what they are doing. Skin, beard, hat, glasses and clothes color already fit in `Jeito`.
-priv fn Jogo.wear_look(mut j: Jogo, look: Jeito) {
+pub fn Jogo.wear_look(mut j: Jogo, look: Jeito) {
     j.av = look.av
     j.corpo.av = look.av
     j.gente.arruma(look, 0)
@@ -212,5 +212,10 @@ priv fn Jogo.wear_look(mut j: Jogo, look: Jeito) {
 /// The player becomes body `av`. In a room, friends only find out the next time this player joins.
 @export("jogo_wear")
 pub fn wear(h: u64, av: u32) {
-    std.hot.with_box_mut<Jogo, ()>(h) { j => if j.fase == 3 { j.wear_look(Jeito.jogador(std.num.min(av.to_u64(), CORPOS - 1))) } }
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        if j.fase != 3 { return }
+        let k = std.num.min(av.to_u64(), CORPOS - 1)
+        j.wearing = if j.gente.av[k].here { NAO } else { k }
+        if j.wearing == NAO { j.wear_look(Jeito.jogador(k)) }
+    }
 }

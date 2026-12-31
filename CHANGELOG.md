@@ -9,6 +9,10 @@
 **Polícia**
 - Policial a pé que dá de cara com um prédio contorna e continua atrás de ti, em vez de ficar parado na parede.
 
+**Celular com placa de vídeo fraca**
+- O jogo ocupa menos memória nesses celulares: ao tocar em Jogar, a página chega a 368 MB em vez de 415, e a placa de vídeo guarda uns 24 MB a menos enquanto tu jogas. A imagem é a mesma.
+- Se o jogo fechar sozinho, o quadro que aparece na volta mostra a memória da placa na hora em que fechou, e não a dos primeiros 20 segundos.
+
 ## 0.5.0 (30/12/2026)
 
 **Garagem de verdade**

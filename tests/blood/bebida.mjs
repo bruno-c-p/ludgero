@@ -5,11 +5,11 @@ const s = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('
 let ruins = 0; const confere = (ok, nome, mais = '') => { console.log(ok ? 'ok' : 'RUIM', nome, mais); if (!ok) ruins++; };
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
 const LIGA = `(async()=>{window.PARADO=1;window.dorme=t=>new Promise(r=>setTimeout(r,t));const G=T.gl,md=G.getExtension('WEBGL_multi_draw');for(const [o,ks] of [[G,['drawElementsInstanced','drawElements','drawArrays','drawArraysInstanced']],[md,['multiDrawElementsWEBGL','multiDrawElementsInstancedWEBGL']]])if(o)for(const k of ks){if(!o[k])continue;const f=o[k].bind(o);o[k]=(...a)=>{if(window.PINTA)f(...a)}}
-await T.pronto();T.e.jogo_estado(T.jogo,1);window.anda=async s=>{for(let i=0;i<s*30;i++){T.quadro(1/30);if(i%4===0)await dorme(1)}};window.vai=async(x,z)=>{T.e.jogo_vai(T.jogo,x,z,0,15);for(let i=0;i<900;i++){T.quadro(1/30);await dorme(3);if(i>20&&T.n(T.GAME.placeReady)===1)break}await anda(.6)}})()`;
+await T.pronto();T.e.jogo_estado(T.jogo,1);window.anda=async s=>{for(let i=0;i<s*30;i++){T.quadro(1/30);if(i%4===0)await dorme(1)}};window.chega=async()=>{for(let i=0;i<900;i++){T.quadro(1/30);await dorme(3);if(i>20&&T.n(T.GAME.placeReady)===1)break}await anda(.6)};window.vai=async(x,z)=>{T.e.jogo_vai(T.jogo,x,z,0,15);await chega()};window.byMap=async(x,z)=>{T.e.jogo_destino(T.jogo,x,z,1);T.e.jogo_ir(T.jogo);await chega()}})()`;
 async function abre(op) { const c = await b.newContext(op), p = await c.newPage(); p.on('pageerror', e => confere(false, 'erro na página', String(e).slice(0, 300))); await p.goto(`http://127.0.0.1:${s.address().port}/blood/?teste&mudo&escala=.5`); await p.waitForFunction('window.T&&T.jogo', null, { timeout: 120000, polling: 300 }); await p.evaluate(LIGA); await p.evaluate(() => T.e.jogo_grana(T.jogo, 200)); await p.evaluate('anda(.5)'); return p; }
 const foto = async (p, n) => { if (!FOTOS) return; await p.evaluate(`(async()=>{window.PINTA=1;for(let i=0;i<3;i++)T.quadro(.001);window.PINTA=0})()`); await p.screenshot({ path: path.join(FOTOS, `bebida-${n}.png`), timeout: 60000 }); };
 const n = (p, k) => p.evaluate(k => T.n(k), k), passa = (p, t) => p.evaluate(`anda(${t})`), aperta = async (p, k) => { await p.keyboard.press(k); await passa(p, .2); };
-const QUIOSQUE = [-9.7, -74.2];
+const QUIOSQUE = [-6.4, -77.7];
 
 async function mesa() {
   const p = await abre({ viewport: { width: 1000, height: 562 } });
@@ -45,7 +45,14 @@ async function dedo() {
 }
 async function lugares() {
   const p = await abre({ viewport: { width: 640, height: 360 } }), L = await p.evaluate(() => T.lojas); confere(L.length >= 22, 'a página conhece os comércios', String(L.length));
-  for (const [i, l] of L.entries()) { const [x, z, perto] = await p.evaluate(async ([x, z]) => { await vai(x, z); return [T.n(T.GAME.x), T.n(T.GAME.z), T.n(T.GAME.nearShop)]; }, [l.x, l.z]), d = Math.hypot(x - l.x, z - l.z); confere(perto === i && d < 1.2, l.nome, `${d.toFixed(2)} m`); await foto(p, `lugar-${i}`); }
+  for (const [i, l] of L.entries()) {
+    const a = await p.evaluate(async ([x, z]) => { await byMap(x, z); const at = [T.n(T.GAME.x), T.n(T.GAME.y), T.n(T.GAME.z)]; await anda(.5); return { at, near: T.n(T.GAME.nearShop), pushed: Math.hypot(T.n(T.GAME.x) - at[0], T.n(T.GAME.z) - at[2]) }; }, [l.x, l.z]);
+    confere(a.near === i && await p.locator('#chega').isVisible(), `${l.nome}: travel by the map arrives in reach, with the prompt`, `${Math.hypot(a.at[0] - l.x, a.at[2] - l.z).toFixed(2)} m away, near shop ${a.near}`); await foto(p, `arrives-${i}`);
+    if (l.ramo !== 3) { await aperta(p, 'KeyE'); confere(await n(p, GAME.shopOpen) === 1, `${l.nome}: E opens the counter without a step`); await aperta(p, 'KeyE'); }
+    const [x, y, z, perto] = await p.evaluate(async ([x, z]) => { await vai(x, z); return [T.n(T.GAME.x), T.n(T.GAME.y), T.n(T.GAME.z), T.n(T.GAME.nearShop)]; }, [l.x, l.z]), d = Math.hypot(x - l.x, z - l.z); confere(perto === i && d < 1.2, l.nome, `${d.toFixed(2)} m`); await foto(p, `lugar-${i}`);
+    const blocked = await p.evaluate(([a, b]) => [.4, .8, 1.2, 1.6].filter(up => T.e.jogo_parede(T.jogo, a[0], a[1] + up, a[2], b[0], b[1] + up, b[2]) < 1), [a.at, [x, y, z]]);
+    confere(a.pushed < .1 && !blocked.length && Math.abs(a.at[1] - y) < .9, `${l.nome}: arrives on free ground, level with the shop and with nothing in between`, `pushed ${a.pushed.toFixed(2)} m, ${(a.at[1] - y).toFixed(2)} m above, blocked at ${blocked.join(' ') || 'no height'}`);
+  }
   await p.close();
 }
 await Promise.all([mesa(), dedo(), lugares()]); await b.close(); s.close(); process.exit(ruins ? 1 : 0);

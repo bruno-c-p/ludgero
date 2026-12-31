@@ -29,7 +29,7 @@ const PIX: i32 = 20
 const LISO: i32 = 20
 
 const PORTAS_ABERTAS: [(Ramo, str, f32, f32, f32); 22] = [
-    (.Bar, "Quiosque da praça", -9.7, -78.6, 4.8),
+    (.Bar, "Quiosque da praça", -6.4, -77.7, 3.2),
     (.Bar, "Bar da esquina", -171.8, -74.9, 3.2),
     (.Bar, "Bar Menegasso", -519.8, 245.4, 3.6),
     (.Bar, "MM Bar e Lanches", 1723.4, 235.4, 3.2),
@@ -46,9 +46,9 @@ const PORTAS_ABERTAS: [(Ramo, str, f32, f32, f32); 22] = [
     (.Restaurante, "Lanchonete", 61.9, -241.4, 4.0),
     (.Restaurante, "Sabores da Paty", 206.9, -301.7, 4.5),
     (.Restaurante, "Lanchonete da SC-108", -315.2, 116.2, 3.6),
-    (.Restaurante, "Lanchonete", -628.5, 375.2, 3.6),
+    (.Restaurante, "Lanchonete", -623.0, 372.6, 3.6),
     (.Restaurante, "Grano Bistrô", -387.3, 277.5, 3.6),
-    (.Restaurante, "Restaurante", -461.7, -124.2, 3.6),
+    (.Restaurante, "Restaurante", -465.5, -122.0, 3.6),
     (.Restaurante, "Vikings Lanches", -29.5, -107.0, 3.2),
     (.Restaurante, "Oka Sushi", -397.9, 190.9, 3.2),
 ]

@@ -1,0 +1,72 @@
+namespace jogo
+
+const STAND_OFF: f32 = 5.0
+const SPOTS_AROUND: u64 = 16
+const WALL_BEHIND: f32 = 3.0
+const NO_SPOT: f32 = 9.0
+const FOOTPRINT: f32 = 0.45
+const UNEVEN: f32 = 0.3
+const LEVEL: f32 = 0.9
+
+pub struct Arrival { pub on: bool = false, pub x: f32 = 0.0, pub z: f32 = 0.0 }
+
+pub fn Jogo.stand_off(j: Jogo, x: f32, z: f32) -> f32 {
+    for p in j.pontos { if hip(p.x - x, p.z - z) < 0.5 { return std.f32.min(STAND_OFF, p.r * 0.5) } }
+    STAND_OFF
+}
+
+priv fn Jogo.sees(j: Jogo, a: [f32; 3], b: [f32; 3]) -> bool {
+    for up in [0.4f32, 0.8, 1.2, 1.6] { if j.livre_entre([a[0], a[1] + up, a[2]], [b[0], b[1] + up, b[2]], 0.1) < 1.0 { return false } }
+    true
+}
+
+priv fn Jogo.flat_floor(mut j: Jogo, x: f32, z: f32) -> Option<f32> {
+    let y = j.pisa_em(x, z, ALTO)
+    for (dx, dz) in [(FOOTPRINT, 0.0f32), (0.0f32 - FOOTPRINT, 0.0f32), (0.0f32, FOOTPRINT), (0.0f32, 0.0f32 - FOOTPRINT)] { if modulo(j.pisa_em(x + dx, z + dz, ALTO) - y) > UNEVEN { return .None } }
+    .Some(y)
+}
+
+pub fn Jogo.arrive(mut j: Jogo) {
+    if !j.arrival.on { return }
+    j.arrival.on = false
+    if j.em() != .None { return }
+    let (tx, tz) = (j.arrival.x, j.arrival.z)
+    let ty = match j.flat_floor(tx, tz) {
+        .Some(y) => y
+        .None => j.m.pisa(tx, tz, ALTO)
+    }
+    let first = std.f32.atan2(0.0f32 - tx, 0.0f32 - tz)
+    let far = j.stand_off(tx, tz)
+    for blind in [false, true] {
+        for ring in [1.0f32, 0.6, 1.5] {
+            let best = (tx, tz)
+            let nearest: f32 = NO_SPOT
+            for g in 0..SPOTS_AROUND {
+                let side: f32 = if g % 2 == 0 { 1.0 } else { -1.0 }
+                let (s, c) = std.f32.sin_cos(first + ((g + 1) / 2).to_f32() * side * 6.2832 / SPOTS_AROUND.to_f32())
+                let x = tx + s * far * ring
+                let z = tz + c * far * ring
+                if !j.m.tem(x, z, 1.0) { continue }
+                let y = match j.flat_floor(x, z) {
+                    .Some(y) => y
+                    .None => continue
+                }
+                let k = j.m.piso_de(x, z, y)
+                if k == 5 || k == 6 || !j.cabe_em_pe(x, y, z) { continue }
+                if !blind && (modulo(y - ty) > LEVEL || !j.sees([x, y, z], [tx, ty, tz])) { continue }
+                let wall = j.livre_entre([tx, ty + 1.0, tz], [tx - s * WALL_BEHIND, ty + 1.0, tz - c * WALL_BEHIND], 0.1)
+                if wall < nearest {
+                    nearest = wall
+                    best = (x, z)
+                }
+            }
+            if nearest < NO_SPOT {
+                let yaw = std.f32.atan2(tx - best.0, tz - best.1)
+                j.eu = Pessoa { x: best.0, z: best.1, yaw, y: j.pisa_em(best.0, best.1, ALTO) }
+                j.e.yaw = yaw
+                j.sala.jumped = true
+                return
+            }
+        }
+    }
+}

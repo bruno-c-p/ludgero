@@ -2,6 +2,12 @@
 
 ## Próxima versão
 
+**Ir direto pelo mapa**
+- Ir direto pra um comércio ou uma academia te deixa na porta ou no balcão, de frente pra ele, já podendo usar. Antes tu chegava a 5 m, longe demais pra comprar na maioria deles, e no Bar da esquina do outro lado da cerca.
+- O Quiosque da praça atende no balcão, do lado do deck, e não mais pela parede dos fundos.
+- A Lanchonete da Rua Cônego Bernardo Fuchter e o Restaurante da Rua Irma Teofana atendem na entrada. O ponto de uma tinha ficado em cima de um muro, e o do outro num vão entre dois muros.
+- Ir direto pra qualquer outro lugar do mapa procura chão livre e plano com o caminho aberto até ele, em vez de te largar em cima de mesa, muro ou atrás de cerca.
+
 **Abre mais rápido**
 - O jogo baixa 3 MB a menos antes de tu poder andar. O acabamento de perto das árvores, da igreja, dos bancos e dos postes da praça chega logo depois, sem travar.
 - Os corpos das outras pessoas chegam no primeiro segundo depois que o jogo abre. Até lá, o povo da praça aparece com um corpo só.

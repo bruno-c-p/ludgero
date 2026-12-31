@@ -3,7 +3,8 @@
 ## Próxima versão
 
 **Abre mais rápido**
-- O jogo baixa 1,8 MB a menos antes de tu poder andar. O acabamento de perto das árvores, da igreja, dos bancos e dos postes da praça chega logo depois, sem travar.
+- O jogo baixa 3 MB a menos antes de tu poder andar. O acabamento de perto das árvores, da igreja, dos bancos e dos postes da praça chega logo depois, sem travar.
+- Os corpos das outras pessoas chegam no primeiro segundo depois que o jogo abre. Até lá, o povo da praça aparece com um corpo só.
 - Em celular fraco, esse acabamento só é baixado quando tu chega perto.
 
 **Cidade mais parecida com a de verdade**

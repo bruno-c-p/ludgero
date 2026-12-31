@@ -1,6 +1,6 @@
 import fs from 'node:fs'; import zlib from 'node:zlib'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const PEOPLE = fileURLToPath(new URL('../../game/gente/', import.meta.url)), WASM = fileURLToPath(new URL('../../game/blood/jogo.wasm', import.meta.url));
-const pad = b => Buffer.concat([b, Buffer.alloc(-b.length & 3, 32)]), file = (j, blob) => { const h = pad(Buffer.from(JSON.stringify(j))), n = Buffer.alloc(4); n.writeUInt32LE(h.length); return Buffer.concat([n, h, blob]); };
+const pad = b => Buffer.concat([b, Buffer.alloc(-b.length & 3, 32)]), file = (j, blob) => { const h = pad(Buffer.from(JSON.stringify(j, (k, v) => Object.is(v, -0) ? 'minus zero' : v).replaceAll('"minus zero"', '-0.0'))), n = Buffer.alloc(4); n.writeUInt32LE(h.length); return Buffer.concat([n, h, blob]); };
 export const read = f => { const b = zlib.gunzipSync(fs.readFileSync(f)), n = b.readUInt32LE(0); return { j: JSON.parse(b.subarray(4, 4 + n)), blob: b.subarray(4 + n) }; };
 export const streams = a => [['p', a.n * 3], ['nr', a.n * 3], ['uv', a.n * 2], ['si', a.n * 4], ['sw', a.n * 4], ['tp', a.n], ...a.t.map((t, k) => [['ix', k], t]), [['xi', 1], a.xi[0]], [['xi', 2], a.xi[0] * 12], ...a.fio.slice(0, 2).map((f, k) => [['fio', k, 1], f[0]]), [['fio', 2], a.n]]
   .map(([path, values]) => { const keys = [path].flat(), holder = keys.slice(0, -1).reduce((o, k) => o[k], a); return { holder, key: keys.at(-1), at: holder[keys.at(-1)], bytes: values * 2 }; });

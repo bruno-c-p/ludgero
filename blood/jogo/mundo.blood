@@ -6,6 +6,7 @@ pub const Z0: f32 = -5244.0
 pub const CX: i32 = 16
 pub const CZ: i32 = 24
 pub const NORTH: i32 = 4
+const SEAM_ROWS: u64 = 65
 pub const LADO_X: f32 = 8192.0
 pub const LADO_Z: f32 = 12288.0
 pub const LADO_CHUNK: f32 = 512.0
@@ -109,7 +110,7 @@ pub fn Mundo.longe(mut m: Mundo, d: [u8]) -> Vec<u8> {
     m.faixa = Vec.filled((CX * 8 * CZ * 8).to_u64() * 2, 0)
     let v: Vec<u8> = Vec.filled(w * north * 2, 128)
     let town = m.coarse(d, NORTH, CZ - NORTH)
-    m.seam = town[0..w * 2].to_vec()
+    m.seam = town[0..w * 2 * SEAM_ROWS].to_vec()
     for y in 0..north { for x in 0..w * 2 { v[y * w * 2 + x] = m.seam[x] } }
     v.append_copy(town)
     let (points, squares, n) = ((CX * 16 + 1).to_u64(), (CX * 8).to_u64(), m.faixa.len() / 2)

@@ -532,6 +532,8 @@ const TABELA_EM: i32 = 300
 const POR_LINHA: u64 = 32
 const PAGINAS_EM: i32 = 1024 + CZ * 16 + 2
 const NORTH_PAGES: u64 = 256
+const SLOPE_TILE: i32 = 256
+const NORTH_SLOPES: i32 = (NORTH * 1024 / CZ + SLOPE_TILE - 1) / SLOPE_TILE * SLOPE_TILE
 
 pub struct Pagina_ { i: i32, j: i32, perto: Vec<f32> }
 
@@ -577,9 +579,18 @@ pub fn Pintor.north_ground(mut p: Pintor, m: Mundo, slopes: [u8]) needs { placa.
     }
     placa.Gl.liga_tex(0, placa.T2A, p.t_pende)
     let side = LADO_JANELA.to_u64()
-    let rows = (NORTH.to_u64() * 32 * side - side / 2) / (CZ * 32).to_u64()
-    placa.Gl.sobe_camada(0, 0, 1, LADO_JANELA, rows.to_i32(), placa.RG, estica(slopes, (CX * 32).to_u64(), (CZ * 32).to_u64(), side, rows))
-    placa.Gl.mips(placa.T2A)
+    let whole = estica(slopes, (CX * 32).to_u64(), (CZ * 32).to_u64(), side, NORTH_SLOPES.to_u64())
+    for y in 0..NORTH_SLOPES / SLOPE_TILE {
+        for x in 0..LADO_JANELA / SLOPE_TILE {
+            let tile: Vec<u8> = Vec.with_capacity((SLOPE_TILE * SLOPE_TILE * 2).to_u64())
+            for row in 0..SLOPE_TILE {
+                let from = (((y * SLOPE_TILE + row) * LADO_JANELA + x * SLOPE_TILE) * 2).to_u64()
+                tile.push_bytes(whole[from..from + (SLOPE_TILE * 2).to_u64()])
+            }
+            placa.Gl.sobe_camada(x * SLOPE_TILE, y * SLOPE_TILE, 1, SLOPE_TILE, SLOPE_TILE, placa.RG, tile)
+            sobe_menores(placa.T2A, 1, x, y, SLOPE_TILE, 2, tile)
+        }
+    }
 }
 
 priv fn dry_page() -> Vec<u8> {
@@ -655,23 +666,23 @@ pub fn Pintor.pedacos(mut p: Pintor, mut m: Mundo) needs { placa.Gl } {
         }
         placa.Gl.liga_tex(0, placa.T2A, p.t_pende)
         placa.Gl.sobe_camada(x * 128, y * 128, 0, 128, 128, placa.RG, n)
-        sobe_menores(placa.T2A, x, y, 128, 2, n)
+        sobe_menores(placa.T2A, 0, x, y, 128, 2, n)
         placa.Gl.liga_tex(0, placa.T2, p.t_rua_perto)
         let c = std.mem.take(mut m.vagas[k].campo)
         if c.len() == 0 { c = Vec.filled((lado * lado * 4).to_u64(), 255) } else if p.rapido { c = metade(c, LADO_CAMPO, 4) }
         placa.Gl.sobe_tex(placa.T2, x * lado, y * lado, lado, lado, placa.RGBA, c)
-        sobe_menores(placa.T2, x, y, lado, 4, c)
+        sobe_menores(placa.T2, 0, x, y, lado, 4, c)
     }
 }
 
-priv fn sobe_menores(alvo: u32, x: i32, y: i32, lado: i32, canais: u64, d: [u8]) needs { placa.Gl } {
+priv fn sobe_menores(alvo: u32, layer: i32, x: i32, y: i32, lado: i32, canais: u64, d: [u8]) needs { placa.Gl } {
     let c = d.to_vec()
     let n = lado
     let nivel: i32 = 1
     while n > 1 {
         c = metade(c, n.to_u64(), canais)
         n /= 2
-        placa.Gl.sobe_nivel(alvo, nivel, x * n, y * n, 0, n, n, if canais == 2 { placa.RG } else { placa.RGBA }, c)
+        placa.Gl.sobe_nivel(alvo, nivel, x * n, y * n, layer, n, n, if canais == 2 { placa.RG } else { placa.RGBA }, c)
         nivel += 1
     }
 }

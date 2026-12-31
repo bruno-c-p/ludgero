@@ -39,7 +39,7 @@ python3 pipeline/pads.py --dry      # counts only, writes nothing
 
 Every step can run again on its own output. `pads.py` marks the buildings it settled with `lift` in the block file and does not raise them twice. A block that `pipeline/cidade/assemble.py` builds again has no mark, so the next run settles it.
 
-After merging a branch that also changed the generated files, take one side of `game/` whole and run `pipeline/slopes.sh`.
+After merging a branch that also changed the generated files, take `game/` and `pipeline/blood/packs.json` from the same side, whole, and run `pipeline/slopes.sh`. With `packs.json` from another moment, `versao.mjs` takes old packs for new ones; `node tests/blood/pacotes.mjs` catches it.
 
 ## The corridor to the north
 

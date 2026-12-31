@@ -5,10 +5,12 @@ from district_pieces import *
 import aerial
 from district_houses import KINDS, assemble_house, choose, signature
 COMUM = 1; HERE = os.path.dirname(os.path.abspath(__file__)); GAME = os.path.join(HERE, '../../game/'); FICHAS = os.environ.get('FICHAS', '/mnt/project-files/gta-sao-ludgero/referencias/ruas/')
+ORIGINAL_IDS = ((0, 0), (49, 1), (159, 3), (4638, 9), (4641, 10), (4702, 11), (4705, 12), (5013, 14), (8904, -8855), (8905, -8745), (8907, -4266), (8913, -4263), (8914, -4202), (8915, -4199), (8916, -3891), (8918, -1235)); SURVEYED = 8918
+def original_id(i): return i + next(d for a, d in reversed(ORIGINAL_IDS) if i >= a) if i >= 0 else i
 class World:
     def __init__(m):
-        w = m.w = json.load(open(GAME + 'data/world.json')); m.N, m.X0, m.Z0 = w['N'], w['X0'], w['Z0']; N = m.N; h = m._le('height.bin').astype(int); e = h[:N * N] | h[N * N:] << 8; e = (e >> 1) ^ -(e & 1); m.h = np.cumsum(np.cumsum(e.reshape(N, N), 1), 0) % 65536 / 50; m.s = m._le('surf.bin').reshape(8192, 8192)
-        m.roads = [dict(c=r[0], w=r[1], n=r[5], cal=(r[7] if len(r) > 7 else 2.3, r[8] if len(r) > 8 else 2.3), P=np.array(r[6], float).reshape(-1, 2)) for r in w['roads']]; m.b = w['bld']
+        w = m.w = json.load(open(GAME + 'data/world.json')); m.N, m.X0, m.Z0 = w['N'], w['X0'], w['Z0']; N = m.N; h = m._le('height.bin').astype(int); n = len(h) // 2; e = h[:n] | h[n:] << 8; e = (e >> 1) ^ -(e & 1); m.h = np.cumsum(np.cumsum(e.reshape(-1, N), 1), 0) % 65536 / 50; m.s = m._le('surf.bin').reshape(-1, 8192)
+        m.roads = [dict(c=r[0], w=r[1], urban=r[3], n=r[5], cal=(r[7] if len(r) > 7 else 2.3, r[8] if len(r) > 8 else 2.3), P=np.array(r[6], float).reshape(-1, 2)) for r in w['roads']]; m.b = w['bld']
     def _le(m, f): b = open(GAME + 'data/' + f, 'rb').read(); return np.frombuffer(gzip.decompress(b) if b[:2] == b'\x1f\x8b' else b, np.uint8)
     def H(m, x, z):
         u, v = (x - m.X0) / 4, (z - m.Z0) / 4; i, j = int(u), int(v); a, b = u - i, v - j; h = m.h; p, q, r, t = h[j, i], h[j, i + 1], h[j + 1, i], h[j + 1, i + 1]; return float(p + (q - p) * a + (r - p) * b if a + b < 1 else t + (r - t) * (1 - a) + (q - t) * (1 - b))
@@ -196,7 +198,7 @@ class District:
         for v, q in zip([*s, s[-1] + .5], [*L, False]):
             if q and a is None: a = v
             if not q and a is not None: openings.append((a, v - .5)); a = None
-        outside = [r for r in n if b.overrides.get(r['i'], 1) is None]; b.used += outside; n = [r for r in n if r['nosso'] and not any(r is o for o in outside)]; frente = [r for r in n if not any(o is not r and o['u'] < r['u'] - 2 and o['U'] < r['u'] + 3 and min(o['s1'], r['s1']) - max(o['s0'], r['s0']) > .5 * (r['s1'] - r['s0']) for o in n)]; behind = [r for r in n if not any(r is o for o in frente)]
+        outside = [r for r in n if b.overrides.get(original_id(r['i']), 1) is None]; b.used += outside; n = [r for r in n if r['nosso'] and not any(r is o for o in outside)]; frente = [r for r in n if not any(o is not r and o['u'] < r['u'] - 2 and o['U'] < r['u'] + 3 and min(o['s1'], r['s1']) - max(o['s0'], r['s0']) > .5 * (r['s1'] - r['s0']) for o in n)]; behind = [r for r in n if not any(r is o for o in frente)]
         F = [dict(f) for f in b.sheets_ if str(f['id']).startswith(lado)]
         for v0, v1 in openings:
             if v1 - v0 < 4: continue
@@ -238,7 +240,7 @@ class District:
                 l = Lot(); l.lado, l.k, l.s0, l.s1, l.f, l.fz, l.n, l.g = lado, k, max(v0, t['s0']), min(v1, t['s1']), t.get('f'), t['fz'], t.get('n', 0), t.get('g', 0); l.r = t['r']; l.id = f"{l.f['id'] if l.f else lado + str(round((l.s0 + l.s1) / 2))}{'abcdefgh'[l.n] if l.g or (l.f and l.n) else ''}"; l.fz = dict(l.fz, muro='nenhum') if l.s1 - l.s0 < 6 and l.fz.get('tipo') == 'vazio' else l.fz; l.larger = not (l.f and any(o is not t and o.get('f') is l.f and o['s1'] - o['s0'] > t['s1'] - t['s0'] for o in solid_wall)); l.pri, l.ult = i == 0, i == len(solid_wall) - 1; l.backs = [r for r in behind if l.s0 <= (r['s0'] + r['s1']) / 2 < l.s1]; b.used += l.r + l.backs; b._geo(l); b.lotes.append(l)
     def _overrides(b, t):
         f = t.get('f'); fz = overrides_from(f) if f else {}
-        for c in ([f['id']] if f else []) + [r['i'] for r in t['r']]: fz.update(b.overrides.get(c) or {})
+        for c in ([f['id']] if f else []) + [original_id(r['i']) for r in t['r']]: fz.update(b.overrides.get(c) or {})
         return fz
     def _geo(b, l):
         f = lambda s: b.at(s, b.boundary(s, l.lado) * l.k); A, B = f(l.s0), f(l.s1); A, B = (A, B) if l.lado == 'e' else (B, A); u = (B - A) / np.linalg.norm(B - A); v = np.array([-u[1], u[0]]); outside = min((f(s) - A) @ v for s in np.linspace(l.s0, l.s1, 9)); A = A + v * min(0, outside); l.a, l.b, l.u, l.v, l.L = A, A + u * ((B - A) @ u), u, v, float((B - A) @ u); l.w = lambda x, z: l.a + l.u * x + l.v * z; l.H = lambda x, z: b.W.H(*l.w(x, z)); l.lo = lambda q: (float((np.asarray(q) - l.a) @ l.u), float((np.asarray(q) - l.a) @ l.v)); l.cal = b.boundary((l.s0 + l.s1) / 2, l.lado) - .1 - next(iter(sorted((v['w'] / 2 for v in b.ours), key=lambda w: abs(w - 4.5))), 4)
@@ -269,7 +271,7 @@ class District:
         hs = [b.W.H(*(o + u * x + v * z)) for x, z in ((0, 0), (w, 0), (0, -d), (w, -d), (w / 2, 0))]; lo, hi = min(hs), max(hs); y = max(hs[4] + .19, lo + (hi - lo) * .7 + .12); wants = max(hs[4] + .19, lo + (hi - lo) * .5 + .1); c['alt'] = round(wants - y, 3); c['y0'] = wants; c['low'] = round(min(-.5, lo - wants - .35), 2); return c
     def _draw_lots(b):
         for i, l in enumerate(b.lotes):
-            near = [o for o in b.lotes[:i] if o.lado != l.lado and min(o.s1, l.s1) - max(o.s0, l.s0) > -6] + [o for o in b.lotes[:i] if o.lado == l.lado][-3:]; lado = [o for o in b.lotes[:i] if o.lado == l.lado][-1:]; l.fonte = 'ficha' if l.f or any(b.overrides.get(q['i']) for q in l.r) else 'deduzida'; r = np.random.default_rng([b.seed, int(l.s0 * 10) + 99999, l.k + 1]); l.e = None; semidetached = l.g and l.n and next((o for o in b.lotes[:i] if o.f is l.f and o.g), None)
+            near = [o for o in b.lotes[:i] if o.lado != l.lado and min(o.s1, l.s1) - max(o.s0, l.s0) > -6] + [o for o in b.lotes[:i] if o.lado == l.lado][-3:]; lado = [o for o in b.lotes[:i] if o.lado == l.lado][-1:]; l.fonte = 'ficha' if l.f or any(b.overrides.get(original_id(q['i'])) for q in l.r) else 'deduzida'; r = np.random.default_rng([b.seed, int(l.s0 * 10) + 99999, l.k + 1]); l.e = None; semidetached = l.g and l.n and next((o for o in b.lotes[:i] if o.f is l.f and o.g), None)
             if semidetached: l.e = dict(semidetached.e, espelho=l.n % 2) | {k: v[l.n] for k, v in l.fz.get('cada', {}).items()}; continue
             for t in range(90):
                 e = choose(r, l, b.kinds, b.mix_ratio, t)

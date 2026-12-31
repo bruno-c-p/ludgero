@@ -9,7 +9,7 @@ def bake_ao(p):
         g = p.pieces[k].merge()
         for m in us[:3]: q.append([g[0] @ m[:3, :3].T + m[:3, 3], g[1] @ m[:3, :3].T, *g[2:]]); owner.append(k)
     V = np.concatenate([x[0] for x in q]); N = np.concatenate([x[1] for x in q]); of = np.cumsum([0] + [len(x[0]) for x in q]); F = np.concatenate([x[6] + o for x, o in zip(q, of)]).astype(int); a = V[F]; ok = np.linalg.norm(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]), axis=1) > 1e-9; F = F[ok]
-    g = lambda V: np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1); me = bpy.data.meshes.new('p'); me.from_pydata(g(V).tolist(), [], F.tolist()); me.shade_smooth(); me.normals_split_custom_set_from_vertices(g(N).tolist()); me.color_attributes.new('ao', 'FLOAT_COLOR', 'POINT'); me.color_attributes.active_color_index = 0
+    g = lambda V: np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1); me = bpy.data.meshes.new('p'); me.from_pydata(g(V).tolist(), [], F.tolist()); me.shade_smooth(); me.normals_split_custom_set_from_vertices(g(N).tolist()); me.color_attributes.new('ao', 'FLOAT_COLOR', 'POINT'); me.color_attributes.active_color_index = 0; me.uv_layers.new()
     ob = bpy.data.objects.new('p', me); sc.collection.objects.link(ob); mt = bpy.data.materials.new('m'); me.materials.append(mt)
     if not p.cola: b = 40; m3 = bpy.data.meshes.new('c'); m3.from_pydata([(-b, b, -.25), (-b, -b, -.25), (b, -b, -.25), (b, b, -.25)], [], [(0, 1, 2, 3)]); sc.collection.objects.link(bpy.data.objects.new('c', m3))
     bpy.context.view_layer.objects.active = ob; ob.select_set(True); bpy.ops.object.bake(type='AO', target='VERTEX_COLORS'); c = np.zeros(len(me.vertices) * 4, np.float32); me.color_attributes['ao'].data.foreach_get('color', c); c = c.reshape(-1, 4)[:, 0]

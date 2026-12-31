@@ -15,7 +15,7 @@ def flags(p, X, z, h=6.5):
         stem(p, x, z, h)
         with two(): p.mat('liso', c); ruler(p, x + .05, x + 1.35, h - 1., h - .1, z); p.mat('liso', q); ruler(p, x + .38, x + 1.02, h - .8, h - .3, z + .012)
 def board_glass(p, x0, x1, y0, y1, c, n, m=1, z=.03, cx=0xb9bdc0):
-    p.mat('tijovidro', c); qd(p, x0, x1, y0, y1, z); p.mat('alu', cx); rim(p, x0, x1, y0, y1, .07, z + .02); [qd(p, x - .03, x + .03, y0 + .05, y1 - .05, z + .02) for x in np.linspace(x0, x1, n + 1)[1:-1]]; [qd(p, x0 + .05, x1 - .05, y - .03, y + .03, z + .018) for y in np.linspace(y0, y1, m + 1)[1:-1]]
+    p.mat('vidro', 0xffffff, 3.5, x1 - x0, y1 - y0); qd(p, x0, x1, y0, y1, z); p.mat('alu', cx); rim(p, x0, x1, y0, y1, .07, z + .02); [qd(p, x - .03, x + .03, y0 + .05, y1 - .05, z + .02) for x in np.linspace(x0, x1, n + 1)[1:-1]]; [qd(p, x0 + .05, x1 - .05, y - .03, y + .03, z + .018) for y in np.linspace(y0, y1, m + 1)[1:-1]]
 def on_lot(B, id, nome, D, fn, z=0., m=0., **k):
     l = next(l for l in B.lotes if l.id == id); return on_map(nome, l.w(m, -z), l.w(l.L - m, -z), l.D if D is None else D, fn, **k)
 def city_hall(p):

@@ -205,7 +205,7 @@ vec3 claro(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,
 void chao(vec2 p,vec3 mac,out vec3 re,out vec3 pa){vec4 n1=texture(uRuido,p*.013),n2=texture(uRuido,p*.0021+.4),n3=texture(uRuido,p*.097+.2);vec3 a=textureLod(uMatA,vec3(p*.7143,23.),3.).rgb*vec3(1.1,1.2,1.25)*.85;float se=smoothstep(.50,.68,n3.r*.55+n1.r*.5),tr=smoothstep(.56,.66,n3.a*.6+n1.b*.42);
  re=a*.857*vec3(.60,.74,.36)*(.58+.46*n2.r);re=mix(re,re*vec3(1.42,1.13,.80),se*.62);re=mix(re,re*vec3(.62,.86,.72),tr*.75);re=mix(vec3(dot(re,vec3(.35,.5,.15))),re,.54)*vec3(1.02,.91,.74);
  pa=a*3.1*mix(vec3(.21,.29,.085),mac*1.35,.55)*(.72+.52*n2.r);pa=mix(pa,pa*vec3(1.42,1.13,.80),se*.62);pa=mix(pa,pa*vec3(.62,.86,.72),tr*.75);pa=mix(vec3(dot(pa,vec3(.35,.5,.15))),pa,.74)*vec3(.98,.95,.82)*vec3(1.05,.84,.66);}
-void main(){vec2 q=(vQ-MUNDO.xy)/MUNDO.zw,nc=pende_(vQ);vec3 Nc=normalize(vec3(nc.x,sqrt(max(.05,1.-dot(nc,nc))),nc.y)),mac=claro(texture(uFoto,q).rgb),re,pa,c,N,Lf;float al=1.,CA=mix(.5,1.,vG.x);
+void main(){vec2 q=(vQ-MUNDO.xy)/MUNDO.zw,nc=pende_(vQ);vec3 Nc=normalize(vec3(nc.x,sqrt(max(.05,1.-dot(nc,nc))),nc.y)),mac=claro(texture(uFoto,FOTO_(vQ)).rgb),re,pa,c,N,Lf;float al=1.,CA=mix(.5,1.,vG.x);
 #ifdef LAMINA
  chao(vQ,mac,re,pa);float v=vG.y;
 #ifdef BEIRA

@@ -54,6 +54,7 @@ pub struct Pintor {
     pub sombra: Prog, pub sombra_lata: Prog, pub sombra_modelo: Prog, pub gente: Prog, pub sombra_gente: Prog, pub copia: Prog
     pub risco: Prog, pub grao: Prog, pub chuva: Prog, pub nave: Prog, pub pingo: Prog, pub carta: Prog
     pub nada: u32, pub grade: u32, pub quadro: u32, pub copias: u32
+    pub photo_z: f32 = TOWN_Z0
     pub t_alt: u32, pub t_pende: u32, pub t_rua_perto: u32, paginas: Vec<Pagina_>, pub t_mata: u32, mask_alpha: Vec<u8>, pub t_foto: u32, pub t_ruido: u32, pub t_lamp: u32, pub t_poste: u32, pub t_ceu: [u32; 6]
     pub ceus: [u32; 3], pub env: [u32; 2], pub a_env: u32, pub ceu_cru: u32, pub a_ceu_cru: u32, pub irr: [u32; 2], pub a_irr: [u32; 2], pub t_rua: u32, pub mat_a: u32, pub mat_b: u32, pub tiras: [u32; 31]
     pub t_mato: [u32; 2], pub mato_feito: [bool; 3] = [false, false, false], pub mato_pedidos: u32 = 0, refined: u64 = 0, sharp: u32 = 0, pub t_chapas: u32 = 0, pub t_retrato: [u32; 2], pub t_pele: u32, pub t_poro: u32, pub fotos_gente: [u32; 30], pub corpos: [u32; 2], pilhas: [Pilha_; 4], pub t_ossos: u32, pub t_praca: u32, pub placas: [u32; 2], pub reta: u32, pub fosca: u32
@@ -326,6 +327,12 @@ pub fn Pintor.refine(mut p: Pintor) needs { placa.Gl, placa.Pagina } {
     else { placa.Pagina.pede_foto(140, "../data/ground.jpg", p.sharp, placa.RGBA8) }
 }
 
+pub fn Pintor.north_photo(mut p: Pintor, t: u32) needs { placa.Gl } {
+    placa.Gl.apaga_tex(p.t_foto)
+    p.t_foto = t
+    p.photo_z = Z0
+}
+
 pub fn Pintor.refining(p: Pintor) -> bool { p.refined < PHOTOS }
 
 /// Whether `id` is the real photo Pintor.refine asked for.
@@ -368,8 +375,10 @@ pub fn Pintor.sharpen(mut p: Pintor, whole_bodies: bool) needs { placa.Gl, placa
         p.bake_sky(k - SKIES)
         placa.Gl.apaga_tex(p.t_ceu[(k - SKIES) * 2 + 1])
     } else {
-        placa.Gl.apaga_tex(p.t_foto)
-        p.t_foto = t
+        if p.photo_z == Z0 { placa.Gl.apaga_tex(t) } else {
+            placa.Gl.apaga_tex(p.t_foto)
+            p.t_foto = t
+        }
         for q in p.pilhas { q.fecha() }
     }
 }
@@ -522,10 +531,14 @@ const LADO_PAGINA: u64 = 32
 const TABELA_EM: i32 = 300
 const POR_LINHA: u64 = 32
 const PAGINAS_EM: i32 = 1024 + CZ * 16 + 2
+const NORTH_PAGES: u64 = 256
+const SLOPE_TILE: i32 = 256
+const NORTH_SLOPES: i32 = (NORTH * 1024 / CZ + SLOPE_TILE - 1) / SLOPE_TILE * SLOPE_TILE
 
 pub struct Pagina_ { i: i32, j: i32, perto: Vec<f32> }
 
-pub fn Pintor.relevo(mut p: Pintor, m: Mundo, n: [u8]) needs { placa.Gl } {
+priv fn Pintor.river_pages(mut p: Pintor, m: Mundo) -> Vec<u8> {
+    p.paginas = []
     let (tw, th) = ((CX * 4).to_u64(), (CZ * 4).to_u64())
     let tabela: Vec<u8> = Vec.filled(tw * th * 2, 0)
     for q in 0..m.rio.len() / 3 {
@@ -547,19 +560,58 @@ pub fn Pintor.relevo(mut p: Pintor, m: Mundo, n: [u8]) needs { placa.Gl } {
             }
         }
     }
-    let linhas = ((p.paginas.len() + POR_LINHA - 1) / POR_LINHA * LADO_PAGINA).to_i32()
+    tabela
+}
+
+priv fn send_coarse(m: Mundo, table: [u8]) needs { placa.Gl } {
+    placa.Gl.sobe_tex_pares(placa.T2, 0, LADO_JANELA, CX * 16 + 1, CZ * 16 + 1, placa.RG, m.grosso)
+    placa.Gl.sobe_tex(placa.T2, TABELA_EM, LADO_JANELA, CX * 4, CZ * 4, placa.RG, table)
+}
+
+pub fn Pintor.north_ground(mut p: Pintor, m: Mundo, slopes: [u8]) needs { placa.Gl } {
+    let table = p.river_pages(m)
+    placa.Gl.liga_tex(0, placa.T2, p.t_alt)
+    send_coarse(m, table)
+    for q in 0..p.paginas.len() {
+        let x = X0 + (p.paginas[q].i.to_f32() + 0.5) * 128.0
+        let z = Z0 + (p.paginas[q].j.to_f32() + 0.5) * 128.0
+        p.sobe_pagina(q, if m.tem(x, z, 1.0) { p.paginas[q].margem(m) } else { dry_page() })
+    }
+    placa.Gl.liga_tex(0, placa.T2A, p.t_pende)
+    let side = LADO_JANELA.to_u64()
+    let whole = estica(slopes, (CX * 32).to_u64(), (CZ * 32).to_u64(), side, NORTH_SLOPES.to_u64())
+    for y in 0..NORTH_SLOPES / SLOPE_TILE {
+        for x in 0..LADO_JANELA / SLOPE_TILE {
+            let tile: Vec<u8> = Vec.with_capacity((SLOPE_TILE * SLOPE_TILE * 2).to_u64())
+            for row in 0..SLOPE_TILE {
+                let from = (((y * SLOPE_TILE + row) * LADO_JANELA + x * SLOPE_TILE) * 2).to_u64()
+                tile.push_bytes(whole[from..from + (SLOPE_TILE * 2).to_u64()])
+            }
+            placa.Gl.sobe_camada(x * SLOPE_TILE, y * SLOPE_TILE, 1, SLOPE_TILE, SLOPE_TILE, placa.RG, tile)
+            sobe_menores(placa.T2A, 1, x, y, SLOPE_TILE, 2, tile)
+        }
+    }
+}
+
+priv fn dry_page() -> Vec<u8> {
+    let d: Vec<u8> = Vec.with_capacity(LADO_PAGINA * LADO_PAGINA * 2)
+    for _ in 0..LADO_PAGINA * LADO_PAGINA {
+        d.push(200)
+        d.push(50)
+    }
+    d
+}
+
+pub fn Pintor.relevo(mut p: Pintor, m: Mundo, n: [u8]) needs { placa.Gl } {
+    let tabela = p.river_pages(m)
+    let linhas = ((p.paginas.len() + NORTH_PAGES + POR_LINHA - 1) / POR_LINHA * LADO_PAGINA).to_i32()
     p.t_alt = placa.Gl.textura()
     placa.Gl.liga_tex(0, placa.T2, p.t_alt)
     placa.Gl.guarda_2d(placa.T2, 1, placa.RG8, LADO_JANELA, PAGINAS_EM + linhas)
     placa.Gl.tex_param(placa.T2, placa.MIN, placa.NEAREST)
     placa.Gl.tex_param(placa.T2, placa.MAG, placa.NEAREST)
-    placa.Gl.sobe_tex_pares(placa.T2, 0, LADO_JANELA, CX * 16 + 1, CZ * 16 + 1, placa.RG, m.grosso)
-    placa.Gl.sobe_tex(placa.T2, TABELA_EM, LADO_JANELA, tw.to_i32(), th.to_i32(), placa.RG, tabela)
-    let seca: Vec<u8> = Vec.with_capacity(LADO_PAGINA * LADO_PAGINA * 2)
-    for _ in 0..LADO_PAGINA * LADO_PAGINA {
-        seca.push(200)
-        seca.push(50)
-    }
+    send_coarse(m, tabela)
+    let seca = dry_page()
     for k in 0..p.paginas.len() { p.sobe_pagina(k, seca) }
     p.t_pende = placa.Gl.textura()
     placa.Gl.liga_tex(0, placa.T2A, p.t_pende)
@@ -568,7 +620,7 @@ pub fn Pintor.relevo(mut p: Pintor, m: Mundo, n: [u8]) needs { placa.Gl } {
     placa.Gl.tex_param(placa.T2A, placa.MAG, placa.LINEAR)
     placa.Gl.tex_param(placa.T2A, placa.WRAP_S, placa.REPETE)
     placa.Gl.tex_param(placa.T2A, placa.WRAP_T, placa.REPETE)
-    placa.Gl.sobe_camada(0, 0, 1, LADO_JANELA, LADO_JANELA, placa.RG, estica(n, (CX * 32).to_u64(), (CZ * 32).to_u64(), LADO_JANELA.to_u64()))
+    placa.Gl.sobe_camada(0, 0, 1, LADO_JANELA, LADO_JANELA, placa.RG, estica(n, (CX * 32).to_u64(), (CZ * 32).to_u64(), LADO_JANELA.to_u64(), LADO_JANELA.to_u64()))
     placa.Gl.mips(placa.T2A)
     placa.Gl.tex_param(placa.T2A, placa.NIVEL_MAX, 7)
     p.t_rua_perto = textura_2d(placa.RGBA8, p.lado_campo() * JAN, p.lado_campo() * JAN, if p.rapido { 8 } else { 9 }, placa.REPETE)
@@ -576,9 +628,9 @@ pub fn Pintor.relevo(mut p: Pintor, m: Mundo, n: [u8]) needs { placa.Gl } {
 
 priv fn Pintor.lado_campo(p: Pintor) -> i32 { if p.rapido { 128 } else { 256 } }
 
-priv fn estica(d: [u8], w: u64, h: u64, lado: u64) -> Vec<u8> {
-    let r: Vec<u8> = Vec.with_capacity(lado * lado * 2)
-    for y in 0..lado {
+priv fn estica(d: [u8], w: u64, h: u64, lado: u64, rows: u64) -> Vec<u8> {
+    let r: Vec<u8> = Vec.with_capacity(lado * rows * 2)
+    for y in 0..rows {
         let v = limita((y.to_f32() + 0.5) * h.to_f32() / lado.to_f32() - 0.5, 0.0, h.to_f32() - 1.001)
         let j = v.to_u64()
         let b = v - j.to_f32()
@@ -614,23 +666,23 @@ pub fn Pintor.pedacos(mut p: Pintor, mut m: Mundo) needs { placa.Gl } {
         }
         placa.Gl.liga_tex(0, placa.T2A, p.t_pende)
         placa.Gl.sobe_camada(x * 128, y * 128, 0, 128, 128, placa.RG, n)
-        sobe_menores(placa.T2A, x, y, 128, 2, n)
+        sobe_menores(placa.T2A, 0, x, y, 128, 2, n)
         placa.Gl.liga_tex(0, placa.T2, p.t_rua_perto)
         let c = std.mem.take(mut m.vagas[k].campo)
         if c.len() == 0 { c = Vec.filled((lado * lado * 4).to_u64(), 255) } else if p.rapido { c = metade(c, LADO_CAMPO, 4) }
         placa.Gl.sobe_tex(placa.T2, x * lado, y * lado, lado, lado, placa.RGBA, c)
-        sobe_menores(placa.T2, x, y, lado, 4, c)
+        sobe_menores(placa.T2, 0, x, y, lado, 4, c)
     }
 }
 
-priv fn sobe_menores(alvo: u32, x: i32, y: i32, lado: i32, canais: u64, d: [u8]) needs { placa.Gl } {
+priv fn sobe_menores(alvo: u32, layer: i32, x: i32, y: i32, lado: i32, canais: u64, d: [u8]) needs { placa.Gl } {
     let c = d.to_vec()
     let n = lado
     let nivel: i32 = 1
     while n > 1 {
         c = metade(c, n.to_u64(), canais)
         n /= 2
-        placa.Gl.sobe_nivel(alvo, nivel, x * n, y * n, 0, n, n, if canais == 2 { placa.RG } else { placa.RGBA }, c)
+        placa.Gl.sobe_nivel(alvo, nivel, x * n, y * n, layer, n, n, if canais == 2 { placa.RG } else { placa.RGBA }, c)
         nivel += 1
     }
 }
@@ -675,33 +727,50 @@ priv fn Pagina_.margem(g: Pagina_, m: Mundo) -> Vec<u8> {
     d
 }
 
-pub fn Pintor.mata(mut p: Pintor, m: Mundo, mut d: Vec<u8>) needs { placa.Gl } {
-    let (w, h) = ((CX * 64).to_u64(), (CZ * 64).to_u64())
-    p.mask_alpha = Vec.with_capacity(w * h)
-    for j in 0..h {
+priv fn town_share(m: Mundo, rows: u64) -> Vec<u8> {
+    let w = (CX * 64).to_u64()
+    let share: Vec<u8> = Vec.with_capacity(w * rows)
+    for j in 0..rows {
         for i in 0..w {
             let x = X0 + i.to_f32() * 8.0
             let z = Z0 + j.to_f32() * 8.0
             let t: u32 = 0
             for (a, b) in [(0.0f32, 0.0f32), (70.0, 0.0), (-70.0, 0.0), (0.0, 70.0), (0.0, -70.0), (50.0, 50.0), (-50.0, 50.0), (50.0, -50.0), (-50.0, -50.0)] { if m.cidade(x + a, z + b) { t += 42 } }
-            p.mask_alpha.push(std.num.min(255u32, t).to_u8())
+            share.push(std.num.min(255u32, t).to_u8())
         }
     }
-    p.put_mask(mut d)
+    share
 }
 
-pub fn Pintor.put_mask(mut p: Pintor, mut d: Vec<u8>) needs { placa.Gl } {
-    let (w, h) = ((CX * 64).to_u64(), (CZ * 64).to_u64())
+pub fn Pintor.mata(mut p: Pintor, m: Mundo, d: [u8]) needs { placa.Gl } {
+    p.mask_alpha = town_share(m, (CZ * 64).to_u64())
+    p.put_mask(d)
+}
+
+pub fn Pintor.put_mask(mut p: Pintor, d: [u8]) needs { placa.Gl } {
+    let (w, h, north) = ((CX * 64).to_u64(), (CZ * 64).to_u64(), (NORTH * 64).to_u64())
     if p.mask_alpha.len() < w * h { return }
-    let s: u64 = if d.len() >= w * h * 4 { 1 } else { 2 }
-    let (a, b) = (w / s, h / s)
-    if d.len() < a * b * 4 { return }
-    for j in 0..b { for i in 0..a { d[(j * a + i) * 4 + 3] = p.mask_alpha[j * s * w + i * s] } }
+    let s: u64 = if d.len() >= w * (h - north) * 4 { 1 } else { 2 }
+    let (a, b, above) = (w / s, h / s, north / s)
+    if d.len() < a * (b - above) * 4 { return }
+    let whole: Vec<u8> = Vec.with_capacity(a * b * 4)
+    for _ in 0..above { whole.push_bytes(d[0..a * 4]) }
+    whole.push_bytes(d[0..a * (b - above) * 4])
+    for j in 0..b { for i in 0..a { whole[(j * a + i) * 4 + 3] = p.mask_alpha[j * s * w + i * s] } }
     if p.t_mata != 0 { placa.Gl.apaga_tex(p.t_mata) }
     p.t_mata = textura_2d(placa.RGBA8, a.to_i32(), b.to_i32(), 8, placa.BORDA)
-    placa.Gl.sobe_tex(placa.T2, 0, 0, a.to_i32(), b.to_i32(), placa.RGBA, d)
+    placa.Gl.sobe_tex(placa.T2, 0, 0, a.to_i32(), b.to_i32(), placa.RGBA, whole)
     placa.Gl.mips(placa.T2)
     if s == 1 { p.mask_alpha = [] }
+}
+
+pub fn Pintor.north_mask(p: Pintor, m: Mundo, mut d: Vec<u8>) needs { placa.Gl } {
+    let share = town_share(m, (NORTH * 64).to_u64())
+    if d.len() < share.len() * 4 { return }
+    for k in 0..share.len() { d[k * 4 + 3] = share[k] }
+    placa.Gl.liga_tex(0, placa.T2, p.t_mata)
+    placa.Gl.sobe_tex(placa.T2, 0, 0, CX * 64, NORTH * 64, placa.RGBA, d)
+    placa.Gl.mips(placa.T2)
 }
 
 pub fn Pintor.mask_is_whole(p: Pintor) -> bool { p.t_mata != 0 && p.mask_alpha.len() == 0 }

@@ -1,38 +1,47 @@
 # Map north to Braço do Norte
 
-The world ends at z = -3196. The center of Braço do Norte is at 28°16'30"S 49°09'57"W, which is x = 1007, z = -5720. That coordinate is the one on [Wikipedia](https://pt.wikipedia.org/wiki/Braço_do_Norte), and it falls about 180 m from the Igreja Matriz de Braço do Norte stored in `pipeline/raw/poi.json.gz`.
+The published world ends at z = -5244. Its last 2048 m, north of z = -3196, are the corridor: Rodovia Daniel Bruning from São Ludgero to Avenida Felipe Schmidt. The center of Braço do Norte is at 28°16'30"S 49°09'57"W, which is x = 1007, z = -5720. That coordinate is the one on [Wikipedia](https://pt.wikipedia.org/wiki/Braço_do_Norte), and it falls about 180 m from the Igreja Matriz de Braço do Norte stored in `pipeline/raw/poi.json.gz`.
 
-The map grows in strips of 2048 m, the size `south.py` and `join_south.mjs` already use. [`world_bounds.py`](../pipeline/world_bounds.py) names the regions:
+The map grows in strips of 2048 m. [`world_bounds.py`](../pipeline/world_bounds.py) names the regions:
 
-| Region | North edge | World height | Elevation tiles | New buildings in the stored map |
-|---|---|---|---|---|
-| `current` | z = -3196 | 10240 m | 54 | |
-| `braco-corridor` | z = -5244 | 12288 m | the same 54 | 6465 |
-| `braco-do-norte` | z = -7292 | 14336 m | 60 | 3283 more, cut at z = -5720 |
+| Region | North edge | World height | Elevation tiles |
+|---|---|---|---|
+| `current` | z = -5244 | 12288 m | 54 |
+| `braco-do-norte` | z = -7292 | 14336 m | 60 |
 
 ```sh
-python3 pipeline/elevation_tiles.py braco-corridor --dry-run
+python3 pipeline/elevation_tiles.py braco-do-norte --dry-run
 ```
 
-The dry run downloads nothing. `build.py` and `dem.py` still use `current`.
+The dry run downloads nothing.
 
-## Next: the playable corridor
+## How the corridor works
 
-The first strip, from z = -3196 to z = -5244. The player leaves São Ludgero on Rodovia Daniel Bruning at (2514, -3036), passes (2164, -4292) and enters Avenida Felipe Schmidt near (1803, -4679). The strip ends at the southern part of the avenue, about 320 m before the church.
+The strip costs nothing to whoever stays in town: `jogo/north.blood` asks for `game/blood/north` when the 8 by 8 window of chunks first reaches it, about 1.7 km before z = -3196. The files of the town keep their content, their names and the number of every road, so ids like `v-1001` still point to the same place. The roads of the strip come after them, and they count for the version of the room.
 
-It is done when a car drives that route in both directions with ground, buildings, traffic and the map screen, and nothing changes south of z = -3196 except the join.
+What had to fit a world 12288 m tall:
 
-1. **Engine limits.** Two packed positions do not fit a world 12288 m tall. Both clamp without an error, so the far south would be drawn in the wrong place.
-   - `aperta_lugar` in `folhas.blood` and `lugar_` in `sombreado.blood` hold 22 bits at 400 steps per meter, which ends at 10485 m.
-   - The lamps in `noite.blood` and `lampada` in `sombreado.blood` hold 16 bits at 6 steps per meter, which ends at 10922 m.
-   - Lower the two scales and add a test at the south edge of the taller world. 288 and 4 steps per meter also fit the 14336 m of the last region.
-2. **One origin.** `Z0` = -3196 is written by hand in `mundo.blood`, `sombreado.blood`, `mapa.js`, `recovery.js`, `world.mjs`, `join_south.mjs` and `south.py`, and `hills.mjs` assumes the horizon starts at -6000. Moving `Z0` north adds four rows of chunks before the existing ones, so every chunk number goes up by 64. Give these files one source for the bounds before moving it.
-3. **Source data.** The satellite box in `sat.py` stops at z = -3503, so it needs a new download that reaches the strip. The stored streets, buildings and relief already cover it.
-4. **Build and join the strip.** In a separate checkout, set `CURRENT` in `world_bounds.py` to `braco-corridor`, which moves both the north edge and the horizon. Run `build.py`, then `banks.py`, `street_profiles.py` and `embankments.py`. Join it at the north edge with a general version of `south.py` and `join_south.mjs`, which today only join to the south. Check that height, streets, river level and curbs match at the join.
-5. **Playtest and cost.** Drive the corridor, and measure download size, memory and frame time on a weak phone before and after.
+- Positions of meshes on the GPU (`aperta_lugar` and `lugar_`): 22 bits, now at 288 steps per meter. At 400 they ended at 10485 m.
+- Lamps (`noite.blood` and `lampada`): 16 bits, now at 4 steps per meter. At 6 they ended at 10922 m.
+- The origin: `Z0` in `mundo.blood`, `MUNDO` in `sombreado.blood`, `mapa.js` and `recovery.js`. The generators read it from `world.json`.
+- The map screen had more different ground squares than its 16-bit index holds. `map.mjs` now stores equal squares once.
 
-Step 1 is a small pull request of its own and does not depend on the data. Steps 2 and 3 can run in parallel. Step 4 needs both.
+The first two also fit 14336 m. Messages between players and saves hold plain meters, so they have no limit to raise.
 
-## After the corridor
+## Adding a strip to the north
 
-The last strip brings the center, the church and the city hall. It needs a new Overture download, because the box in `overture.py` ends at z = -5720. The 10 m relief ends at z = -5913 and starts to fade out 400 m before that, so the north of the city uses the coarser elevation tiles unless the relief is extended.
+1. In `world_bounds.py`, set `current` to the new bounds. The satellite box and the elevation tiles come from there.
+2. In a copy of the repository, run `sat.py`, `build.py`, `banks.py`, `street_profiles.py` and `embankments.py` from `pipeline/raw`, then `gullies.py` on `game/data`. This builds the 8192 m window at the north end.
+3. `python3 pipeline/north.py <published game/data> <window game/data> game/data game/blood/north` joins it. It stops if a road that reached the old edge does not go on.
+4. In another copy, with the joined data, `MAP_WINDOW=north MAP_UNTIL=<old edge + 252> node pipeline/blood/skin.mjs` records the pavement of the strip. In the old game only this window has it. `node pipeline/blood/join_north.mjs <published copy> <recorded copy> .` brings it over.
+5. `world.mjs`, `ground_tiles.py`, `hills.mjs` and `map.mjs` in `pipeline/blood`, then `compila.sh`.
+6. `node --test tests/propriedades/north.test.mjs` and `node tests/blood/north.mjs` drive it.
+
+The tools and `north.blood` hold one strip, the one north of `TOWN_Z0`. For the next one, either rebuild that strip 4096 m tall, with `NORTH = 8`, or teach `north.blood` to hold two. Two is better for whoever only goes to the first.
+
+## Still missing for Braço do Norte
+
+- **Map data.** The box in `overture.py` ends at z = -5720, so the center, the church and the city hall need a new Overture download. The 10 m relief ends at z = -5913 and fades out 400 m before that. North of it the ground comes from the coarser elevation tiles, unless the relief is extended.
+- **Landmarks.** Nothing in the strip was made by hand. Its buildings have the real footprint and position, and invented walls.
+- **Street detail.** Wires, walls, signs, shop windows, planted trees and the grass along the sidewalks are recorded by `detail.mjs`, `weeds.mjs` and `verges.mjs`, which only the town has.
+- **Life.** Deliveries, shops, fixed parked cars and people with a role are all in town.

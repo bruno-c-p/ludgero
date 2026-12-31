@@ -1,5 +1,14 @@
 # Mudanças
 
+## Próxima versão
+
+**Missa das 19h**
+- No fim da tarde, a partir das 18h20, quem passeia na praça começa a ir para a Igreja Matriz. Durante a missa a praça esvazia, e às 20h o povo sai pela porta e vai para casa.
+- Quem entra na igreja contigo por perto fica em pé no corredor, cada um no seu lugar, até a missa acabar.
+
+**Polícia**
+- Policial a pé que dá de cara com um prédio contorna e continua atrás de ti, em vez de ficar parado na parede.
+
 ## 0.5.0 (30/12/2026)
 
 **Garagem de verdade**

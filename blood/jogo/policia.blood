@@ -460,15 +460,19 @@ priv fn Jogo.crew_outside(j: Jogo, v: Carrinho) -> bool {
     false
 }
 
-priv fn Jogo.let_out(mut j: Jogo, mut c: Carrinho, mut q: Motorista) {
+priv fn Jogo.let_out(mut j: Jogo, mut c: Carrinho, mut q: Motorista) -> bool {
     c.pe = if c.vf > 1.0 { -1.0 } else { 0.0 }
     c.mao = true
-    if c.rapidez() >= 2.0 { return }
-    let (s, co) = std.f32.sin_cos(c.yaw)
-    let l = (FROTA[c.tipo].hx + 0.6) * (if q.dentro % 2 == 1 { 1.0f32 } else { -1.0f32 })
-    q.dentro -= 1
-    q.waits = 0.0
-    j.novo_policial(c.x + co * l, c.z - s * l, c.y)
+    if c.rapidez() >= 2.0 { return true }
+    match j.exit_spot(c, if q.dentro % 2 == 1 { 1.0 } else { -1.0 }) {
+        .Some(p) => {
+            q.dentro -= 1
+            q.waits = 0.0
+            j.novo_policial(p[0], p[1], c.y)
+            true
+        }
+        .None => false
+    }
 }
 
 pub fn Jogo.persegue(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: f32) {
@@ -498,10 +502,7 @@ pub fn Jogo.persegue(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: f32) {
     let still = !de_carro || pv < 2.0
     let floor = if q.re > 0.0 { j.m.piso_de(c.x, c.z, c.y) } else { 1 }
     let wedged = q.re > 0.0 && d < 60.0 && (floor < 1 || floor > 3)
-    if still && (wedged || (d < 20.0 && modulo(c.vf) < 5.0) || (d < WALKS_IN && q.waits > 12.0 && modulo(c.vf) < 5.0)) {
-        j.let_out(mut c, mut q)
-        return
-    }
+    if still && (wedged || (d < 20.0 && modulo(c.vf) < 5.0) || (d < WALKS_IN && q.waits > 12.0 && modulo(c.vf) < 5.0)) && j.let_out(mut c, mut q) { return }
     if !de_carro && d < 14.0 {
         c.pe = if c.vf > 0.5 { -1.0 } else { 0.0 }
         c.mao = true
@@ -532,10 +533,7 @@ pub fn Jogo.persegue(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: f32) {
     let i = j.pol.rotas[k].pi
     while i + 1 < n && hip(j.pol.rotas[k].pts[i * 2] - c.x, j.pol.rotas[k].pts[i * 2 + 1] - c.z) < 7.0 + modulo(c.vf) * 0.45 { i += 1 }
     j.pol.rotas[k].pi = i
-    if still && i + 1 >= n && d < WALKS_IN && hip(j.pol.rotas[k].pts[i * 2] - c.x, j.pol.rotas[k].pts[i * 2 + 1] - c.z) < 9.0 {
-        j.let_out(mut c, mut q)
-        return
-    }
+    if still && i + 1 >= n && d < WALKS_IN && hip(j.pol.rotas[k].pts[i * 2] - c.x, j.pol.rotas[k].pts[i * 2 + 1] - c.z) < 9.0 && j.let_out(mut c, mut q) { return }
     let a = std.num.min(i + 4, n - 1)
     let o = if i > 0 { i - 1 } else { 0 }
     let px = j.pol.rotas[k].pts[i * 2]

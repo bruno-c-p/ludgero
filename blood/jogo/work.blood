@@ -286,7 +286,8 @@ pub fn Jogo.step_work(mut j: Jogo, dt: f32) {
         j.end_work("Largaste o veículo. Serviço encerrado.")
         return
     }
-    let feel = j.feel(c, dt)
+    let felt = j.feel(c, dt)
+    let feel = if j.at_the_wheel(i) { felt } else { Feel {} }
     match j.work.trade {
         .Trucker => j.step_freight(i, feel, dt)
         .Taxi => j.step_taxi(i, feel, dt)

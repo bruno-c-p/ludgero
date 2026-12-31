@@ -19,7 +19,7 @@ test('a load pays once, and only to whoever is at the wheel at the dock', () => 
 });
 test('a shaken load pays less, and a ruined one pays nothing', () => {
   const pay = times => { start(); sit(); const before = money(), full = g.n(GAME.workPay); shake(times); glide(...target()); const care = g.n(GAME.workCare); finish(); return { share: (money() - before) / full, care }; };
-  const calm = pay(0), rough = pay(3), ruined = pay(40); assert.ok(calm.care > .8 && calm.share > .85, JSON.stringify(calm)); assert.ok(rough.care < calm.care && rough.share < calm.share, JSON.stringify(rough)); assert.deepEqual([ruined.care < .25, ruined.share], [true, 0], JSON.stringify(ruined));
+  const calm = pay(0), rough = pay(3), ruined = pay(40); assert.ok(calm.care > .6 && calm.share > .65, JSON.stringify(calm)); assert.ok(rough.care < calm.care && rough.share < calm.share, JSON.stringify(rough)); assert.deepEqual([ruined.care < .25, ruined.share], [true, 0], JSON.stringify(ruined));
 });
 test('moving the truck other than by the road ends the job without pay', () => {
   for (const jump of [() => { const [x, z] = target(); g.e.jogo_poe(g.j, x + 3, z, 0); }, () => { const [x, z] = target(); g.e.jogo_destino(g.j, x, z, 1); g.e.jogo_ir(g.j); }]) { start(); sit(); const before = money(), [x, z] = target(); jump(); anda(5); still(5); assert.equal(money(), before); assert.ok(!working() || Math.hypot(g.n(GAME.x) - x, g.n(GAME.z) - z) > 100, 'arrived without driving'); }

@@ -7,8 +7,7 @@ const CALL_FAR: f32 = 1500.0
 const CALL_LONGEST: f32 = 2600.0
 const BREAKS_DOWN: f32 = 260.0
 const HEAD_START: f32 = 150.0
-const HOOK_SIDE: f32 = 4.2
-const HOOK_GAP: f32 = 7.0
+const HOOK_REACH: f32 = 13.0
 const YARD_REACH: f32 = 16.0
 const ROOM_TO_PASS: f32 = 7.3
 const WAITS_BEHIND: f32 = 5.0
@@ -200,7 +199,7 @@ pub fn Jogo.step_tow(mut j: Jogo, i: u64, feel: Feel, dt: f32) {
         j.avisa("Levaram o carro antes de ti. Espera outro chamado.")
         return
     }
-    if j.work.call.stage == .Going && j.work.call.t > TOO_LATE {
+    if j.work.call.stage == .Going && j.work.call.t > (if j.work.call.real { TOO_LATE } else { TOO_LATE * 2.0 }) {
         j.drop_call()
         j.avisa("Demorou. Mandaram outro guincho.")
         return
@@ -217,13 +216,12 @@ pub fn Jogo.step_tow(mut j: Jogo, i: u64, feel: Feel, dt: f32) {
             let (sn, co) = std.f32.sin_cos(c.yaw)
             let (dx, dz) = (v.x - c.x, v.z - c.z)
             let behind = 0.0f32 - (dx * sn + dz * co) - FROTA[TOW_TRUCK].hz - FROTA[v.tipo].hz
-            let aside = modulo(dx * co - dz * sn)
             let near = hip(dx, dz) < 20.0
             let either_end = j.work.call.real && hip(dx, dz) < FROTA[TOW_TRUCK].hz + FROTA[v.tipo].hz + 3.0
-            let lined = either_end || near && behind > -1.5 && behind < HOOK_GAP && aside < HOOK_SIDE
+            let lined = either_end || behind > -1.5 && hip(dx, dz) < HOOK_REACH
             let blocked = near && j.car_between(i, w)
             j.work.hold = if lined && still && !blocked { j.work.hold + dt } else { 0.0 }
-            hint = if !near { "" } else if lined && blocked { "Tem carro no meio" } else if lined { "Segura aí..." } else if j.work.call.real { "Encosta no carro batido" } else if behind < -1.5 { "Passa e para na frente dele" } else if aside >= HOOK_SIDE { "Alinha a traseira com o carro" } else { "Chega de ré mais perto" }
+            hint = if !near { "" } else if lined && blocked { "Tem carro no meio" } else if lined { "Segura aí..." } else if j.work.call.real { "Encosta no carro batido" } else if behind < -1.5 { "Passa e para na frente dele" } else { "Chega de ré mais perto" }
             if j.work.hold > 1.0 {
                 j.hook_up(w, i)
                 j.work.hold = 0.0

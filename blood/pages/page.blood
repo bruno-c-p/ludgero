@@ -1,0 +1,90 @@
+namespace pages
+
+priv const WORDMARK: str = "M0 0V-688H247V-189H693V0ZM1160 12Q1018 12 925 -28Q832 -67 786 -144Q740 -220 740 -331V-688H987V-342Q987 -256 1032 -208Q1078 -160 1160 -160Q1243 -160 1288 -208Q1334 -256 1334 -342V-688H1581V-331Q1581 -220 1535 -144Q1489 -67 1396 -28Q1302 12 1160 12ZM1707 0V-688H2107Q2235 -688 2328 -648Q2421 -608 2471 -531Q2521 -454 2521 -344Q2521 -234 2471 -157Q2421 -80 2328 -40Q2235 0 2107 0ZM1954 -171H2092Q2133 -171 2165 -183Q2197 -195 2220 -216Q2243 -238 2255 -268Q2267 -297 2267 -333V-357Q2267 -393 2255 -422Q2243 -451 2220 -472Q2197 -494 2165 -506Q2133 -517 2092 -517H1954ZM3000 12Q2791 12 2686 -76Q2581 -164 2581 -344Q2581 -462 2636 -541Q2692 -620 2797 -660Q2902 -700 3050 -700Q3138 -700 3216 -684Q3293 -667 3352 -634Q3412 -602 3446 -553Q3479 -504 3479 -439H3239Q3239 -460 3225 -477Q3211 -494 3186 -506Q3161 -517 3129 -523Q3097 -529 3061 -529Q3004 -529 2962 -518Q2919 -506 2890 -484Q2862 -461 2848 -429Q2834 -397 2834 -356V-332Q2834 -273 2858 -234Q2881 -196 2928 -178Q2975 -159 3046 -159Q3097 -159 3141 -168Q3185 -177 3212 -196Q3238 -214 3238 -240V-244H3029V-384H3480V0H3340L3318 -76Q3278 -47 3230 -27Q3182 -7 3125 2Q3068 12 3000 12ZM3600 0V-688H4335V-517H3848V-428H4268V-266H3848V-171H4343V0ZM4440 0V-688H5036Q5113 -688 5164 -656Q5216 -624 5242 -572Q5268 -520 5268 -460Q5268 -391 5238 -338Q5207 -284 5148 -252L5284 0H5005L4901 -215H4687V0ZM4687 -386H4949Q4977 -386 4996 -404Q5015 -421 5015 -452Q5015 -473 5006 -488Q4997 -502 4982 -510Q4968 -517 4949 -517H4687ZM5773 12Q5632 12 5529 -31Q5426 -74 5370 -154Q5314 -233 5314 -344Q5314 -455 5370 -535Q5426 -615 5529 -658Q5632 -700 5773 -700Q5915 -700 6018 -658Q6120 -615 6176 -535Q6232 -455 6232 -344Q6232 -233 6176 -154Q6120 -74 6018 -31Q5915 12 5773 12ZM5773 -159Q5820 -159 5858 -172Q5896 -184 5923 -208Q5950 -231 5964 -263Q5978 -295 5978 -333V-357Q5978 -395 5964 -426Q5950 -458 5923 -481Q5896 -504 5858 -516Q5820 -529 5773 -529Q5726 -529 5688 -516Q5650 -504 5623 -481Q5596 -458 5582 -426Q5568 -395 5568 -357V-333Q5568 -295 5582 -263Q5596 -231 5623 -208Q5650 -184 5688 -172Q5726 -159 5773 -159Z"
+priv const ADDRESS: str = "https://ludgero.bruno-cardozo-pereira.workers.dev"
+
+pub fn escape(text: str) -> str { text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;") }
+
+priv fn play(place: str) -> str { "<a class=\"play $place\" href=\"blood/\">Jogar</a>" }
+
+priv fn photo(folder: str, name: str, alt: str, sizes: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let large = measure(folder, name)?
+    let small = measure(folder, "$name-small")?
+    "<img src=\"site/$name.webp\" srcset=\"site/$name-small.webp ${small.width}w, site/$name.webp ${large.width}w\" sizes=\"$sizes\" width=\"${large.width}\" height=\"${large.height}\" alt=\"${escape(alt)}\" loading=\"lazy\" decoding=\"async\">"
+}
+
+priv fn source(media: str, name: str) -> str { "<source media=\"$media\" srcset=\"site/$name.webp\">\n" }
+
+priv fn hero(folder: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let size = measure(folder, "square")?
+    let night = source("(prefers-color-scheme:dark) and (max-aspect-ratio:1/1)", "night-tall")
+    let night_wide = source("(prefers-color-scheme:dark)", "night")
+    let day = source("(max-aspect-ratio:1/1)", "square-tall")
+    std.text.join([
+        "<header class=\"hero\">\n<picture>\n",
+        night, night_wide, day,
+        "<img src=\"site/square.webp\" width=\"${size.width}\" height=\"${size.height}\" alt=\"A praça de São Ludgero vista do alto, com a Igreja Matriz, a torre e os morros atrás\" fetchpriority=\"high\">\n</picture>\n<div class=\"sky\">\n",
+        "<svg class=\"wordmark\" viewBox=\"0 -700 6474 712\" role=\"img\" aria-label=\"Ludgero\"><path d=\"$WORDMARK\"/><circle cx=\"6382\" cy=\"-596\" r=\"92\" fill=\"#ef4a36\"/><circle cx=\"6382\" cy=\"-338\" r=\"92\" fill=\"#f6b93b\"/><circle cx=\"6382\" cy=\"-80\" r=\"92\" fill=\"#35c46f\"/></svg>\n",
+        "<h1>Vem morar em São\u{a0}Ludgero sem sair de casa</h1>\n",
+        "<p>Um jogo de roleplay na cidade de verdade, no sul de Santa Catarina. Abre no navegador do computador ou do celular, de graça e sem instalar nada.</p>\n",
+        "${play("first")}\n</div>\n</header>\n",
+    ], "")
+}
+
+priv fn day(folder: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let html = "<section class=\"day\" aria-labelledby=\"day\">\n<div class=\"words\">\n<h2 id=\"day\">A cidade tem horário</h2>\n<p>O relógio do jogo anda e a cidade anda junto. Um dia por lá é mais ou menos assim.</p>\n</div>\n<ol>\n"
+    for m in moments() {
+        let (name, sizes) = match m.span {
+            .Wide => ("wide", "(min-width:60rem) 58vw, 100vw")
+            .Narrow => ("narrow", "(min-width:60rem) 36vw, 100vw")
+            .Half => ("half", "(min-width:60rem) 47vw, 100vw")
+        }
+        html.push("<li class=\"$name\">\n${photo(folder, m.photo, m.alt, sizes)?}\n<div><p class=\"hour\">${m.hour}</p>\n<h3>${escape(m.title)}</h3>\n<p>${escape(m.text)}</p></div>\n</li>\n")
+    }
+    html.push("</ol>\n<p class=\"note\">Por enquanto, os serviços de caminhão, guincho e táxi são de quando tu joga sozinho.</p>\n</section>\n")
+    html
+}
+
+priv fn feature(folder: str, id: str, name: str, alt: str, title: str, paragraphs: Vec<str>) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let html = "<section class=\"$id\" aria-labelledby=\"$id\">\n${photo(folder, name, alt, "100vw")?}\n<div class=\"words\">\n<h2 id=\"$id\">${escape(title)}</h2>\n"
+    for p in paragraphs { html.push("<p>${escape(p)}</p>\n") }
+    html.push("</div>\n</section>\n")
+    html
+}
+
+priv fn head() -> str {
+    std.text.join([
+        "<!DOCTYPE html>\n<html lang=\"pt-BR\"><head><meta charset=\"utf-8\">\n<script>$FORWARD</script>\n<title>$TITLE</title>\n",
+        "<meta name=\"description\" content=\"$DESCRIPTION\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n<meta name=\"color-scheme\" content=\"light dark\">\n",
+        "<meta name=\"theme-color\" content=\"#f4eee1\" media=\"(prefers-color-scheme:light)\"><meta name=\"theme-color\" content=\"#0d0f11\" media=\"(prefers-color-scheme:dark)\">\n",
+        "<meta property=\"og:type\" content=\"website\"><meta property=\"og:locale\" content=\"pt_BR\"><meta property=\"og:site_name\" content=\"Ludgero\">\n<meta property=\"og:title\" content=\"$TITLE\"><meta property=\"og:description\" content=\"$DESCRIPTION\">\n",
+        "<meta property=\"og:image\" content=\"$ADDRESS/site/social.jpg\"><meta property=\"og:image:width\" content=\"1200\"><meta property=\"og:image:height\" content=\"630\"><meta property=\"og:image:alt\" content=\"A praça e a Igreja Matriz de São Ludgero dentro do jogo\">\n<meta name=\"twitter:card\" content=\"summary_large_image\">\n",
+        "<link rel=\"icon\" href=\"site/icon.svg\" type=\"image/svg+xml\"><link rel=\"icon\" href=\"img/icone-192.png\" sizes=\"192x192\"><link rel=\"apple-touch-icon\" href=\"img/icone-ios.png\"><link rel=\"manifest\" href=\"manifest.webmanifest\">\n<link rel=\"preload\" href=\"fonts/archivo.woff2\" as=\"font\" type=\"font/woff2\" crossorigin>\n<style>\n$STYLE</style></head>\n",
+    ], "")
+}
+
+pub fn page(folder: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let list = "<section class=\"devices\" aria-labelledby=\"devices\">\n<h2 id=\"devices\">Onde dá pra jogar</h2>\n<dl>\n"
+    for d in devices() { list.push("<div><dt>${escape(d.name)}</dt><dd>${escape(d.text)}</dd></div>\n") }
+    list.push("</dl>\n</section>\n")
+    std.text.join([
+        head(), "<body>\n", hero(folder)?, "<main>\n",
+        "<section class=\"role\" aria-labelledby=\"role\">\n<h2 id=\"role\">Aqui ninguém te dá missão</h2>\n<div>\n<p>Não tem história pra seguir nem final pra chegar. Tu escolhe quem vai ser, sai pela praça e resolve o teu dia.</p>\n<p>Pega um serviço, junta um dinheiro, compra um carro, treina na academia da praça. Ou só dá uma volta e vê quem está por ali.</p>\n</div>\n</section>\n",
+        day(folder)?,
+        feature(folder, "room", "room", "Sala cheia na praça: 32 jogadores com o nome em cima da cabeça, na frente da Igreja Matriz", "Chama a turma, cabem 32", [
+            "Cria uma sala e manda o link: quem abrir cai na mesma cidade que tu. Dá pra se ver a pé, no carro e de carona, com a mesma hora e a mesma chuva pra todo mundo.",
+            "A sala nasce privada. Se quiser movimento, deixa ela pública ou entra numa das que já estão abertas.",
+        ])?,
+        feature(folder, "garage", "garage", "Tela da oficina com um Fusca vermelho e as opções de altura, rodas, pintura, vidro, neon, motor, aerofólio e som", "Junta dinheiro e compra o teu", [
+            "São 72 veículos, de motinha elétrica a caminhão, e cada um dirige do seu jeito. O que tu compra fica na garagem com tudo que tu mexer: altura, roda, pintura, neon, som.",
+            "Bateu, o amassado fica até tu pagar o conserto. Enjoou, vende e pega outro.",
+        ])?,
+        feature(folder, "town", "hill", "São Ludgero vista do alto, com os prédios do centro, o rio e os morros em volta", "É a cidade mesmo", [
+            "Rua, prédio, rio e morro vêm do mapa e do relevo de verdade. São 8 km de leste a oeste e 12 km de norte a sul, com estrada até a entrada de Braço do Norte.",
+            "Em volta da praça as fachadas foram feitas olhando as de lá. No resto da cidade a casa está no lugar certo, mas a frente dela é inventada.",
+        ])?,
+        list,
+        "<section class=\"last\" aria-labelledby=\"last\">\n<h2 id=\"last\">A praça tá ali, é só chegar</h2>\n${play("again")}\n</section>\n</main>\n",
+        "<footer>\n<p>Projeto de fã, sem ligação com a prefeitura nem com empresa nenhuma. Todas as imagens desta página são do próprio jogo.</p>\n<p>Mapa: © colaboradores do <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> (ODbL) e <a href=\"https://overturemaps.org\">Overture Maps Foundation</a>. Os outros créditos estão no jogo, em Ajuda.</p>\n</footer>\n</body></html>\n",
+    ], "")
+}

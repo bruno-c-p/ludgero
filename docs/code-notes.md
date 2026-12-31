@@ -38,7 +38,8 @@ The code has no comments ([CONTRIBUTING.md](../CONTRIBUTING.md#no-comments)). Th
 - **`telemetry.js`**: JSON fields, error codes, SQL names, routes and `guarda` and `resumo` stay in Portuguese. The page, stored data, or an object running another version during a deploy depends on them. `Telemetria` is the name of the deployed class.
 - **`ambiente.js`** in `servidor/src` exists because `tests/blood/ambiente.mjs` imports that name.
 - **`wrangler.jsonc`**: only the paths in `run_worker_first` reach the code. The rest is static files, which are free. The free plan only has Durable Objects with SQLite.
-- **`game/_headers`**: a year of cache is only for what `rede.js` checks by hash. The page, `.js` and `.css` stay out, because nobody checks them and an old one would stay on the device for a year.
+- **`game/_headers`**: a year of cache is only for what `rede.js` checks by hash. The page, `.js` and `.css` stay out, because nobody checks them and an old one would stay on the device for a year. The photos in `/site/` have no hash in the address, so they get one day.
+- **`game/index.html`**: the script at the top runs before anything is drawn and forwards to `/blood/` any address with a parameter that is not a campaign tag, or with `#mudanca=`. Room invites and the page at the old address depend on it.
 
 ## Pipeline
 

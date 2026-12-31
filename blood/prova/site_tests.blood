@@ -1,0 +1,8 @@
+namespace prova
+
+test "the committed site is what blood/site writes: run blood run in blood/site and commit game/index.html and game/site" {
+    provide { std.sys.Host } {
+        let folder = pages.game_folder()?
+        for f in pages.files(folder)? { assert std.sys.Fs.read_text("$folder/${f.name}")? == f.text }
+    }
+}

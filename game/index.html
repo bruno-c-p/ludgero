@@ -1,7 +1,185 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><script>location.replace("blood/"+location.search+location.hash)</script><title>Ludgero</title>
-<meta name="claude:search" content="Jogo 3D de mundo aberto no navegador que recria São Ludgero, Santa Catarina, com ruas, prédios, rio e relevo reais. Dá pra andar, dirigir e explorar a cidade.">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0d0f11">
-<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./img/icone-192.png"><link rel="apple-touch-icon" href="./img/icone-ios.png">
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0d0f11;font:600 20px Arial,sans-serif}a{color:#fff}</style></head>
-<body><a href="blood/">Abrir o Ludgero</a></body></html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<script>(function(l,k){if(l.hash.indexOf('#mudanca=')===0||k.some(function(n){return !/^(utm_\w+|fbclid|gclid|igshid|ref)$/.test(n)}))l.replace('blood/'+l.search+l.hash)})(location,Array.from(new URLSearchParams(location.search).keys()))</script>
+<title>Ludgero: roleplay em São Ludgero, direto no navegador</title>
+<meta name="description" content="Jogo de roleplay na cidade de São Ludgero, Santa Catarina, refeita do mapa de verdade. Trabalha, dirige e junta até 32 pessoas na mesma sala. Abre no navegador do computador ou do celular, de graça e sem instalar nada.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4eee1" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0d0f11" media="(prefers-color-scheme:dark)">
+<meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:site_name" content="Ludgero">
+<meta property="og:title" content="Ludgero: roleplay em São Ludgero, direto no navegador"><meta property="og:description" content="Jogo de roleplay na cidade de São Ludgero, Santa Catarina, refeita do mapa de verdade. Trabalha, dirige e junta até 32 pessoas na mesma sala. Abre no navegador do computador ou do celular, de graça e sem instalar nada.">
+<meta property="og:image" content="https://ludgero.bruno-cardozo-pereira.workers.dev/site/social.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A praça e a Igreja Matriz de São Ludgero dentro do jogo">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="site/icon.svg" type="image/svg+xml"><link rel="icon" href="img/icone-192.png" sizes="192x192"><link rel="apple-touch-icon" href="img/icone-ios.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:400 900;font-stretch:75% 125%;font-display:swap}
+:root{--ground:#f4eee1;--ink:#16191c;--soft:#51565a;--line:#d5ccba;--green:#35c46f;--on-green:#08210f;--brick:#a8391f;--gap:clamp(1.25rem,4vw,4rem);--hex:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+@media (prefers-color-scheme:dark){:root{--ground:#0d0f11;--ink:#f4eee1;--soft:#b3b0a6;--line:#2c3135;--brick:#f0a07f}}
+*{box-sizing:border-box;margin:0}
+html{background:var(--ground);color:var(--ink);font:400 1.0625rem/1.6 Archivo,Arial,sans-serif;-webkit-text-size-adjust:100%}
+img{display:block;width:100%;height:auto}
+h1,h2,h3{font-weight:900;font-stretch:118%;line-height:1.02;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(1.9rem,4.6vw,3.9rem)}
+h3{font-size:1.35rem;font-stretch:112%;line-height:1.15;letter-spacing:-.01em}
+p{text-wrap:pretty}
+a{color:inherit;text-underline-offset:.2em}
+:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+.hero{position:relative;height:100vh;height:100svh;min-height:34rem;max-height:70rem;overflow:hidden}
+.hero img{position:absolute;inset:0;height:100%;object-fit:cover;object-position:50% 100%}
+.sky{position:relative;height:100%;padding:clamp(1.25rem,3.4vw,3rem) var(--gap);background:linear-gradient(180deg,rgba(226,235,241,.82),rgba(226,235,241,.6) 38%,rgba(226,235,241,0) 62%);color:#101316}
+.wordmark{display:block;width:clamp(9rem,15vw,14rem);fill:currentColor;overflow:visible}
+h1{max-width:27ch;margin-top:clamp(1.5rem,6svh,4rem);font-size:clamp(2.1rem,4.9vw,5rem)}
+.sky p{max-width:42rem;margin-top:1rem;font-size:clamp(1.05rem,1.4vw,1.25rem);font-weight:500;line-height:1.45}
+.sky .play{margin-top:1.5rem}
+.play{display:inline-block;min-width:11rem;padding:.95rem 2.4rem;background:var(--green);color:var(--on-green);font-size:1.3rem;font-weight:900;font-stretch:118%;line-height:1;text-align:center;text-decoration:none;clip-path:polygon(1rem 0,calc(100% - 1rem) 0,100% 50%,calc(100% - 1rem) 100%,1rem 100%,0 50%);transition:background-color .15s}
+.play:hover{background:#4fdc88}
+.play:active{background:#2bab5e}
+.play:focus-visible{outline:0;background:var(--ink);color:var(--ground)}
+.sky .play:focus-visible{background:#101316;color:#fff}
+@media (prefers-color-scheme:dark){.sky{background:linear-gradient(180deg,rgba(9,12,24,.62),rgba(9,12,24,.35) 40%,rgba(9,12,24,0) 65%);color:#f4eee1}.sky .play:focus-visible{background:#f4eee1;color:#101316}}
+section{padding:clamp(4rem,9vw,8.5rem) var(--gap) 0}
+.words{max-width:41rem}
+.words p,.role p{margin-top:1.1rem}
+.role{display:grid;gap:0 var(--gap)}
+.role p:first-child{font-size:clamp(1.2rem,1.9vw,1.5rem);line-height:1.45}
+.day ol{display:grid;gap:clamp(2.75rem,5vw,4.5rem) clamp(1.25rem,2.6vw,2.5rem);margin-top:clamp(2rem,4vw,3.5rem);padding:0;list-style:none}
+.day li{display:grid;align-content:start}
+.day img{aspect-ratio:16/10;object-fit:cover}
+.day li div{display:grid;grid-template-columns:auto 1fr;column-gap:1.1rem;padding-top:0}
+.hour{grid-row:1/3;display:grid;place-items:center;width:5.4rem;height:4.7rem;margin-top:-1.5rem;background:var(--ink);color:var(--ground);font-size:1.45rem;font-weight:900;font-stretch:100%;font-variant-numeric:tabular-nums;clip-path:var(--hex);position:relative}
+.day h3{margin-top:.95rem}
+.day li p:last-child{max-width:36rem;margin-top:.45rem;color:var(--soft)}
+.note{max-width:41rem;margin-top:2.75rem;padding-top:1.1rem;border-top:1px solid var(--line);color:var(--soft)}
+.room,.town{padding-left:0;padding-right:0}
+.room .words,.town .words{margin:clamp(1.75rem,3.5vw,3rem) var(--gap) 0}
+.room img,.town img{object-fit:cover}.room img{aspect-ratio:16/9;object-position:50% 0}.town img{aspect-ratio:4/3}
+.garage{display:grid;gap:1.75rem var(--gap)}
+.devices dl{margin-top:clamp(1.5rem,3vw,2.5rem);border-bottom:1px solid var(--line)}
+.devices dl div{display:grid;gap:.1rem var(--gap);padding:1.05rem 0;border-top:1px solid var(--line)}
+dt{font-weight:800;font-stretch:110%}
+dd{margin:0;color:var(--soft)}
+.last{padding-bottom:clamp(4rem,9vw,8.5rem)}
+.last .play{margin-top:2rem}
+footer{padding:1.75rem var(--gap) 2.5rem;border-top:1px solid var(--line);color:var(--soft);font-size:.9375rem}
+footer p{max-width:52rem}
+footer p+p{margin-top:.6rem}
+@media (min-width:60rem){.role{grid-template-columns:1fr 1fr;align-items:start}.role p:first-child{margin-top:.2rem}
+.day ol{grid-template-columns:repeat(12,1fr)}.wide{grid-column:span 7}.narrow{grid-column:span 5}.half{grid-column:span 6}.wide img,.narrow img{aspect-ratio:auto;height:34vw}
+.room img{aspect-ratio:2/1}.town img{aspect-ratio:21/9}.room .words,.town .words{display:grid;grid-template-columns:1fr 1fr;gap:0 var(--gap);max-width:none}.room h2,.town h2{grid-row:1/3}.room p:nth-of-type(1),.town p:nth-of-type(1){margin-top:.2rem}
+.garage{grid-template-columns:3fr 2fr;align-items:center}.devices{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}.devices dl{margin-top:.4rem}.devices dl div{grid-template-columns:9rem 1fr}}
+@media (max-aspect-ratio:1/1){.hero{max-height:56rem}.sky{background:linear-gradient(180deg,rgba(226,235,241,.86),rgba(226,235,241,.62) 46%,rgba(226,235,241,0) 66%)}}
+@media (max-aspect-ratio:1/1) and (prefers-color-scheme:dark){.sky{background:linear-gradient(180deg,rgba(9,12,24,.55),rgba(9,12,24,.35) 46%,rgba(9,12,24,0) 66%)}}
+@media (prefers-reduced-motion:reduce){.play{transition:none}}
+</style></head>
+<body>
+<header class="hero">
+<picture>
+<source media="(prefers-color-scheme:dark) and (max-aspect-ratio:1/1)" srcset="site/night-tall.webp">
+<source media="(prefers-color-scheme:dark)" srcset="site/night.webp">
+<source media="(max-aspect-ratio:1/1)" srcset="site/square-tall.webp">
+<img src="site/square.webp" width="1600" height="900" alt="A praça de São Ludgero vista do alto, com a Igreja Matriz, a torre e os morros atrás" fetchpriority="high">
+</picture>
+<div class="sky">
+<svg class="wordmark" viewBox="0 -700 6474 712" role="img" aria-label="Ludgero"><path d="M0 0V-688H247V-189H693V0ZM1160 12Q1018 12 925 -28Q832 -67 786 -144Q740 -220 740 -331V-688H987V-342Q987 -256 1032 -208Q1078 -160 1160 -160Q1243 -160 1288 -208Q1334 -256 1334 -342V-688H1581V-331Q1581 -220 1535 -144Q1489 -67 1396 -28Q1302 12 1160 12ZM1707 0V-688H2107Q2235 -688 2328 -648Q2421 -608 2471 -531Q2521 -454 2521 -344Q2521 -234 2471 -157Q2421 -80 2328 -40Q2235 0 2107 0ZM1954 -171H2092Q2133 -171 2165 -183Q2197 -195 2220 -216Q2243 -238 2255 -268Q2267 -297 2267 -333V-357Q2267 -393 2255 -422Q2243 -451 2220 -472Q2197 -494 2165 -506Q2133 -517 2092 -517H1954ZM3000 12Q2791 12 2686 -76Q2581 -164 2581 -344Q2581 -462 2636 -541Q2692 -620 2797 -660Q2902 -700 3050 -700Q3138 -700 3216 -684Q3293 -667 3352 -634Q3412 -602 3446 -553Q3479 -504 3479 -439H3239Q3239 -460 3225 -477Q3211 -494 3186 -506Q3161 -517 3129 -523Q3097 -529 3061 -529Q3004 -529 2962 -518Q2919 -506 2890 -484Q2862 -461 2848 -429Q2834 -397 2834 -356V-332Q2834 -273 2858 -234Q2881 -196 2928 -178Q2975 -159 3046 -159Q3097 -159 3141 -168Q3185 -177 3212 -196Q3238 -214 3238 -240V-244H3029V-384H3480V0H3340L3318 -76Q3278 -47 3230 -27Q3182 -7 3125 2Q3068 12 3000 12ZM3600 0V-688H4335V-517H3848V-428H4268V-266H3848V-171H4343V0ZM4440 0V-688H5036Q5113 -688 5164 -656Q5216 -624 5242 -572Q5268 -520 5268 -460Q5268 -391 5238 -338Q5207 -284 5148 -252L5284 0H5005L4901 -215H4687V0ZM4687 -386H4949Q4977 -386 4996 -404Q5015 -421 5015 -452Q5015 -473 5006 -488Q4997 -502 4982 -510Q4968 -517 4949 -517H4687ZM5773 12Q5632 12 5529 -31Q5426 -74 5370 -154Q5314 -233 5314 -344Q5314 -455 5370 -535Q5426 -615 5529 -658Q5632 -700 5773 -700Q5915 -700 6018 -658Q6120 -615 6176 -535Q6232 -455 6232 -344Q6232 -233 6176 -154Q6120 -74 6018 -31Q5915 12 5773 12ZM5773 -159Q5820 -159 5858 -172Q5896 -184 5923 -208Q5950 -231 5964 -263Q5978 -295 5978 -333V-357Q5978 -395 5964 -426Q5950 -458 5923 -481Q5896 -504 5858 -516Q5820 -529 5773 -529Q5726 -529 5688 -516Q5650 -504 5623 -481Q5596 -458 5582 -426Q5568 -395 5568 -357V-333Q5568 -295 5582 -263Q5596 -231 5623 -208Q5650 -184 5688 -172Q5726 -159 5773 -159Z"/><circle cx="6382" cy="-596" r="92" fill="#ef4a36"/><circle cx="6382" cy="-338" r="92" fill="#f6b93b"/><circle cx="6382" cy="-80" r="92" fill="#35c46f"/></svg>
+<h1>Vem morar em São Ludgero sem sair de casa</h1>
+<p>Um jogo de roleplay na cidade de verdade, no sul de Santa Catarina. Abre no navegador do computador ou do celular, de graça e sem instalar nada.</p>
+<a class="play first" href="blood/">Jogar</a>
+</div>
+</header>
+<main>
+<section class="role" aria-labelledby="role">
+<h2 id="role">Aqui ninguém te dá missão</h2>
+<div>
+<p>Não tem história pra seguir nem final pra chegar. Tu escolhe quem vai ser, sai pela praça e resolve o teu dia.</p>
+<p>Pega um serviço, junta um dinheiro, compra um carro, treina na academia da praça. Ou só dá uma volta e vê quem está por ali.</p>
+</div>
+</section>
+<section class="day" aria-labelledby="day">
+<div class="words">
+<h2 id="day">A cidade tem horário</h2>
+<p>O relógio do jogo anda e a cidade anda junto. Um dia por lá é mais ou menos assim.</p>
+</div>
+<ol>
+<li class="wide">
+<img src="site/truck.webp" srcset="site/truck-small.webp 800w, site/truck.webp 1600w" sizes="(min-width:60rem) 58vw, 100vw" width="1600" height="900" alt="Caminhão-baú branco parado na rua, com sol baixo da manhã e sombra de árvore no asfalto" loading="lazy" decoding="async">
+<div><p class="hour">7h</p>
+<h3>O primeiro frete</h3>
+<p>A expedição das firmas abre às 6h. Tu pega a carga, a firma empresta o caminhão e o resto é contigo. Freada forte, curva rápida e batida estragam a carga, e carga estragada paga menos.</p></div>
+</li>
+<li class="narrow">
+<img src="site/tow.webp" srcset="site/tow-small.webp 800w, site/tow.webp 1600w" sizes="(min-width:60rem) 36vw, 100vw" width="1600" height="900" alt="Guincho amarelo de prancha encostado na calçada, com céu azul" loading="lazy" decoding="async">
+<div><p class="hour">10h</p>
+<h3>Chamado no rádio</h3>
+<p>Carro quebrado ou batido, o guincho vai buscar. Para na frente dele, espera subir na prancha e leva pra oficina.</p></div>
+</li>
+<li class="half">
+<img src="site/noon.webp" srcset="site/noon-small.webp 800w, site/noon.webp 1600w" sizes="(min-width:60rem) 47vw, 100vw" width="1600" height="900" alt="Avenida ao lado da praça ao meio-dia, com gente na calçada, bicicleta na faixa e a torre da igreja ao fundo" loading="lazy" decoding="async">
+<div><p class="hour">12h</p>
+<h3>Meio-dia</h3>
+<p>Enche o restaurante, e os pais esperam no portão da escola. Quem faz entrega de moto não para: comida quente e no prazo rende gorjeta.</p></div>
+</li>
+<li class="half">
+<img src="site/rain.webp" srcset="site/rain-small.webp 800w, site/rain.webp 1600w" sizes="(min-width:60rem) 47vw, 100vw" width="1600" height="900" alt="Fusca amarelo andando na avenida molhada, com o reflexo dele no asfalto" loading="lazy" decoding="async">
+<div><p class="hour">15h</p>
+<h3>Choveu</h3>
+<p>No primeiro minuto o asfalto já fica liso. O carro freia mais longe e segura menos na curva, o Fusca solta a traseira, e estrada de chão vira barro.</p></div>
+</li>
+<li class="narrow">
+<img src="site/mass.webp" srcset="site/mass-small.webp 800w, site/mass.webp 1600w" sizes="(min-width:60rem) 36vw, 100vw" width="1600" height="900" alt="Igreja Matriz e a torre no fim do dia, com céu roxo e gente conversando na praça" loading="lazy" decoding="async">
+<div><p class="hour">20h</p>
+<h3>Acabou a missa</h3>
+<p>O povo sai pela porta da Matriz e vai pra casa. As lojas baixam a porta de aço e as janelas vão se apagando.</p></div>
+</li>
+<li class="wide">
+<img src="site/taxi.webp" srcset="site/taxi-small.webp 800w, site/taxi.webp 1600w" sizes="(min-width:60rem) 58vw, 100vw" width="1600" height="900" alt="Táxi branco e um Fusca laranja no ponto da praça à noite, com os postes acesos" loading="lazy" decoding="async">
+<div><p class="hour">22h</p>
+<h3>Táxi na praça</h3>
+<p>Alguém acena na calçada, entra e diz pra onde vai. Quem leva ligeiro e sem susto ganha gorjeta. Quando os bares fecham, sobe gente que tomou umas.</p></div>
+</li>
+</ol>
+<p class="note">Por enquanto, os serviços de caminhão, guincho e táxi são de quando tu joga sozinho.</p>
+</section>
+<section class="room" aria-labelledby="room">
+<img src="site/room.webp" srcset="site/room-small.webp 800w, site/room.webp 1600w" sizes="100vw" width="1600" height="900" alt="Sala cheia na praça: 32 jogadores com o nome em cima da cabeça, na frente da Igreja Matriz" loading="lazy" decoding="async">
+<div class="words">
+<h2 id="room">Chama a turma, cabem 32</h2>
+<p>Cria uma sala e manda o link: quem abrir cai na mesma cidade que tu. Dá pra se ver a pé, no carro e de carona, com a mesma hora e a mesma chuva pra todo mundo.</p>
+<p>A sala nasce privada. Se quiser movimento, deixa ela pública ou entra numa das que já estão abertas.</p>
+</div>
+</section>
+<section class="garage" aria-labelledby="garage">
+<img src="site/garage.webp" srcset="site/garage-small.webp 800w, site/garage.webp 1600w" sizes="100vw" width="1600" height="900" alt="Tela da oficina com um Fusca vermelho e as opções de altura, rodas, pintura, vidro, neon, motor, aerofólio e som" loading="lazy" decoding="async">
+<div class="words">
+<h2 id="garage">Junta dinheiro e compra o teu</h2>
+<p>São 72 veículos, de motinha elétrica a caminhão, e cada um dirige do seu jeito. O que tu compra fica na garagem com tudo que tu mexer: altura, roda, pintura, neon, som.</p>
+<p>Bateu, o amassado fica até tu pagar o conserto. Enjoou, vende e pega outro.</p>
+</div>
+</section>
+<section class="town" aria-labelledby="town">
+<img src="site/hill.webp" srcset="site/hill-small.webp 800w, site/hill.webp 1600w" sizes="100vw" width="1600" height="900" alt="São Ludgero vista do alto, com os prédios do centro, o rio e os morros em volta" loading="lazy" decoding="async">
+<div class="words">
+<h2 id="town">É a cidade mesmo</h2>
+<p>Rua, prédio, rio e morro vêm do mapa e do relevo de verdade. São 8 km de leste a oeste e 12 km de norte a sul, com estrada até a entrada de Braço do Norte.</p>
+<p>Em volta da praça as fachadas foram feitas olhando as de lá. No resto da cidade a casa está no lugar certo, mas a frente dela é inventada.</p>
+</div>
+</section>
+<section class="devices" aria-labelledby="devices">
+<h2 id="devices">Onde dá pra jogar</h2>
+<dl>
+<div><dt>Computador</dt><dd>Teclado e mouse, ou controle.</dd></div>
+<div><dt>Celular e tablet</dt><dd>Vira o aparelho de lado e os botões aparecem na tela.</dd></div>
+<div><dt>iPhone</dt><dd>Pra jogar em tela cheia: Compartilhar, Adicionar à Tela de Início, e abre pelo ícone.</dd></div>
+<div><dt>Aparelho fraco</dt><dd>Escolhe Leve ou Ultra Leve em Opções. Se engasgar, o jogo simplifica a imagem sozinho.</dd></div>
+</dl>
+</section>
+<section class="last" aria-labelledby="last">
+<h2 id="last">A praça tá ali, é só chegar</h2>
+<a class="play again" href="blood/">Jogar</a>
+</section>
+</main>
+<footer>
+<p>Projeto de fã, sem ligação com a prefeitura nem com empresa nenhuma. Todas as imagens desta página são do próprio jogo.</p>
+<p>Mapa: © colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL) e <a href="https://overturemaps.org">Overture Maps Foundation</a>. Os outros créditos estão no jogo, em Ajuda.</p>
+</footer>
+</body></html>

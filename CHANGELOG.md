@@ -2,6 +2,10 @@
 
 ## Próxima versão
 
+**Abre mais rápido**
+- O jogo baixa 1,8 MB a menos antes de tu poder andar. O acabamento de perto das árvores, da igreja, dos bancos e dos postes da praça chega logo depois, sem travar.
+- Em celular fraco, esse acabamento só é baixado quando tu chega perto.
+
 **Cidade mais parecida com a de verdade**
 - Sumiram os prédios de apartamento perdidos no meio do pasto e do mato. No lugar deles tem a casa ou o galpão que devia estar ali.
 - Mais de 200 terrenos que tinham só o piso, ou nada, ganharam a construção que faltava.

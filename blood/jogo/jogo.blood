@@ -59,7 +59,7 @@ pub struct Jogo {
     /// a partir de quando dá para desbugar de novo, no relógio do jogo
     desbuga_de: f32 = 0.0
     pub botao: [f32; 16] = [0.0f32; 16]
-    modelos: Vec<Modelo>, model_at: u64 = 0, model_photo: u64 = 0, model_sharp: u32 = 0, frota: Vec<Carro>, de_perto: Vec<Carro>, lendo: Vec<Lendo>, capacete: Peca, miudos: Carro, relogio: u32
+    modelos: Vec<Modelo>, near: NearLevels = NearLevels {}, model_at: u64 = 0, model_photo: u64 = 0, model_sharp: u32 = 0, frota: Vec<Carro>, de_perto: Vec<Carro>, lendo: Vec<Lendo>, capacete: Peca, miudos: Carro, relogio: u32
     modo: u32, modo_carro: u32, largura: f32, pub estado: u32, gira_menu: f32, pub some_eu: bool
     olhava: f32, cabeca: [f32; 3], cabeca_v: [f32; 3], vf_antes: f32, pub ponteiros: [f32; 4], nave: (u32, u32), cabe_nave: Caixa, montes: u32, gomos: Vec<Gomo>, malha_rodas: u32, onde_rodas: [[u32; 2]; 6], malha_asas: u32, pub malha_barra: (u32, u32), pub treino: Treino, pub forma: f32, onde_asas: [[u32; 2]; 5], pub oficina: bool, pub ofi_vao: [f32; 4], pub ofi_quer: [f32; 4], pub ofi_gira: f32, pub ofi_dist: f32, capim: Capim, pub beira: Beira, pub pombos: Pombos, pub vacas: Vacas, pub soltos: Soltos, pub turnos: Turnos, tem: Vec<bool>, gente: Gente, povo: Povo, corpo: Corpo, copias_gente: Vec<f32>, buf_gente: u32, lotes_gente: Vec<LoteGente>
     fase: u32, abertos: u64, escala: f32, pronto: bool, ja_abriu: bool = false
@@ -675,6 +675,8 @@ priv fn mede(j: Jogo, k: u32) -> f64 {
         166 => j.det.ready().to_f64() // detailReady: detail blocks whose mesh is on the GPU
         167 => j.det.missing(x, z).to_f64() // detailMissing: detail blocks within their draw distance of the player whose mesh is not on the GPU yet
         168 => if j.p.mask_is_whole() { 1.0 } else { 0.0 } // wholeMask: 1 when the woods mask on the GPU is the whole one, not the half-size copy startup opens with
+        169 => j.near_missing().to_f64() // nearMissing: models whose near level of detail is not on the GPU yet
+        170 => j.near.stand_ins.to_f64() // nearStandIns: draws of the last frame in which a medium level stood in for a near one that has not arrived
         2 => j.tris.to_f64() // triangles
         3 => x.to_f64() // x: of the player, or of the vehicle they are in
         4 => z.to_f64() // z
@@ -1434,6 +1436,10 @@ priv fn abre_um(mut j: Jogo, id: u32, move d: Vec<u8>) needs { placa.Gl, placa.P
             j.p.put_mask(d)
             return
         }
+        30 | 31 | 32 | 33 | 34 | 35 => {
+            near_arrived(mut j, (id - NEAR_FILE).to_u64(), aberto(d))
+            return
+        }
         19 => j.p.t_ruido = j.piso.le(move d)
         16 => {
             let (c, f) = le_pecinhas(d)
@@ -1576,12 +1582,9 @@ priv fn Jogo.poe_carro(mut j: Jogo, k: u64, d: [u8]) needs { placa.Gl } {
     j.tem[k] = true
 }
 
-priv fn topo_de(m: Modelo, f: Malha) -> f32 {
+priv fn topo_de(m: Modelo) -> f32 {
     let y: f32 = 0.1
-    for q in m.partes {
-        if q.nome != "perto_casca" && q.nome != "perto_folha" { continue }
-        for k in q.ini.to_u64()..(q.ini + q.n).to_u64() { y = std.f32.max(y, f.y(f.i[k])) }
-    }
+    for k in 0..m.partes.len() { if m.partes[k].nome == "perto_casca" || m.partes[k].nome == "perto_folha" { y = std.f32.max(y, m.medidas[k][2]) } }
     y
 }
 
@@ -1649,11 +1652,47 @@ priv fn sharpen_model(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
 
 priv fn poe_modelo(mut j: Jogo, k: u64, d: Vec<u8>, foto: u32) needs { placa.Gl, placa.Pagina } {
     let (m, f) = le_glb(d, foto)
-    if k == 2 { j.alto_jeriva = topo_de(m, f) }
-    for (_, q, raiz, _, _) in MODELADAS { if q == k { clareia(m, mut f, raiz, if k == 2 { 1.0 } else { 0.2 }) } }
-    let (vao, _, _) = sobe(f, .Textura)
+    if k == 2 { j.alto_jeriva = topo_de(m) }
+    let (vao, vbo, ibo) = sobe(f, .Textura)
     j.modelos[k] = m
     j.modelos[k].vao = vao
+    j.modelos[k].vbo = vbo
+    j.modelos[k].ibo = ibo
+}
+
+const NEAR_FILE: u32 = 30
+const NEAR_ORDER: [u64; 6] = [3, 0, 5, 1, 4, 2]
+
+pub struct NearLevels { pub wanted: [bool; 7] = [false; 7], asked: [bool; 7] = [false; 7], arriving: Vec<Sharpening> = [], pub stand_ins: u32 = 0 }
+
+priv fn ask_near(mut j: Jogo) needs { placa.Pagina } {
+    if !j.ja_abriu { return }
+    for k in NEAR_ORDER {
+        if j.modelos[k].sharp || j.near.asked[k] || (j.weak_phone && !j.near.wanted[k]) { continue }
+        j.near.asked[k] = true
+        placa.Pagina.pede(NEAR_FILE + k.to_u32(), "../arv/${MODEL_NAMES[k]}.perto.bin")
+    }
+}
+
+priv fn near_arrived(mut j: Jogo, k: u64, move d: Vec<u8>) {
+    let s = Sharpening.begin(k, j.modelos[k], move d)
+    if s.whole(j.modelos[k]) { j.near.arriving.push(s) }
+}
+
+priv fn sharpen_near(mut j: Jogo) needs { placa.Gl } {
+    if j.near.arriving.len() == 0 { return }
+    let k = j.near.arriving[0].model
+    if j.near.arriving[0].step(j.modelos[k]) { return }
+    let _ = try { j.near.arriving.remove(0)? } catch { _ => return }
+    j.modelos[k].sharp = true
+    j.bosque.sharpen(k)
+    if k == 5 { j.det.sharpen() }
+}
+
+priv fn Jogo.near_missing(j: Jogo) -> u64 {
+    let n: u64 = 0
+    for m in j.modelos { if !m.sharp { n += 1 } }
+    n
 }
 
 priv fn assenta_mundo(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
@@ -2067,6 +2106,8 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         j.cid.raise_far_walls(BOXES_A_FRAME)
         j.piso.abrindo = false
         traz(mut j)
+        ask_near(mut j)
+        sharpen_near(mut j)
     }
     if j.quadro % 12 == 0 || j.embarque.tem || j.dirige != .None {
         let k = j.proximo_painel()
@@ -2109,6 +2150,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
                 j.pede_carro(CG)
                 j.bosque.ask_far()
                 j.cid.ask_far_walls()
+                ask_near(mut j)
                 if !j.p.rapido { placa.Pagina.pede(21, "beira.bin") } // tufts and fallen leaves: nothing waits for them, so they must not take the network from what startup needs
                 placa.Pagina.pede(24, if j.p.rapido { "../arv/c/mesas.bin" } else { "../arv/m/mesas.bin" })
                 placa.Pagina.pede_pontos(WHOLE_MASK, "../data/mask.webp")

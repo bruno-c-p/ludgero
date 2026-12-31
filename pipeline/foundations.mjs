@@ -131,7 +131,7 @@ function buildBase(q, b, o, J) {
       q.solidos.push([a, c, za, zb, Math.round(low * 100) / 100, Math.round(y * 1000) / 1000]);
     });
     const gap = shut ? x1 : way[1] ? near : edge > 0 ? near - 1.1 : near, wide = way[1] ? STAIR : 1.1, rail = stored(0x8b8f91, .9), bar = (a, c, ya, yb) => { for (const [z, m] of [[z1, 1], [z1 - .05, -1]]) { const p = [[a, ya, z], [c, ya, z], [c, yb, z], [a, yb, z]]; mesh.quad(m > 0 ? p : [p[1], p[0], p[3], p[2]], [0, 0, m], p, rail, [PLAIN, 0, 9, 99]); } };
-    const open = []; for (const [r0, r1] of [[x0, gap], [gap + wide, x1]]) { let from = null; for (let x = r0; x <= r1 + .01; x += .25) { const free = x < r1 - .05 && !porch(x + .12, z1 + .25); if (free && from === null) from = x; if (!free && from !== null) { open.push([from, Math.min(x, r1)]); from = null; } } if (from !== null) open.push([from, r1]); }
+    const open = []; for (const [r0, r1] of [[x0, gap], [gap + wide, x1]]) { let from = null; for (let x = r0; x <= r1 + .01; x += .25) { const free = x < r1 - .05 && !(porch(x + .12, z1 + .25) && porch(x + .12, z1 + .9)); if (free && from === null) from = x; if (!free && from !== null) { open.push([from, Math.min(x, r1)]); from = null; } } if (from !== null) open.push([from, r1]); }
     for (const [r0, r1] of open) if (r1 - r0 > .5) { bar(r0, r1, RAIL - .05, RAIL); bar(r0, r1, .45, .49); const m = Math.max(1, Math.round((r1 - r0) / 1.6)); for (let i = 0; i <= m; i++) { const x = Math.min(r1 - .05, r0 + (r1 - r0) * i / m); bar(x, x + .05, 0, RAIL); } }
   }
   return { mesh, tallest };

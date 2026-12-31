@@ -6,28 +6,31 @@ export const BODIED = /^(casa|galpao|rancho|aviario|miudo|aberto|fundos)/;
 const open = s => s === GRASS || s === YARD || s === 8;
 const boundsOf = bodies => [Math.min(...bodies.map(s => s[0])), Math.max(...bodies.map(s => s[1])), Math.min(...bodies.map(s => s[2])), Math.max(...bodies.map(s => s[3]))];
 
+function stairFoot(work, frame) {
+  const steps = work.own_solids === undefined ? [] : work.solidos.slice(work.own_solids + 1); if (steps.length < 2) return []; const mid = s => [(s[0] + s[1]) / 2, (s[2] + s[3]) / 2], [a, b] = [mid(steps.at(-2)), mid(steps.at(-1))], l = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], [x, z] = frame.out(b[0] + d[0] * .14, b[1] + d[1] * .14), [X, Z] = frame.out(b[0] + d[0] * 1.14, b[1] + d[1] * 1.14); return [{ x, z, nx: X - x, nz: Z - z, w: 1.1, ground: true }];
+}
 export function siteOf(work, faces) {
   const bodies = work.solidos.filter(isBody); if (!bodies.length) return null; const frame = Frame.of(work), box = boundsOf(bodies), [cx, cz] = frame.out((box[0] + box[1]) / 2, (box[2] + box[3]) / 2);
-  return { work, frame, box, cx, cz, doors: faces.flatMap(f => doors(f).map(([a, b]) => { const u = (a + b) / 2, [x, z] = f.frame.out(u, f.plane), [X, Z] = f.frame.out(u, f.plane + 1); return { x, z, nx: X - x, nz: Z - z, w: b - a, ground: Math.abs(heightAt(X, Z) - f.floor) < .9 }; })) };
+  return { work, frame, box, cx, cz, doors: [...stairFoot(work, frame), ...faces.flatMap(f => doors(f).map(([a, b]) => { const u = (a + b) / 2, [x, z] = f.frame.out(u, f.plane), [X, Z] = f.frame.out(u, f.plane + 1); return { x, z, nx: X - x, nz: Z - z, w: b - a, ground: Math.abs(heightAt(X, Z) - f.floor) < .9 }; }))] };
 }
 export function isRural(site) { let n = 0; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, r = Math.max(site.box[1] - site.box[0], site.box[3] - site.box[2]) / 2 + 5; if (surfaceAt(site.cx + Math.sin(a) * r, site.cz + Math.cos(a) * r) === GRASS) n++; if (pavedAt(site.cx + Math.sin(a) * r, site.cz + Math.cos(a) * r)) n -= 2; } return n >= 9 && buildingsNear(site.cx, site.cz, 42) < 9; }
 
 function carFits(x, z) { const s = surfaceAt(x, z); return s !== WATER && s !== undefined && !onPitch(x, z, 1) && !solidWithin(x, z, CAR) && !propWithin(x, z, CAR); }
-export function route(starts, fits = carFits, reach = FARTHEST, alone = false) {
-  const [sx, sz] = starts[0], best = roadNear(sx, sz, reach); if (!best) return null; const cost = new Map(), from = new Map(), heap = [], id = (i, j) => (i + 512) * 1024 + j + 512, spot = (i, j) => [sx + i * STEP, sz + j * STEP], cache = new Map();
+export function route(starts, fits = carFits, reach = FARTHEST, alone = false, step = STEP) {
+  const [sx, sz] = starts[0], best = roadNear(sx, sz, reach); if (!best) return null; const cost = new Map(), from = new Map(), heap = [], id = (i, j) => (i + 512) * 1024 + j + 512, spot = (i, j) => [sx + i * step, sz + j * step], cache = new Map();
   const there = (i, j) => { const k = id(i, j); if (!cache.has(k)) { const [x, z] = spot(i, j); cache.set(k, fits(x, z) ? 1 + (plantWithin(x, z, 1.3) ? 9 : 0) + Math.max(0, slopeAt(x, z, 2) - .12) * 14 : 0); } return cache.get(k); };
   const push = v => { heap.push(v); let c = heap.length - 1; while (c && heap[c][0] < heap[c - 1 >> 1][0]) { const p = c - 1 >> 1; [heap[c], heap[p]] = [heap[p], heap[c]]; c = p; } }, pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let c = 0; for (; ;) { let q = c * 2 + 1; if (q >= heap.length) break; if (q + 1 < heap.length && heap[q + 1][0] < heap[q][0]) q++; if (heap[q][0] >= heap[c][0]) break;[heap[c], heap[q]] = [heap[q], heap[c]]; c = q; } } return top; };
   const guess = (x, z) => Math.max(0, Math.hypot(best.x - x, best.z - z) - 20) * .5;
-  for (const [x, z] of starts) { const i = Math.round((x - sx) / STEP), j = Math.round((z - sz) / STEP); if (!there(i, j)) continue; cost.set(id(i, j), 0); push([0, i, j, 0]); }
-  for (let n = 0; heap.length && n < 26000; n++) {
+  for (const [x, z] of starts) { const i = Math.round((x - sx) / step), j = Math.round((z - sz) / step); if (!there(i, j)) continue; cost.set(id(i, j), 0); push([0, i, j, 0]); }
+  for (let n = 0; heap.length && n < 26000 / step ** 2; n++) {
     const [, i, j, c] = pop(), k = id(i, j); if (c > cost.get(k)) continue; const [x, z] = spot(i, j), r = roadNear(x, z, 9);
     if (r && r.edge < .4 || !alone && n > 3 && laneWithin(x, z, -.6)) { const path = [[x, z]]; let q = k; while (from.has(q)) { q = from.get(q); path.push(spot((q / 1024 | 0) - 512, q % 1024 - 512)); } path.reverse(); return { path: smooth(path, fits), road: r?.edge < .4 ? r : null }; }
-    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const I = i + a, J = j + b; if (Math.max(Math.abs(I), Math.abs(J)) > reach) continue; const t = there(I, J); if (!t) continue; const l = a && b ? 1.414 : 1, w = c + l * t, o = id(I, J); if (w < (cost.get(o) ?? 1e9)) { const [X, Z] = spot(I, J); if (Math.abs(heightAt(X, Z) - heightAt(x, z)) / l > STEEPEST) continue; cost.set(o, w); from.set(o, k); push([w + guess(X, Z), I, J, w]); } }
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const I = i + a, J = j + b; if (Math.max(Math.abs(I), Math.abs(J)) > reach / step) continue; const t = there(I, J); if (!t || a && b && (!there(I, j) || !there(i, J))) continue; const l = (a && b ? 1.414 : 1) * step, w = c + l * t, o = id(I, J); if (w < (cost.get(o) ?? 1e9)) { const [X, Z] = spot(I, J); if (Math.abs(heightAt(X, Z) - heightAt(x, z)) / l > STEEPEST) continue; cost.set(o, w); from.set(o, k); push([w + guess(X, Z), I, J, w]); } }
   }
   return null;
 }
 function smooth(path, fits) {
-  const clear = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / .7); let trees = 0; for (let i = 0; i <= n; i++) { const x = a[0] + (b[0] - a[0]) * i / n, z = a[1] + (b[1] - a[1]) * i / n; if (!fits(x, z)) return false; if (plantWithin(x, z, 1.3)) trees++; } return trees < 2 && Math.abs(heightAt(...b) - heightAt(...a)) < l * STEEPEST; };
+  const clear = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / .3); let trees = 0; for (let i = 0; i <= n; i++) { const x = a[0] + (b[0] - a[0]) * i / n, z = a[1] + (b[1] - a[1]) * i / n; if (!fits(x, z)) return false; if (plantWithin(x, z, 1.3)) trees++; } return trees < 2 && Math.abs(heightAt(...b) - heightAt(...a)) < l * STEEPEST; };
   const out = [path[0]]; for (let i = 0; i < path.length - 1;) { let j = Math.min(path.length - 1, i + 14); while (j > i + 1 && !clear(path[i], path[j])) j--; out.push(path[j]); i = j; }
   for (let pass = 0; pass < 2 && out.length > 2; pass++) { const r = [out[0]]; for (let i = 1; i + 1 < out.length; i++) { const a = out[i - 1], b = out[i], c = out[i + 1], mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], p = mix(b, a, .25), q = mix(b, c, .25); if (clear(p, q)) r.push(p, q); else r.push(b); } r.push(out.at(-1)); out.splice(0, out.length, ...r); }
   return out;

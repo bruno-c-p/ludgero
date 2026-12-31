@@ -6,6 +6,7 @@
 - Correr, frear e pular correndo foram refeitos com movimento de gente de verdade. Quem solta a corrida freia em um passo, em vez de se jogar para trás de braço erguido.
 - O joelho não vira mais para o lado no meio da passada, e o pé não escorrega quando tu para.
 - Quem foge longe de ti corre no ritmo certo, em vez de trotar acelerado.
+- Bêbado agora anda como bêbado: o corpo balança, a perna trança, e sem apertar a corrida tu só caminha.
 
 **Missa das 19h**
 - No fim da tarde, a partir das 18h20, quem passeia na praça começa a ir para a Igreja Matriz. Durante a missa a praça esvazia, e às 20h o povo sai pela porta e vai para casa.

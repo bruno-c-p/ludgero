@@ -287,7 +287,7 @@ export class Backend {
   }
   attach(point, a) { if (this.draw === this.screen) throw new Error('attachment on the canvas'); this.applyClear(); this.endPass(); if (point === GL.DEPTH) this.draw.depth = a; else this.draw.colors[point - GL.COLOR0] = a; }
   bindTarget(target, f) { const o = f ? this.objects[f] : this.screen; if (target !== GL.READ && o !== this.draw) { this.applyClear(); this.endPass(); this.draw = o; } if (target !== GL.DRAW) this.read = o; }
-  toggle(what, on) { if (what === GL.DEPTH_TEST) this.set('depth', on); else if (what === GL.CULL) this.set('cull', on); else if (what === GL.BLEND) this.set('blend', on); else if (what === GL.OFFSET) this.set('offset', on); else if (what !== GL.COVERAGE) throw new Error(`state 0x${what.toString(16)}`);}
+  toggle(what, on) { if (what === GL.DEPTH_TEST) this.set('depth', on); else if (what === GL.CULL) this.set('cull', on); else if (what === GL.BLEND) this.set('blend', on); else if (what === GL.OFFSET) this.set('offset', on); else if (what !== GL.COVERAGE) throw new Error(`state 0x${what.toString(16)}`); }
   uniform(l, write) { const u = l > 0 && this.objects[l]; if (!u?.place) return; write(u.place.block, u.place.offset >> 2); u.place.block.at = null; }
   drop(number, kind) { const o = this.objects[number]; this.objects[number] = null; if (!o) return; if (o.gpu) { this.garbage.push(o.gpu); this.commands(); } if (kind === 'texture') { for (const u of this.units) for (const k in u) if (u[k] === o) u[k] = null; this.textureState++; } if (kind === 'target' && (o === this.draw || o === this.read)) { this.applyClear(); this.endPass(); if (o === this.draw) this.draw = this.screen; if (o === this.read) this.read = this.screen; } }
 }

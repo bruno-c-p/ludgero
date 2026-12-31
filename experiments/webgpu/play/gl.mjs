@@ -5,7 +5,7 @@ const EXTENSIONS = { EXT_clip_control: { LOWER_LEFT_EXT: 0x8CA1, ZERO_TO_ONE_EXT
 const SILENT = 60000;
 
 export function pageGl(b, name, stop) {
-  const gl = { refused: [], compressor: {}}, P = WebGL2RenderingContext.prototype;
+  const gl = { refused: [], compressor: {} }, P = WebGL2RenderingContext.prototype;
   for (const k of Object.getOwnPropertyNames(P)) { const d = Object.getOwnPropertyDescriptor(P, k); if (typeof d.value === 'number') gl[k] = d.value; else if (typeof d.value === 'function') gl[k] = k.startsWith('create') ? () => ({}) : () => null; }
   const answers = { [EXTENSIONS.WEBGL_debug_renderer_info.UNMASKED_RENDERER_WEBGL]: name, [EXTENSIONS.EXT_texture_filter_anisotropic.MAX_TEXTURE_MAX_ANISOTROPY_EXT]: 16 };
   Object.assign(gl, {

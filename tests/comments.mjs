@@ -170,7 +170,7 @@ export function strip(file, text) {
     if (!after.trim()) { while (/[^\S\n]/.test(text[start - 1] ?? '')) start--; end = to; text = text.slice(0, start) + text.slice(end); continue; }
     while (/[^\S\n]/.test(text[end] ?? '')) end++;
     const joined = /[^\s([{]$/.test(text.slice(0, start)) && !/^[)\]},;]/.test(text.slice(end)) ? ' ' : '';
-    if (!joined && /^[)\]},;]/.test(text.slice(end))) while (/[^\S\n]/.test(text[start - 1] ?? '') && before.trim()) start--;
+    if (!joined && /^[)\],;]/.test(text.slice(end))) while (/[^\S\n]/.test(text[start - 1] ?? '') && before.trim()) start--;
     text = text.slice(0, start) + (c.text.includes('\n') && before.trim() ? '\n' : joined) + text.slice(end);
   }
   return text;

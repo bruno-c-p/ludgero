@@ -11,7 +11,7 @@ const { values: o } = parseArgs({ options: { rooms: { type: 'string', default: '
 const version = f => createHash('sha256').update(fs.readFileSync(path.join(import.meta.dirname, '../..', f))).digest('hex').slice(0, 8); console.log(`room server ${version('servidor/src/sala.js')}, jogo.wasm ${version('game/blood/jogo.wasm')}`);
 const state = fs.mkdtempSync(path.join(os.tmpdir(), 'ludgero-rooms-')), slow = o.software ? 5 : 1, rest = ms => new Promise(r => setTimeout(r, ms)); let bad = 0; const check = (ok, name, more = '') => { console.log(ok ? 'ok  ' : 'FAIL', name, more); if (!ok) bad++; };
 const server = spawn(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'dev', '--port', o.rooms, '--persist-to', state], { cwd: path.join(import.meta.dirname, '../../servidor'), stdio: 'ignore', detached: true, env: { ...process.env, WRANGLER_SEND_METRICS: 'false' } });
-process.on('exit', () => { try { process.kill(-server.pid); } catch {} fs.rmSync(state, { recursive: true, force: true }); }); fs.mkdirSync(o.save, { recursive: true });
+process.on('exit', () => { try { process.kill(-server.pid); } catch { } fs.rmSync(state, { recursive: true, force: true }); }); fs.mkdirSync(o.save, { recursive: true });
 for (let i = 0; !await fetch(`http://localhost:${o.rooms}/sala/`).then(r => r.ok, () => false); i++) { if (i > 160) throw new Error('the room server did not open: run npm ci in servidor/'); await rest(250); }
 const site = await servePlay({ out: o.out, rooms: +o.rooms }), launch = () => chromium().launch({ channel: 'chromium', args: o.software ? SOFTWARE : HARDWARE }), browsers = [await launch()], room = `gpu-${Date.now() % 1e7}`;
 async function player(nick, query) {

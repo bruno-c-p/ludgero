@@ -6,12 +6,12 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 
 export function engine(name) {
-  for (const from of ['/usr/lib/node_modules/', `${execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim()}/`, ...(process.env.NODE_PATH || '').split(path.delimiter).filter(Boolean).map(p => `${p}/`)]) try { return createRequire(from)('playwright')[name]; } catch {}
+  for (const from of ['/usr/lib/node_modules/', `${execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim()}/`, ...(process.env.NODE_PATH || '').split(path.delimiter).filter(Boolean).map(p => `${p}/`)]) try { return createRequire(from)('playwright')[name]; } catch { }
   throw new Error('Playwright is missing: npm install -g playwright, or set NODE_PATH to the folder that has it');
 }
 
 export const chromium = () => engine('chromium');
-export const launch = (product, args = [], headless = true) => product === 'firefox' ? engine('firefox').launch({ headless, firefoxUserPrefs: { 'dom.webgpu.enabled': true, 'gfx.webgpu.ignore-blocklist': true, 'privacy.reduceTimerPrecision': false} }) : engine('chromium').launch({ headless, channel: product, args });
+export const launch = (product, args = [], headless = true) => product === 'firefox' ? engine('firefox').launch({ headless, firefoxUserPrefs: { 'dom.webgpu.enabled': true, 'gfx.webgpu.ignore-blocklist': true, 'privacy.reduceTimerPrecision': false } }) : engine('chromium').launch({ headless, channel: product, args });
 
 export const DOCUMENTED = ['--no-sandbox', '--use-angle=vulkan', '--enable-features=Vulkan', '--disable-vulkan-surface', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'];
 export const HARDWARE = [], SOFTWARE = ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];

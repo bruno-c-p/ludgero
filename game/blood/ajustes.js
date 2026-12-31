@@ -41,7 +41,7 @@ export function ligaAjustes({ opt, bordas, amostras, presa, celular, muda, reope
   for (const b of ops.querySelectorAll('[data-op=bordas] button')) b.hidden = !bordas.includes(+b.dataset.v);
   for (const x of ops.querySelectorAll(celular ? '.so-computador' : '.so-celular')) x.hidden = true;
   const [title, help, applies] = ops.querySelector('.lado').children;
-  const explain = row => { if (!row) return; title.innerHTML = row.querySelector('.titulo,.botao').innerHTML; help.textContent = row.dataset.help; applies.textContent = row.dataset.applies ?? 'Vale na hora'; applies.toggleAttribute('data-pending', !!row.dataset.applies);};
+  const explain = row => { if (!row) return; title.innerHTML = row.querySelector('.titulo,.botao').innerHTML; help.textContent = row.dataset.help; applies.textContent = row.dataset.applies ?? 'Vale na hora'; applies.toggleAttribute('data-pending', !!row.dataset.applies); };
   const explainTarget = ev => explain(ev.target.closest('[data-help]')); let pressed = false;
   ops.addEventListener('pointerdown', () => { pressed = true; }); ops.addEventListener('keydown', () => { pressed = false; }); ops.addEventListener('focusin', ev => { if (!pressed) explainTarget(ev); }); ops.addEventListener('click', ev => { pressed = false; explainTarget(ev); }); ops.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse') explainTarget(ev); });
   for (const row of ops.querySelectorAll('[data-help]')) (row.matches('.stepper') ? row : row.querySelector('input,button')).setAttribute('aria-description', row.dataset.help);

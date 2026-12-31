@@ -4,7 +4,7 @@ import { pageGl } from './gl.mjs';
 import { Squeezer } from './squeeze.mjs';
 
 const REFUSED = 'ludgero_webgpu_refused';
-const remembered = () => { try { return sessionStorage[REFUSED] || ''; } catch { return ''; } }, remember = why => { try { sessionStorage[REFUSED] = why; } catch {} };
+const remembered = () => { try { return sessionStorage[REFUSED] || ''; } catch { return ''; } }, remember = why => { try { sessionStorage[REFUSED] = why; } catch { } };
 
 export function whyNot(query, { touch, userAgent, refused, light = false }) {
   if (query.get('render') === 'webgl') return 'asked for WebGL 2';

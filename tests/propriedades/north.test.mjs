@@ -33,6 +33,11 @@ test('nothing of the north is asked for by someone who stays in town, and all of
   assert.ok(asked.some(u => /^chao\/-/.test(u)), 'the ground of the north did not come'); assert.equal(asked.filter(u => u === 'north/world.json').length, 1);
 });
 
+test('a jump in the north of the town does not wait for the whole woods mask, which only draws, and the strip opens without it', () => {
+  const game = abreJogo({ hold: u => /data\/mask\.webp/.test(u) }); game.e.jogo_estado(game.j, 1); for (const z of [-2580, -3900]) { game.vai(z < -3000 ? 2310 : 2620, z, 0); assert.equal(game.n(GAME.placeReady), 1); }
+  assert.equal(game.n(GAME.wholeMask), 0, 'the mask was not held: this case proves nothing'); game.holdFiles(null); for (let i = 0; i < 10 && !game.n(GAME.wholeMask); i++) game.passo(); assert.equal(game.n(GAME.wholeMask), 1); for (let i = 0; i < 5; i++) game.passo();
+});
+
 test('the roads of the north go on from the ones of the town, without a new number for any of them', () => {
   const ends = l => l.flatMap(r => [r[6].slice(0, 2), r[6].slice(-2)]), cut = ends(town.roads).filter(p => Math.abs(p[1] - TOWN_EDGE - 20) < .5); assert.ok(cut.length >= 13);
   for (const p of cut) assert.ok(ends(north.roads).some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1.5), `the road that ends at ${p} stops there`);

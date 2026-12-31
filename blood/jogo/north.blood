@@ -3,7 +3,8 @@ namespace jogo
 pub const NORTH_FILE: u32 = 500000
 pub const NORTH_PHOTO: u32 = 139
 const HOUSE_TILE: f32 = 256.0
-const ASSEMBLED: u64 = 7
+const ROADS_DONE: u64 = 2
+const ASSEMBLED: u64 = 6
 
 struct HouseTile { bounds: Caixa, houses: Vec<Loose>, vaga: Vaga, raised: bool }
 
@@ -39,10 +40,14 @@ pub fn North.arrives(mut n: North, file: u32, move d: Vec<u8>) {
     }
 }
 
-priv fn North.waiting(n: North) -> bool { n.world.len() == 0 || n.coarse.len() == 0 || n.curbs.len() == 0 || n.mask.len() == 0 || n.pavement.len() == 0 }
+priv fn North.waiting(n: North) -> bool { n.world.len() == 0 || n.coarse.len() == 0 || n.curbs.len() == 0 || n.pavement.len() == 0 }
 
 pub fn Jogo.assemble_north(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
-    if !j.north.asked || j.north.step >= ASSEMBLED || j.north.step == 0 && (j.north.waiting() || !j.p.mask_is_whole()) { return }
+    if j.north.step > ROADS_DONE && j.north.mask.len() > 0 && j.p.mask_is_whole() {
+        let mask = std.mem.take(mut j.north.mask)
+        j.p.north_mask(j.m, mut mask)
+    }
+    if !j.north.asked || j.north.step >= ASSEMBLED || j.north.step == 0 && j.north.waiting() { return }
     j.north.step += 1
     match j.north.step {
         1 => j.north.json = Json.toma(std.mem.take(mut j.north.world))
@@ -62,12 +67,8 @@ pub fn Jogo.assemble_north(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
             j.p.north_ground(j.m, slopes)
             j.relevo = Relevo.vazio()
         }
-        4 => {
-            let mask = std.mem.take(mut j.north.mask)
-            j.p.north_mask(j.m, mut mask)
-        }
-        5 => j.settle_houses()
-        6 => {
+        4 => j.settle_houses()
+        5 => {
             let first = j.piso.postes.len()
             let pavement = std.mem.take(mut j.north.pavement)
             j.piso.add_north(pavement)

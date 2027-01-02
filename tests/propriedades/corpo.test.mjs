@@ -147,7 +147,7 @@ test('f6033157: quem é preso acorda em chão firme, sem nada em volta segurando
   const [x, z] = eu(); assert.ok(Math.abs(g.n(GAME.bodyY) - g.e.jogo_altura(g.j, x, z)) < .5, 'acordou fora do chão');
   const andou = [0, 1, 2, 3].map(() => { const de = eu(); g.e.jogo_tecla(g.j, FRENTE, 1); anda(40); g.e.jogo_tecla(g.j, FRENTE, 0); anda(20); const d = dist(eu(), de); g.e.jogo_olha(g.j, Math.PI / 2, 0); return d; });
   assert.ok(Math.min(...andou) > 1, `acordou em ${x.toFixed(0)}, ${z.toFixed(0)} e andou só ${andou.map(d => d.toFixed(1))} m`);
-})).then(() => assert.ok(process.env.SEMENTE || acordou >= ARRESTS.length, `only ${acordou} arrests`)));
+})).finally(() => { g = abre(); }).then(() => assert.ok(process.env.SEMENTE || acordou >= ARRESTS.length, `only ${acordou} arrests`)));
 
 const CAMINHOES = [52, 55, 58], MEIO = { 5: [.3, .9], 6: [.3, .9], 7: [.3, .9], 52: [1.22, 3.85], 55: [1.24, 4.95], 58: [1.25, 3.55] }, meio = t => MEIO[t] || [HX[t], 1.8];
 const deLonge = (tipos, carona) => s => {
@@ -178,11 +178,11 @@ for (const [nome, tipos, carona] of [['no carro', CARROS], ['no carro, pela port
   test(`pedindo de longe para entrar ${nome}, vai a pé até lá, virado para onde anda, sem deslizar nem atravessar`, () => { foram = 0; return paraTodo(7, deLonge(tipos, carona), vaiAte).then(() => assert.ok(foram > 2, `só ${foram} foram andando: o caso não prova nada`)); });
 
 let desistiu = 0;
-test('a caminho da porta, apertar para andar desiste de entrar, e a tecla que já vinha apertada não', () => paraTodo(8, s => ({ ...deLonge([...CARROS, ...MOTOS, ...CAMINHOES])(s), tecla: s.inteiro(0, 3), segura: s.sim() }), com(c => {
-  const { segura, tecla } = c; g.vai(...c.l, 15); const num = surge(c.tipo); anda(20); g.vai(...ao(num, ...c.de), c.olha, 15); anda(20); if (g.n(GAME.nearVehicle) !== acha(num)) return;
+test('a caminho da porta, apertar para andar desiste de entrar, e a tecla que já vinha apertada não', () => paraTodo(8, s => ({ ...deLonge([...CARROS, ...MOTOS, ...CAMINHOES])(s), tecla: s.inteiro(0, 3), segura: s.sim() }), c => {
+  g = abre(); g.vai(...c.l, 15); g.e.jogo_rua_vazia(g.j); const { segura, tecla } = c, num = surge(c.tipo); anda(20); g.vai(...ao(num, ...c.de), c.olha, 15); anda(20); if (g.n(GAME.nearVehicle) !== acha(num)) return;
   try { if (segura) g.e.jogo_tecla(g.j, tecla, 1); toca(ENTRA); anda(8, 1 / 60); if (!segura) g.e.jogo_tecla(g.j, tecla, 1); anda(12, 1 / 60); g.e.jogo_tecla(g.j, tecla, 0); for (let k = 0; k < 500 && aPe(); k++) anda(1, 1 / 60); } finally { g.e.jogo_tecla(g.j, tecla, 0); }
   desistiu += !segura; assert.equal(noVeiculo(num), segura, segura ? 'a tecla que já vinha apertada fez desistir' : 'entrou mesmo depois de apertar para andar'); desce();
-})).then(() => assert.ok(desistiu, 'ninguém desistiu: o caso não prova nada')));
+}).finally(() => { g = abre(); }).then(() => assert.ok(process.env.SEMENTE || desistiu, 'ninguém desistiu: o caso não prova nada')));
 
 const PES = [[17, 18], [21, 22]], PE_DEITADO = 36;
 let pousos = 0, a_toda = 0;

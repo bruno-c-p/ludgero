@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; imp
 import { registerHooks } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { DatabaseSync } from 'node:sqlite';
 import { GENERATED } from '../../pipeline/blood/adopt.mjs'; import { staleWasm } from '../../pipeline/blood/built.mjs'; import { gameAt } from '../../pipeline/blood/game_at.mjs';
 
-export const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), REV = process.env.LUDGERO_REV || '';
+export const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), REV = process.env.LUDGERO_REV || '', START_SECONDS = (+process.env.LUDGERO_START || 0) * 104729;
 const mudou = new Set(REV ? execFileSync('git', ['diff', '--name-only', '--no-renames', REV, '--', 'game', 'servidor'], { cwd: RAIZ, encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n') : []);
 const antiga = REV && execFileSync('git', ['ls-tree', '--name-only', REV, '--', 'game/blood/jogo.wasm'], { cwd: RAIZ, encoding: 'utf8' }).trim() !== '';
 if (!REV && !process.env.LUDGERO_WASM) { const porque = staleWasm(); if (porque) throw new Error(porque); }
@@ -36,7 +36,7 @@ const modulo = () => modulo.m ??= new WebAssembly.Module(process.env.LUDGERO_WAS
 const FECHADOS = new RegExp(/pagina_pede: .*?busca\(u\)\.then\(b => \/(.+?)\/\.test\(u\)/.exec(process.env.PONTE === 'hoje' ? fs.readFileSync(path.join(RAIZ, 'game/blood/ponte.js')) : le('game/blood/ponte.js'))?.[1].replaceAll('\\/', '/') || '^$');
 const infla = b => { if (b[0] !== 31 || b[1] !== 139) return b; try { const r = zlib.gunzipSync(b); return b.readUInt32LE(b.length - 4) === r.length ? r : b; } catch { return b; } };
 export function abreJogo({ data = 1.79e9, celular = 1, peso = 2, troca = (_, b) => b, demora = 0, caps = (d, find) => find(d), traffic = true, hold = null, gl = {}, weakPhone = false, firstBody = -1 } = {}) {
-  let e, found, nid = 1, relogio = 1000, late = hold, opened = false; const fotos = [], photos = [], pedidos = [], capJobs = [], sai = [], relatos = [], textos = [], perdidos = [], U8 = () => new Uint8Array(e.memory.buffer), texto = (p, n) => Buffer.from(U8().subarray(p >>> 0, (p >>> 0) + n)).toString();
+  data += START_SECONDS; let e, found, nid = 1, relogio = 1000, late = hold, opened = false; const fotos = [], photos = [], pedidos = [], capJobs = [], sai = [], relatos = [], textos = [], perdidos = [], U8 = () => new Uint8Array(e.memory.buffer), texto = (p, n) => Buffer.from(U8().subarray(p >>> 0, (p >>> 0) + n)).toString();
   const faz = {
     pagina_pede: (id, p, n) => { pedidos.push([id, texto(p, n).split('+')[0]]); },
     pagina_pede_pontos: (id, p, n) => { const u = texto(p, n); pedidos.push([id, u, new Uint8Array(/mask\.m\.webp$/.test(u) ? 4 * 512 * 640 : 4 * 2048 * 2048)]); },

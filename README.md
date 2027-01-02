@@ -198,7 +198,7 @@ LUDGERO_REV=3db907d9^ node --test tests/propriedades/arquivos.test.mjs     # wit
 
 For a commit that does not carry `jogo.wasm`, first run `node pipeline/blood/game_at.mjs <commit>`, which builds its game in a temporary folder.
 
-`VEZES=<n>` multiplies the cases. `LUDGERO_WASM=<file>` uses another `jogo.wasm`, to check against a defect put back by hand. `PONTE=hoje`, together with `LUDGERO_REV`, serves the game files by today's rule: without it, a commit from before `9c194c7c` stops everywhere, and the failure is not the one you are looking for.
+`VEZES=<n>` multiplies the cases. `LUDGERO_START=<n>` opens every game at another moment, which changes the traffic, the people and the traffic lights: a test that pins one scene must pass at any of them. `LUDGERO_WASM=<file>` uses another `jogo.wasm`, to check against a defect put back by hand. `PONTE=hoje`, together with `LUDGERO_REV`, serves the game files by today's rule: without it, a commit from before `9c194c7c` stops everywhere, and the failure is not the one you are looking for.
 
 GitHub runs all of them on every PR, in three parallel parts (`.github/workflows/propriedades.yml`). A failing test is not retried: a flaky case turns the PR red.
 

@@ -4,23 +4,24 @@ import { test } from 'node:test'; import assert from 'node:assert/strict'; impor
 const FPS = 30, POLICE = 3, cars = g => Array.from({ length: g.n(GAME.vehicleCount) }, (_, i) => i);
 const wanted = g => { if (!g.n(GAME.stars)) g.e.jogo_encrenca(g.j); };
 
-test('a patrol car whose officers got out stays where it stopped, and knocks nobody down', () => {
+const FALLEN = 4;
+test('a patrol car whose officers got out stays where it stopped, and does not knock them down', () => {
   for (const [street, spot] of [[[43.4, -69.9], [58, -87]], [[245.1, -107.5], [230, -90]]]) {
-    const g = abre(), stood = new Map(); hideFromOfficers(street, spot); let empty = 0, down = 0;
+    const g = abre(), stood = new Map(); hideFromOfficers(street, spot); const crew = new Set(officers().map(p => p.id)); let empty = 0, down = 0;
     for (let t = 0; t < 30 * FPS && g.n(GAME.wakeCountdown) <= 0; t++) {
       g.passo(1 / FPS);
       for (const i of cars(g)) {
         const id = V(i, VEHICLE.id), at = [V(i, VEHICLE.x), V(i, VEHICLE.z)]; if (V(i, VEHICLE.driver) !== POLICE || V(i, VEHICLE.officersInside) > 0 || V(i, VEHICLE.speed) > .5 && !stood.has(id)) continue;
         if (!stood.has(id)) stood.set(id, at); const [x, z] = stood.get(id); empty++; assert.ok(Math.hypot(at[0] - x, at[1] - z) < .6, `the empty car went ${Math.hypot(at[0] - x, at[1] - z).toFixed(1)} m`);
       }
-      for (let p = 0; p < g.n(GAME.personCount); p++) down += A(p, PERSON.activity) === 4 && A(p, PERSON.health) < 90;
+      for (let p = 0; p < g.n(GAME.personCount); p++) down += crew.has(A(p, PERSON.id)) && A(p, PERSON.activity) === FALLEN;
     }
     assert.ok(empty > FPS, 'no empty patrol car: the case proves nothing'); assert.equal(down, 0, 'an officer was knocked down');
   }
 });
 
 test('when the chase ends the officers go back to the patrol car, and it drives away with them', () => {
-  const g = abre(); hideFromOfficers([43.4, -69.9], [58, -87]); for (let t = 0; t < 2 * FPS; t++) g.passo(1 / FPS); const had = officers().length; g.e.jogo_perdoa(g.j); let boarded = false, left = false;
+  const g = abre(); hideFromOfficers([43.4, -69.9], [58, -87], 0, 0, false); for (let t = 0; t < 2 * FPS; t++) g.passo(1 / FPS); const had = officers().length; g.e.jogo_perdoa(g.j); let boarded = false, left = false;
   for (let t = 0; t < 60 * FPS && !left; t++) { g.e.jogo_perdoa(g.j); g.passo(1 / FPS); boarded ||= officers().length < had; left = boarded && !officers().length && cars(g).every(i => V(i, VEHICLE.driver) !== POLICE); }
   assert.ok(had && boarded, 'nobody went back to the car'); assert.ok(left, 'the car stayed behind');
 });

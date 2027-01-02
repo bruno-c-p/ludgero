@@ -48,7 +48,7 @@ pub fn Quedas.de(q: Quedas, quem: u32) -> u64 {
 }
 
 pub fn Quedas.tira(mut q: Quedas, i: u64) {
-    let _ = try q.l.remove(i)
+    drop_at(mut q.l, i)
 }
 
 @inline

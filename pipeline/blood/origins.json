@@ -16,6 +16,7 @@
     "origins.mjs": "this check",
     "versao.mjs": "writes proto.js, readouts.js, somas.js and the page's ?v=, which git does not keep: tests/gerados.mjs refuses them",
     "built.mjs": "says whether jogo.wasm was built from this code",
+    "lint.mjs": "refuses new lint findings, dead code and complex functions in the Blood code; compila.sh calls it",
     "adopt.mjs": "merges main into a branch from before generated files left git",
     "game_at.mjs": "the published game of any commit, in a temporary folder",
     "packs.mjs": "startup packs, called by versao.mjs; tests/gerados.mjs checks them",

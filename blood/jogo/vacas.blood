@@ -102,7 +102,7 @@ pub fn Vacas.tira(mut p: Vacas, i: u64) {
     let casa = p.l[i].casa
     let ult = p.l.len() - 1
     p.l[i] = p.l[ult]
-    let _ = try p.l.remove(ult)
+    drop_at(mut p.l, ult)
     for c in p.l { if c.casa.0 == casa.0 && c.casa.1 == casa.1 { return } }
     let casas = std.mem.take(mut p.casas)
     for c in casas { if c.0 != casa.0 || c.1 != casa.1 { p.casas.push(c) } }

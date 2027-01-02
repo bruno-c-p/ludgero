@@ -490,7 +490,7 @@ priv fn Jogo.larga_longe(mut j: Jogo) {
             continue
         }
         for i in 0..j.povo.l.len() { if j.povo.l[i].id == j.povo.at[k].id { j.povo.at[k].a.devolve(j.gente, mut j.povo.l[i].corpo) } }
-        let _ = try j.povo.at.remove(k)
+        drop_at(mut j.povo.at, k)
     }
 }
 

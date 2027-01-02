@@ -210,7 +210,7 @@ pub fn Jogo.anda_pedacos(mut j: Jogo, dt: f32) {
         let q = j.pedacos.l[n]
         q.o.t += dt
         if q.o.t > 90.0 || hip(q.o.p[0] - x, q.o.p[2] - z) > 120.0 {
-            let _ = try j.pedacos.l.remove(n)
+            drop_at(mut j.pedacos.l, n)
             continue
         }
         if q.o.dorme <= 0.5 { q.o.rola(j.m, dt) }
@@ -434,14 +434,14 @@ priv fn Jogo.marca_furo(mut j: Jogo, i: u64, p: [f32; 3], v: [f32; 3]) -> u32 {
         let f = j.pedacos.furos[n]
         if f.chapa != chapa { continue }
         if c.furos == 0 {
-            let _ = try j.pedacos.furos.remove(n)
+            drop_at(mut j.pedacos.furos, n)
             continue
         }
         meus += 1
         velho = n
         if f.frente { no_vidro += 1 }
     }
-    if meus >= FUROS { let _ = try j.pedacos.furos.remove(velho) }
+    if meus >= FUROS { drop_at(mut j.pedacos.furos, velho) }
     if j.pedacos.furos.len() >= FUROS_TODOS { j.pedacos.furos.drop_front(1) }
     j.pedacos.furos.push(Furo { chapa, p: q, d, frente: vidro == SEM_PARABRISA })
     j.carros[i].furos = std.num.min(c.furos + 1, 200)

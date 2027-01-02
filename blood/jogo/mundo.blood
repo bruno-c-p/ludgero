@@ -96,6 +96,8 @@ pub fn hip(a: f32, b: f32) -> f32 { std.f32.sqrt(a * a + b * b) }
 @inline
 pub fn modulo(a: f32) -> f32 { std.f32.abs(a) }
 
+pub fn drop_at<T>(mut v: Vec<T>, i: u64) { let _ = try v.remove(i) }
+
 @inline
 pub fn flag(on: bool) -> f32 { if on { 1.0 } else { 0.0 } }
 

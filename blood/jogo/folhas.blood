@@ -60,7 +60,7 @@ pub fn Livres.pega(mut f: Livres, n: u64) -> u64 {
     for k in 0..f.l.len() {
         let (a, t) = f.l[k]
         if t < n { continue }
-        if t == n { let _ = try f.l.remove(k) } else { f.l[k] = (a + n, t - n) }
+        if t == n { drop_at(mut f.l, k) } else { f.l[k] = (a + n, t - n) }
         return a
     }
     NAO

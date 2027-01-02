@@ -1,11 +1,7 @@
-import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import assert from 'node:assert/strict'; import { execFileSync } from 'node:child_process'; import { registerHooks } from 'node:module'; import { DatabaseSync } from 'node:sqlite'; import { pathToFileURL } from 'node:url'; import { parseArgs } from 'node:util';
-import { PROTO } from '../game/js/proto.js';
+import assert from 'node:assert/strict'; import { DatabaseSync } from 'node:sqlite'; import { parseArgs } from 'node:util';
+import { PROTO } from '../game/js/proto.js'; import { bothRooms } from './old_server.mjs';
 
-const { values: o } = parseArgs({ options: { base: { type: 'string', default: 'f665f16b8' }, runs: { type: 'string', default: '300' }, steps: { type: 'string', default: '120' }, seed: { type: 'string', default: '1' } } }), ROOT = path.resolve(import.meta.dirname, '..');
-registerHooks({ resolve: (s, c, next) => s === 'cloudflare:workers' ? { url: 'data:text/javascript,export class DurableObject{constructor(ctx,env){this.ctx=ctx;this.env=env}}', shortCircuit: true } : next(s, c) }); globalThis.WebSocketRequestResponsePair = class { };
-const old = fs.mkdtempSync(path.join(os.tmpdir(), 'ludgero-old-server-')); process.on('exit', () => fs.rmSync(old, { recursive: true, force: true }));
-execFileSync('tar', ['-x', '-C', old], { input: execFileSync('git', ['archive', o.base, 'servidor/src', 'game/js', 'game/blood/ambiente.js'], { cwd: ROOT, maxBuffer: 1 << 28 }) }); fs.copyFileSync(path.join(ROOT, 'game/js/proto.js'), path.join(old, 'game/js/proto.js'));
-const servers = await Promise.all([old, ROOT].map(async dir => (await import(pathToFileURL(path.join(dir, 'servidor/src/sala.js')).href)).Sala));
+const { values: o } = parseArgs({ options: { base: { type: 'string', default: 'f665f16b8' }, runs: { type: 'string', default: '300' }, steps: { type: 'string', default: '120' }, seed: { type: 'string', default: '1' } } }), servers = await bothRooms(o.base);
 
 let state = 0, now = 0; const random = () => { state = state + 0x6D2B79F5 >>> 0; let t = Math.imul(state ^ state >>> 15, state | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const whole = n => Math.floor(random() * n), pick = l => l[whole(l.length)], chance = p => random() < p, times = (n, f) => Array.from({ length: n }, (_, i) => f(i)); Date.now = () => now;

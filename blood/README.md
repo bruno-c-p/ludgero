@@ -50,6 +50,7 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 
 | File | What it does |
 | --- | --- |
+| `server/`, `worker/` | the multiplayer server ([The server](#the-server)) |
 | `placa/gl.blood` | the functions the bridge offers |
 | `jogo/jogo.blood` | state, block loading, input and camera |
 | `jogo/quadro.blood`, `pintor.blood`, `sombreado.blood` | drawing each frame, and the shaders |
@@ -123,7 +124,7 @@ To add a readout, write the arm with a free number and its comment (an arm with 
 
 ## Rooms
 
-Up to 32 friends in the same city, on the server in `servidor/src/sala.js`. `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
+Up to 32 friends in the same city, on the server in `blood/server` ([The server](#the-server)). `game/blood/sala.js` handles the connection, the panel and the names; `blood/jogo/rede.blood` writes and reads the messages. Each car and each person on the street is simulated by a single player, the others predict the path between two updates, and the room hands it to someone else when the owner moves away or leaves. Still missing in rooms: friends' drones.
 
 Players join through the invite link (`?sala=fusca-4821`) or by typing the code in "Com amigos" (With friends), without reloading; both go through the same `vai()`. The server creates a room for any name, so someone who types a code and finds nobody is taken out right away and told. The link still opens the room even when it is empty. The panel has a list (`data-sub`) with `slo` (code), `slab` (open rooms), `slcr` (create a room, or join the invite) and `sld` (the room). `mostra()` picks which one opens on joining and leaving, and draws everyone in the room with the look that `ola` and `chega` bring. `node tests/roda.mjs "código da sala"` checks this.
 
@@ -131,7 +132,7 @@ The room refuses what the game cannot do: hits from too far or too fast, a playe
 
 ### Who hears what, and how often
 
-Sending every update to everyone makes traffic grow with the square of the room. `estado()`, in `sala.js`, paces each pair of players by the distance between them:
+Sending every update to everyone makes traffic grow with the square of the room. `Room.relay`, in `server/update.blood`, paces each pair of players by the distance between them:
 
 | Distance | How often one hears the other |
 |---|---|
@@ -142,8 +143,8 @@ Sending every update to everyone makes traffic grow with the square of the room.
 - A car or person within `NEAR` of the listener arrives at once, however far its owner is.
 - Parked cars and street entities are only sent when they change, so a skipped update cannot be forgotten. `paces` keeps the ids each player is owed, and the next message to them carries the latest version of each.
 - A new car, a new driver or a new owner, and anything removed from the street, goes out at once. So does every message that is not `e`: joins, leaves, hits, kicks, explosions, time and rain.
-- Whoever leaves or hides the page has their last state delivered first (`catchUp`).
-- What was held back goes out when its wait ends, even if the sender says nothing more (`deliverOwed`). Players now speak too rarely to count on their next message.
+- Whoever leaves or hides the page has their last state delivered first (`Room.catch_up`).
+- What was held back goes out when its wait ends, even if the sender says nothing more (`Room.deliver_owed`). Players now speak too rarely to count on their next message.
 
 `node --test tests/propriedades/room_interest.test.mjs` checks it. `node tests/room_load.mjs --port 8787 --players 32` fills a local room with simulated players and prints the traffic. `--layout crowd` puts them all in one block, and `--ground` gives them the real height of the ground, for joining them in a browser. If the ping it prints is high with the server's processor idle, the computer is busy with something else. `X_LOCAL_OBSERVABILITY=false` turns off wrangler's tracing of each message, which slows a full room down.
 
@@ -171,18 +172,35 @@ A friend gets a body only with their first position (`chega_pessoa`, in `rede.bl
 
 `game/blood/name_tags.js` hides the name tags that would cover a nearer one. Anyone within 20 m always keeps theirs.
 
-Only the host changes the time and the rain. The host is whoever created the room and, while they are away, whoever has been in it the longest. A creator who returns from the same page is the host again. The server decides (`host`, in `sala.js`), ignores the message from anyone else, and tells the page in `ola`, `chega` and `tchau`.
+Only the host changes the time and the rain. The host is whoever created the room and, while they are away, whoever has been in it the longest. A creator who returns from the same page is the host again. The server decides (`Room.host`), ignores the message from anyone else, and tells the page in `ola`, `chega` and `tchau`.
 
-A room starts private. If its creator makes it public, it appears in "Salas abertas" (Open rooms), which comes from `GET /salas`: `{ salas: [{ sala, n, cheia, ha }] }`, with `ha` in seconds and at most 50 rooms. A single object, `servidor/src/indice.js`, keeps the list. A public room reports when it opens, closes or its head count changes, renews every 2 minutes, and drops out after 5 minutes without renewing. Each IP address can request the list 60 times per minute. The page asks every 10 seconds, only while the list is visible.
+A room starts private. If its creator makes it public, it appears in "Salas abertas" (Open rooms), which comes from `GET /salas`: `{ salas: [{ sala, n, cheia, ha }] }`, with `ha` in seconds and at most 50 rooms. A single object, `Indice` (`worker/index.blood`), keeps the list. A public room reports when it opens, closes or its head count changes, renews every 2 minutes, and drops out after 5 minutes without renewing. Each IP address can request the list 60 times per minute. The page asks every 10 seconds, only while the list is visible.
 
-The host also switches the room between public and private, and removes people. Someone removed cannot come back without reloading the page; after reloading, they can. The nickname filter is `servidor/src/apelido.js`. `node tests/roda.mjs "salas abertas"` checks this.
+The host also switches the room between public and private, and removes people. Someone removed cannot come back without reloading the page; after reloading, they can. The nickname filter is `server/nickname.blood`. `node tests/roda.mjs "salas abertas"` checks this.
+
+### The server
+
+The Cloudflare Worker in `servidor/` loads `servidor/src/server.wasm`, built from two packages:
+
+| Package | What it has |
+|---|---|
+| `server` | every rule, with no way to reach the outside: the room, the protocol's text, limits, nicknames, telemetry, and where a request goes. A room fills an `Outbox`, a list of what has to happen |
+| `worker` | what JavaScript calls (`@export`) and what it offers (`extern service Host`): send, close, keep, run SQL, set an alarm |
+
+JavaScript keeps what only the runtime offers: `fetch`, the Durable Object classes, sockets, storage calls, `setTimeout`, and the digest that compares the telemetry key. `servidor/src/engine.js` passes text in and out and decides nothing.
+
+- **Where state lives.** While a room is awake, all of it is in the memory of its own copy of the wasm. What must survive sleep is written at once, as before: each player in the attachment of their socket, and cars, hour, rain and the listing in the object's database. Traffic and people are not stored: on waking the room says `acordou` and the players send them again.
+- **Waking, eviction and a fault are the same path.** `Session`, in `sala.js`, makes a new copy of the wasm and fills it from the sockets and the database. A trap in the wasm drops the message that caused it and takes this path, so one bad message cannot leave a room dead.
+- **One copy per object.** A fault in one room does not touch another. Requests that need no state share one copy.
+- **`server.wasm` is in git**, unlike `jogo.wasm`, because the jobs that test and publish the server do not build Blood. `compila.sh` builds it and `servidor/src/server.json` records the code it came from. The tests refuse an old one, and the Blood job in CI builds it again and fails if a single byte differs.
+- `node servidor/compare.mjs --base <commit>` sends the same random messages, valid and not, to the room of that commit and to this one, and stops at the first difference. `node servidor/measure.mjs --base <commit>` measures the processor time of both.
 
 ### The version of the room
 
 `PROTO` (`game/js/proto.js`) says which pages can play together. When it changes, everyone in a room has to reload after the deploy, so it changes only when the two sides would stop understanding each other. `pipeline/blood/contract.mjs` makes it from:
 
-- `pipeline/blood/protocol.mjs`, the only place that declares the messages: kinds, fields, positions, limits, how long a state holds without another, and what the bits and codes mean. The positions that `sala.js` reads (`CAR.driving`, `PLAYER.seat`) and the types of the messages come from it too.
-- what the real room answers, recorded by `pipeline/blood/room_table.mjs` in `blood/prova/sala_tabela.blood` (who gets each car) and `pipeline/blood/room_relay.json` (who hears each message).
+- `pipeline/blood/protocol.mjs`, the only place that declares the messages: kinds, fields, positions, limits, how long a state holds without another, and what the bits and codes mean. The positions that the server reads (`CAR_DRIVING`, `PLAYER_SEAT`, in `server/wire.blood`) come from it too: run `node pipeline/blood/server_tables.mjs` after changing it.
+- what the real room answers, recorded by `pipeline/blood/room_table.mjs` in `blood/prova/sala_tabela.blood` (who gets each car) and `pipeline/blood/room_relay.json` (who hears each message, with the same hour and rain in every `ola`).
 - the tables that ids point into: the order of the models, the parking spots, the people with a role, and the roads.
 
 A comment, a refactor, a server limit such as how far a player sees, or a physics change leaves it alone. To change a message, edit `protocol.mjs` and the code, then run `room_table.mjs` and `versao.mjs`. Changing only the code fails in `tests/protocol.test.mjs` or `tests/propriedades/protocol.test.mjs`.

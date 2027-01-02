@@ -1,6 +1,6 @@
-import { read, mod, newRoom, finish } from './_room.mjs';
+import { read, relayedCar, newRoom, finish } from './_room.mjs';
 
-const wreck = read('blood/jogo/destroco.blood'), workshop = read('blood/jogo/oficina.blood'), workshopJs = read('game/blood/oficina.js'), server = read('servidor/src/sala.js');
+const wreck = read('blood/jogo/destroco.blood'), workshop = read('blood/jogo/oficina.blood'), workshopJs = read('game/blood/oficina.js'), events = read('blood/server/events.blood'), state = read('blood/server/state.blood');
 const L = [];
 const put = (id, ok, expected, claim) => L.push({ id, verdict: ok ? 'PROVED' : 'REFUTED', expected, claim });
 const bitsOf = m => [...Array(32).keys()].filter(b => (m >>> b) & 1);
@@ -8,7 +8,7 @@ const bitsOf = m => [...Array(32).keys()].filter(b => (m >>> b) & 1);
 const C = {};
 for (const [, n, v] of wreck.matchAll(/pub const (\w+): u32 = 1 << (\d+)/g)) C[n] = (1 << +v) >>> 0;
 const GLASS = wreck.match(/pub const VIDROS: u32 = ([^\n]*)/)[1].split('|').reduce((a, n) => (a | C[n.trim()]) >>> 0, 0);
-const MASK = Number(server.match(/m\.l & (0x[0-9a-f]+)/i)[1]) >>> 0;
+const MASK = Number(events.match(/"l"\)\) & (0x[0-9a-f]+)/i)[1]) >>> 0;
 const s = newRoom(), a = s.enter(), b = s.enter();
 s.say(a, { t: 'e', ms: 1, p: [0, 0, 0, 0, 'idle', 0, 0, 0, 0, 0], c: [['s9-1', 'gol', 0, 0, 0, ...Array(16).fill(0)]] });
 s.say(b, { t: 'e', ms: 1, p: [0, 0, 0, 0, 'idle', 0, 0, 0, 0, 0] });
@@ -37,7 +37,7 @@ const wheelsKb = union(['corRoda', 'temCor', 'roda']);
 put('B3c', m3 === wheelsKb, 'REFUTED', `the kb part of solta_rodas (bits ${bitsOf(m3)[0]}-${bitsOf(m3).at(-1)}) should be only wheel color, has-color and wheel design; it includes ${bitsOf(m3 & ~wheelsKb).map(b => Object.entries(FIELDS).find(([, c]) => c[0] === 'kb' && mask(c) >>> b & 1)?.[0] + '@' + b).join(', ')}`);
 put('B3d', m4 === union(['neon']), 'PROVED', 'kb & 0xFFF (neon light) is exactly the neon color');
 
-const cut = Number(server.match(/c\[color\] >>> 0\) & (0x[0-9a-f]+)/)[1]);
+const cut = Number(state.match(/CAR_COLOR\]\) & (0x[0-9a-f]+)/i)[1]);
 const fleet = read('blood/jogo/frota.blood');
 const colors = [...fleet.matchAll(/cores: \[(\d[^\]]*)\]/g)].flatMap(m => m[1].split(',').map(Number));
 const palette = Function(`return ${workshopJs.match(/const CORES = (\[\[.*?\]\])/)[1]}`)().map(([c]) => c);
@@ -51,7 +51,7 @@ const values = [0, 1, 0x7fffffff, 0x80000000, 0xffffffff, 0xa3000000, ...bitsOf(
 const changed = [];
 for (const v of values) for (const [ka, kb, body] of [[v, 0, 0], [0, v, 0], [0, 0, v], [v, v, v]]) {
   const c = ['s9-3', 'gol', 0, 0, 0, ...Array(16).fill(0), ...(ka | kb | body ? [0, ka, kb] : []), ...(body ? [body] : [])];
-  const r = mod.leCarro(c), want = ka | kb | body ? [ka, kb, ...(body ? [body] : [])] : [];
+  const r = relayedCar(c), want = ka | kb | body ? [ka, kb, ...(body ? [body] : [])] : [];
   if (!r || JSON.stringify(r.slice(22)) !== JSON.stringify(want)) changed.push([ka, kb, body]);
 }
 put('B5', changed.length === 0, 'PROVED', `ka, kb and lata in ${values.length * 4} edge combinations leave the room as they came in`);

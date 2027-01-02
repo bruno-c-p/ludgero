@@ -15,6 +15,7 @@ pipeline/blood/compila.sh
 It takes about 15 seconds when the Blood code changed and about 1 second when it did not. [blood/README.md](blood/README.md#building) says what to install. The tests refuse an old build and name this command.
 
 - Write a new address as `./file.js?v=`, with nothing after the `=`.
+- `servidor/src/server.wasm` and `servidor/src/server.json` stay in git too. Commit both when `compila.sh` changes them. If two branches conflict there, merge the Blood code and run `compila.sh` again.
 - `game/blood/pac`, the `.b.bin` files and `pipeline/blood/packs.json` do stay in git. Commit them when `compila.sh` changes them.
 - The required check "Generated files up to date and room rules" fails when a generated file or a filled-in hash is committed, and prints the fix.
 - The deploy publishes the `jogo.wasm` that its own Blood job built and tested from the commit on `main`, then fills in and checks every hash. `servidor/published.txt` lists what the site is built from: a change to any of it publishes.

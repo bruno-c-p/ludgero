@@ -26,3 +26,9 @@ test('87d37373: a explosão de um carro da rua chega a todos os outros, e só o 
   J[dono].diz(rua ? { ...e(pessoa(1)), v: [['r1', 'fusca', 5, 1, 2, ...Array(13).fill(0), { l: {} }]] } : e(pessoa(1), carro('r1', 0, 1))); for (const j of J) j.msgs.length = 0; J[quem].diz({ t: 'b', id: 'r1' });
   J.forEach((j, i) => assert.equal(j.msgs.filter(m => m.t === 'b').length, +(quem === dono && i !== quem)));
 }));
+test('a fault in the engine drops one message, and the room goes on with the same players, cars and host', async () => {
+  const { sala, entra } = await abreSala(), a = entra('A', { k: 'ka' }), b = entra('B'), warn = console.error; a.diz(e(pessoa(1, 'a-1'), carro('a-1', 1, 1))); const { engine } = sala.session, lost = []; console.error = (...l) => lost.push(l);
+  try { engine.wasm = { ...engine.wasm, room_message() { throw new WebAssembly.RuntimeError('unreachable'); } }; a.diz({ t: 'k', por: 0 }); } finally { console.error = warn; }
+  assert.equal(lost.length, 1); assert.notEqual(sala.session.engine, engine); assert.deepEqual([...sala.presentes], [a.i, b.i]); assert.deepEqual([sala.carros.get('a-1').mot, sala.carros.get('a-1').dono], [a.i, a.i]); assert.ok(b.msgs.some(m => m.t === 'acordou'));
+  b.msgs.length = 0; a.diz({ t: 'm', h: 5, c: 0 }); assert.equal(b.msgs.find(m => m.t === 'm')?.h, 5);
+});

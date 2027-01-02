@@ -128,6 +128,15 @@ The game of any commit as the site publishes it, in a folder kept between runs. 
 node pipeline/blood/game_at.mjs <commit>   # prints the folder
 ```
 
+### `pipeline/blood/server_tables.mjs`
+
+Writes what the server takes from `protocol.mjs`: the positions, limits and poses, in `blood/server/wire.blood`. Run it after changing one of them, and then `compila.sh`.
+
+```sh
+node pipeline/blood/server_tables.mjs
+node pipeline/blood/server_tables.mjs --letters   # also the characters a nickname cannot have and the letters that look like others, from the Unicode version of this Node
+```
+
 ### `pipeline/blood/versao.mjs`
 
 Writes proto.js, readouts.js, the packs and somas.js, and keeps hashes out of the files git keeps.
@@ -183,6 +192,24 @@ Processor time per frame of two builds, without the GPU. Both run in one process
 
 ```sh
 node provas/desenho/frame_times.mjs <square|avenue|night|drive> <before.wasm> <after.wasm> [frames]
+```
+
+## Server
+
+### `servidor/compare.mjs`
+
+Sends the same random session, garbage included, to the room of another commit and to this one, and stops at the first message, close, stored row, timer or list report that differs.
+
+```sh
+node servidor/compare.mjs --base f665f16b8 --runs 300 --steps 120 --seed 1
+```
+
+### `servidor/measure.mjs`
+
+Records 32 simulated players and replays them through the room of another commit and through this one, in turns. Prints the processor time per message. The sockets are fake, so the cost of Cloudflare's own sending is not in it.
+
+```sh
+node servidor/measure.mjs --base f665f16b8 --layout town --seconds 20 --rounds 12   # or --layout crowd
 ```
 
 ## Tests

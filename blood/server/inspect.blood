@@ -71,8 +71,32 @@ pub fn Room.inspect(r: Room) -> std.bytes.Bytes {
             push_number(mut o, b.left)
             o.push_byte(']')
         }
+        o.push_str("],\"spoke\":")
+        push_number(mut o, r.conns[k].spoke)
+        if r.conns[k].looked is .Some(l) {
+            o.push_str(",\"looked\":[")
+            push_number(mut o, l.at)
+            o.push_byte(',')
+            push_number(mut o, l.x)
+            o.push_byte(',')
+            push_number(mut o, l.z)
+            o.push_byte(']')
+        }
+        o.push_str(",\"paces\":[")
+        for p in 0..r.conns[k].paces.len() {
+            if p > 0 { o.push_byte(',') }
+            o.push_str("{\"from\":")
+            o.push_u64(r.conns[k].paces[p].from.to_u64())
+            o.push_str(",\"at\":")
+            push_number(mut o, r.conns[k].paces[p].at)
+            o.push_str(if r.conns[k].paces[p].behind { ",\"behind\":true,\"owed\":" } else { ",\"behind\":false,\"owed\":" })
+            push_ids(r.conns[k].paces[p].owed.items(), mut o)
+            o.push_byte('}')
+        }
         o.push_str("]}")
     }
-    o.push_str(if r.listing.open { "],\"open\":1}" } else { "],\"open\":0}" })
+    o.push_str("],\"reviewed\":")
+    push_number(mut o, r.reviewed)
+    o.push_str(if r.listing.open { ",\"open\":1}" } else { ",\"open\":0}" })
     o
 }

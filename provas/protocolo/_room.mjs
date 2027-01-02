@@ -1,6 +1,7 @@
+import { inspect } from '../../servidor/inspect.mjs';
 import { register } from 'node:module';
-import { fileURLToPath } from 'node:url';
-import { readFileSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readFileSync, rmSync } from 'node:fs';
 
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const [mFile, mFrom, mTo] = (process.env.MUTATION || '').split('\x1f');
@@ -20,26 +21,25 @@ register('data:text/javascript,' + encodeURIComponent(hooks));
 globalThis.WebSocketRequestResponsePair ??= class { constructor(a, b) { this.a = a; this.b = b; } };
 
 async function load() {
-  if (mFile !== 'servidor/src/sala.js') return import(ROOT + 'servidor/src/sala.js');
-  const { writeFileSync, mkdtempSync } = await import('node:fs'); const { tmpdir } = await import('node:os');
-  const f = mkdtempSync(tmpdir() + '/room-mutant-') + '/sala.js';
-  writeFileSync(f, read('servidor/src/sala.js').replace(/(\bfrom ')(\.{1,2}\/[^']+)/g, (_, from, path) => from + new URL(path, new URL('../../servidor/src/', import.meta.url))));
-  return import(f);
+  if (!/^blood\/(server|worker)\//.test(mFile)) return import('../../servidor/src/sala.js');
+  const { serverWith } = await import('../../tests/server_build.mjs'), dir = await serverWith([[mFile, mFrom, mTo]]); process.on('exit', () => rmSync(dir, { recursive: true, force: true })); return import(pathToFileURL(dir + '/servidor/src/sala.js').href);
 }
 export const mod = await load();
 
+const heard = (place, more) => { const { enter, say } = newRoom(), a = enter(), b = enter(); say(b, { t: 'e', ms: 1, p: place, c: [] }); b.take(); say(a, { t: 'e', ms: 1, p: place, c: [], ...more }); return b.take().find(m => m.t === 'e'); };
+const standing = (x, z) => [x, 0, z, 0, 'idle', 0, 0, 0, 0, 0];
+export const relayedPlayer = p => heard(p)?.p, relayedCar = c => heard(standing(c[5], c[7]), { c: [c] })?.c[0], relayedLive = v => heard(standing(v[2], v[4]), { v: [v] })?.v?.[0];
+
 function database() {
-  const cars = new Map(); let world = { hora: 19, chuva: 0, em: Date.now() };
-  const empty = Object.assign([], { one: () => world });
+  const cars = new Map(), rows = l => ({ toArray: () => l });
   return {
     cars,
     exec(q, ...a) {
       if (q.startsWith('INSERT OR REPLACE INTO carros')) cars.set(a[0], a[1]);
       else if (q.startsWith('DELETE FROM carros WHERE')) cars.delete(a[0]);
       else if (q.startsWith('DELETE FROM carros')) cars.clear();
-      else if (q.startsWith('INSERT OR REPLACE INTO mundo')) world = { hora: a[0], chuva: a[1], em: a[2] };
-      else if (q.startsWith('SELECT id, estado FROM carros')) return [...cars].map(([id, state]) => ({ id, estado: state }));
-      return empty;
+      else if (q.startsWith('SELECT id, estado FROM carros')) return rows([...cars].map(([id, state]) => ({ id, estado: state })));
+      return rows([]);
     },
   };
 }
@@ -66,7 +66,7 @@ export function newRoom() {
     setWebSocketAutoResponse() {},
     getWebSocketAutoResponseTimestamp: () => null,
   };
-  const room = new mod.Sala(ctx, {});
+  const room = inspect(new mod.Sala(ctx, {}));
   const enter = (extra = {}) => {
     const w = connection(); ctx.acceptWebSocket(w); w.serializeAttachment({ i: 0 });
     room.webSocketMessage(w, JSON.stringify({ t: 'oi', v: mod.PROTO, n: 'x', a: 6, h: 19, c: 0, ...extra }));

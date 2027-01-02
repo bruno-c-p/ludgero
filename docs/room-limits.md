@@ -1,6 +1,6 @@
 # What the room refuses
 
-The room (`servidor/src/sala.js`) believes what each player's browser says, up to what the game can do. A modified client can remove a check from the page, so the limits live on the server. `tests/propriedades/room_limits.test.mjs` sends each abuse straight to the room and replays hours of legitimate play on a line with 300 ms of ping, 5% loss and 30 ms of jitter.
+The room (`blood/server`, run by `servidor/src/sala.js`) believes what each player's browser says, up to what the game can do. A modified client can remove a check from the page, so the limits live on the server. `tests/propriedades/room_limits.test.mjs` sends each abuse straight to the room and replays hours of legitimate play on a line with 300 ms of ping, 5% loss and 30 ms of jitter.
 
 | Claim | Most the game does | Limit |
 |---|---|---|

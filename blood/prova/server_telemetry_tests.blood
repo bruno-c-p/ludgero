@@ -1,0 +1,49 @@
+namespace prova
+
+const EVENT: str = "{\"id\":\"00000000000000000000000000000001\",\"tipo\":\"js\",\"parou\":0,\"versao\":\"aaaaaaaaaaaa\",\"atraso\":0,\"etapa\":\"jogando\",\"fase\":4,\"seg\":90,\"aparelho\":\"computador\",\"q\":1,\"erro\":\"TypeError\",\"motivo\":\"outro\",\"onde\":\"ponte.js:12\",\"trap\":null,\"expr\":null,\"fps\":60,\"baixo\":40,\"wasm\":200,\"heap\":50,\"placa\":null,\"pico\":null}"
+
+fn accepts(s: str) -> bool { server.is_valid_event(server.Json.read(s), 0, 1.0) }
+
+fn answer(request: str) -> str {
+    let out = std.bytes.Bytes.new()
+    server.answer(server.Json.read(request), mut out)
+    out.into_str_lossy()
+}
+
+test "an event is accepted only with every field in its range and no other" {
+    assert accepts(EVENT)
+    assert !accepts(EVENT.replace("\"fps\":60", "\"fps\":1e9"))
+    assert !accepts(EVENT.replace("\"fps\":60,", ""))
+    assert !accepts(EVENT.replace("\"pico\":null", "\"pico\":null,\"note\":\"free text\""))
+    assert !accepts(EVENT.replace("TypeError", "Falhou para Fulano"))
+    assert !accepts(EVENT.replace("ponte.js:12", "https://x.test/?sala=abc"))
+}
+
+test "a place in the code is a file and a line, or up to four functions of the engine" {
+    for s in ["ponte.js:12", "jogo.wasm:812", "jogo.wasm:812<40<7<1"] { assert server.is_place_in_code(s) }
+    for s in ["jogo.wasm:1<2<3<4<5", "ponte.js:", "Ponte.js:1", ".js:1", "ponte.js:12345678", "jogo.wasm:1<", "x"] { assert !server.is_place_in_code(s) }
+}
+
+test "the browser and the system come from the list" {
+    assert server.browser_of("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:143.0) Gecko/20100101 Firefox/143.0") == "firefox"
+    assert server.browser_of("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36") == "chrome"
+    assert server.browser_of("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1") == "safari"
+    assert server.browser_of("curl/8") == "outro"
+    assert server.system_of("Macintosh", true) == "ios" && server.system_of("Macintosh", false) == "macos"
+}
+
+test "the door sends each request to its place" {
+    assert answer("{\"method\":\"GET\",\"path\":\"/sala/abc\",\"host\":\"a\",\"upgrade\":\"websocket\",\"origin\":\"https://a\",\"site\":\"a\"}") == "{\"room\":\"abc\"}"
+    assert answer("{\"method\":\"GET\",\"path\":\"/sala/abc\",\"host\":\"a\",\"upgrade\":\"websocket\",\"origin\":\"https://b\",\"site\":\"b\"}").starts_with("{\"status\":403")
+    assert answer("{\"method\":\"GET\",\"path\":\"/sala/A_B\",\"host\":\"a\"}").starts_with("{\"status\":404")
+    assert answer("{\"method\":\"GET\",\"path\":\"/sala/abc\",\"host\":\"a\",\"upgrade\":null}").starts_with("{\"status\":426")
+    assert answer("{\"method\":\"GET\",\"path\":\"/salas\",\"ip\":\"2001:db8:1:2::9\"}") == "{\"list\":[\"2001:db8:1:2\",32]}"
+    assert answer("{\"method\":\"GET\",\"path\":\"/telemetria/resumo\",\"keyed\":true}") == "{\"need\":\"key\"}"
+    assert answer("{\"method\":\"GET\",\"path\":\"/telemetria/resumo\",\"keyed\":false}").starts_with("{\"status\":404")
+}
+
+test "days and hours are written as JavaScript writes them" {
+    let out = std.bytes.Bytes.new()
+    server.push_hour(mut out, 441444)
+    assert out.into_str_lossy() == "2020-05-11T12:00:00.000Z"
+}

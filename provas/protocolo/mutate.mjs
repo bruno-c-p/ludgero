@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
-const S = 'servidor/src/sala.js', F = 'blood/jogo/frota.blood', O = 'blood/jogo/oficina.blood';
+const [STATE, EVENTS, UPDATE, ROOM] = ['state', 'events', 'update', 'room'].map(f => `blood/server/${f}.blood`), F = 'blood/jogo/frota.blood', O = 'blood/jogo/oficina.blood';
 const MUTATIONS = [
   ['tables', 'T1', F, '"focus", "gol"', '"focus", "golx"'],
   ['tables', 'T2', F, '"focus", "gol"', '"p", "gol"'],
@@ -10,30 +10,30 @@ const MUTATIONS = [
   ['tables', 'T4', 'blood/jogo/rede.blood', '"down", "sit"]', '"down", "sentado"]'],
   ['tables', 'T5', 'game/blood/sala.js', "import { PROTO } from '../js/proto.js'", 'const PROTO = 8'],
   ['tables', 'T6', 'blood/jogo/gente.blood', 'pub const CORPOS: u64 = 15', 'pub const CORPOS: u64 = 14'],
-  ['tables', 'T7', 'servidor/src/index.js', '{3,24}', '{3,12}'],
-  ['bits', 'B1', S, 'm.l & 0xa3000000', 'm.l & 0xa1000000'],
+  ['tables', 'T7', 'blood/server/gate.blood', 's.len() > 24', 's.len() > 12'],
+  ['bits', 'B1', EVENTS, '0xA3000000', '0xA1000000'],
   ['bits', 'B2', O, 'campo(c.ka, 19, 2)', 'campo(c.ka, 19, 3)'],
   ['bits', 'B3a', O, 'c.ka & 0x3FF == 0 { return (0.0, 0.0) }', 'c.ka & 0x7FF == 0 { return (0.0, 0.0) }'],
   ['bits', 'B3b', O, '(c.ka & 0x7FFFF)', '(c.ka & 0xFFFFF)'],
   ['bits', 'B3c', O, 'c.kb >> 12 & 0x1FFFF', 'c.kb >> 12 & 0x1DFFF'],
   ['bits', 'B3d', O, 'v.kb & 0xFFF == 0 ||', 'v.kb & 0x7FF == 0 ||'],
   ['bits', 'B4', 'game/blood/oficina.js', 'const CORES = [[0xececec', 'const CORES = [[0x1ececec'],
-  ['bits', 'B5', S, 'c[partsA] >>> 0, c[partsB] >>> 0, c[damage] >>> 0]', 'c[partsA] >>> 1, c[partsB] >>> 0, c[damage] >>> 0]'],
-  ['server', 'S1', S, '/^[a-z0-9_-]{1,24}$/', '/^[a-z0-9_-]{1,19}$/'],
-  ['server', 'S2', S, 'Math.min(3, Math.max(0, p[PLAYER.seat] | 0))', 'Math.min(2, Math.max(0, p[PLAYER.seat] | 0))'],
-  ['server', 'S3', S, 'JSON.stringify(x).length > 700', 'JSON.stringify(x).length > 60'],
-  ['server', 'S4', S, 'c.length !== 25', 'c.length !== 26'],
-  ['server', 'S5', S, 'Math.max(0, Math.min(60, v[0]))', 'Math.max(0, Math.min(50, v[0]))'],
-  ['server', 'S6', S, 'num(m.d, .2)', 'num(m.d, .08)'],
-  ['server', 'S7', S, 'Math.max(0, Math.min(60, j[JOLT.force]))', 'Math.max(0, Math.min(200, j[JOLT.force]))'],
-  ['server', 'S8', S, 'Math.max(0, Math.min(100, v[0]))', 'Math.max(0, Math.min(80, v[0]))'],
-  ['server', 'S9', S, 'const h = num(m.h, 24)', 'const h = num(m.h, 23)'],
-  ['server', 'S10', S, 'm.ev.slice(0, LIMITS.events)', 'm.ev.slice(0, 60)'],
-  ['server', 'S11', S, 'm.v.slice(0, LIMITS.live)', 'm.v.slice(0, 300)'],
-  ['server', 'S12', S, 'm.r.slice(0, LIMITS.gone)', 'm.r.slice(0, 500)'],
-  ['server', 'S13', S, 'bruto.length > 200e3', 'bruto.length > 100e3'],
+  ['bits', 'B5', STATE, 'parts.push_u64(j.bits(at[k]).to_u64())', 'parts.push_u64((j.bits(at[k]) >> 1).to_u64())'],
+  ['server', 'S1', STATE, 's.len() > 24 {', 's.len() > 19 {'],
+  ['server', 'S2', STATE, 'if wanted > 3 { 3 }', 'if wanted > 2 { 2 }'],
+  ['server', 'S3', STATE, 'DETAILS_LIMIT: u64 = 700', 'DETAILS_LIMIT: u64 = 60'],
+  ['server', 'S4', STATE, 'n == CAR_DAMAGE + 1 ||', 'n == CAR_DAMAGE + 2 ||'],
+  ['server', 'S5', EVENTS, 'clamp(d, 0.0, 60.0)', 'clamp(d, 0.0, 50.0)'],
+  ['server', 'S6', EVENTS, 'j.within(j.field(e, "d"), 0.2)', 'j.within(j.field(e, "d"), 0.08)'],
+  ['server', 'S7', EVENTS, 'clamp(v[JOLT_FORCE], 0.0, 60.0)', 'clamp(v[JOLT_FORCE], 0.0, 200.0)'],
+  ['server', 'S8', EVENTS, 'clamp(d, 0.0, 100.0)', 'clamp(d, 0.0, 80.0)'],
+  ['server', 'S9', EVENTS, 'j.within(j.field(e, "h"), 24.0)', 'j.within(j.field(e, "h"), 23.0)'],
+  ['server', 'S10', ROOM, 'j.count(events), MOST_EVENTS', 'j.count(events), 60'],
+  ['server', 'S11', UPDATE, 'j.count(list), MOST_LIVE', 'j.count(list), 300'],
+  ['server', 'S12', UPDATE, 'j.count(list), MOST_GONE', 'j.count(list), 500'],
+  ['server', 'S13', ROOM, 'LONGEST_MESSAGE: u32 = 200_000', 'LONGEST_MESSAGE: u32 = 100_000'],
   ['server', 'S14', 'blood/jogo/rede.blood', '% 0xFFFFF0) + 9', '% 0x100000000) + 9'],
-  ['server', 'M1b', S, '{ k.mot = 0; k.c[CAR.driving] = 0; this.grava(id, k); }', '{ k.mot = 0; k.c = [...k.c]; k.c[CAR.driving] = 0; }'],
+  ['server', 'M1b', UPDATE, '            m.cars[u].text = std.bytes.Bytes.into_str_lossy(move text)\n', ''],
 ];
 
 const run = (script, mutation = []) => new Promise(ok => {

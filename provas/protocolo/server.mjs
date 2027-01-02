@@ -1,12 +1,12 @@
-import { read, mod, newRoom, finish } from './_room.mjs'; import { LIMITS } from '../../game/js/proto.js';
+import { read, relayedCar, relayedLive, relayedPlayer, newRoom, finish } from './_room.mjs'; import { LIMITS } from '../../game/js/proto.js';
 
-const net = read('blood/jogo/rede.blood'), world = read('blood/jogo/mundo.blood'), fleet = read('blood/jogo/frota.blood'), server = read('servidor/src/sala.js');
+const net = read('blood/jogo/rede.blood'), world = read('blood/jogo/mundo.blood'), fleet = read('blood/jogo/frota.blood'), update = read('blood/server/update.blood'), room = read('blood/server/room.blood');
 const L = [];
 const put = (id, verdict, expected, claim) => L.push({ id, verdict, expected, claim });
 const pr = ok => ok ? 'PROVED' : 'REFUTED';
 const cst = (s, re) => { const m = s.match(re); if (!m) throw new Error('is gone: ' + re); return m; };
 
-const limit = x => LIMITS[x.replace('LIMITS.', '')] ?? +x;
+const limit = x => LIMITS[x.replace('MOST_', '').toLowerCase()] ?? +x;
 
 const X0 = +cst(world, /pub const X0: f32 = (-?[\d.]+)/)[1], Z0 = +cst(world, /pub const Z0: f32 = (-?[\d.]+)/)[1];
 const LX = +cst(world, /pub const LADO_X: f32 = ([\d.]+)/)[1], LZ = +cst(world, /pub const LADO_Z: f32 = ([\d.]+)/)[1];
@@ -15,7 +15,7 @@ const SESS_MAX = Number(mod24) - 1 + +offset, SESS_MIN = +offset;
 const longestNid = `s${SESS_MAX}-${2 ** 32 - 1}`;
 
 const nids = ['f-0', 'v-1', `v-${2 ** 32 - 1}`, 'p-38', `c-${(1023 << 14 | 1023 << 4 | 15)}`, `s${SESS_MIN}-0`, longestNid];
-const refused = nids.filter(id => !mod.leCarro([id, 'gol', 0, 0, 0, ...Array(16).fill(0)]));
+const refused = nids.filter(id => !relayedCar([id, 'gol', 0, 0, 0, ...Array(16).fill(0)]));
 put('S1', pr(refused.length === 0 && SESS_MIN > 4), 'PROVED', `every nid from the game fits the room's grammar (the longest, ${longestNid}, has ${longestNid.length}  of 24 letters) and sess >= ${SESS_MIN} does not collide with f-, v-, p-, c-`);
 
 const SEATS = Math.max(...[...fleet.matchAll(/cabem: (\d+)/g)].map(m => +m[1]));
@@ -24,7 +24,7 @@ const corners = [[X0, Z0], [X0 + LX, Z0 + LZ]];
 const bad = [];
 for (const [x, z] of corners) for (let seat = 0; seat < SEATS; seat++) for (const onTop of [false, true]) {
   const p = [x, 900, z, -3.142, 'sit', 0, -1.2, handMax, longestNid, seat, ...(onTop ? [longestNid, x, 3, z, 3.142] : [])];
-  const r = mod.lePessoa(p);
+  const r = relayedPlayer(p);
   if (!r || JSON.stringify(r) !== JSON.stringify(p)) bad.push(p);
 }
 put('S2', pr(bad.length === 0), 'PROVED', `the game's person at the map corners, in each seat up to ${SEATS - 1}, with marks ${handMax}, passes through the room uncut`);
@@ -35,13 +35,13 @@ const liveEntities = [
   [longestNid, 'p', X0, 900, Z0, 3.14, 4.99, 7.5, { r: u, k: 1, f: 1 }],
   ['c-16777215', 'v', X0, 900, Z0, 3.14, 2, 9, { k: 1 }],
 ];
-const vRefused = liveEntities.filter(v => { const r = mod.leVivo(v); return !r || JSON.stringify(r) !== JSON.stringify(v); });
-put('S3', pr(vRefused.length === 0), 'PROVED', 'street car, person and cow, with the longest extra, pass whole through leVivo');
+const vRefused = liveEntities.filter(v => { const r = relayedLive(v); return !r || JSON.stringify(r) !== JSON.stringify(v); });
+put('S3', pr(vRefused.length === 0), 'PROVED', 'street car, person and cow, with the longest extra, pass whole through the room');
 
 const marksMax = 31 + 200 * 32;
 const shapes = [[], [0, u, u], [0, 0, 0, u], [0, u, u, u]].map(k => [longestNid, 'cg160', 0xffffff, 1, 1, ...n12, marksMax, ...n3, ...k]);
-const shapesRefused = shapes.filter(c => { const r = mod.leCarro(c); return !r || r[17] !== marksMax || r[5] !== n12[0] || r.length !== c.length; });
-put('S4', pr(shapesRefused.length === 0), 'PROVED', `the four shapes of the player's car pass through leCarro, marks ${marksMax} and position uncut`);
+const shapesRefused = shapes.filter(c => { const r = relayedCar(c); return !r || r[17] !== marksMax || r[5] !== n12[0] || r.length !== c.length; });
+put('S4', pr(shapesRefused.length === 0), 'PROVED', `the four shapes of the player's car pass through the room, marks ${marksMax} and position uncut`);
 
 const s = newRoom(), a = s.enter(), b = s.enter();
 const relay = (from, to, m, t) => { to.take(); s.say(from, { t: 'e', ms: 1, p: [0, 0, 0, 0, 'idle', 0, 0, 0, 0, 0], ev: [m] }); return to.take().find(x => x.t === t); };
@@ -74,7 +74,7 @@ const arrived = a.take().filter(x => x.t === 's').length;
 put('S10', arrived < 41 ? 'LATENT' : 'PROVED', 'LATENT', `the room relays ${arrived} of 41 events; the game gathers up to ${fits} in one message, but it would take more than 40 in ~66 ms`);
 
 const limits = [/n > (\d+) \{ continue \}/g].flatMap(re => [...net.matchAll(re)].map(m => +m[1]));
-const nLive = Math.max(...limits) + 1, readCount = limit(cst(server, /this\.cidade\(ws, eu, m\.v\.slice\(0, ([\w.]+)\)\)/)[1]);
+const nLive = Math.max(...limits) + 1, readCount = limit(cst(update, /fn Room\.take_street[\s\S]*?min\(j\.count\(list\), (\w+)\)/)[1]);
 put('S11', pr(nLive <= readCount), 'PROVED', `the game sends at most ${nLive} live entities per message and the room reads ${readCount}`);
 
 const s2 = newRoom(), c1 = s2.enter();
@@ -82,7 +82,7 @@ const ids = Array.from({ length: 401 }, (_, k) => `c-${k + 1}`);
 for (const chunk of [ids.slice(0, 400), ids.slice(400)]) s2.say(c1, { t: 'e', ms: 1, p: [0, 0, 0, 0, 'idle', 0, 0, 0, 0, 0], v: chunk.map(id => [id, 'v', 0, 0, 0, 0, 0, 0, { k: 1 }]) });
 s2.say(c1, { t: 'e', ms: 2, p: [0, 0, 0, 0, 'idle', 0, 0, 0, 0, 0], r: ids });
 const left = [...s2.room.vivos.keys()];
-const rRead = limit(cst(server, /m\.r\.slice\(0, ([\w.]+)\)/)[1]);
+const rRead = limit(cst(update, /fn Room\.take_gone[\s\S]*?min\(j\.count\(list\), (\w+)\)/)[1]);
 put('S12', left.length > 0 ? 'LATENT' : 'PROVED', 'LATENT', `of 401 live entities the owner says are gone, the room reads ${rRead}, forgets ${401 - left.length} and ${left.length} (${left[0]}) stays as a ghost; tirei has no ceiling while playing alone in the room`);
 
 const N = 11, nid = longestNid.length + 2;
@@ -92,7 +92,7 @@ const streetCow = 2 + nid + 6 + 6 * (N + 1) + 8;
 const ownCar = 2 + nid + 10 + 10 + 4 + 15 * (N + 1) + 5 + 3 * 11;
 const p = 200 + 6 * ownCar + 4000 + 200;
 const ceiling = p + 301 * streetCar + 80 * streetPerson + 15 * streetCow;
-const LIM = Number(cst(server, /bruto\.length > ([\de.]+)\)/)[1]);
+const LIM = Number(cst(room, /LONGEST_MESSAGE: u32 = ([\d_]+)/)[1].replaceAll('_', ''));
 const closed = (() => { const s3 = newRoom(), w = s3.enter(); s3.say(w, 'x'.repeat(LIM + 1)); return w.closed; })();
 put('S13', pr(ceiling < LIM && closed === 1009), 'PROVED', `without the 'r' list, the game's largest message has ${ceiling} letters, below the ${LIM} at which the room closes (1009)`);
 

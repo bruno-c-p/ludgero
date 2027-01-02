@@ -47,6 +47,6 @@ async function openSound(seconds, tune, { e, jogo, hear, silence, state }) {
   await loop(4); let /** @type {Promise<void> | null} */ stop = context.suspend(0); const whole = context.startRendering(); await stop;
   return {
     async tick(dt, until) { level.gain.setTargetAtTime(tune.gain, context.currentTime, .12); game.toca(dt); for (let i = 0; loading > 0 && i < 500; i++) await rest(4); stop = until < seconds - .01 ? context.suspend(until) : null; await context.resume(); await stop; },
-    async end() { const b = await whole, l = b.getChannelData(0), r = b.getChannelData(1), both = new Float32Array(l.length * 2); for (let i = 0; i < l.length; i++) { both[i * 2] = l[i]; both[i * 2 + 1] = r[i]; } return both; },
+    async end() { const b = await whole, l = b.getChannelData(0), r = b.getChannelData(1), both = new Float32Array(l.length * 2); let peak = 0; for (let i = 0; i < l.length; i++) { both[i * 2] = l[i]; both[i * 2 + 1] = r[i]; peak = Math.max(peak, Math.abs(l[i]), Math.abs(r[i])); } const level = Math.min(1, .85 / peak); return both.map(x => x * level); },
   };
 }

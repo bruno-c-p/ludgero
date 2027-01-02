@@ -1,5 +1,7 @@
 namespace jogo
 
+const FILM_DAY: f64 = 1781967600.0
+
 @derive(Copy)
 pub struct Film { on: bool = false, at: [f32; 3] = [0.0f32; 3], yaw: f32 = 0.0, pitch: f32 = 0.0, fov: f32 = 50.0, roll: f32 = 0.0, hides_player: bool = false }
 
@@ -15,6 +17,11 @@ pub fn film_seed(h: u64, seed: u32) needs { placa.Gl, placa.Pagina } {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
         j.empties_the_stage(seed)
         j.efeitos.so.s = seed + 1
+        j.efeitos.graos = Vec.filled(GRAOS, Grao {})
+        j.efeitos.ig = 0
+        j.efeitos.vivos = 0
+        j.efeitos.ir = 0
+        j.efeitos.nr = 0
         j.noite.olho = 1.0
         j.ceu_visto = -999.0
         j.ceu_passo = 0
@@ -25,6 +32,8 @@ pub fn film_seed(h: u64, seed: u32) needs { placa.Gl, placa.Pagina } {
     }
 }
 
+pub fn Jogo.film_date(j: Jogo) -> f64 { FILM_DAY + j.tempo.to_f64() }
+
 fn Jogo.empties_the_stage(mut j: Jogo, seed: u32) needs { placa.Gl, placa.Pagina } {
     j.esvazia_rua()
     let quality = j.vida.q
@@ -34,9 +43,11 @@ fn Jogo.empties_the_stage(mut j: Jogo, seed: u32) needs { placa.Gl, placa.Pagina
     j.vida.filling = 0
     j.vida.so.s = seed
     j.vida.traffic.s = seed + 2
-    j.vida.escala(placa.Pagina.data())
-    for k in j.vida.elenco { j.pede_carro(k) }
-    for k in j.vida.motos { j.pede_carro(k) }
+    j.vida.escala(j.film_date())
+    for k in 0..VEICULOS {
+        j.frota[k].uso = 0.0
+        j.pede_carro(k)
+    }
     j.povo.id = 0
     j.accidents = Accidents.none()
     let town = Town.new()

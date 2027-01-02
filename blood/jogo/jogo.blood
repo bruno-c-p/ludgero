@@ -2067,7 +2067,7 @@ priv fn assemble(mut j: Jogo) -> bool needs { placa.Gl, placa.Pagina } {
 
 priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
     let dt = limita(dt0, 0.0005, 0.1)
-    let waits = j.film.on && dt0 < 0.0
+    let waits = j.film.on && dt0 < 0.0 && j.aquece == 0
     if !waits { j.quadro += 1 }
     if j.fase != 3 {
         if !j.can_assemble() { recebe(mut j, 200.0) }
@@ -2087,7 +2087,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         return
     }
     j.largura = w.to_f32() / std.f32.max(1.0, h.to_f32())
-    let agora = placa.Pagina.data()
+    let agora = if j.film.on { j.film_date() } else { placa.Pagina.data() }
     j.sinal = (agora - std.f64.floor(agora / 46.0) * 46.0).to_f32()
     let moves = j.pronto || j.ja_abriu && j.sala.on
     if dt0 >= 0.0 && moves && !j.character_freezes_world() { j.vida.relogio -= dt }

@@ -108,6 +108,7 @@ Then open the address it prints in Chrome and leave that tab in front until the 
 
 - `blood/director` is the script: the shots, the cameras, the captions and what each car and person does. It is a WebAssembly file of its own, and only the program below serves it.
 - `game/blood/film.js` loads only with `?film` on this computer. It runs the game one thirtieth of a second per picture, sends each finished picture to the program and waits for the answer, so a slow machine takes longer and films the same thing.
+- Two runs give the same pictures, byte for byte, on any load. A frame that waits for a file draws nothing and counts nothing, files reach the engine in a fixed order, and each shot starts from an empty street with its own seed. `take`, in `storyboard()`, gives a shot other traffic. The sound differs a little between runs, because its noise comes from a worker with its own random numbers.
 - `blood/video` is the program. It serves `game/`, receives pictures and sound, and writes H.264 and AAC in an MP4, all in Blood.
 
 `&shot=N` in the address films one shot, counted from 0, and `&draft` films at half the size. `blood test video` writes a small film, reads it back and compares the pictures.

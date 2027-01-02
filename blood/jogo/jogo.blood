@@ -641,10 +641,7 @@ priv fn Jogo.meu_osso(j: Jogo, i: u64, k: u32) -> f32 {
         }
         return d
     }
-    let (s, c) = std.f32.sin_cos(match j.em() {
-        .Some(v) => j.carros[v].yaw
-        .None => j.eu.yaw
-    })
+    let (s, c) = std.f32.sin_cos(j.heading())
     if k == 120 { j.eu.x + o[0] * c + o[2] * s } else if k == 121 { j.eu.y + o[1] } else { j.eu.z + o[2] * c - o[0] * s }
 }
 
@@ -665,10 +662,7 @@ priv fn mede(j: Jogo, k: u32) -> f64 {
         2 => j.tris.to_f64() // triangles
         3 => x.to_f64() // x: of the player, or of the vehicle they are in
         4 => z.to_f64() // z
-        5 => (match j.em() { // speed: m/s
-            .Some(c) => j.carros[c].rapidez()
-            .None => hip(j.eu.vx, j.eu.vz)
-        }).to_f64()
+        5 => j.speed().to_f64() // speed: m/s
         6 => y.to_f64() // y
         7 => match j.em() { // onFoot: 1 on foot, 0 in a vehicle
             .Some(_) => 0.0
@@ -698,10 +692,7 @@ priv fn mede(j: Jogo, k: u32) -> f64 {
         36 => j.accidents.scenes.count { s => s.on }.to_f64() // accidentCount: accidents the city is answering
         35 => j.m.wet.to_f64() // wetness: how wet the ground is, 0 dry to 1 soaked
         31 => j.sala.am.len().to_f64() // friendCount: other players in the room
-        32 => (match j.em() { // heading: of the player, or of the vehicle they are in
-            .Some(c) => j.carros[c].yaw
-            .None => j.eu.yaw
-        }).to_f64()
+        32 => j.heading().to_f64() // heading: of the player, or of the vehicle they are in
         40 => j.vacas.l.len().to_f64() // cowCount
         41 => (if j.vacas.l.len() > 0 { j.vacas.l[0].x } else { 0.0f32 }).to_f64() // firstCowX
         42 => (if j.vacas.l.len() > 0 { j.vacas.l[0].z } else { 0.0f32 }).to_f64() // firstCowZ
@@ -842,6 +833,20 @@ pub fn Jogo.onde_esta(j: Jogo) -> (f32, f32, f32) {
     match j.em() {
         .Some(c) => (j.carros[c].x, j.carros[c].y, j.carros[c].z)
         .None => (j.eu.x, j.eu.y, j.eu.z)
+    }
+}
+
+pub fn Jogo.heading(j: Jogo) -> f32 {
+    match j.em() {
+        .Some(c) => j.carros[c].yaw
+        .None => j.eu.yaw
+    }
+}
+
+pub fn Jogo.speed(j: Jogo) -> f32 {
+    match j.em() {
+        .Some(c) => j.carros[c].rapidez()
+        .None => hip(j.eu.vx, j.eu.vz)
     }
 }
 

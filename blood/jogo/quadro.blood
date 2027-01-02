@@ -43,6 +43,16 @@ priv fn luz_de(c: Ceu, x: f32, y: f32, z: f32, r: f32, lado: i32) -> [f32; 16] {
     [ax / r, bx / r, 0.0f32 - l[0] / f, 0.0, 0.0, by / r, 0.0f32 - l[1] / f, 0.0, az / r, bz / r, 0.0f32 - l[2] / f, 0.0, 0.0f32 - u / r, 0.0f32 - v / r, w / f, 1.0]
 }
 
+pub fn perspective(eye: [f32; 3], r: [f32; 3], u: [f32; 3], f: [f32; 3], ta: f32, tg: f32, near: f32, far: f32) -> [f32; 16] {
+    let a = (far + near) / (far - near)
+    let b = 2.0 * far * near / (far - near)
+    let depth = dot_v(f, eye)
+    [
+        r[0] / ta, u[0] / tg, a * f[0], f[0], r[1] / ta, u[1] / tg, a * f[1], f[1], r[2] / ta, u[2] / tg, a * f[2], f[2],
+        0.0f32 - dot_v(r, eye) / ta, 0.0f32 - dot_v(u, eye) / tg, 0.0f32 - a * depth - b, 0.0f32 - depth,
+    ]
+}
+
 pub fn na_faixa(m: [f32; 16], c: Caixa) -> bool {
     let x = (c.x0 + c.x1) / 2.0
     let y = (c.y0 + c.y1) / 2.0
@@ -80,15 +90,8 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     let z = j.cam[2]
     let perto: f32 = if j.la_dentro() { 0.07 } else { 0.15 }
     let longe: f32 = 12000.0
-    let dr = r[0] * x + r[1] * y + r[2] * z
-    let du = u[0] * x + u[1] * y + u[2] * z
-    let df = f[0] * x + f[1] * y + f[2] * z
-    let a = (longe + perto) / (longe - perto)
+    let vp = perspective([x, y, z], r, u, f, ta, tg, perto, longe)
     let b = 2.0 * longe * perto / (longe - perto)
-    let vp: [f32; 16] = [
-        r[0] / ta, u[0] / tg, a * f[0], f[0], r[1] / ta, u[1] / tg, a * f[1], f[1], r[2] / ta, u[2] / tg, a * f[2], f[2],
-        0.0f32 - dr / ta, 0.0f32 - du / tg, 0.0f32 - a * df - b, 0.0f32 - df,
-    ]
     let pl = planos_de(vp)
     j.planos = pl
     if !j.p.rapido { marca_detalhe(mut j, pl) }

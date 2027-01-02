@@ -226,10 +226,7 @@ pub fn Jogo.anda_entrega(mut j: Jogo, dt: f32) {
         j.ent.dita = seg
         j.ent.ficha = "${j.ent.prato}|${j.ent.rua}|${seg}|${(j.ent.cuidado * 100.0).to_u32()}|${e.to_u32()}|${j.ent.paga}"
     }
-    let v = match j.em() {
-        .Some(c) => j.carros[c].rapidez()
-        .None => hip(j.eu.vx, j.eu.vz)
-    }
+    let v = j.speed()
     if e < NA_MAO && v < 1.5 && !caiu && j.caido <= 0.0 && !j.drone.voando() && j.ent.cliente != 0 && j.ent.espera && modulo(y - j.m.pisa(j.ent.x, j.ent.z, y + 1.0)) < 2.0 {
         if j.cuida_do_cliente(e) && j.ent.espera { j.entrega_na_mao() }
     }
@@ -381,10 +378,7 @@ pub fn Jogo.desenha_entrega(mut j: Jogo) needs { placa.Gl } {
     if !j.ent.on { return }
     j.bind_delivery_mesh()
     if !j.some_eu && !j.la_dentro() {
-        let yaw = match j.em() {
-            .Some(_) => j.carros[j.volante_de()].yaw
-            .None => j.eu.yaw
-        }
+        let yaw = j.heading()
         placa.Gl.u4f(j.p.carro.ut, 1.0, 1.0, 1.0, 0.0)
         if j.em() == .None || j.montado() {
             placa.Gl.um4(j.p.carro.um, vezes(lugar(j.eu.x, j.eu.y, j.eu.z, yaw, 0.0, 0.0), j.gente.nas_costas(j.av, 0)))

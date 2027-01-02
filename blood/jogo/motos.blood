@@ -229,14 +229,17 @@ priv fn Piloto.tronco(mut k: Piloto, incl: f32, vel: f32, quanto: f32, w: f32, d
 
 const EM_PE: f32 = 0.93
 
+priv fn Piloto.feels(mut k: Piloto, v: Carrinho, dt: f32) {
+    if dt <= 0.001 { return }
+    k.ac += (limita((v.vf - k.vf) / dt, -12.0, 9.0) - k.ac) * (1.0f32 - std.f32.exp(-6.0f32 * dt))
+    k.vf = v.vf
+}
+
 pub fn Piloto.monta(mut k: Piloto, v: Carrinho, dt: f32) -> Montado {
     let fi = FROTA[v.tipo]
     let vel = modulo(v.vf)
     let (l, _) = deita(v, fi)
-    if dt > 0.001 {
-        k.ac += (limita((v.vf - k.vf) / dt, -12.0, 9.0) - k.ac) * (1.0f32 - std.f32.exp(-6.0f32 * dt))
-        k.vf = v.vf
-    }
+    k.feels(v, dt)
     let incl = 0.0f32 - l - v.roll
     let rel = k.tronco(incl, vel, 1.0, 11.0, dt)
     k.olha += (limita(v.yr * 0.3 + (if v.dono == .Jogador { v.guia * 0.3 } else { v.volante * 0.4 }), -0.6, 0.6) - k.olha) * (1.0f32 - std.f32.exp(-5.0f32 * dt))
@@ -347,10 +350,7 @@ pub fn Piloto.senta(mut k: Piloto, v: Carrinho, dt: f32) -> Montado {
 pub fn Piloto.vai_atras(mut k: Piloto, v: Carrinho, dt: f32) -> Montado {
     let fi = FROTA[v.tipo]
     let (l, _) = deita(v, fi)
-    if dt > 0.001 {
-        k.ac += (limita((v.vf - k.vf) / dt, -12.0, 9.0) - k.ac) * (1.0f32 - std.f32.exp(-6.0f32 * dt))
-        k.vf = v.vf
-    }
+    k.feels(v, dt)
     let incl = 0.0f32 - l - v.roll
     let rel = k.tronco(incl, modulo(v.vf), 0.9, 8.0, dt)
     k.olha += (limita(v.yr * 0.3 + (if v.dono == .Jogador { v.guia * 0.3 } else { v.volante * 0.4 }), -0.6, 0.6) - k.olha) * (1.0f32 - std.f32.exp(-5.0f32 * dt))

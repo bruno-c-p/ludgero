@@ -56,17 +56,15 @@ priv fn Soltos.acha(s: Soltos, id: u32) -> u64 {
     if a < s.presas.len() && s.presas[a].id == id { a } else { NAO }
 }
 
-priv fn vezes3(a: [f32; 3], b: [f32; 3]) -> [f32; 3] { [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]] }
-
 fn rodado(q: [f32; 4], v: [f32; 3]) -> [f32; 3] {
     let u: [f32; 3] = [q[0], q[1], q[2]]
-    let a = vezes3(u, v)
-    let b = vezes3(u, [a[0] + q[3] * v[0], a[1] + q[3] * v[1], a[2] + q[3] * v[2]])
+    let a = cross_v(u, v)
+    let b = cross_v(u, [a[0] + q[3] * v[0], a[1] + q[3] * v[1], a[2] + q[3] * v[2]])
     [v[0] + 2.0 * b[0], v[1] + 2.0 * b[1], v[2] + 2.0 * b[2]]
 }
 
 priv fn Avulso.forca(mut o: Avulso, em: [f32; 3], f: [f32; 3]) {
-    let r = vezes3([em[0] - o.p[0], em[1] - o.p[1], em[2] - o.p[2]], f)
+    let r = cross_v([em[0] - o.p[0], em[1] - o.p[1], em[2] - o.p[2]], f)
     for k in 0..3u64 {
         o.v[k] += f[k]
         o.w[k] += r[k] / o.k2

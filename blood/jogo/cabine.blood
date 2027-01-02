@@ -192,12 +192,7 @@ priv fn Jogo.um_espelho(mut j: Jogo, c: Ceu, e: Espelho, n: u64, m: [f32; 16], a
     let (perto, longe) = (0.06f32, [60.0f32, 90.0, 140.0][j.vida.q])
     let tg = std.f32.tan(e.olha[2] * grau / 2.0)
     let ta = tg * e.w / e.h
-    let a = (longe + perto) / (longe - perto)
-    let b = 2.0 * longe * perto / (longe - perto)
-    let vp: [f32; 16] = [
-        r[0] / ta, u[0] / tg, a * f[0], f[0], r[1] / ta, u[1] / tg, a * f[1], f[1], r[2] / ta, u[2] / tg, a * f[2], f[2],
-        0.0f32 - (r[0] * x + r[1] * y + r[2] * z) / ta, 0.0f32 - (u[0] * x + u[1] * y + u[2] * z) / tg, 0.0f32 - a * (f[0] * x + f[1] * y + f[2] * z) - b, 0.0f32 - (f[0] * x + f[1] * y + f[2] * z),
-    ]
+    let vp = perspective([x, y, z], r, u, f, ta, tg, perto, longe)
     let antes = j.tabela.clone()
     let cam = j.cam
     j.cam = [x, y, z]

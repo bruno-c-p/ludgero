@@ -53,7 +53,7 @@ priv fn Noite.casas(n: Noite, de: u64, ate: u64) -> Vec<u16> {
         let cx = (p.x - n.ox) / CASA_LUZ
         let cz = (p.z - n.oz) / CASA_LUZ
         let r = alcance_da_luz(p.tipo) / CASA_LUZ + 1.0
-        if cx < 0.0f32 - r || cx > fim + r || cz + r < alto || cz - r >= baixo + 1.0 { continue }
+        if !(cx >= 0.0f32 - r && cx <= fim + r && cz + r >= alto && cz - r < baixo + 1.0) { continue }
         for b in limita(cz - r, alto, baixo).to_u64()..=limita(cz + r, alto, baixo).to_u64() {
             for a in limita(cx - r, 0.0, fim).to_u64()..=limita(cx + r, 0.0, fim).to_u64() {
                 let d = hip(a.to_f32() + 0.5 - cx, b.to_f32() + 0.5 - cz) / r
@@ -114,7 +114,7 @@ pub fn Noite.acompanha(mut n: Noite, x: f32, z: f32) needs { placa.Gl } {
     let longe = hip(x - n.x0 - meio, z - n.z0 - meio)
     let salto = longe > 300.0
     if n.feitas >= CASAS_LUZ || salto {
-        if longe < 110.0 { return }
+        if !(longe >= 110.0) { return }
         if n.tex == 0 { n.tex = n.mapa_novo() }
         if n.outro == 0 { n.outro = n.mapa_novo() }
         n.ox = x - meio

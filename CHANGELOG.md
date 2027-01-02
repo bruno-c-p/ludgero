@@ -3,7 +3,7 @@
 ## Próxima versão
 
 **Som mais leve**
-- Motor, pneu, batida, chuva, buzina, passo e o resto dos sons agora são calculados pelo próprio motor do jogo. O som é o mesmo de antes, e o motor dos carros pede metade do processador.
+- Motor, pneu, batida, chuva, buzina, passo e o resto dos sons agora são calculados pelo próprio motor do jogo. O som é o mesmo de antes, e o motor dos carros pede bem menos do processador.
 - Travada na imagem continua sem cortar o som.
 
 **Sala cheia dura a noite toda**

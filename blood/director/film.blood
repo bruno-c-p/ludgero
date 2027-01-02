@@ -5,7 +5,7 @@ pub const HEIGHT: u32 = 1080
 pub const FPS: u32 = 30
 pub const TICK: f32 = 0.016666668
 const FRAMES_A_BAR: f32 = 58.06452
-const PATIENCE: u32 = 2400
+const PATIENCE: u32 = 12000
 const SETTLE: u32 = 12
 
 const DONE: u32 = 0
@@ -15,9 +15,9 @@ const SHOOT: u32 = 3
 const CUT: u32 = 4
 
 @derive(Copy)
-pub struct Shot { scene: Scene, bars: f32, x: f32, z: f32, face: f32 = 0.0, hour: f32, rain: f32 = 0.0, warm: i32 = 150, hides: bool = true, music: f32 = 0.5 }
+pub struct Shot { scene: Scene, bars: f32, x: f32, z: f32, face: f32 = 0.0, hour: f32, rain: f32 = 0.0, warm: i32 = 150, hides: bool = true, music: f32 = 0.5, take: u32 = 0 }
 
-pub struct Director { shots: Vec<Shot>, draft: bool, at: u64, t: i32, begun: bool, waited: u32, calm: u32, shot_frame: u32, eye: Eye, crew: Crew }
+pub struct Director { shots: Vec<Shot>, draft: bool, at: u64, t: i32, cleared: bool, begun: bool, waited: u32, calm: u32, shot_frame: u32, eye: Eye, crew: Crew }
 
 fn frames_until(bars: f32) -> i32 { std.f32.floor(bars * FRAMES_A_BAR + 0.5).to_i32() }
 
@@ -33,7 +33,7 @@ pub fn open(only: i32, draft: u32) -> u64 needs { Engine } {
     let shots: Vec<Shot> = [all[i] for i in 0..all.len() if only < 0 || only.to_u64() == i]
     Engine.state(1)
     Engine.shadows(3072, 2)
-    match std.hot.try_box_new(move Director { shots, draft: draft != 0, at: 0, t: 0, begun: false, waited: 0, calm: 0, shot_frame: 0, eye: Eye { at: Spot {}, look: Spot {} }, crew: Crew {} }) {
+    match std.hot.try_box_new(move Director { shots, draft: draft != 0, at: 0, t: 0, cleared: false, begun: false, waited: 0, calm: 0, shot_frame: 0, eye: Eye { at: Spot {}, look: Spot {} }, crew: Crew {} }) {
         .Ok(h) => h
         .Err(_) => 0
     }
@@ -68,7 +68,7 @@ pub fn captions(h: u64) needs { Engine, Page } {
     std.hot.with_box_mut<Director, ()>(h) { d =>
         let s = d.shots[d.at]
         s.scene.captions(d.eye, d.t - 1, d.length())
-        Page.music(4, s.music)
+        Page.music(4, s.scene.music(d.t, d.length(), s.music))
     }
 }
 
@@ -76,18 +76,29 @@ fn advance(mut d: Director, busy: bool) -> u32 needs { Engine, Page } {
     if d.begun && d.t >= d.length() {
         d.shots[d.at].scene.wrap()
         d.at += 1
+        d.cleared = false
         d.begun = false
     }
     if d.at >= d.shots.len() { return DONE }
     let s = d.shots[d.at]
+    if !d.cleared {
+        d.cleared = true
+        d.waited = 0
+        d.calm = 0
+        Engine.age(600.0, 40.0)
+        Engine.seed(4000 + s.scene.number() * 97 + s.take * 1009)
+        d.eye.film(s.hides)
+        return WAIT
+    }
     if !d.begun {
+        d.calm = if busy { 0 } else { d.calm + 1 }
+        d.waited += 1
+        if d.calm < SETTLE && d.waited < PATIENCE { return WAIT }
         d.begun = true
         d.t = 0 - s.warm
         d.waited = 0
         d.calm = 0
         d.crew = Crew {}
-        Engine.age(600.0, 40.0)
-        Engine.seed(4000 + s.scene.number() * 97)
         Engine.go(s.x, s.z, s.face, s.hour)
         Engine.weather(s.rain, s.hour)
         d.eye = s.scene.eye(mut d.crew, d.t, d.length())
@@ -97,9 +108,9 @@ fn advance(mut d: Director, busy: bool) -> u32 needs { Engine, Page } {
     let waiting = busy || Engine.number(PLACE_READY) != 1.0 || Engine.number(TRAFFIC_READY) != 1.0 || Engine.number(PENDING) > 0.0
     d.calm = if waiting { 0 } else { d.calm + 1 }
     d.waited += 1
-    let needed = if d.t < 0 { SETTLE } else { 1u32 }
-    if d.calm < needed && d.waited < PATIENCE { return WAIT }
+    if d.calm < SETTLE && d.waited < PATIENCE { return WAIT }
     d.waited = 0
+    if d.t == 0 - s.warm { Engine.age(600.0, 40.0) }
     Engine.forgive()
     s.scene.act(mut d.crew, d.t, d.length())
     Engine.simulate(TICK)

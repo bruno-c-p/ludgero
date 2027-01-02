@@ -11,12 +11,45 @@ pub fn film(h: u64, x: f32, y: f32, z: f32, yaw: f32, pitch: f32, fov: f32, roll
 }
 
 @export("jogo_film_seed")
-pub fn film_seed(h: u64, seed: u32) {
+pub fn film_seed(h: u64, seed: u32) needs { placa.Gl, placa.Pagina } {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
-        j.vida.so.s = seed
+        j.empties_the_stage(seed)
         j.efeitos.so.s = seed + 1
+        j.noite.olho = 1.0
+        j.ceu_visto = -999.0
+        j.ceu_passo = 0
+        j.sombras = Vec.filled(3, [0.0f32; 16])
+        j.guardadas = Vec.filled(3, Guardada {})
+        j.sombreando = Sombreando {}
         if j.junta.len() > 0 { j.junta[0].restart() }
     }
+}
+
+fn Jogo.empties_the_stage(mut j: Jogo, seed: u32) needs { placa.Gl, placa.Pagina } {
+    j.esvazia_rua()
+    let quality = j.vida.q
+    j.vida = Vida.nova()
+    j.vida.q = quality
+    j.vida.traffic_in = true
+    j.vida.filling = 0
+    j.vida.so.s = seed
+    j.vida.traffic.s = seed + 2
+    j.vida.escala(placa.Pagina.data())
+    for k in j.vida.elenco { j.pede_carro(k) }
+    for k in j.vida.motos { j.pede_carro(k) }
+    j.povo.id = 0
+    j.accidents = Accidents.none()
+    let town = Town.new()
+    town.gates = std.mem.take(mut j.town.gates)
+    town.works = std.mem.take(mut j.town.works)
+    town.inside = Vec.filled(j.town.inside.len(), 0.0f32)
+    j.town = move town
+    j.pombos.l.clear()
+    j.pombos.so.s = seed + 3
+    j.pombos.olhar = 0.0
+    j.vacas.l.clear()
+    j.vacas.casas.clear()
+    j.vacas.so.s = seed + 4
 }
 
 pub fn Jogo.starts_filming(mut j: Jogo) -> Option<Kept> {

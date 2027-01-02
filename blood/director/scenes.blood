@@ -10,6 +10,7 @@ const JUNE: [(f32, f32); 5] = [(257.2, -0.4), (145.2, -98.4), (130.2, -112.4), (
 const HIGHWAY_EAST: [(f32, f32); 6] = [(451.0, -303.5), (498.0, -307.5), (561.0, -312.5), (744.0, -325.5), (905.0, -337.5), (1054.0, -348.5)]
 const HIGHWAY_WEST: [(f32, f32); 4] = [(1054.0, -353.5), (905.0, -342.5), (744.0, -330.5), (561.0, -317.5)]
 
+const GARAGE: (f32, f32, f32) = (70.2, 1.4, -0.93)
 const OPALA: u32 = 3
 const L1113: u32 = 52
 const FIRST_OFFER: u32 = 400
@@ -21,8 +22,8 @@ pub fn storyboard() -> Vec<Shot> {
         Shot { scene: .OnFoot, bars: 2.0, x: 64.0, z: -44.0, face: -0.93, hour: 10.0, hides: false }
         Shot { scene: .Fusca, bars: 2.0, x: 71.7, z: 1.4, hour: 17.2, warm: 240, hides: false }
         Shot { scene: .Truck, bars: 1.5, x: 900.0, z: -352.0, hour: 15.5, warm: 330, hides: false }
-        Shot { scene: .Taxi, bars: 1.5, x: 19.5, z: -71.6, hour: 20.3, warm: 420, hides: false }
-        Shot { scene: .Tow, bars: 1.5, x: 409.1, z: -245.2, hour: 9.0, warm: 420, hides: false }
+        Shot { scene: .Taxi, bars: 1.5, x: 19.5, z: -71.6, hour: 20.3, warm: 420, hides: false, take: 1 }
+        Shot { scene: .Tow, bars: 1.5, x: 409.1, z: -245.2, hour: 9.0, warm: 420, hides: false, take: 2 }
         Shot { scene: .Rain, bars: 2.5, x: 215.0, z: -30.0, hour: 21.0, rain: 1.0, warm: 420, hides: false, music: 0.35 }
         Shot { scene: .Day, bars: 2.0, x: 60.0, z: -52.0, hour: 17.5, warm: 300 }
         Shot { scene: .Room, bars: 3.0, x: 45.0, z: -31.0, hour: 16.8, warm: 200 }
@@ -53,6 +54,7 @@ fn Scene.drives(s: Scene) -> bool { s is .Fusca | .Truck | .Taxi | .Tow | .Rain 
 pub fn Scene.wrap(s: Scene) needs { Engine } {
     Engine.stick(0.0, 0.0)
     if s.drives() && Engine.number(ON_FOOT) == 0.0 {
+        if s is .Fusca { Engine.put_car(GARAGE.0, GARAGE.1, GARAGE.2) }
         Engine.push_car(own_car(), 0.0)
         Engine.enter()
         for _ in 0..90u64 { Engine.simulate(0.033) }
@@ -122,7 +124,7 @@ pub fn Scene.act(s: Scene, mut c: Crew, t: i32, n: i32) needs { Engine, Page } {
         }
         .Taxi => {
             c.hires(t, 420)
-            takes_road(AVENUE, 30.0, t, -45, 8.0)
+            takes_road(AVENUE, 72.0, t, -45, 9.0)
         }
         .Tow => {
             c.hires(t, 420)
@@ -215,6 +217,8 @@ pub fn Scene.captions(s: Scene, e: Eye, t: i32, n: i32) needs { Engine, Page } {
         }
     }
 }
+
+pub fn Scene.music(s: Scene, t: i32, n: i32, gain: f32) -> f32 { if s is .End { gain * ease((n - t - 12).to_f32() / 30.0) } else { gain } }
 
 fn title(text: str, t: i32, n: i32) needs { Page } {
     let k = std.f32.min(ease((t.to_f32() - 3.0) / 8.0), ease((n - t).to_f32() / 6.0))

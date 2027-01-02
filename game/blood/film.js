@@ -9,6 +9,11 @@ const WAIT = 1, REHEARSE = 2, CUT = 4;
 
 export const size = [960, 540];
 
+const asked = new Map();
+export const came = id => { const n = asked.get(id) ?? 0; if (n > 1) asked.set(id, n - 1); else asked.delete(id); };
+export const holds = files => { files.sort((a, b) => a[0] - b[0]); return asked.size > 0; };
+export const watch = env => { for (const k of ['pagina_pede', 'pagina_pede_pontos', 'pagina_abre']) { const ask = env[k]; env[k] = (id, ...a) => { asked.set(id, (asked.get(id) ?? 0) + 1); ask(id, ...a); }; } };
+
 export async function shoot({ e, jogo, quadro, busy, say, hear, silence, state }) {
   const text = new TextDecoder(), query = new URLSearchParams(location.search), sheet = document.createElement('canvas'), pen = /** @type {CanvasRenderingContext2D} */ (sheet.getContext('2d', { willReadFrequently: true })); let film;
   const words = (at, n) => text.decode(new Uint8Array(film.memory.buffer, at >>> 0, n >>> 0)), tune = { style: 0, gain: 0 };

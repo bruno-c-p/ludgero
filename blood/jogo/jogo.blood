@@ -873,6 +873,8 @@ pub fn envelhece(h: u64, quadro: f64, tempo: f32) {
         j.tempo = tempo
         j.posou = tempo
         j.posou_eu = tempo
+        j.trouxe = 0
+        j.arrumou = j.quadro
     }
 }
 
@@ -2065,7 +2067,8 @@ priv fn assemble(mut j: Jogo) -> bool needs { placa.Gl, placa.Pagina } {
 
 priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
     let dt = limita(dt0, 0.0005, 0.1)
-    j.quadro += 1
+    let waits = j.film.on && dt0 < 0.0
+    if !waits { j.quadro += 1 }
     if j.fase != 3 {
         if !j.can_assemble() { recebe(mut j, 200.0) }
         diz_quanto(mut j)
@@ -2124,11 +2127,11 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         ask_near(mut j)
         sharpen_near(mut j)
     }
-    if j.quadro % 12 == 0 || j.embarque.tem || j.dirige != .None {
+    if !waits && (j.quadro % 12 == 0 || j.embarque.tem || j.dirige != .None) {
         let k = j.proximo_painel()
         if k != NAO { j.traz_painel(k) }
     }
-    if j.quadro % 12 == 0 {
+    if !waits && j.quadro % 12 == 0 {
         if j.pronto { j.detalha_veiculos() }
         j.models_for_accidents()
         j.models_for_work()
@@ -2141,8 +2144,9 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         let capa = j.estado == NA_CAPA
         j.keeps_pavement()
         if capa || !j.vai_pintar() {
-            j.trouxe += 1
+            if !waits { j.trouxe += 1 }
             recebe(mut j, if capa { 11.0 } else if j.dobra.ligada { 4.0 } else { 3.0 })
+            if waits { return }
             if capa || placa.Pagina.agora() - t0 < 1.5 || j.trouxe % 6 < 2 { if j.trouxe % 2 == 0 { j.det.traz(mut j.folhas, j.m, x, z, 1) } else { j.piso.traz(x, z, 1) } }
             if j.trouxe % 3 == 0 && placa.Pagina.agora() - t0 < 2.0 && !calca(mut j, ALCANCE_RUA) && !j.raise_houses(x, z, 9000.0) { j.bosque.semeia(j.m, x, z) }
         }
@@ -2179,7 +2183,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
             if j.aquece == 0 { placa.Pagina.texto(0, "") }
         } else { placa.Pagina.texto(0, "Montando as ruas") }
     }
-    if !j.pronto { return }
+    if !j.pronto || waits { return }
     if hip(x - j.lamp_x - 128.0, z - j.lamp_z - 128.0) > 28.0 { acende(mut j, x, z) }
     let lw = std.num.max(2, (w.to_f32() * j.escala + 0.5).to_i32())
     let lh = std.num.max(2, (h.to_f32() * j.escala + 0.5).to_i32())

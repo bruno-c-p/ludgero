@@ -155,7 +155,7 @@ fn serve_one(fd: std.os.Fd, plan: Plan, studio: std.sync.Mutex<Studio>) -> bool 
     false
 }
 
-pub const PAGE: str = "/blood/?film&mudo&auto=0&dobra=0&q=2&escala=1&sem=oculto&solta"
+pub const PAGE: str = "/blood/?film&mudo&auto=0&dobra=0&q=2&escala=1&sem=oculto,ajudantes&solta"
 
 pub fn record(plan: Plan) needs { std.sys.Net, std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } fails { std.sys.IoError } {
     let listener = std.sys.Net.listen(.V4 { ip: std.sys.Ipv4Addr.LOCALHOST, port: plan.port }, std.sys.ListenOptions {})?

@@ -352,6 +352,9 @@ priv fn na_vista(m: [f32; 16], p: [f32; 3]) -> (f32, f32, f32) {
 
 pub fn Junta.restart(mut q: Junta) {
     q.novo = true
+    q.i = 0
+    q.vez = 0
+    q.cinza = 0.0
     q.viu = -1.0
 }
 

@@ -453,8 +453,7 @@ priv fn Jogo.comeca_queda(mut j: Jogo, quem: u32, av: u64, onde: [f32; 3], yaw: 
         j.quedas.tira(i)
     }
     if quem != 0 {
-        let n: u64 = 0
-        for c in j.quedas.l { if !c.b.dorme && c.de_pe < 0.0 { n += 1 } }
+        let n = j.quedas.l.count { c => !c.b.dorme && c.de_pe < 0.0 }
         if n >= CABEM_ROLANDO || j.quedas.l.len() >= CABEM_NO_CHAO { return false }
     }
     let c = Queda.nova(mut j.gente, quem, av, op.lin, onde, yaw, s, op, mut j.vida.so)

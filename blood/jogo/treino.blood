@@ -52,8 +52,7 @@ pub fn Jogo.poe_treino(j: Jogo, mut l: Vec<Opcao>, p: Ponto) {
 }
 
 priv fn Jogo.ocupada(j: Jogo, i: u64) -> bool {
-    for a in j.sala.am { if estacao_da_mao(a.mao) == i { return true } }
-    false
+    j.sala.am.any { a => estacao_da_mao(a.mao) == i }
 }
 
 pub fn Jogo.comeca_treino(mut j: Jogo, k: u64) {

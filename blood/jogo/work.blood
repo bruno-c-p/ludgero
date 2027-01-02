@@ -189,8 +189,7 @@ priv fn Jogo.fits(mut j: Jogo, v: Carrinho) -> bool {
         let o = j.cid.paredes.l[id.to_u64()]
         if o.topo > v.y + 0.3 && o.base < v.y + fi.h && v.toque(fi, o).fundo > 0.0 { return false }
     }
-    for o in j.carros { if modulo(o.y - v.y) < 2.0 && v.toque(fi, o.solido()).fundo > 0.0 { return false } }
-    true
+    !j.carros.any { o => modulo(o.y - v.y) < 2.0 && v.toque(fi, o.solido()).fundo > 0.0 }
 }
 
 pub fn Jogo.lend(mut j: Jogo, model: u64, color: u32, x: f32, z: f32, to: Option<[f32; 2]>) -> u64 {

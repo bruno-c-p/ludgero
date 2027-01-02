@@ -208,8 +208,7 @@ priv fn Jogo.look_at_people(mut j: Jogo) {
 
 priv fn Jogo.gather_onlookers(mut j: Jogo, k: u64) {
     let s = j.accidents.scenes[k]
-    let watching: u32 = 0
-    for p in j.povo.l { if p.watches && p.scene == s.id { watching += 1 } }
+    let watching = j.povo.l.count { p => p.watches && p.scene == s.id }
     for i in 0..j.povo.l.len() {
         if watching >= 4 || j.accidents.scenes[k].onlookers >= 12 { return }
         let p = j.povo.l[i]
@@ -228,8 +227,7 @@ priv fn Jogo.gather_onlookers(mut j: Jogo, k: u64) {
 }
 
 pub fn Jogo.accident_near(j: Jogo, x: f32, z: f32) -> bool {
-    for s in j.accidents.scenes { if s.on && hip(s.x - x, s.z - z) < KEEPS_AWAY { return true } }
-    false
+    j.accidents.scenes.any { s => s.on && hip(s.x - x, s.z - z) < KEEPS_AWAY }
 }
 
 pub fn Jogo.unit(j: Jogo, num: u32) -> u64 {

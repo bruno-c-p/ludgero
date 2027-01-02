@@ -154,8 +154,7 @@ pub fn Bosque.ready_at(b: Bosque, x: f32, z: f32, r: f32) -> bool {
 
 priv fn Bosque.has_plants_of(b: Bosque, i: i32, j: i32) -> bool {
     if b.far_here { return true }
-    for q in b.quadros { if q.0 == i && q.1 == j { return true } }
-    false
+    b.quadros.any { q => q.0 == i && q.1 == j }
 }
 
 priv fn com_vento(a: [f32; 3], m: [f32; 3]) -> [f32; 3] {
@@ -484,8 +483,7 @@ pub fn Bosque.em_volta(b: Bosque, x: f32, z: f32, r: f32, mut v: Vec<f32>) {
 }
 
 pub fn Bosque.nasceu(b: Bosque, x: f32, z: f32) -> bool {
-    for m in b.moitas { if m.pronta && m.i == casa(x) && m.j == casa(z) { return true } }
-    false
+    b.moitas.any { m => m.pronta && m.i == casa(x) && m.j == casa(z) }
 }
 
 pub fn Bosque.copas(b: Bosque, x: f32, z: f32, r: f32) -> Vec<f32> {

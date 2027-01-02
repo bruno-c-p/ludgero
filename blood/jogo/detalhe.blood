@@ -264,15 +264,11 @@ pub fn Detalhe.traz(mut t: Detalhe, mut folhas: Folhas, m: Mundo, x: f32, z: f32
 }
 
 pub fn Detalhe.ready(t: Detalhe) -> u64 {
-    let n: u64 = 0
-    for b in t.blocos { if b.peca.fase == .Pronta { n += 1 } }
-    n
+    t.blocos.count { b => b.peca.fase == .Pronta }
 }
 
 pub fn Detalhe.missing(t: Detalhe, x: f32, z: f32) -> u64 {
-    let n: u64 = 0
-    for b in t.blocos { if b.peca.fase != .Pronta && b.peca.caixa.longe(x, z) < ATE[b.tipo] + 40.0 { n += 1 } }
-    n
+    t.blocos.count { b => b.peca.fase != .Pronta && b.peca.caixa.longe(x, z) < ATE[b.tipo] + 40.0 }
 }
 
 pub const BLOCO_ABERTO: u32 = 200000

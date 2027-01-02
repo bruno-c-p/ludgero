@@ -109,8 +109,7 @@ priv fn Jogo.preso_na_porta(j: Jogo, v: Carrinho, e: Espelho, m: [f32; 16]) -> [
 
 pub fn Jogo.no_espelho(j: Jogo, x: f32, y: f32, z: f32, r: f32) -> bool {
     if j.esp.novo { return false }
-    for pl in j.esp.planos { if pl[0] != 0.0 && ve_bola(pl, x, y, z, r + 0.6) { return true } }
-    false
+    j.esp.planos.any { pl => pl[0] != 0.0 && ve_bola(pl, x, y, z, r + 0.6) }
 }
 
 pub fn Jogo.neste_espelho(j: Jogo, x: f32, y: f32, z: f32, r: f32) -> bool { ve_bola(j.esp.planos[j.esp.agora], x, y, z, r) }

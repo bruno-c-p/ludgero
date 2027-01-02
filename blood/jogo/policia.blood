@@ -448,8 +448,7 @@ pub fn Jogo.chama_policia(mut j: Jogo) {
 }
 
 priv fn Jogo.crew_outside(j: Jogo, v: Carrinho) -> bool {
-    for p in j.povo.l { if p.pm && p.longe == 0 && !p.some && p.vida > 0.0 && hip(p.x - v.x, p.z - v.z) < 60.0 { return true } }
-    false
+    j.povo.l.any { p => p.pm && p.longe == 0 && !p.some && p.vida > 0.0 && hip(p.x - v.x, p.z - v.z) < 60.0 }
 }
 
 priv fn Jogo.let_out(mut j: Jogo, mut c: Carrinho, mut q: Motorista) -> bool {

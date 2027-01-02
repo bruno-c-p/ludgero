@@ -149,13 +149,11 @@ pub fn cor_nova(tipo: u64, carros: [Carrinho], mut so: Sorte) -> u32 {
 }
 
 pub fn Jogo.tem_perto(j: Jogo, x: f32, z: f32, r: f32) -> bool {
-    for v in j.carros { if hip(v.x - x, v.z - z) < r { return true } }
-    false
+    j.carros.any { v => hip(v.x - x, v.z - z) < r }
 }
 
 priv fn Jogo.caminhao_perto(j: Jogo, x: f32, z: f32) -> bool {
-    for v in j.carros { if FROTA[v.tipo].caminhao && hip(v.x - x, v.z - z) < FROTA[v.tipo].hz + 3.2 { return true } }
-    false
+    j.carros.any { v => FROTA[v.tipo].caminhao && hip(v.x - x, v.z - z) < FROTA[v.tipo].hz + 3.2 }
 }
 
 priv fn da_carga(x: f32, z: f32) -> bool {
@@ -382,8 +380,7 @@ pub fn Jogo.vaga_tomada(j: Jogo, n: u32) -> bool {
 }
 
 priv fn Jogo.fixo_na_rua(j: Jogo, k: u64) -> bool {
-    for m in j.mots { if m.fixo.to_u64() == k + 1 { return true } }
-    false
+    j.mots.any { m => m.fixo.to_u64() == k + 1 }
 }
 
 pub fn Vida.e_aqui(v: Vida, r: Ruas, i: u64) -> bool { v.aqui != NAO && r.ruas[i].nome.len() > 0 && r.ruas[i].nome == r.ruas[v.aqui].nome }

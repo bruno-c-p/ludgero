@@ -1503,8 +1503,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
     let abriu = false
     let fraco = j.peso > 2.5
     let miudo = j.esp.desenhando && j.p.rapido
-    let juntos: u64 = 0
-    for v in j.carros { if v.dono == .Ninguem && hip(v.x - x, v.z - z) < 40.0 { juntos += 1 } }
+    let juntos = j.carros.count { v => v.dono == .Ninguem && hip(v.x - x, v.z - z) < 40.0 }
     let meio: f32 = if juntos > 7 { 16.0 } else { 70.0 }
     for i in 0..j.carros.len() {
         let v = j.carros[i]

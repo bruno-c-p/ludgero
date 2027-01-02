@@ -1,33 +1,30 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import * as protocol from '../pipeline/blood/protocol.mjs'; import { contract } from '../pipeline/blood/contract.mjs';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path';
+import * as protocol from '../pipeline/blood/protocol.mjs'; import { contract } from '../pipeline/blood/contract.mjs'; import { wireModule } from '../pipeline/blood/server_tables.mjs'; import { staleWasm } from '../pipeline/blood/built.mjs'; import { canBuild, serverWith } from './server_build.mjs';
 const ROOT = path.resolve(import.meta.dirname, '..'), { ROWS, OBJECTS, TO_SERVER, TO_PLAYERS, LIMITS, VALUES, IDS, problem } = protocol, files = new Map(), read = f => { if (!files.has(f)) files.set(f, fs.readFileSync(path.join(ROOT, f), 'utf8')); return files.get(f); };
-const NOW = contract(read), ENGINE = 'blood/jogo/rede.blood', SERVER = 'servidor/src/sala.js', FLEET = 'blood/jogo/frota.blood', PLACES = 'blood/jogo/lugares.blood', MARKS = 'blood/jogo/marcos.blood';
+const NOW = contract(read), ENGINE = 'blood/jogo/rede.blood', FLEET = 'blood/jogo/frota.blood', PLACES = 'blood/jogo/lugares.blood', MARKS = 'blood/jogo/marcos.blood';
 const edited = (file, from, to) => { const s = read(file); assert.ok(s.includes(from), `"${from}" is not in ${file}`); return contract(f => f === file ? s.replace(from, () => to) : read(f)); };
 const small = new Map([['game/blood/mundo.json', JSON.stringify({ roads: JSON.parse(read('game/blood/mundo.json')).roads.slice(0, 2) })], ['blood/prova/sala_tabela.blood', 'SALA: x = [[1], [2]]'], ['pipeline/blood/room_relay.json', '[]']]), few = f => small.get(f) ?? read(f), FEW = contract(few);
 const withDeclaration = change => { const p = JSON.parse(JSON.stringify({ ...protocol })); change(p); return contract(few, p); };
 
-function serverWith(...edits) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'protocol-')); try {
-    const put = (f, s) => { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), s); }; for (const f of ['game/js/proto.js', 'pipeline/blood/protocol.mjs', 'pipeline/blood/room_table.mjs', 'servidor/src/apelido.js', 'servidor/src/indice.js']) put(f, read(f)); fs.mkdirSync(path.join(dir, 'blood/prova'), { recursive: true }); fs.symlinkSync(path.join(ROOT, 'game/js/frota'), path.join(dir, 'game/js/frota'));
-    let s = read(SERVER); for (const [from, to] of edits) { assert.ok(s.includes(from), `"${from}" is not in ${SERVER}`); s = s.replaceAll(from, () => to); } put(SERVER, s); execFileSync(process.execPath, ['pipeline/blood/room_table.mjs'], { cwd: dir, stdio: 'pipe' });
-    return contract(f => fs.existsSync(path.join(dir, f)) ? fs.readFileSync(path.join(dir, f), 'utf8') : read(f));
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+const EVENTS = 'blood/server/events.blood', JOIN = 'blood/server/join.blood', STREET = 'blood/server/street.blood', UPDATE = 'blood/server/update.blood', NEEDS_BLOOD = { skip: !canBuild && 'needs Blood 0.0.28 to compile the server' };
+async function versionWith(...edits) {
+  const dir = await serverWith(edits); try { execFileSync(process.execPath, ['pipeline/blood/room_table.mjs'], { cwd: dir, stdio: 'pipe' }); return contract(f => fs.existsSync(path.join(dir, f)) ? fs.readFileSync(path.join(dir, f), 'utf8') : read(f)); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
 test('a comment in the code leaves the version alone', () => {
-  for (const f of [SERVER, 'game/blood/sala.js']) assert.equal(contract(g => g === f ? `/** a note */\n${read(g)}` : read(g)), NOW, f);
+  for (const f of ['servidor/src/sala.js', 'game/blood/sala.js']) assert.equal(contract(g => g === f ? `/** a note */\n${read(g)}` : read(g)), NOW, f);
   for (const f of [ENGINE, 'blood/regras/posse.blood', FLEET, PLACES, MARKS, 'blood/jogo/patios.blood', 'blood/README.md']) assert.equal(contract(g => g === f ? `// a note\n${read(g)}` : read(g)), NOW, f);
   assert.equal(edited(PLACES, 'Papel { x: 38.67', '// who talks at the door\n    Papel { x: 38.670'), NOW); assert.equal(edited(MARKS, '(70.18, 1.38,', '(70.180, 1.38,'), NOW);
 });
-test('a refactor of the server leaves the version alone', () => {
-  assert.equal(serverWith(['/** @type {Map<string, SharedCar>} */ ', ''], ['comDono', 'withOwner'], ['texto(', 'cleanText('], ['const texto =', 'const cleanText ='], ['const o = []; for (let k = i; k < i + n; k++) { const v = num(a[k]); if (v === null) return null; o.push(v); } return o;', 'const o = a.slice(i, i + n).map(v => num(v)); return o.length < n || o.includes(null) ? null : o;'], ['  get presentes() {', '  // who is here\n  get presentes() {']), NOW);
-});
-test('tuning a limit that only the server uses leaves the version alone', () => assert.equal(serverWith(['VISTA = 350, LONGE = 180', 'VISTA = 380, LONGE = 200'], ['Math.min(60, j[JOLT.force])', 'Math.min(130, j[JOLT.force])']), NOW));
-test('another decision of the server changes the version', () => {
-  assert.notEqual(serverWith(['if (eu.i !== this.host) return; ', '']), NOW, 'anyone changes the time'); assert.notEqual(serverWith(['if (preso ||', 'if (']), NOW, 'whoever asks takes the wheel');
-  assert.notEqual(serverWith(["case 'pub': if (this.host !== eu.i) return; ", "case 'pub': "]), NOW, 'anyone makes the room public'); assert.notEqual(serverWith(['order: returned ? 0 : kept', 'order: kept']), NOW, 'who is the host when the creator returns');
-  assert.notEqual(serverWith(["this.manda({ t: 'k', i: eu.i, por: m.por | 0 }, ws)", "this.manda({ t: 'k', i: eu.i, por: m.por | 0 })"]), NOW, 'who hears a message');
-});
+test('the server reads the declared positions and limits', () => assert.equal(read('blood/server/wire.blood'), wireModule(), 'run node pipeline/blood/server_tables.mjs and pipeline/blood/compila.sh'));
+test('the committed server.wasm is the one this code builds', () => assert.equal(staleWasm('server'), null));
+test('the compiled server answers what the version was made from', () => { execFileSync(process.execPath, ['pipeline/blood/room_table.mjs', '--confere'], { cwd: ROOT, stdio: 'pipe' }); });
+test('tuning a limit that only the server uses leaves the version alone', NEEDS_BLOOD, async () => assert.equal(await versionWith([STREET, 'SIGHT: f64 = 350.0', 'SIGHT: f64 = 380.0'], [STREET, 'FAR_OWNER: f64 = 180.0', 'FAR_OWNER: f64 = 200.0'], [EVENTS, 'v[JOLT_FORCE], 0.0, 60.0', 'v[JOLT_FORCE], 0.0, 130.0']), NOW));
+const DECISIONS = {
+  'anyone changes the time': [EVENTS, 'what == "m" {\n        if r.host() != number { return }\n', 'what == "m" {\n'], 'whoever asks takes the wheel': [UPDATE, 'if held || owner', 'if owner'], 'anyone makes the room public': [EVENTS, 'what == "pub" {\n        if r.host() != number { return }\n', 'what == "pub" {\n'],
+  'who is the host when the creator returns': [JOIN, 'if returned { 0 } else { kept ?? last + 1 }', 'kept ?? last + 1'], 'who hears a message': [EVENTS, 'i64())\n        r.out.text.push_byte(\'}\')\n        r.cast(start, k, false)', 'i64())\n        r.out.text.push_byte(\'}\')\n        r.cast(start, NONE, false)'],
+};
+test('another decision of the server changes the version', NEEDS_BLOOD, async t => { const left = Object.entries(DECISIONS), work = async () => { while (left.length) { const [what, edit] = left.shift(); await t.test(what, async () => assert.notEqual(await versionWith(edit), NOW)); } }; await Promise.all([work(), work(), work()]); });
 
 test('the engine predicts for as long as the version says', () => {
   const { HOLDS } = protocol, engine = read(ENGINE); for (const [name, seconds] of Object.entries({ CAR_HOLDS: HOLDS.car, FAR_CAR_HOLDS: HOLDS.farCar, FRIEND_HOLDS: HOLDS.friend, WALKER_HOLDS: HOLDS.walker })) assert.equal(+new RegExp(`^pub const ${name}: f32 = ([\\d.]+)$`, 'm').exec(engine)?.[1], seconds, name);

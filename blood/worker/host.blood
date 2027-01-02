@@ -1,0 +1,22 @@
+namespace worker
+
+pub extern service Host {
+    fn send(slot: u32, text: [u8]) = "host_send";
+    fn close(slot: u32, code: u32, why: [u8]) = "host_close";
+    fn keep(slot: u32, text: [u8]) = "host_keep";
+    fn heard(slot: u32) -> f64 = "host_heard";
+    fn run(statement: [u8], arguments: [u8]) = "host_run";
+    fn rows(statement: [u8], arguments: [u8]) -> u32 = "host_rows";
+    fn take(mut text: [u8]) = "host_take";
+    fn list(arguments: [u8]) = "host_list";
+    fn alarm(at: f64, unless_set: u32) = "host_alarm";
+    fn timer(wait: f64) = "host_timer";
+    fn reply(text: [u8]) = "host_reply";
+}
+
+pub fn rows(statement: str, arguments: [u8]) -> Vec<u8> needs { Host } {
+    let size = Host.rows(statement, arguments)
+    let text = Vec.filled<u8>(size.to_u64(), 0)
+    Host.take(mut text)
+    text
+}

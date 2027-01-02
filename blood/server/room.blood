@@ -1,0 +1,540 @@
+namespace server
+
+pub const MAX_PLAYERS: u64 = 32
+pub const MAX_CARS: u64 = 66
+pub const MAX_LIVE: u64 = 6400
+pub const NEAR: f64 = 200.0
+pub const MIDDLE: f64 = 900.0
+pub const MIDDLE_GAP: f64 = 200.0
+pub const FAR_GAP: f64 = 900.0
+pub const RENEWS: f64 = 120e3
+const LONGEST_MESSAGE: u32 = 200_000
+const SILENT: f64 = 150e3
+const SWEEP_EVERY: f64 = 30e3
+const MESSAGES: Rate = Rate { rate: 30.0, burst: 400.0 }
+const TOO_MANY: f64 = 200.0
+
+pub struct Listing { pub room: str, pub born: f64, pub creator: str, pub open: bool, pub banned: Vec<str> }
+
+pub struct Room {
+    pub version: f64
+    pub models: Set<str>
+    pub conns: Vec<Conn> = []
+    pub cars: Vec<Car> = []
+    pub live: Map<str, Live> = Map.new<str, Live>()
+    pub hour: f64 = 0.0
+    pub rain: f64 = 0.0
+    pub since: f64 = 0.0
+    pub wet: f64 = 0.0
+    pub listing: Listing = Listing { room: "", born: 0.0, creator: "", open: false, banned: [] }
+    pub owed_at: f64 = 0.0
+    pub owing: bool = false
+    pub reviewed: f64 = 0.0
+    pub swept: f64 = 0.0
+    pub out: Outbox = Outbox.new()
+}
+
+pub struct CarUpdate { id: str, text: str, x: f64, z: f64 }
+
+pub struct LiveUpdate { id: str, row: str, details: str, x: f64, z: f64, known: u64 }
+
+pub struct Batch { pub cars: Vec<CarUpdate> = [], pub live: Vec<LiveUpdate> = [], sent: Vec<(u64, u64)> = [] }
+
+pub fn Room.new(version: f64, move models: Set<str>) -> Room { Room { version, models: move models } }
+
+pub fn Conn.here(c: Conn) -> bool { c.i > 0 && !c.closed }
+
+pub fn Room.conn(r: Room, slot: u32) -> u64 {
+    for k in 0..r.conns.len() { if r.conns[k].slot == slot { return k } }
+    NONE
+}
+
+pub fn Room.player(r: Room, i: u32) -> u64 {
+    for k in 0..r.conns.len() { if r.conns[k].i == i && r.conns[k].here() { return k } }
+    NONE
+}
+
+pub fn Room.numbered(r: Room, j: Json, i: u64) -> u64 {
+    let .Some(v) = j.number(i) else { return NONE }
+    if v < 1.0 || v > 32.0 || v != std.f64.trunc(v) { return NONE }
+    r.player(v.to_u32())
+}
+
+pub fn Room.present(r: Room) -> u64 {
+    let mask: u64 = 0
+    for c in r.conns { if c.here() { mask |= bit(c.i) } }
+    mask
+}
+
+pub fn Room.count(r: Room) -> u64 {
+    let n: u64 = 0
+    for c in r.conns { if c.here() { n += 1 } }
+    n
+}
+
+pub fn Room.host(r: Room) -> u32 {
+    let best: u32 = 0
+    let order = std.i64.MAX
+    for c in r.conns {
+        if c.here() && c.order < order {
+            best = c.i
+            order = c.order
+        }
+    }
+    best
+}
+
+pub fn Room.car(r: Room, id: str) -> u64 {
+    for k in 0..r.cars.len() { if r.cars[k].id == id { return k } }
+    NONE
+}
+
+pub fn Room.street(r: Room, id: str) -> u64 { r.live.index_of_str_opt(id) ?? NONE }
+
+pub fn Room.alive(r: Room) -> [Live] { r.live.values_view() }
+
+pub fn Room.cast(mut r: Room, from: u64, but: u64, skip_away: bool) {
+    for k in 0..r.conns.len() {
+        if k == but || !r.conns[k].here() || skip_away && r.conns[k].away { continue }
+        let slot = r.conns[k].slot
+        r.out.send(slot, from)
+    }
+}
+
+pub fn Room.keep(mut r: Room, k: u64) {
+    let from = r.out.text.len()
+    r.conns[k].push(mut r.out.text)
+    let slot = r.conns[k].slot
+    r.out.call(.Keep, slot, 0.0, from)
+}
+
+pub fn Conn.push(c: Conn, mut o: std.bytes.Bytes) {
+    o.push_str("{\"i\":")
+    o.push_u64(c.i.to_u64())
+    if c.i == 0 {
+        if c.room.len() > 0 {
+            o.push_str(",\"sala\":")
+            push_words(mut o, c.room)
+        }
+    } else {
+        o.push_str(",\"n\":")
+        push_words(mut o, c.name)
+        o.push_str(",\"a\":")
+        o.push_u64(c.body.to_u64())
+        o.push_str(",\"p\":")
+        c.push_pose(mut o)
+        o.push_str(",\"k\":")
+        push_words(mut o, c.key)
+        o.push_str(",\"order\":")
+        o.push_i64(c.order)
+        if c.away { o.push_str(",\"away\":1") }
+    }
+    if c.noticed > 0.0 {
+        o.push_str(",\"em\":")
+        push_number(mut o, c.noticed)
+    }
+    o.push_byte('}')
+}
+
+pub fn Conn.push_pose(c: Conn, mut o: std.bytes.Bytes) { if c.pose is .Some(p) { p.push(mut o) } else { o.push_str("null") } }
+
+pub fn Room.connect(mut r: Room, slot: u32, kept: [u8]) {
+    let j = Json.read(kept)
+    let c = Conn { slot, i: j.bits(j.field(0, "i")), room: j.words(j.field(0, "sala")), noticed: j.number(j.field(0, "em")) ?? 0.0 }
+    if c.i > 32 { c.i = 0 }
+    if c.i > 0 {
+        c.name = j.words(j.field(0, "n"))
+        c.body = j.bits(j.field(0, "a"))
+        c.pose = read_pose(j, j.field(0, "p"))
+        c.key = j.words(j.field(0, "k"))
+        c.order = (j.number(j.field(0, "order")) ?? 0.0).to_i64()
+        c.away = j.truthy(j.field(0, "away"))
+    }
+    r.conns.push(move c)
+}
+
+pub fn Room.wake(mut r: Room, stored: [u8]) {
+    let j = Json.read(stored)
+    let q = j.item(0, 0)
+    for _ in 0..j.count(0) {
+        let text = j.words(j.field(q, "estado"))
+        q = j.next(q)
+        let row = Json.read(text)
+        let .Some(c) = read_car(row, 0, r.models, true) else { continue }
+        let owner = c.owner
+        let k = if c.driving { r.player(owner) } else { NONE }
+        let drives = k != NONE && (match r.conns[k].pose { .Some(p) => p.drives(c.id), .None => false })
+        c.driving = drives
+        c.owner = if drives { owner } else { 0 }
+        c.driver = c.owner
+        r.cars.push(move c)
+    }
+    if r.count() > 0 {
+        let from = r.out.text.len()
+        r.out.text.push_str("{\"t\":\"acordou\"}")
+        r.cast(from, NONE, false)
+    }
+}
+
+pub fn Room.load_listing(mut r: Room, text: [u8]) {
+    let j = Json.read(text)
+    let banned: Vec<str> = []
+    for q in 0..j.count(j.field(0, "fora")) { banned.push(j.words(j.item(j.field(0, "fora"), q))) }
+    r.listing = Listing { room: j.words(j.field(0, "sala")), born: j.number(j.field(0, "nasceu")) ?? 0.0, creator: j.words(j.field(0, "criou")), open: j.truthy(j.field(0, "pub")), banned }
+}
+
+pub fn Room.save_listing(mut r: Room) {
+    let at = r.out.run("INSERT OR REPLACE INTO lista VALUES (1, ?)")
+    let o = std.bytes.Bytes.new()
+    o.push_str("{\"sala\":")
+    push_words(mut o, r.listing.room)
+    o.push_str(",\"nasceu\":")
+    push_number(mut o, r.listing.born)
+    o.push_str(",\"criou\":")
+    push_words(mut o, r.listing.creator)
+    o.push_str(if r.listing.open { ",\"pub\":1,\"fora\":[" } else { ",\"pub\":0,\"fora\":[" })
+    for k in 0..r.listing.banned.len() {
+        if k > 0 { o.push_byte(',') }
+        push_words(mut o, r.listing.banned[k])
+    }
+    o.push_str("]}")
+    r.out.text.push_byte('[')
+    push_words(mut r.out.text, o)
+    r.out.text.push_byte(']')
+    r.out.with("INSERT OR REPLACE INTO lista VALUES (1, ?)", at)
+}
+
+pub fn Room.save_world(mut r: Room, now: f64, hour: f64, rain: f64, wet: f64) {
+    r.hour = hour
+    r.rain = rain
+    r.wet = wet
+    r.since = now
+    let at = r.out.run("INSERT OR REPLACE INTO mundo VALUES (1, ?, ?, ?)")
+    r.out.text.push_byte('[')
+    push_number(mut r.out.text, hour)
+    r.out.text.push_byte(',')
+    push_number(mut r.out.text, rain)
+    r.out.text.push_byte(',')
+    push_number(mut r.out.text, now)
+    r.out.text.push_byte(']')
+    r.out.with("INSERT OR REPLACE INTO mundo VALUES (1, ?, ?, ?)", at)
+    at = r.out.run("INSERT OR REPLACE INTO road VALUES (1, ?)")
+    r.out.text.push_byte('[')
+    push_number(mut r.out.text, wet)
+    r.out.text.push_byte(']')
+    r.out.with("INSERT OR REPLACE INTO road VALUES (1, ?)", at)
+}
+
+pub fn Room.save_car(mut r: Room, k: u64) {
+    let at = r.out.run("INSERT OR REPLACE INTO carros VALUES (?, ?)")
+    let text = std.bytes.Bytes.with_capacity(200)
+    r.cars[k].push_owned(mut text)
+    r.out.text.push_str("[\"")
+    r.out.text.push_str(r.cars[k].id)
+    r.out.text.push_str("\",")
+    push_words(mut r.out.text, text)
+    r.out.text.push_byte(']')
+    r.out.with("INSERT OR REPLACE INTO carros VALUES (?, ?)", at)
+}
+
+pub fn Room.drop_car(mut r: Room, k: u64) {
+    let at = r.out.run("DELETE FROM carros WHERE id = ?")
+    r.out.text.push_str("[\"")
+    r.out.text.push_str(r.cars[k].id)
+    r.out.text.push_str("\"]")
+    r.out.with("DELETE FROM carros WHERE id = ?", at)
+    let from = r.out.text.len()
+    r.out.text.push_str("{\"t\":\"x\",\"id\":\"")
+    r.out.text.push_str(r.cars[k].id)
+    r.out.text.push_str("\"}")
+    let _ = try r.cars.remove(k)
+    r.cast(from, NONE, false)
+}
+
+pub fn Room.reset(mut r: Room) {
+    r.cars.clear()
+    r.live.clear()
+    let at = r.out.run("DELETE FROM carros")
+    r.out.text.push_str("[]")
+    r.out.with("DELETE FROM carros", at)
+}
+
+pub fn Room.announce(mut r: Room, now: f64) {
+    let n = if r.listing.open { r.count() } else { 0 }
+    if n > 0 { r.out.calls.push(Call { act: .Alarm, slot: 0, value: now + RENEWS, from: 0, to: 0, more: 0 }) }
+    let from = r.out.text.len()
+    r.out.text.push_byte('[')
+    if r.listing.room.len() > 0 { push_words(mut r.out.text, r.listing.room) } else { r.out.text.push_str("null") }
+    r.out.text.push_byte(',')
+    r.out.text.push_u64(n)
+    r.out.text.push_byte(',')
+    push_number(mut r.out.text, r.listing.born)
+    r.out.text.push_byte(']')
+    r.out.call(.List, 0, 0.0, from)
+}
+
+pub fn gap_at(d: f64) -> f64 { if d <= NEAR { 0.0 } else if d <= MIDDLE { MIDDLE_GAP } else { FAR_GAP } }
+
+pub fn Conn.pace(c: Conn, from: u32) -> u64 {
+    for k in 0..c.paces.len() { if c.paces[k].from == from { return k } }
+    NONE
+}
+
+pub fn Room.deliver(mut r: Room, w: u64, p: u64, s: u64, now: f64, mut b: Batch, picks: Vec<(u64, bool)>, gone: Vec<str>) {
+    let from = r.out.text.len()
+    let number = r.conns[w].paces[p].from
+    let to = r.conns[w].i
+    if r.conns[s].latest is .Some(u) { r.out.text.push_str(u.head) }
+    let first = true
+    for c in b.cars {
+        if !first { r.out.text.push_byte(',') }
+        first = false
+        r.out.text.push_str(c.text)
+    }
+    let owed = r.conns[w].paces[p].owed.items_view()
+    for id in owed {
+        let k = r.car(id)
+        if k == NONE || r.cars[k].owner != number { continue }
+        let sent = false
+        for c in b.cars { if c.id == id { sent = true } }
+        if sent { continue }
+        if !first { r.out.text.push_byte(',') }
+        first = false
+        r.cars[k].push_update(mut r.out.text)
+    }
+    if r.conns[s].latest is .Some(u) { r.out.text.push_str(u.tail) }
+    let open = false
+    for (k, whole) in picks {
+        if owed.len() > 0 && r.conns[w].paces[p].owed.contains(b.live[k].id) { continue }
+        r.out.text.push_str(if open { "," } else { ",\"v\":[" })
+        open = true
+        let at = if whole { r.street(b.live[k].id) } else { NONE }
+        if at != NONE { r.live.values_view()[at].push(mut r.out.text) } else { push_live(b.live[k].row, b.live[k].details, mut r.out.text) }
+    }
+    for id in owed {
+        if r.car(id) != NONE { continue }
+        let at = r.street(id)
+        if at == NONE || r.alive()[at].owner != number || r.alive()[at].known & bit(to) == 0 { continue }
+        r.out.text.push_str(if open { "," } else { ",\"v\":[" })
+        open = true
+        r.live.values_view()[at].push(mut r.out.text)
+    }
+    if open { r.out.text.push_byte(']') }
+    if gone.len() > 0 {
+        r.out.text.push_str(",\"r\":")
+        push_ids(gone, mut r.out.text)
+    }
+    r.out.text.push_byte('}')
+    r.conns[w].paces[p].at = now
+    r.conns[w].paces[p].behind = false
+    r.conns[w].paces[p].owed.clear()
+    let slot = r.conns[w].slot
+    let end = r.out.text.len()
+    for (a, z) in b.sent {
+        if z - a == end - from && std.bytes.cmp(r.out.text.view_range(a, z), r.out.text.view_range(from, end)) == .Equal {
+            r.out.text.truncate(from)
+            r.out.calls.push(Call { act: .Send, slot, value: 0.0, from: a, to: z, more: z })
+            return
+        }
+    }
+    b.sent.push((from, end))
+    r.out.send(slot, from)
+}
+
+pub fn push_ids(ids: Vec<str>, mut out: std.bytes.Bytes) {
+    out.push_byte('[')
+    for k in 0..ids.len() {
+        if k > 0 { out.push_byte(',') }
+        out.push_byte('"')
+        out.push_str(ids[k])
+        out.push_byte('"')
+    }
+    out.push_byte(']')
+}
+
+pub fn Room.catch_up(mut r: Room, s: u64, number: u32, now: f64) {
+    let b = Batch {}
+    for w in 0..r.conns.len() {
+        if w == s || !r.conns[w].here() || r.conns[w].away { continue }
+        let p = r.conns[w].pace(number)
+        if p != NONE && r.conns[w].paces[p].behind { r.deliver(w, p, s, now, mut b, [], []) }
+    }
+}
+
+pub fn Room.deliver_owed(mut r: Room, now: f64) {
+    r.owed_at = now
+    let wait = std.f64.INFINITY
+    for w in 0..r.conns.len() {
+        if !r.conns[w].here() || r.conns[w].away { continue }
+        let .Some(me) = r.conns[w].pose else { continue }
+        let x = me.x
+        let z = me.z
+        for p in 0..r.conns[w].paces.len() {
+            if !r.conns[w].paces[p].behind { continue }
+            let s = r.player(r.conns[w].paces[p].from)
+            if s == NONE || r.conns[s].latest.is_none() { continue }
+            let .Some(other) = r.conns[s].pose else { continue }
+            let left = r.conns[w].paces[p].at + gap_at(flat(x, z, other.x, other.z)) - now
+            if left <= 0.0 {
+                let b = Batch {}
+                r.deliver(w, p, s, now, mut b, [], [])
+            } else { wait = std.f64.min(wait, left) }
+        }
+    }
+    if wait < std.f64.INFINITY && !r.owing {
+        r.owing = true
+        r.out.calls.push(Call { act: .Timer, slot: 0, value: wait + 5.0, from: 0, to: 0, more: 0 })
+    }
+}
+
+pub fn Room.timer(mut r: Room, now: f64) {
+    r.owing = false
+    r.deliver_owed(now)
+}
+
+pub fn Room.alarm(mut r: Room, now: f64) {
+    r.sweep(NONE, now, true)
+    r.announce(now)
+}
+
+pub fn Room.wants_heard(r: Room, slot: u32, now: f64) -> bool {
+    if now - r.swept >= SWEEP_EVERY { return true }
+    let k = r.conn(slot)
+    k == NONE || r.conns[k].i == 0
+}
+
+pub fn Room.sweep(mut r: Room, but: u64, now: f64, forced: bool) {
+    if !forced && now - r.swept < SWEEP_EVERY { return }
+    r.swept = now
+    for k in 0..r.conns.len() {
+        if k == but || !r.conns[k].here() { continue }
+        if r.conns[k].noticed == 0.0 {
+            r.conns[k].noticed = now
+            r.keep(k)
+        } else if now - std.f64.max(r.conns[k].heard, r.conns[k].noticed) > SILENT {
+            r.leave(k, now)
+            r.shut(k, 4003, "sem sinal")
+        }
+    }
+}
+
+pub fn Room.shut(mut r: Room, k: u64, code: u32, why: str) {
+    r.conns[k].closed = true
+    let slot = r.conns[k].slot
+    r.out.close(slot, code, why)
+}
+
+pub fn Room.refuse(mut r: Room, k: u64, why: str, code: u32, now: f64) {
+    let from = r.out.text.len()
+    r.out.text.push_str("{\"t\":\"nao\",\"por\":\"")
+    r.out.text.push_str(why)
+    r.out.text.push_str("\"}")
+    let slot = r.conns[k].slot
+    r.out.send(slot, from)
+    r.leave(k, now)
+    r.shut(k, code, why)
+}
+
+pub fn Room.leave(mut r: Room, k: u64, now: f64) {
+    let number = r.conns[k].i
+    if number == 0 { return }
+    r.conns[k].i = 0
+    r.conns[k].room = ""
+    r.conns[k].noticed = 0.0
+    r.keep(k)
+    r.catch_up(k, number, now)
+    r.conns[k].paces.clear()
+    r.conns[k].latest = .None
+    r.conns[k].looked = .None
+    r.conns[k].spoke = 0.0
+    r.conns[k].pose = .None
+    for w in 0..r.conns.len() {
+        let p = r.conns[w].pace(number)
+        if p != NONE { let _ = try r.conns[w].paces.remove(p) }
+    }
+    for c in 0..r.cars.len() {
+        if r.cars[c].owner != number { continue }
+        if r.cars[c].driver > 0 { r.cars[c].halt() }
+        r.cars[c].owner = 0
+        r.save_car(c)
+    }
+    let mine = std.u64.MAX ^ bit(number)
+    let all = r.live.values_view_mut()
+    for n in 0..all.len() { all[n].known &= mine }
+    let from = r.out.text.len()
+    r.out.text.push_str("{\"t\":\"tchau\",\"i\":")
+    r.out.text.push_u64(number.to_u64())
+    r.out.text.push_str(",\"host\":")
+    r.out.text.push_u64(r.host().to_u64())
+    r.out.text.push_byte('}')
+    r.cast(from, NONE, false)
+    if r.count() == 0 { r.reset() } else { r.review(number, now) }
+    if r.listing.open { r.announce(now) }
+}
+
+pub fn Room.hung_up(mut r: Room, slot: u32, code: u32, answers: bool, now: f64) {
+    let k = r.conn(slot)
+    if k == NONE { return }
+    r.conns[k].closed = true
+    r.leave(k, now)
+    if answers { r.out.close(slot, if code == 1005 || code == 1006 { 1000 } else { code }, "") }
+    let _ = try r.conns.remove(k)
+}
+
+priv fn Room.flooding(mut r: Room, k: u64, now: f64) -> bool {
+    let left = (match r.conns[k].messages {
+        .Some(b) => std.f64.min(MESSAGES.burst, b.left + std.f64.max(0.0, now - b.at) / 1000.0 * MESSAGES.rate)
+        .None => MESSAGES.burst
+    }) - 1.0
+    r.conns[k].messages = .Some(Budget { left, at: now })
+    if left < 0.0 { r.conns[k].missed = true }
+    if left < 0.0 - TOO_MANY {
+        r.leave(k, now)
+        r.shut(k, 4006, "too many messages")
+    }
+    left < 0.0
+}
+
+pub fn Room.message(mut r: Room, slot: u32, text: [u8], length: u32, now: f64) {
+    let k = r.conn(slot)
+    if k == NONE || r.conns[k].closed || r.flooding(k, now) { return }
+    if length > LONGEST_MESSAGE {
+        r.shut(k, 1009, "mensagem grande demais")
+        return
+    }
+    let j = Json.read(text)
+    if !j.valid || !j.is_object(0) && !j.is_list(0) { return }
+    let kind = j.field(0, "t")
+    if r.conns[k].i == 0 {
+        if j.is(kind, "oi") { r.join(k, j, now) }
+        return
+    }
+    r.sweep(k, now, false)
+    if !j.is(kind, "e") {
+        r.event(k, j, 0, r.conns[k].armed(), now)
+        return
+    }
+    let armed = r.conns[k].armed() || (j.bits(j.item(j.field(0, "p"), PLAYER_HAND)) & 1) == 1
+    let events = j.field(0, "ev")
+    let hits: u64 = 0
+    let dents: u64 = 0
+    let q = events + 1
+    for _ in 0..(if j.is_list(events) { std.num.min(j.count(events), MOST_EVENTS) } else { 0 }) {
+        let e = q
+        q = j.next(q)
+        if !j.is_object(e) { continue }
+        let what = j.field(e, "t")
+        if j.is(what, "h") {
+            hits += 1
+            if hits > 2 { continue }
+        }
+        if j.is(what, "d") {
+            dents += 1
+            if dents > 2 { continue }
+        }
+        r.event(k, j, e, armed, now)
+    }
+    r.update(k, j, now)
+}
+
+pub fn Conn.armed(c: Conn) -> bool { if c.pose is .Some(p) { p.hand & 1 == 1 } else { false } }

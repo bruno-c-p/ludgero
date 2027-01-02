@@ -1,0 +1,81 @@
+namespace worker
+
+const LASTS: f64 = 300e3
+const PER_MINUTE: u64 = 60
+
+pub struct Index { minute: f64 = 0.0, asked: Map<str, u64> = Map.new<str, u64>() }
+
+@export("index_open")
+pub fn index_open() -> u64 needs { Host } {
+    Host.run("CREATE TABLE IF NOT EXISTS salas (sala TEXT PRIMARY KEY, n INTEGER, nasceu INTEGER, visto INTEGER) WITHOUT ROWID", "[]")
+    std.hot.box_new<Index>(Index {})
+}
+
+@export("index_report")
+pub fn index_report(_index: u64, text: [u8], now: f64) needs { Host } {
+    let j = server.Json.read(text)
+    let o = std.bytes.Bytes.new()
+    o.push_byte('[')
+    j.push_value(j.item(0, 0), mut o)
+    if !j.truthy(j.item(0, 1)) {
+        o.push_byte(']')
+        Host.run("DELETE FROM salas WHERE sala = ?", o)
+        return
+    }
+    o.push_byte(',')
+    j.push_value(j.item(0, 1), mut o)
+    o.push_byte(',')
+    j.push_value(j.item(0, 2), mut o)
+    o.push_byte(',')
+    server.push_number(mut o, now)
+    o.push_byte(']')
+    Host.run("INSERT OR REPLACE INTO salas VALUES (?, ?, ?, ?)", o)
+}
+
+@export("index_list")
+pub fn index_list(index: u64, text: [u8], now: f64) needs { Host } {
+    let j = server.Json.read(text)
+    let ip = j.words(j.item(0, 0))
+    let most = j.number(j.item(0, 1)) ?? 0.0
+    let minute = std.f64.floor(now / 60e3)
+    let times = std.hot.with_box_mut<Index, u64>(index) { i =>
+        if i.minute != minute {
+            i.minute = minute
+            i.asked.clear()
+        }
+        let n = (i.asked.lookup(ip) ?? 0) + 1
+        i.asked.insert(ip.clone(), n)
+        n
+    }
+    if times > PER_MINUTE {
+        Host.reply("null")
+        return
+    }
+    let o = std.bytes.Bytes.new()
+    o.push_byte('[')
+    server.push_number(mut o, now - LASTS)
+    o.push_byte(']')
+    Host.run("DELETE FROM salas WHERE visto < ?", o)
+    o.clear()
+    o.push_byte('[')
+    server.push_number(mut o, most)
+    o.push_str(",50]")
+    let found = rows("SELECT sala, n, nasceu FROM salas ORDER BY n >= ?, n DESC, nasceu DESC LIMIT ?", o)
+    let l = server.Json.read(found)
+    o.clear()
+    o.push_byte('[')
+    let q = l.item(0, 0)
+    for k in 0..l.count(0) {
+        if k > 0 { o.push_byte(',') }
+        o.push_str("{\"sala\":")
+        l.push_value(l.field(q, "sala"), mut o)
+        o.push_str(",\"n\":")
+        l.push_value(l.field(q, "n"), mut o)
+        o.push_str(if (l.number(l.field(q, "n")) ?? 0.0) >= most { ",\"cheia\":true,\"ha\":" } else { ",\"cheia\":false,\"ha\":" })
+        server.push_number(mut o, std.f64.max(0.0, std.f64.floor((now - (l.number(l.field(q, "nasceu")) ?? 0.0)) / 1000.0 + 0.5)))
+        o.push_byte('}')
+        q = l.next(q)
+    }
+    o.push_byte(']')
+    Host.reply(o)
+}

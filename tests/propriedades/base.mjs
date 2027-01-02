@@ -69,13 +69,13 @@ registerHooks({
 });
 export const importa = f => import(pathToFileURL(path.join(RAIZ, f)));
 export async function abreSala(agora = () => 1.79e12) {
-  globalThis.WebSocketRequestResponsePair ??= class { }; const { Sala, PROTO } = await importa('servidor/src/sala.js'), db = new DatabaseSync(':memory:'), conexoes = new Set();
-  const exec = (q, ...a) => { if (q.includes(';')) { db.exec(q); return []; } const c = db.prepare(q), r = /^\s*select/i.test(q) ? c.all(...a) : (c.run(...a), []); r.one = () => r[0]; return r; };
+  globalThis.WebSocketRequestResponsePair ??= class { }; const { Sala, PROTO } = await importa('servidor/src/sala.js'), { inspect } = await importa('servidor/inspect.mjs'), db = new DatabaseSync(':memory:'), conexoes = new Set();
+  const exec = (q, ...a) => { if (q.includes(';')) { db.exec(q); return []; } const c = db.prepare(q), r = /^\s*select/i.test(q) ? c.all(...a) : (c.run(...a), []); r.one = () => r[0]; r.toArray = () => r; return r; };
   const naHora = f => (...a) => { const era = Date.now; Date.now = agora; try { return f(...a); } finally { Date.now = era; } };
-  const sala = naHora(() => new Sala({ storage: { sql: { exec } }, getWebSockets: () => [...conexoes], acceptWebSocket() { }, setWebSocketAutoResponse() { }, getWebSocketAutoResponseTimestamp: () => new Date(agora()) }, {}))();
+  const sala = inspect(naHora(() => new Sala({ storage: { sql: { exec } }, getWebSockets: () => [...conexoes], acceptWebSocket() { }, setWebSocketAutoResponse() { }, getWebSocketAutoResponseTimestamp: () => new Date(agora()) }, {}))());
   for (const m of ['webSocketMessage', 'webSocketClose']) sala[m] = naHora(sala[m].bind(sala));
   const entra = (n = 'J', extra = {}) => {
-    let anexo = { i: 0 }; const msgs = [], ws = { readyState: 1, send: s => { msgs.push(JSON.parse(s)); }, close() { ws.readyState = 3; }, serializeAttachment: a => { anexo = structuredClone(a); }, deserializeAttachment: () => structuredClone(anexo) }; conexoes.add(ws);
+    let anexo = { i: 0 }; const msgs = [], ws = { readyState: 1, send: s => { msgs.push(JSON.parse(s)); }, close() { ws.readyState = 3; }, serializeAttachment: a => { anexo = typeof a === 'string' ? JSON.parse(a) : structuredClone(a); }, deserializeAttachment: () => structuredClone(anexo) }; conexoes.add(ws);
     const diz = m => { if (ws.readyState === 1) sala.webSocketMessage(ws, typeof m === 'string' ? m : JSON.stringify(m)); }; diz({ t: 'oi', v: PROTO, n, a: 3, h: 19, c: 0, ...extra });
     return { ws, msgs, diz, get i() { return anexo.i; }, sai() { ws.readyState = 3; conexoes.delete(ws); sala.webSocketClose(ws, 1000); } };
   };

@@ -4,13 +4,13 @@ registerHooks({
   load: (u, c, n) => u === 'stub:cloudflare' ? { format: 'module', source: 'export class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }', shortCircuit: true } : n(u, c),
 });
 globalThis.WebSocketRequestResponsePair = class { };
-const { Sala, MAX_JOGADORES } = await import('../../servidor/src/sala.js'), { CAR: FIELD, PROTO } = await import('../../game/js/proto.js'); import { ANSWERS } from './protocol.mjs';
+const { Sala, MAX_JOGADORES } = await import('../../servidor/src/sala.js'), { inspect } = await import('../../servidor/inspect.mjs'), { CAR: FIELD, PROTO } = await import('../../game/js/proto.js'); import { ANSWERS } from './protocol.mjs';
 const OUTPUT = new URL('../../blood/prova/sala_tabela.blood', import.meta.url), RELAY = new URL('room_relay.json', import.meta.url), CAR = 'a-1', ENTERING = FIELD.marks, B = [0, 1], T = { none: 0, state: 1, tchau: 2, deny: 3, ola: 4, teu: 5 };
 
 function openRoom() {
-  const ws = [], sql = { exec: q => Object.assign([], { one: () => ({ hora: 0, chuva: 0, em: Date.now() }) }) };
-  const s = new Sala({ storage: { sql }, setWebSocketAutoResponse() { }, getWebSockets: () => ws.filter(w => w.readyState === 1), getWebSocketAutoResponseTimestamp: () => new Date() }, {});
-  const connect = () => { let a = JSON.stringify({ i: 0 }); const w = { readyState: 1, inbox: [], send: t => w.inbox.push(JSON.parse(t)), close() { w.readyState = 3; }, serializeAttachment: v => { a = JSON.stringify(v); }, deserializeAttachment: () => JSON.parse(a) }; ws.push(w); return w; };
+  const ws = [], sql = { exec: () => ({ toArray: () => [] }) };
+  const s = inspect(new Sala({ storage: { sql }, setWebSocketAutoResponse() { }, getWebSockets: () => ws.filter(w => w.readyState === 1), getWebSocketAutoResponseTimestamp: () => new Date() }, {}));
+  const connect = () => { let a = JSON.stringify({ i: 0 }); const w = { readyState: 1, inbox: [], send: t => w.inbox.push(JSON.parse(t)), close() { w.readyState = 3; }, serializeAttachment: v => { a = v; }, deserializeAttachment: () => JSON.parse(a) }; ws.push(w); return w; };
   const j = [null, null], enter = p => { j[p] = connect(); s.webSocketMessage(j[p], JSON.stringify({ t: 'oi', v: PROTO, n: 'j' })); if (j[p].deserializeAttachment().i !== p + 1) throw Error('the room gave another number to the player who joined'); };
   enter(0); enter(1); return { s, j, enter };
 }
@@ -52,9 +52,9 @@ pub const RESPOSTAS: [u8; ${ANSWERS.length}] = [${[...ANSWERS].map(c => `'${c}'`
 function relay() {
   const real = Date.now; let now = 1.79e12; Date.now = () => now;
   try {
-    const sockets = [], sql = { exec: () => Object.assign([], { one: () => ({ hora: 9, chuva: 0, em: now }) }) }, ctx = { storage: { sql, setAlarm() { } }, setWebSocketAutoResponse() { }, getWebSockets: () => sockets.filter(w => w.readyState === 1), getWebSocketAutoResponseTimestamp: () => new Date(now) }, env = { INDICE: { idFromName: n => n, get: () => ({ avisa() { } }) } }; let s = new Sala(ctx, env);
-    const J = {}, heard = () => Object.fromEntries(Object.entries(J).map(([n, w]) => [n, w.inbox.splice(0)]).filter(([, l]) => l.length)), steps = [];
-    const join = (n, extra) => { let a = '{"i":0,"sala":"fusca-4821"}'; const w = J[n] = { readyState: 1, inbox: [], send: t => w.inbox.push(JSON.parse(t)), close(code) { w.readyState = 3; w.inbox.push({ closed: code }); }, serializeAttachment: v => { a = JSON.stringify(v); }, deserializeAttachment: () => JSON.parse(a) }; sockets.push(w); s.webSocketMessage(w, JSON.stringify({ t: 'oi', v: PROTO, k: 'key' + n, n, a: 3, h: 9, c: 0, ...extra })); };
+    const sockets = [], sql = { exec: () => ({ toArray: () => [] }) }, ctx = { storage: { sql, setAlarm() { } }, setWebSocketAutoResponse() { }, getWebSockets: () => sockets.filter(w => w.readyState === 1), getWebSocketAutoResponseTimestamp: () => new Date(now) }, env = { INDICE: { idFromName: n => n, get: () => ({ avisa() { } }) } }; let s = inspect(new Sala(ctx, env));
+    const J = {}, RECORDED_WORLD = { h: 9, ch: 0 }, heard = () => Object.fromEntries(Object.entries(J).map(([n, w]) => [n, w.inbox.splice(0).map(m => m.t === 'ola' ? { ...m, ...RECORDED_WORLD } : m)]).filter(([, l]) => l.length)), steps = [];
+    const join = (n, extra) => { let a = '{"i":0,"sala":"fusca-4821"}'; const w = J[n] = { readyState: 1, inbox: [], send: t => w.inbox.push(JSON.parse(t)), close(code) { w.readyState = 3; w.inbox.push({ closed: code }); }, serializeAttachment: v => { a = v; }, deserializeAttachment: () => JSON.parse(a) }; sockets.push(w); s.webSocketMessage(w, JSON.stringify({ t: 'oi', v: PROTO, k: 'key' + n, n, a: 3, h: 9, c: 0, ...extra })); };
     const step = (what, f) => { s.paces.clear(); f(); steps.push({ what, heard: heard() }); }, say = (n, m) => s.webSocketMessage(J[n], JSON.stringify(m)), at = { A: 0, B: 20, C: 5000 };
     const state = (n, more = {}) => ({ t: 'e', ms: 5, p: [at[n], 1, 2, .5, 'walk', 1.5, 0, 0, 0, 0], c: [], ...more }), car = (id, driving, claims, x) => [id, 'fusca', 255, driving, claims, x, 1, 2, .5, .1, .2, 3, 0, 4, .3, 900, 2.25, 1, .4, .5, .6, 0, 7, 8, 9];
     const liveCar = (id, x, d) => [id, 'gol', x, 1, 2, .5, .1, .2, 3, 0, 4, .3, 900, 1.25, 1, .4, .5, .6, ...(d ? [d] : [])], person = (id, x, d) => [id, 'p', x, 1, 2, .5, 0, 1.2, ...(d ? [d] : [])], cow = (id, x, d) => [id, 'v', x, 1, 2, .5, 0, 0, ...(d ? [d] : [])];

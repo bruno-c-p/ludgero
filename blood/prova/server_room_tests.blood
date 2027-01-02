@@ -1,0 +1,184 @@
+namespace prova
+
+const START: f64 = 1.79e12
+
+struct Table { room: server.Room, now: f64, last: u32 }
+
+fn Table.new() -> Table {
+    let models: Set<str> = Set.new<str>()
+    for m in ["gol", "fusca"] { let _ = models.insert(m.clone()) }
+    Table { room: server.Room.new(7.0, move models), now: START, last: 0 }
+}
+
+fn Table.say(mut t: Table, slot: u32, text: str) {
+    t.room.out.clear()
+    t.room.message(slot, text, text.len().to_u32(), t.now)
+}
+
+fn Table.sit(mut t: Table, more: str) -> u32 {
+    t.last += 1
+    t.room.connect(t.last, "{\"i\":0,\"sala\":\"fusca-4821\"}")
+    t.say(t.last, "{\"t\":\"oi\",\"v\":7,\"n\":\"J${t.last}\",\"a\":3,\"h\":19,\"c\":0$more}")
+    t.last
+}
+
+fn Table.stand(mut t: Table, slot: u32, x: i64, more: str) { t.say(slot, "{\"t\":\"e\",\"ms\":1,\"p\":[$x,1,2,0,\"walk\",3,0,1,0,0]$more}") }
+
+fn Table.heard(t: Table, slot: u32, kind: str) -> u64 {
+    let n: u64 = 0
+    for c in t.room.out.calls {
+        if c.act != .Send || c.slot != slot { continue }
+        let j = server.Json.read(t.room.out.text.view_range(c.from, c.to))
+        assert j.valid
+        if j.is(j.field(0, "t"), kind) { n += 1 }
+    }
+    n
+}
+
+fn Table.last_words(t: Table, slot: u32) -> str {
+    let said = ""
+    for c in t.room.out.calls { if c.act == .Send && c.slot == slot { said = std.text.from_utf8_lossy(t.room.out.text.view_range(c.from, c.to)) } }
+    said
+}
+
+fn Table.shut_with(t: Table, slot: u32) -> f64 {
+    for c in t.room.out.calls { if c.act == .Close && c.slot == slot { return c.value } }
+    0.0
+}
+
+fn car(x: i64, drives: u64, takes: u64) -> str { "[\"a-1\",\"gol\",1,$drives,$takes,$x,1,2,0,0,0,9,0,0,0,0,0,0,0,0,0]" }
+
+test "players are numbered from one, the first one is the host, and a free number is used again" {
+    let t = Table.new()
+    let a = t.sit("")
+    let b = t.sit("")
+    assert t.heard(a, "chega") == 1 && t.heard(b, "ola") == 1
+    assert t.room.host() == 1 && t.room.count() == 2
+    t.room.hung_up(a, 1000, true, t.now)
+    assert t.room.host() == 2
+    let c = t.sit("")
+    assert t.room.conns[t.room.conn(c)].i == 1 && t.room.host() == 2
+}
+
+test "another version and a full room are refused" {
+    let t = Table.new()
+    t.room.connect(99, "{\"i\":0}")
+    t.say(99, "{\"t\":\"oi\",\"v\":6}")
+    assert t.last_words(99) == "{\"t\":\"nao\",\"por\":\"versao\"}" && t.shut_with(99) == 4001.0
+    for _ in 0..server.MAX_PLAYERS { let _ = t.sit("") }
+    let late = t.sit("")
+    assert t.last_words(late) == "{\"t\":\"nao\",\"por\":\"cheia\"}" && t.shut_with(late) == 4002.0
+    assert t.room.count() == server.MAX_PLAYERS
+}
+
+test "a place is relayed to the others and never back" {
+    let t = Table.new()
+    let a = t.sit("")
+    let b = t.sit("")
+    t.stand(a, 7, "")
+    assert t.heard(a, "e") == 0
+    assert t.last_words(b) == "{\"t\":\"e\",\"i\":1,\"ms\":1,\"p\":[7,1,2,0,\"walk\",3,0,1,0,0],\"c\":[]}"
+}
+
+test "who is far hears less often, and what was held back arrives when its wait ends" {
+    let t = Table.new()
+    let a = t.sit("")
+    let b = t.sit("")
+    t.stand(b, 5000, "")
+    t.stand(a, 0, "")
+    t.now += 50.0
+    t.stand(a, 1, "")
+    assert t.heard(b, "e") == 0
+    t.now += server.FAR_GAP
+    t.room.out.clear()
+    t.room.timer(t.now)
+    assert t.heard(b, "e") == 1 && t.last_words(b).contains("\"p\":[1,1,2")
+}
+
+test "a jump across the map is refused, and the others keep the last good place" {
+    let t = Table.new()
+    let a = t.sit("")
+    let b = t.sit("")
+    t.stand(a, 0, "")
+    t.now += 1000.0
+    t.stand(a, 4000, "")
+    assert t.last_words(b).contains("\"p\":[0,1,2")
+    t.now += 1000.0
+    t.stand(a, 4000, ",\"j\":1")
+    assert t.last_words(b).contains("\"p\":[4000,1,2") && t.heard(a, "acordou") == 1
+}
+
+test "hits are held to a burst, and do not cross the map" {
+    let t = Table.new()
+    let a = t.sit("")
+    let b = t.sit("")
+    t.stand(a, 0, "")
+    t.stand(b, 5, "")
+    let landed: u64 = 0
+    for _ in 0..100u64 {
+        t.say(a, "{\"t\":\"h\",\"a\":2,\"d\":999,\"x\":9,\"z\":0}")
+        landed += t.heard(b, "h")
+        if landed == 1 { assert t.last_words(b) == "{\"t\":\"h\",\"i\":1,\"d\":60,\"x\":6,\"z\":0}" || t.heard(b, "h") == 0 }
+    }
+    assert landed == 8
+    t.now += 60000.0
+    t.stand(b, 900, "")
+    t.say(a, "{\"t\":\"h\",\"a\":2,\"d\":9,\"x\":0,\"z\":0}")
+    assert t.heard(b, "h") == 0
+}
+
+test "nobody takes the wheel from a driver, and a driver who drops leaves the car stopped" {
+    let t = Table.new()
+    let a = t.sit("")
+    let b = t.sit("")
+    t.say(a, "{\"t\":\"e\",\"ms\":1,\"p\":[1,1,2,0,\"sit\",0,0,0,\"a-1\",0],\"c\":[${car(5, 1, 1)}]}")
+    assert t.heard(a, "teu") == 1
+    t.say(b, "{\"t\":\"e\",\"ms\":1,\"p\":[1,1,2,0,\"sit\",0,0,0,\"a-1\",0],\"c\":[${car(9, 1, 1)}]}")
+    assert t.heard(b, "n") == 1 && t.heard(b, "teu") == 0
+    assert t.room.cars[0].driver == 1
+    t.room.hung_up(a, 1006, true, t.now)
+    assert t.room.cars[0].driver == 0 && t.room.cars[0].owner == 0
+    assert t.room.cars[0].numbers == "5,1,2,0,0,0,0,0,0,0,0,0,0,0,0,0"
+}
+
+test "a flood is dropped and then disconnected" {
+    let t = Table.new()
+    let a = t.sit("")
+    let n: u64 = 0
+    while t.shut_with(a) == 0.0 && n < 2000 {
+        t.say(a, "{}")
+        n += 1
+    }
+    assert t.shut_with(a) == 4006.0 && n == 600 && t.room.count() == 0
+}
+
+test "a room that slept has the same players, cars and hour" {
+    let t = Table.new()
+    let a = t.sit("")
+    let player = ""
+    let stored = ""
+    t.say(a, "{\"t\":\"e\",\"ms\":1,\"p\":[1,1,2,0,\"sit\",0,0,0,\"a-1\",0],\"c\":[${car(5, 1, 1)}]}")
+    for c in t.room.out.calls {
+        if c.act == .Keep { player = std.text.from_utf8_lossy(t.room.out.text.view_range(c.from, c.to)) }
+        if c.act == .Run { stored = std.text.from_utf8_lossy(t.room.out.text.view_range(c.to, c.more)) }
+    }
+    let row = server.Json.read(stored)
+    let rows = std.bytes.Bytes.new()
+    rows.push_str("[{\"id\":\"a-1\",\"estado\":")
+    row.push_value(row.item(0, 1), mut rows)
+    rows.push_str("}]")
+    let again = Table.new()
+    again.room.connect(1, player)
+    again.room.wake(rows)
+    assert again.heard(1, "acordou") == 1
+    assert again.room.count() == 1 && again.room.cars[0].driver == 1 && again.room.cars[0].x == 5.0
+}
+
+test "text from outside never stops the room" {
+    let t = Table.new()
+    let a = t.sit("")
+    let b = t.sit("")
+    for s in ["", "{", "null", "[]", "{\"t\":\"e\"}", "{\"t\":\"e\",\"ms\":1,\"p\":[null]}", "{\"t\":\"e\",\"ms\":1e999,\"p\":[]}", "{\"t\":\"m\",\"h\":\"x\"}", "{\"t\":\"x\"}", "{\"t\":\"d\"}", "{\"t\":\"s\"}", "{\"t\":5}", "{\"t\":\"h\",\"a\":1e300}", "{\"t\":\"tira\",\"i\":-1}"] { t.say(a, s) }
+    t.stand(a, 1, ",\"c\":[[\"../x\",\"gol\"],5,null,${car(1, 0, 1).replace("gol", "tank")}],\"v\":[[1]],\"r\":[{}],\"q\":[null],\"ev\":[1,{\"t\":\"h\"}]")
+    assert t.heard(b, "e") == 1 && t.last_words(b).ends_with("\"c\":[]}")
+}

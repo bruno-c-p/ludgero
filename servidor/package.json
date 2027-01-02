@@ -2,6 +2,9 @@
   "name": "ludgero-servidor",
   "private": true,
   "type": "module",
+  "imports": {
+    "#code": { "workerd": "./src/code.js", "default": "./server_wasm.mjs" }
+  },
   "scripts": {
     "dev": "wrangler dev",
     "predeploy": "node ../pipeline/blood/versao.mjs --confere",

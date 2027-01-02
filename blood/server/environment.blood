@@ -1,0 +1,75 @@
+namespace server
+
+const BROWSERS: [str; 8] = ["chrome", "safari", "firefox", "edge", "samsung", "opera", "embutido", "outro"]
+const SYSTEMS: [str; 7] = ["android", "ios", "windows", "macos", "linux", "chromeos", "outro"]
+const GPUS: [str; 10] = ["apple", "adreno", "mali", "powervr", "xclipse", "nvidia", "amd", "intel", "software", "outro"]
+
+priv fn absent_or_named(j: Json, i: u64, names: [str]) -> bool {
+    if i == NONE { return true }
+    for n in names { if j.is(i, n) { return true } }
+    false
+}
+
+pub fn is_gpu(j: Json, i: u64) -> bool { i != NONE && absent_or_named(j, i, GPUS) }
+
+pub fn has_valid_environment(j: Json, i: u64) -> bool {
+    let k = j.kind(i)
+    if k != .Object && k != .List { return false }
+    absent_or_named(j, j.field(i, "navegador"), BROWSERS) && absent_or_named(j, j.field(i, "sistema"), SYSTEMS) && absent_or_named(j, j.field(i, "gpu"), GPUS)
+}
+
+priv fn contains_any(s: str, words: [str]) -> bool {
+    for w in words { if s.contains(w) { return true } }
+    false
+}
+
+priv fn skip_version(s: [u8], mut at: u64) -> bool {
+    let from = at
+    while at < s.len() && (s[at] == '.' || s[at] >= '0' && s[at] <= '9') { at += 1 }
+    at > from
+}
+
+priv fn skip_word(s: [u8], mut at: u64, word: [u8]) -> bool {
+    let end = at + word.len()
+    if end > s.len() || std.bytes.cmp(s[at..end], word) != .Equal { return false }
+    at = end
+    true
+}
+
+priv fn ends_as_safari(s: [u8], start: [u8], phone: bool) -> bool {
+    for from in 0..s.len() {
+        let at = from
+        if !skip_word(s, mut at, start) || !skip_version(s, mut at) || !skip_word(s, mut at, b" ") { continue }
+        let after = at
+        if phone {
+            if skip_word(s, mut after, b"Mobile/") {
+                let first = after
+                while after < s.len() && (std.text.is_ascii_alnum(s[after]) || s[after] == '_') { after += 1 }
+                if after > first && skip_word(s, mut after, b" ") { at = after }
+            }
+        } else if skip_word(s, mut after, b"Mobile ") { at = after }
+        if skip_word(s, mut at, b"Safari/") && skip_version(s, mut at) && at == s.len() { return true }
+    }
+    false
+}
+
+pub fn browser_of(agent: str) -> str {
+    if contains_any(agent, ["; wv)", "FBAN/", "FBAV/", "Instagram"]) { return "embutido" }
+    if agent.contains("SamsungBrowser/") { return "samsung" }
+    if contains_any(agent, ["Edg/", "Edge/", "EdgA/", "EdgiOS/"]) { return "edge" }
+    if contains_any(agent, ["OPR/", "OPiOS/", "OPT/", "OPX/"]) { return "opera" }
+    if contains_any(agent, ["Firefox/", "FxiOS/"]) { return "firefox" }
+    if agent.contains("CriOS/") || ends_as_safari(agent, b"Chrome/", false) { return "chrome" }
+    if ends_as_safari(agent, b"Version/", true) { return "safari" }
+    "outro"
+}
+
+pub fn system_of(agent: str, touch: bool) -> str {
+    if contains_any(agent, ["iPhone", "iPad", "iPod"]) { return "ios" }
+    if agent.contains("Android") { return "android" }
+    if agent.contains("Windows NT") { return "windows" }
+    if agent.contains("Macintosh") { return if touch { "ios" } else { "macos" } }
+    if agent.contains("CrOS") { return "chromeos" }
+    if agent.contains("Linux") { return "linux" }
+    "outro"
+}

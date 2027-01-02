@@ -1,9 +1,3 @@
-const ENVIRONMENT = {
-  navegador: ['chrome', 'safari', 'firefox', 'edge', 'samsung', 'opera', 'embutido', 'outro'],
-  sistema: ['android', 'ios', 'windows', 'macos', 'linux', 'chromeos', 'outro'],
-  gpu: ['apple', 'adreno', 'mali', 'powervr', 'xclipse', 'nvidia', 'amd', 'intel', 'software', 'outro'],
-};
+import { shared } from './shared.js';
 
-export function isValidEnvironment(d) {
-  return !!d && typeof d === 'object' && Object.entries(ENVIRONMENT).every(([k, names]) => d[k] === undefined || names.includes(d[k]));
-}
+export const isValidEnvironment = d => shared.pass('server_has_valid_environment', JSON.stringify(d) ?? 'null') === 1;

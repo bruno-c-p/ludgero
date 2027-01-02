@@ -1,6 +1,6 @@
 import { Mundo, carrega, percorre, confere, pessoa, carro, relata, PROTO } from './mundo.mjs';
 const e = (p, ...c) => ({ t: 'e', ms: 1, p, c });
-const snapshot = m => JSON.stringify([...m.sala.carros].map(([id, k]) => [id, k.mot, k.c[3], k.c[5]]).sort());
+const snapshot = m => JSON.stringify([...m.estado.carros].map(([id, k]) => [id, k.mot, k.c[3], k.c[5]]).sort());
 const actions = m => {
   const A = []; let n = 0; for (; n < 2; n++) { const me = n;
     if (!m.i(me)) { A.push([`J${me} joins`, q => q.manda(me, { t: 'oi', v: PROTO, n: 'J', a: 0, h: 9, c: 0 })]); continue; }
@@ -10,7 +10,7 @@ const actions = m => {
   }
   if (m.soq.some((_, k) => m.i(k))) {
     A.push(['everyone hides the tab and the room sleeps', q => { for (let k = 0; k < 2; k++) if (q.i(k)) q.manda(k, { t: 'fora' }); const f = snapshot(q); q.dorme(); if (snapshot(q) !== f) q.sleepError = `the room woke up with other cars: ${f} became ${snapshot(q)}`; }]);
-    A.push(['the room sleeps without warning', q => { const f = [...q.sala.carros].map(([i, k]) => i + k.mot).sort().join(); q.dorme(); if ([...q.sala.carros].map(([i, k]) => i + k.mot).sort().join() !== f) q.sleepError = 'the room lost a car or a driver while sleeping without warning'; }]);
+    A.push(['the room sleeps without warning', q => { const f = [...q.estado.carros].map(([i, k]) => i + k.mot).sort().join(); q.dorme(); if ([...q.estado.carros].map(([i, k]) => i + k.mot).sort().join() !== f) q.sleepError = 'the room lost a car or a driver while sleeping without warning'; }]);
   } return A;
 };
 const rule = (m, before) => [...(m.sleepError ? [m.sleepError] : []), ...confere(m, before).filter(f => f !== 'o jogador erra de quem é o carro')];

@@ -1,4 +1,4 @@
 Package {
     name: "prova",
-    deps: [Dep { name: "regras" }, Dep { name: "verify", source: .Blood }],
+    deps: [Dep { name: "regras" }, Dep { name: "server" }, Dep { name: "verify", source: .Blood }],
 }

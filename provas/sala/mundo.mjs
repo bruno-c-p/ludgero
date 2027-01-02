@@ -1,18 +1,9 @@
-export { PROTO } from '../../game/js/proto.js'; import { registerHooks } from 'node:module'; import fs from 'node:fs';
+export { PROTO } from '../../game/js/proto.js'; import { registerHooks } from 'node:module'; import { pathToFileURL } from 'node:url'; import fs from 'node:fs'; import path from 'node:path'; import { copyOf, stateOf } from '../../servidor/inspect.mjs'; import { serverWith } from '../../tests/server_build.mjs';
 
-const FAR_GAP = 900;
-const FONTE = new URL('../../servidor/src/sala.js', import.meta.url);
-export const fonte = fs.readFileSync(FONTE, 'utf8');
-export const constante = n => { const m = fonte.match(new RegExp(`\\b${n} = ([0-9.e]+)`)); if (!m) throw new Error(`sala.js não tem mais ${n}`); return +m[1]; };
-
-let troca = null;
-registerHooks({
-  resolve: (s, c, n) => s === 'cloudflare:workers' ? { url: 'data:text/javascript,export class DurableObject{constructor(c,e){this.ctx=c;this.env=e}}', shortCircuit: true } : n(s, c),
-  load: (u, c, n) => u.startsWith(FONTE.href) ? { format: 'module', source: troca ?? fonte, shortCircuit: true } : n(u, c),
-});
+const FAR_GAP = 900, ROOT = path.resolve(import.meta.dirname, '../..');
+registerHooks({ resolve: (s, c, n) => s === 'cloudflare:workers' ? { url: 'data:text/javascript,export class DurableObject{constructor(c,e){this.ctx=c;this.env=e}}', shortCircuit: true } : n(s, c) });
 export async function carrega(defeito) {
-  troca = null; if (defeito) { if (fonte.split(defeito[0]).length !== 2) throw new Error('o defeito não casa uma vez só: ' + defeito[0]); troca = fonte.replace(defeito[0], () => defeito[1]); }
-  return import(`${FONTE.href}?v=${defeito ? encodeURIComponent(defeito[1]) + defeito[0].length : 'limpa'}`);
+  if (!defeito) return import('../../servidor/src/sala.js'); const dir = await serverWith([defeito]); process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true })); return import(pathToFileURL(path.join(dir, 'servidor/src/sala.js')).href);
 }
 
 let agora = 0; Date.now = () => agora;
@@ -23,7 +14,7 @@ class Soquete {
   get d() { return this.m.soq[this.n]; }
   get readyState() { return this.d.rs; }
   deserializeAttachment() { return JSON.parse(this.d.a); }
-  serializeAttachment(a) { this.d.a = JSON.stringify(a); }
+  serializeAttachment(a) { this.d.a = a; }
   send(s) { if (this.d.rs !== 1) throw new Error('mandou para conexão fechada'); this.m.recebe(this.n, s); }
   close() { if (this.d.rs === 1) this.d.rs = 2; }
 }
@@ -39,21 +30,22 @@ export class Mundo {
     this.ctx = { getWebSockets: () => S, setWebSocketAutoResponse() { }, getWebSocketAutoResponseTimestamp: () => new Date(agora), storage: { sql: { exec: (q, ...v) => this.exec(q, v) } } };
   }
   exec(q, v) {
-    if (q.startsWith('CREATE') || / lista\b/.test(q)) return []; if (q === 'SELECT id, estado FROM carros') return [...this.sql].map(([id, estado]) => ({ id, estado }));
-    if (q === 'INSERT OR REPLACE INTO carros VALUES (?, ?)') return this.sql.set(...v), []; if (q === 'DELETE FROM carros WHERE id = ?') return this.sql.delete(v[0]), []; if (q === 'DELETE FROM carros') return this.sql.clear(), [];
-    if (q === 'INSERT OR REPLACE INTO mundo VALUES (1, ?, ?, ?)') return this.hora = v, []; if (q.startsWith('SELECT hora')) return { one: () => { if (!this.hora) throw new Error('mundo sem linha'); return { hora: this.hora[0], chuva: this.hora[1], em: this.hora[2] }; } };
-    if (q === 'INSERT OR REPLACE INTO road VALUES (1, ?)') return this.road = v, []; if (q === 'SELECT wet FROM road WHERE k = 1') return this.road ? [{ wet: this.road[0] }] : [];
+    const rows = l => ({ toArray: () => l }); if (q.startsWith('CREATE') || / lista\b/.test(q)) return rows([]); if (q === 'SELECT id, estado FROM carros') return rows([...this.sql].map(([id, estado]) => ({ id, estado })));
+    if (q === 'INSERT OR REPLACE INTO carros VALUES (?, ?)') return this.sql.set(...v), rows([]); if (q === 'DELETE FROM carros WHERE id = ?') return this.sql.delete(v[0]), rows([]); if (q === 'DELETE FROM carros') return this.sql.clear(), rows([]);
+    if (q === 'INSERT OR REPLACE INTO mundo VALUES (1, ?, ?, ?)') return this.hora = v, rows([]); if (q.startsWith('SELECT hora')) return rows(this.hora ? [{ hora: this.hora[0], chuva: this.hora[1], em: this.hora[2] }] : []);
+    if (q === 'INSERT OR REPLACE INTO road VALUES (1, ?)') return this.road = v, rows([]); if (q === 'SELECT wet FROM road') return rows(this.road ? [{ wet: this.road[0] }] : []);
     throw new Error('a sala usa um comando novo do banco: ' + q);
   }
   copia() {
-    const m = Object.create(Mundo.prototype), s = this.sala, z = Object.create(this.Sala.prototype); m.Sala = this.Sala; m.step = this.step; m.semRua = this.semRua; m.soq = this.soq.map(q => ({ ...q })); m.cli = this.cli.map(c => c && { i: c.i, viv: new Map(c.viv), car: new Map(c.car) }); m.sql = new Map(this.sql); m.hora = this.hora; m.road = this.road; m.t = this.t; m.erro = ''; m.saida = []; m.liga();
-    z.ctx = m.ctx; z.sql = m.ctx.storage.sql; z.rev = s.rev; z.lista = structuredClone(s.lista); z.vista = s.vista; z.visto = new Map(s.visto); z.olho = new Map(s.olho);
-    z.carros = new Map([...s.carros].map(([i, k]) => [i, { ...k, c: k.c.slice() }])); z.vivos = new Map([...s.vivos].map(([i, k]) => [i, { ...k, sabe: new Set(k.sabe) }])); z.budgets = new WeakMap(); z.known = new WeakMap(); z.latest = new Map(s.latest); z.paces = new Map([...s.paces].map(([to, l]) => [to, new Map([...l].map(([from, k]) => [from, { ...k, owed: new Set(k.owed) }]))])); m.sala = z; return m;
+    const m = Object.create(Mundo.prototype); m.Sala = this.Sala; m.step = this.step; m.semRua = this.semRua; m.soq = this.soq.map(q => ({ ...q })); m.cli = this.cli.map(c => c && { i: c.i, viv: new Map(c.viv), car: new Map(c.car) }); m.sql = new Map(this.sql); m.hora = this.hora; m.road = this.road; m.t = this.t; m.erro = ''; m.saida = []; m.liga();
+    m.sala = copyOf(this.sala, ws => m.S[ws.n], m.ctx); return m;
   }
+  get estado() { const s = stateOf(this.sala); return { carros: new Map(s.cars), vivos: new Map(s.live.map(([id, k]) => [id, { ...k, sabe: new Set(k.sabe) }])), conns: s.conns, rev: s.reviewed }; }
   chave() {
-    const s = this.sala, id = t => Math.min(3000, this.t - t), o = m => [...m].sort((a, b) => a[0] < b[0] ? -1 : 1), cars = o(s.carros).map(([i, { travel, ...k }]) => [i, k]);
+    const s = this.estado, id = t => Math.min(3000, this.t - t), o = m => [...m].sort((a, b) => a[0] < b[0] ? -1 : 1), cars = o(s.carros), here = s.conns.filter(c => c.i).sort((a, b) => a.i - b.i);
     if (this.semRua) { if (s.vivos.size) throw new Error('esta prova não podia ter rua'); return JSON.stringify([this.soq.map(q => [q.rs, JSON.parse(q.a).i]), o(this.sql), cars, this.cli.map(c => c && [c.i, o(c.car)])]); }
-    return JSON.stringify([this.soq.map(q => { const a = JSON.parse(q.a); delete a.em; delete a.order; return [q.rs, a]; }), o(this.sql), cars, o(s.vivos).map(([i, k]) => [i, k.dono, k.v, id(k.em), [...k.sabe].sort()]), o(s.visto).map(([i, t]) => [i, id(t)]), o(s.olho).map(([i, q]) => [i, id(q.a), q.x, q.z]), o(s.paces).flatMap(([i, l]) => o(l).map(([from, k]) => [i, from, Math.min(FAR_GAP, this.t + this.step - k.at), k.behind, [...k.owed].sort()])).filter(([, , wait, behind]) => wait < FAR_GAP || behind), id(s.rev), this.cli.map(c => c && [c.i, o(c.viv), o(c.car)])]);
+    const paces = here.flatMap(c => c.paces.map(k => [c.i, k.from, Math.min(FAR_GAP, this.t + this.step - k.at), k.behind, [...k.owed].sort()]).sort((a, b) => a[1] - b[1])).filter(([, , wait, behind]) => wait < FAR_GAP || behind);
+    return JSON.stringify([this.soq.map(q => { const a = JSON.parse(q.a); delete a.em; delete a.order; return [q.rs, a]; }), o(this.sql), cars, o(s.vivos).map(([i, k]) => [i, k.dono, k.v, id(k.em), [...k.sabe]]), here.map(c => [c.i, id(c.spoke), c.looked && [id(c.looked[0]), c.looked[1], c.looked[2]]]), paces, id(s.rev), this.cli.map(c => c && [c.i, o(c.viv), o(c.car)])]);
   }
   recebe(n, s) {
     const m = JSON.parse(s); this.saida.push([n, s]);
@@ -66,7 +58,7 @@ export class Mundo {
   }
   manda(n, m) {
     const c = this.cli[n]; if (c && m.t === 'e') { for (const k of m.c) if (k[3] || k[4]) { c.car.set(k[0], c.i); c.viv.delete(k[0]); } for (const v of m.v || []) c.viv.set(v[0], c.i); for (const id of m.r || []) c.viv.delete(id); }
-    this.quem = n; agora = this.t; this.sala.vista = agora; this.sala.webSocketMessage(this.S[n], typeof m === 'string' ? m : JSON.stringify(m));
+    this.quem = n; agora = this.t; this.sala.webSocketMessage(this.S[n], typeof m === 'string' ? m : JSON.stringify(m));
   }
   fecha(n) { this.quem = n; agora = this.t; this.soq[n].rs = 3; this.sala.webSocketClose(this.S[n], 1006); this.soq[n] = { rs: 1, a: '{"i":0}' }; this.cli[n] = null; }
   dorme() { this.quem = -1; this.t += 20e3; agora = this.t; this.saida = []; this.sala = new this.Sala(this.ctx, {}); }
@@ -90,13 +82,13 @@ export function percorre(inicio, acoes, confere, { segundos = 50, para = false }
 }
 
 export function confere(m, antes) {
-  const r = [], s = m.sala, L = m.soq.map((q, n) => ({ n, a: JSON.parse(q.a) })).filter(q => q.a.i && m.soq[q.n].rs === 1), ids = L.map(q => q.a.i), aqui = new Set(ids), ruim = f => r.push(f);
+  const r = [], s = m.estado, L = m.soq.map((q, n) => ({ n, a: JSON.parse(q.a) })).filter(q => q.a.i && m.soq[q.n].rs === 1), ids = L.map(q => q.a.i), aqui = new Set(ids), ruim = f => r.push(f);
   if (aqui.size !== ids.length) ruim('dois jogadores com o mesmo número'); if (ids.some(i => i < 1 || i > 6) || ids.length > 6) ruim('jogador fora de 1 a 6');
   const guia = new Set(); for (const [id, k] of s.carros) {
     if (s.vivos.has(id)) ruim('o mesmo carro na rua e com um jogador'); if (k.mot && k.mot !== k.dono) ruim('motorista que não é o dono'); if (k.mot && !aqui.has(k.mot)) ruim('motorista que já saiu'); if (!!k.mot !== !!k.c[3]) ruim('o estado do carro discorda de ter motorista');
     if (k.mot && guia.has(k.mot)) ruim('um jogador em dois volantes'); guia.add(k.mot);
   }
-  if (antes) for (const [id, k] of antes.sala.carros) if (k.mot && k.mot !== antes.i(m.quem) && s.carros.get(id)?.mot !== k.mot) ruim('tiraram o volante de quem dirige');
+  if (antes) for (const [id, k] of antes.estado.carros) if (k.mot && k.mot !== antes.i(m.quem) && s.carros.get(id)?.mot !== k.mot) ruim('tiraram o volante de quem dirige');
   for (const id of m.sql.keys()) if (!s.carros.has(id)) ruim('carro no banco que a sala não tem');
   for (const k of s.vivos.values()) { if (!aqui.has(k.dono)) ruim('coisa da rua com dono que já saiu'); else if (!k.sabe.has(k.dono)) ruim('dono que não conhece o que simula'); for (const i of k.sabe) if (!aqui.has(i)) ruim('a sala acha que quem saiu conhece'); }
   if (!L.length && (s.carros.size || s.vivos.size)) ruim('sala vazia com sobra');

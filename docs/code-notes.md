@@ -33,7 +33,7 @@ The code has no comments ([CONTRIBUTING.md](../CONTRIBUTING.md#no-comments)). Th
 
 ## Server
 
-- **`sala.js`**: the room uses the hibernation API, so what must survive lives in each connection's attachment or in the database. Cloudflare accepts attachments up to 16,384 bytes, and 2,048 under the old limit.
+- **`sala.js`**: the room (`blood/server`) uses the hibernation API, so what must survive lives in each connection's attachment or in the database. Cloudflare accepts attachments up to 16,384 bytes, and 2,048 under the old limit.
 - **`sala.js`, alarm**: leaving the public list does not cancel an alarm already set, so the alarm repeats the removal if it failed.
 - **`telemetry.js`**: JSON fields, error codes, SQL names, routes and `guarda` and `resumo` stay in Portuguese. The page, stored data, or an object running another version during a deploy depends on them. `Telemetria` is the name of the deployed class.
 - **`ambiente.js`** in `servidor/src` exists because `tests/blood/ambiente.mjs` imports that name.

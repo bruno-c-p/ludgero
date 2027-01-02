@@ -1,0 +1,242 @@
+namespace server
+
+pub const HOUR: f64 = 3600e3
+pub const DAYS: f64 = 14.0
+pub const MOST_IN_BATCH: u64 = 10
+const MOST_GROUPS: u64 = 50
+const EVENT_FIELDS: u64 = 21
+const I32_LIMIT: f64 = 2147483648.0
+
+const GROUP_BY: [str; 13] = ["tipo", "versao", "etapa", "fase", "aparelho", "erro", "motivo", "onde", "trap", "expr", "navegador", "sistema", "gpu"]
+const MEASURES: [str; 7] = ["seg", "fps", "baixo", "wasm", "heap", "placa", "pico"]
+
+@derive(Copy, Eq, Show)
+pub enum Status { Confirmed, Possible, Error, Background }
+
+pub fn status_of(j: Json, e: u64) -> Status {
+    let kind = j.field(e, "tipo")
+    if j.is(kind, "placa") { return .Confirmed }
+    if j.is(kind, "placa_fundo") { return .Background }
+    if j.is(kind, "encerrou") { return .Possible }
+    if j.truthy(j.field(e, "parou")) { .Confirmed } else { .Error }
+}
+
+pub fn Status.name(s: Status) -> str {
+    match s {
+        .Confirmed => "confirmada"
+        .Possible => "possivel"
+        .Error => "erro"
+        .Background => "fundo"
+    }
+}
+
+pub fn Status.failure(s: Status) -> u64 {
+    match s {
+        .Confirmed => 2
+        .Possible => 1
+        _ => 0
+    }
+}
+
+priv fn is_error_name(j: Json, i: u64) -> bool {
+    if j.kind(i) != .Text { return false }
+    let s = j.words(i)
+    if s == "outro" || s == "Error" { return true }
+    if s.len() < 6 || s.len() > 36 || !s.ends_with("Error") || !std.text.is_ascii_upper(s.byte(0)) { return false }
+    let letters: [u8] = s
+    for c in letters { if !std.text.is_ascii_alpha(c) { return false } }
+    true
+}
+
+priv fn take_digits(s: [u8], mut at: u64) -> bool {
+    let from = at
+    while at < s.len() && s[at] >= '0' && s[at] <= '9' { at += 1 }
+    at > from && at - from <= 7
+}
+
+pub fn is_place_in_code(s: [u8]) -> bool {
+    let colon = std.bytes.find_byte(s, 0, s.len(), ':')
+    if colon == s.len() { return false }
+    let at = colon + 1
+    if !take_digits(s, mut at) { return false }
+    let file = s[0..colon]
+    if std.bytes.cmp(file, b"jogo.wasm") == .Equal {
+        for _ in 0..3u64 {
+            if at == s.len() { return true }
+            if s[at] != '<' { return false }
+            at += 1
+            if !take_digits(s, mut at) { return false }
+        }
+        return at == s.len()
+    }
+    if at != s.len() || file.len() < 4 || file.len() > 35 || std.bytes.cmp(file[file.len() - 3..], b".js") != .Equal { return false }
+    for c in file[0..file.len() - 3] { if !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_' || c == '-') { return false } }
+    true
+}
+
+priv fn number_or_null(j: Json, i: u64, low: f64, high: f64) -> bool { j.empty(i) || j.whole(i, low, high) }
+
+priv fn has_origin(j: Json, i: u64) -> bool { j.hex(j.field(i, "id"), 32) && j.whole(j.field(i, "atraso"), 0.0, DAYS * 24.0) }
+
+priv fn has_event_fields(j: Json, e: u64) -> bool {
+    let phase = j.field(e, "fase")
+    let error = j.field(e, "erro")
+    let place = j.field(e, "onde")
+    has_origin(j, e) && j.one_of(j.field(e, "tipo"), ["js", "wasm", "placa", "placa_fundo", "encerrou"]) && j.flag(j.field(e, "parou")) && j.build(j.field(e, "versao"))
+        && j.one_of(j.field(e, "etapa"), ["baixando", "montando", "menu", "jogando", "pausa"]) && number_or_null(j, phase, -1.0, 99.0) && j.whole(j.field(e, "seg"), 0.0, 604800.0)
+        && (j.empty(j.field(e, "aparelho")) || j.one_of(j.field(e, "aparelho"), ["android", "toque", "computador"])) && number_or_null(j, j.field(e, "q"), 0.0, 2.0)
+        && (j.empty(error) || is_error_name(j, error)) && (j.empty(j.field(e, "motivo")) || j.one_of(j.field(e, "motivo"), ["memoria", "limites", "pilha", "divisao", "inalcancavel", "indireta", "rede", "webgl", "outro"]))
+        && (j.empty(place) || j.kind(place) == .Text && is_place_in_code(j.words(place)))
+        && number_or_null(j, j.field(e, "trap"), 0.0 - I32_LIMIT, I32_LIMIT - 1.0) && number_or_null(j, j.field(e, "expr"), 0.0 - I32_LIMIT, I32_LIMIT - 1.0)
+        && number_or_null(j, j.field(e, "fps"), 0.0, 1000.0) && number_or_null(j, j.field(e, "baixo"), 0.0, 1000.0) && number_or_null(j, j.field(e, "wasm"), 0.0, 65536.0) && number_or_null(j, j.field(e, "heap"), 0.0, 65536.0)
+        && number_or_null(j, j.field(e, "placa"), 0.0, 65536.0) && number_or_null(j, j.field(e, "pico"), 0.0, 65536.0)
+}
+
+priv fn environment_fields(j: Json, i: u64) -> u64 {
+    let n: u64 = 0
+    for name in ["navegador", "sistema", "gpu"] { if j.has(i, name) { n += 1 } }
+    n
+}
+
+pub fn is_valid_event(j: Json, e: u64, version: f64) -> bool {
+    if !j.is_object(e) || !has_event_fields(j, e) { return false }
+    if version == 1.0 { return j.count(e) == EVENT_FIELDS }
+    let session = j.field(e, "sessao")
+    has_valid_environment(j, e) && j.count(e) == EVENT_FIELDS + 1 + environment_fields(j, e) && (j.empty(session) || j.is_object(session) && j.count(session) == 2 && has_origin(j, session))
+}
+
+pub fn is_valid_session(j: Json, s: u64) -> bool { j.is_object(s) && has_valid_environment(j, s) && has_origin(j, s) && j.build(j.field(s, "versao")) && j.count(s) == 3 + environment_fields(j, s) }
+
+pub fn median(values: Vec<f64>) -> Option<f64> {
+    if values.len() == 0 { return .None }
+    let v = values.clone()
+    v.sort_by { a, b => if a < b { .Less } else if a > b { .Greater } else { .Equal } }
+    .Some(v[v.len() / 2])
+}
+
+pub fn push_maybe(mut out: std.bytes.Bytes, v: Option<f64>) { if v is .Some(n) { push_number(mut out, n) } else { out.push_str("null") } }
+
+priv fn push_padded(mut out: std.bytes.Bytes, n: u64, width: u64) {
+    let least: u64 = 10
+    for _ in 1..width {
+        if n < least { out.push_byte('0') }
+        least *= 10
+    }
+    out.push_u64(n)
+}
+
+pub fn push_day(mut out: std.bytes.Bytes, day: i64) {
+    let z = day + 719468
+    let era = z / 146097
+    let doe = z - era * 146097
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
+    let mp = (5 * doy + 2) / 153
+    let month = if mp < 10 { mp + 3 } else { mp - 9 }
+    let year = yoe + era * 400 + (if month <= 2 { 1i64 } else { 0 })
+    push_padded(mut out, year.to_u64(), 4)
+    out.push_byte('-')
+    push_padded(mut out, month.to_u64(), 2)
+    out.push_byte('-')
+    push_padded(mut out, (doy - (153 * mp + 2) / 5 + 1).to_u64(), 2)
+}
+
+pub fn push_hour(mut out: std.bytes.Bytes, hour: i64) {
+    push_day(mut out, hour / 24)
+    out.push_byte('T')
+    push_padded(mut out, (hour % 24).to_u64(), 2)
+    out.push_str(":00:00.000Z")
+}
+
+struct Group { count: u64, last: f64, fields: str, measured: Vec<Vec<f64>> }
+
+pub fn push_event_summary(rows: Json, days: u64, mut out: std.bytes.Bytes) {
+    let totals: [u64; 4] = [0, 0, 0, 0]
+    let names = Map.new<str, u64>()
+    let groups: Vec<Group> = []
+    let q = rows.item(0, 0)
+    for _ in 0..rows.count(0) {
+        let hour = rows.number(rows.field(q, "hora")) ?? 0.0
+        let text = rows.words(rows.field(q, "dado"))
+        q = rows.next(q)
+        let d = Json.read(text)
+        let status = status_of(d, 0)
+        totals[match status { .Confirmed => 0, .Possible => 1, .Error => 2, .Background => 3 }] += 1
+        let key = std.bytes.Bytes.with_capacity(320)
+        key.push_str("\"situacao\":\"")
+        key.push_str(status.name())
+        key.push_byte('"')
+        for name in GROUP_BY {
+            let v = d.field(0, name)
+            key.push_str(",\"")
+            key.push_str(name)
+            key.push_str("\":")
+            if v == NONE && (name == "navegador" || name == "sistema" || name == "gpu") { key.push_str("\"outro\"") } else { d.push_value(v, mut key) }
+        }
+        let fields = std.bytes.Bytes.into_str_lossy(move key)
+        let g = names.lookup(fields) ?? NONE
+        if g == NONE {
+            g = groups.len()
+            names.insert(fields.clone(), g)
+            groups.push(Group { count: 0, last: hour, fields: move fields, measured: [[], [], [], [], [], [], []] })
+        }
+        groups[g].count += 1
+        groups[g].last = std.f64.max(groups[g].last, hour)
+        for m in 0..MEASURES.len() { if d.number(d.field(0, MEASURES[m])) is .Some(v) { groups[g].measured[m].push(v) } }
+    }
+    groups.sort_by { a, b => if a.count != b.count { b.count.cmp(a.count) } else if a.last > b.last { .Less } else if a.last < b.last { .Greater } else { .Equal } }
+    out.push_str("\"dias\":")
+    out.push_u64(days)
+    out.push_str(",\"total\":")
+    out.push_u64(rows.count(0))
+    out.push_str(",\"situacoes\":{\"confirmada\":")
+    out.push_u64(totals[0])
+    out.push_str(",\"possivel\":")
+    out.push_u64(totals[1])
+    out.push_str(",\"erro\":")
+    out.push_u64(totals[2])
+    out.push_str(",\"fundo\":")
+    out.push_u64(totals[3])
+    out.push_str("},\"outros\":")
+    out.push_u64(if groups.len() > MOST_GROUPS { groups.len() - MOST_GROUPS } else { 0 })
+    out.push_str(",\"grupos\":[")
+    for k in 0..std.num.min(groups.len(), MOST_GROUPS) {
+        if k > 0 { out.push_byte(',') }
+        out.push_str("{\"vezes\":")
+        out.push_u64(groups[k].count)
+        out.push_str(",\"ultima\":\"")
+        push_hour(mut out, groups[k].last.to_i64())
+        out.push_str("\",")
+        out.push_str(groups[k].fields)
+        out.push_str(",\"mediana\":{")
+        for m in 0..MEASURES.len() {
+            if m > 0 { out.push_byte(',') }
+            out.push_byte('"')
+            out.push_str(MEASURES[m])
+            out.push_str("\":")
+            push_maybe(mut out, median(groups[k].measured[m]))
+        }
+        out.push_str("}}")
+    }
+    out.push_byte(']')
+}
+
+pub fn push_series(rows: Json, mut out: std.bytes.Bytes) {
+    out.push_byte('[')
+    let q = rows.item(0, 0)
+    for k in 0..rows.count(0) {
+        if k > 0 { out.push_byte(',') }
+        out.push_str("{\"dia\":\"")
+        push_day(mut out, (rows.number(rows.field(q, "dia")) ?? 0.0).to_i64())
+        out.push_byte('"')
+        for name in ["versao", "navegador", "sistema", "gpu", "sessoes", "confirmadas", "possiveis"] {
+            out.push_str(",\"")
+            out.push_str(name)
+            out.push_str("\":")
+            rows.push_value(rows.field(q, name), mut out)
+        }
+        out.push_byte('}')
+        q = rows.next(q)
+    }
+    out.push_byte(']')
+}

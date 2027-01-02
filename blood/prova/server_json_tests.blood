@@ -1,0 +1,55 @@
+namespace prova
+
+fn again(s: str) -> str {
+    let j = server.Json.read(s)
+    if !j.valid { return "refused" }
+    let out = std.bytes.Bytes.new()
+    j.push_value(0, mut out)
+    out.into_str_lossy()
+}
+
+fn shown(v: f64) -> str {
+    let out = std.bytes.Bytes.new()
+    server.push_number(mut out, v)
+    out.into_str_lossy()
+}
+
+test "text that JSON.parse refuses is refused" {
+    for s in ["", "{", "[1,]", "{\"a\":1,}", "01", "1.", ".5", "-", "+1", "1e", "nul", "[1 2]", "{a:1}", "\"a", "\"\\x\"", "\"\\u12g4\"", "\"\n\"", "[1]]", "{\"a\" 1}", "NaN", "'a'"] { assert again(s) == "refused" }
+}
+
+test "a value comes back as JSON.stringify writes it" {
+    assert again(" { \"a\" : [ 1 , -2.50 , 3e2 ] , \"b\" : { } , \"c\":null,\"d\":true , \"e\":[]} ") == "{\"a\":[1,-2.5,300],\"b\":{},\"c\":null,\"d\":true,\"e\":[]}"
+    assert again("[-0,0.0,1e-7,0.000001,1e21,1e20,123456789012345678]") == "[0,0,1e-7,0.000001,1e+21,100000000000000000000,123456789012345680]"
+    assert again("\"\\u0041\\n\\/\"") == "\"A\\n/\""
+}
+
+test "numbers are written the way JavaScript writes them" {
+    assert shown(0.1) == "0.1"
+    assert shown(123456.789) == "123456.789"
+    assert shown(-1.5e-9) == "-1.5e-9"
+    assert shown(5e-324) == "5e-324"
+    assert shown(1.7976931348623157e308) == "1.7976931348623157e+308"
+    assert shown(1.0 / 3.0) == "0.3333333333333333"
+    assert shown(1234567890123456789012.0) == "1.2345678901234568e+21"
+    assert shown(-0.0) == "0"
+}
+
+test "bit fields wrap as they do in JavaScript" {
+    assert server.wrap_u32(-1.0) == 4294967295
+    assert server.wrap_u32(4294967297.5) == 1
+    assert server.wrap_u32(1e300) == 0
+    assert server.Json.read("[4294967295]").bits(1) == 4294967295
+}
+
+test "a repeated field counts by its last value, and a name can be escaped" {
+    let j = server.Json.read("{\"t\":1,\"\\u0074\":2}")
+    assert j.equals(j.field(0, "t"), 2.0)
+    assert j.field(0, "x") == server.NONE
+}
+
+test "half of a surrogate pair is dropped, and a whole one is kept" {
+    assert server.Json.read("\"\\ud83d\\ude97\"").words(0) == "🚗"
+    assert server.Json.read("\"a\\ud83db\"").words(0) == "ab"
+    assert server.units("🚗é") == 3
+}

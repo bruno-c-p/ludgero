@@ -1,0 +1,130 @@
+namespace server
+
+const WHOLE: [str; 22] = ["cu", "puta", "puto", "putas", "putos", "putinha", "putinho", "putaria", "viado", "viados", "corno", "corna", "bosta", "fdp", "vsf", "vtnc", "nazi", "nazista", "cunt", "porra", "porras", "vadia"]
+const PARTS: [str; 23] = ["caralh", "karalh", "buceta", "boceta", "arrombad", "cuzao", "cuzinho", "merda", "foder", "fodas", "fodid", "punhet", "piroca", "xoxota", "estupr", "hitler", "fuck", "nigger", "nigga", "faggot", "bitch", "daputa", "tomarnocu"]
+
+priv fn is_hidden(c: u32) -> bool {
+    let low: u64 = 0
+    let high = HIDDEN.len()
+    while low < high {
+        let mid = (low + high) / 2
+        if HIDDEN[mid].1 < c { low = mid + 1 } else { high = mid }
+    }
+    low < HIDDEN.len() && HIDDEN[low].0 <= c
+}
+
+priv fn is_space(c: u32) -> bool {
+    c == 32 || c == 160 || c == 0x1680 || c >= 0x2000 && c <= 0x200A || c == 0x202F || c == 0x205F || c == 0x3000
+}
+
+pub fn clean_words(s: str, longest: u64) -> str {
+    let out = ""
+    let size: u64 = 0
+    let gap = false
+    for c in s.chars() {
+        let code: u32 = c
+        if is_hidden(code) { continue }
+        if is_space(code) {
+            gap = size > 0
+            continue
+        }
+        if gap {
+            if size + 1 > longest { break }
+            out.push(" ")
+            size += 1
+            gap = false
+        }
+        let wide: u64 = if code >= 0x10000 { 2 } else { 1 }
+        if size + wide > longest { break }
+        std.text.push_char(mut out, c)
+        size += wide
+    }
+    out
+}
+
+priv fn push_plain(c: u32, mut out: Vec<u8>) {
+    if c < 128 {
+        out.push(if c >= 'A' && c <= 'Z' { (c + 32).to_u8() } else { c.to_u8() })
+        return
+    }
+    let low: u64 = 0
+    let high = LETTERS.len()
+    while low < high {
+        let mid = (low + high) / 2
+        if LETTERS[mid].1 < c { low = mid + 1 } else { high = mid }
+    }
+    if low == LETTERS.len() || LETTERS[low].0 > c {
+        out.push(' ')
+        return
+    }
+    let text: [u8] = LETTERS[low].3
+    if LETTERS[low].2 == 1 { out.push(text[0] + (c - LETTERS[low].0).to_u8()) } else { out.push_bytes(text) }
+}
+
+priv fn as_letter(c: u8) -> u8 {
+    match c {
+        '0' => 'o'
+        '1' | '!' => 'i'
+        '3' => 'e'
+        '4' | '@' => 'a'
+        '5' | '$' => 's'
+        '7' => 't'
+        _ => c
+    }
+}
+
+priv fn run_length(s: [u8], at: u64) -> u64 {
+    let n: u64 = 1
+    while at + n < s.len() && s[at + n] == s[at] { n += 1 }
+    n
+}
+
+priv fn stretched_at(s: [u8], from: u64, word: [u8], whole: bool) -> bool {
+    let at = from
+    let k: u64 = 0
+    while k < word.len() {
+        if at >= s.len() || s[at] != word[k] { return false }
+        let wanted = run_length(word, k)
+        let have = run_length(s, at)
+        if have < wanted { return false }
+        at += have
+        k += wanted
+    }
+    !whole || at == s.len()
+}
+
+priv fn is_whole(s: [u8]) -> bool {
+    for w in WHOLE { if stretched_at(s, 0, w, true) { return true } }
+    false
+}
+
+priv fn has_part(s: [u8]) -> bool {
+    for w in PARTS {
+        for at in 0..s.len() { if stretched_at(s, at, w, false) { return true } }
+    }
+    false
+}
+
+priv fn is_rude_reading(s: [u8]) -> bool {
+    let joined: Vec<u8> = []
+    let at: u64 = 0
+    while at < s.len() {
+        let from = at
+        while at < s.len() && s[at] >= 'a' && s[at] <= 'z' { at += 1 }
+        if at == from {
+            at += 1
+            continue
+        }
+        if is_whole(s[from..at]) { return true }
+        joined.push_bytes(s[from..at])
+    }
+    is_whole(joined) || has_part(joined)
+}
+
+pub fn is_rude(name: str) -> bool {
+    let plain: Vec<u8> = []
+    for c in name.chars() { push_plain(c, mut plain) }
+    let letters: Vec<u8> = []
+    for c in plain { letters.push(as_letter(c)) }
+    is_rude_reading(letters) || is_rude_reading(plain)
+}

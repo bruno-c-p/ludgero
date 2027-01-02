@@ -1,0 +1,8 @@
+Package {
+    name: "worker",
+    deps: [Dep { name: "server" }],
+    ffi: Ffi {
+        symbols: ["host_*", "server_*", "room_*", "index_*", "telemetry_*"],
+        common: Link { ld_flags: ["--allow-undefined"] },
+    },
+}

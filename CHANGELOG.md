@@ -2,6 +2,10 @@
 
 ## Próxima versão
 
+**Servidor das salas refeito**
+- As salas agora rodam em Blood, a mesma linguagem do jogo. Nada muda pra quem joga: as regras, os convites e as salas abertas são os mesmos.
+- Se uma mensagem estragada travar a sala, ela se recompõe sozinha, com todo mundo dentro e os carros no lugar.
+
 **Sala cheia dura a noite toda**
 - Uma sala com 32 pessoas gasta bem menos da cota diária do servidor, então dá pra jogar por mais horas antes de as salas pararem.
 - O trânsito que o teu amigo simula anda mais liso na tua tela.

@@ -1,0 +1,381 @@
+namespace server
+
+const TRAVEL: Rate = Rate { rate: 90.0, burst: 1200.0 }
+const JUMP: Rate = Rate { rate: 0.3333333333333333, burst: 6.0 }
+const TAKE_RANGE: f64 = 40.0
+const ASK_AFTER: f64 = 1200.0
+const REVIEW_EVERY: f64 = 1000.0
+const OWED_EVERY: f64 = 100.0
+
+priv fn Room.reached(mut r: Room, k: u64, p: Pose, jumped: bool, now: f64) -> bool {
+    let next: Option<Budget> = .Some(Budget { left: TRAVEL.burst, at: now })
+    if r.conns[k].pose is .Some(was) { next = spend(r.conns[k].travel, TRAVEL, flat(p.x, p.z, was.x, was.z), now) }
+    if next.is_none() && jumped {
+        let jump = spend(r.conns[k].jump, JUMP, 1.0, now)
+        if jump.is_some() {
+            r.conns[k].jump = jump
+            next = .Some(Budget { left: TRAVEL.burst, at: now })
+        }
+    }
+    if next.is_none() { return false }
+    r.conns[k].travel = next
+    true
+}
+
+priv fn Room.tell_car(mut r: Room, k: u64, c: u64) {
+    let from = r.out.text.len()
+    r.out.text.push_str("{\"t\":\"n\",\"id\":\"")
+    r.out.text.push_str(r.cars[c].id)
+    r.out.text.push_str("\",\"c\":")
+    r.cars[c].push_owned(mut r.out.text)
+    r.out.text.push_byte('}')
+    let slot = r.conns[k].slot
+    r.out.send(slot, from)
+}
+
+priv fn Room.name_car(mut r: Room, k: u64, start: str, id: str) {
+    let from = r.out.text.len()
+    r.out.text.push_str(start)
+    r.out.text.push_str(id)
+    r.out.text.push_str("\"}")
+    let slot = r.conns[k].slot
+    r.out.send(slot, from)
+}
+
+struct Moved { cars: Vec<CarUpdate>, changed: Vec<u64>, missed: bool }
+
+priv fn Room.take_cars(mut r: Room, k: u64, p: Pose, j: Json, list: u64, now: f64) -> Moved {
+    let m = Moved { cars: [], changed: [], missed: false }
+    if !j.is_list(list) { return m }
+    let number = r.conns[k].i
+    let present = r.present()
+    let q = list + 1
+    for _ in 0..std.num.min(j.count(list), MOST_CARS) {
+        let row = q
+        q = j.next(q)
+        let .Some(c) = read_car(j, row, r.models, false) else { continue }
+        let at = r.car(c.id)
+        let asked = c.driving || c.claims
+        let fresh = at == NONE
+        if !fresh {
+            let owner = r.cars[at].owner
+            let driver = r.cars[at].driver
+            let held = driver > 0 && driver != number && present & bit(driver) != 0
+            if held || owner != number && owner > 0 && present & bit(owner) != 0 && !asked {
+                if asked { r.tell_car(k, at) }
+                continue
+            }
+        }
+        let travel: Option<Budget> = .None
+        if !fresh && r.cars[at].owner == number {
+            travel = spend(r.cars[at].travel, TRAVEL, flat(c.x, c.z, r.cars[at].x, r.cars[at].z), now)
+            if travel.is_none() {
+                m.missed = true
+                continue
+            }
+        } else {
+            let street = if fresh { r.street(c.id) } else { NONE }
+            let reach = flat(p.x, p.z, c.x, c.z) <= TAKE_RANGE
+            if reach && !fresh { reach = flat(p.x, p.z, r.cars[at].x, r.cars[at].z) <= TAKE_RANGE }
+            if reach && street != NONE { reach = flat(p.x, p.z, r.alive()[street].x, r.alive()[street].z) <= TAKE_RANGE }
+            if !reach {
+                if !fresh {
+                    if asked { r.tell_car(k, at) }
+                } else {
+                    r.name_car(k, "{\"t\":\"x\",\"id\":\"", c.id)
+                    if street != NONE { r.show(k, [street], false) }
+                }
+                continue
+            }
+        }
+        if fresh && r.cars.len() >= MAX_CARS {
+            let oldest = NONE
+            for n in 0..r.cars.len() { if oldest == NONE && r.cars[n].driver == 0 && !r.cars[n].id.starts_with("f-") { oldest = n } }
+            if oldest == NONE { continue }
+            r.drop_car(oldest)
+        }
+        if r.live.contains(c.id) { let _ = r.live.shift_remove(c.id) }
+        if c.claims { r.name_car(k, "{\"t\":\"teu\",\"id\":\"", c.id) }
+        let driver: u32 = if c.driving { number } else { 0 }
+        let turned = if fresh { driver != 0 } else { r.cars[at].driver != driver }
+        if fresh || turned || r.cars[at].owner != number { m.changed.push(m.cars.len()) }
+        c.owner = number
+        c.driver = driver
+        c.claims = false
+        c.travel = travel
+        let text = std.bytes.Bytes.with_capacity(200)
+        c.push_update(mut text)
+        m.cars.push(CarUpdate { id: c.id.clone(), text: std.bytes.Bytes.into_str_lossy(move text), x: c.x, z: c.z })
+        let store = fresh || turned || !c.driving && std.f64.hypot(c.vx, c.vz) < 0.1
+        if fresh {
+            at = r.cars.len()
+            r.cars.push(move c)
+        } else { r.cars[at] = move c }
+        if store { r.save_car(at) }
+    }
+    m
+}
+
+priv fn Room.let_go(mut r: Room, number: u32, p: Pose, mut m: Moved) {
+    for n in 0..r.cars.len() {
+        if r.cars[n].driver != number || p.drives(r.cars[n].id) { continue }
+        r.cars[n].driver = 0
+        r.cars[n].driving = false
+        for q in 0..m.cars.len() {
+            let u = m.cars.len() - 1 - q
+            if m.cars[u].id != r.cars[n].id { continue }
+            let text = std.bytes.Bytes.with_capacity(200)
+            r.cars[n].push_update(mut text)
+            m.cars[u].text = std.bytes.Bytes.into_str_lossy(move text)
+            break
+        }
+        r.save_car(n)
+    }
+}
+
+priv fn Room.take_street(mut r: Room, k: u64, j: Json, list: u64) -> Vec<LiveUpdate> {
+    let out: Vec<LiveUpdate> = []
+    let mine: Vec<str> = []
+    let number = r.conns[k].i
+    let me = bit(number)
+    let q = list + 1
+    for _ in 0..std.num.min(j.count(list), MOST_LIVE) {
+        let row = q
+        q = j.next(q)
+        let .Some(seen) = read_live(j, row, r.models) else { continue }
+        let Seen { live: v, has_details, talks } = move seen
+        if r.car(v.id) != NONE {
+            mine.push(v.id.clone())
+            continue
+        }
+        let at = r.street(v.id)
+        if at != NONE && r.alive()[at].owner != number {
+            r.reveal(at, me)
+            if has_details && !talks {
+                let from = r.out.text.len()
+                r.out.text.push_str("{\"t\":\"e\",\"i\":")
+                r.out.text.push_u64(r.alive()[at].owner.to_u64())
+                r.out.text.push_str(",\"ms\":0,\"c\":[],\"v\":[")
+                r.live.values_view()[at].push(mut r.out.text)
+                r.out.text.push_str("]}")
+                let slot = r.conns[k].slot
+                r.out.send(slot, from)
+            }
+            continue
+        }
+        let u = LiveUpdate { id: v.id.clone(), row: v.row.clone(), details: v.details.clone(), x: v.x, z: v.z, known: me }
+        if at == NONE {
+            if !has_details || talks || r.live.len() >= MAX_LIVE { continue }
+            v.owner = number
+            v.known = me
+            r.live.insert(v.id.clone(), move v)
+        } else {
+            let all = r.live.values_view_mut()
+            u.known = all[at].known
+            all[at].row = move v.row
+            all[at].x = v.x
+            all[at].z = v.z
+            if has_details && !talks {
+                all[at].details = move v.details
+                all[at].fixed = v.fixed
+            }
+        }
+        out.push(move u)
+    }
+    r.hide(k, mine)
+    for n in 0..out.len() {
+        let at = r.street(out[n].id)
+        out[n].x = r.alive()[at].x
+        out[n].z = r.alive()[at].z
+    }
+    out
+}
+
+struct Gone { id: str, known: u64 }
+
+priv fn Room.take_gone(mut r: Room, k: u64, j: Json, list: u64) -> Vec<Gone> {
+    let out: Vec<Gone> = []
+    if !j.is_list(list) { return out }
+    let number = r.conns[k].i
+    let ids: Vec<str> = []
+    let q = list + 1
+    for _ in 0..std.num.min(j.count(list), MOST_GONE) {
+        let id = j.id(q) ?? ""
+        q = j.next(q)
+        let at = r.street(id)
+        if at == NONE || r.alive()[at].owner != number || ids.contains(id) { continue }
+        out.push(Gone { id: id.clone(), known: r.alive()[at].known })
+        ids.push(move id)
+    }
+    if ids.len() > 0 { r.forget_live(ids) }
+    out
+}
+
+priv fn Room.refresh(mut r: Room, k: u64, known: Vec<str>) {
+    let number = r.conns[k].i
+    let me = bit(number)
+    let slot = r.conns[k].slot
+    for c in 0..r.cars.len() { if r.cars[c].owner != number { r.tell_car(k, c) } }
+    for w in 0..r.conns.len() {
+        if w == k || !r.conns[w].here() || r.conns[w].pose.is_none() { continue }
+        let from = r.out.text.len()
+        r.out.text.push_str("{\"t\":\"e\",\"i\":")
+        r.out.text.push_u64(r.conns[w].i.to_u64())
+        r.out.text.push_str(",\"ms\":0,\"p\":")
+        r.conns[w].push_pose(mut r.out.text)
+        r.out.text.push_str(",\"c\":[]}")
+        r.out.send(slot, from)
+    }
+    let list: Vec<u64> = []
+    for id in known {
+        let at = r.street(id)
+        if at != NONE && r.alive()[at].known & me != 0 { list.push(at) }
+    }
+    r.show(k, list, false)
+}
+
+pub fn Room.update(mut r: Room, k: u64, j: Json, now: f64) {
+    let ms = j.field(0, "ms")
+    if j.number(ms).is_none() { return }
+    let .Some(p) = read_pose(j, j.field(0, "p")) else { return }
+    let number = r.conns[k].i
+    let me = bit(number)
+    let slot = r.conns[k].slot
+    let here = r.reached(k, p, j.equals(j.field(0, "j"), 1.0), now)
+    if !here {
+        p.mount = ""
+        if r.conns[k].pose is .Some(was) {
+            p.x = was.x
+            p.z = was.z
+            p.place = was.place.clone()
+        }
+    }
+    let moved = if here { r.take_cars(k, p, j, j.field(0, "c"), now) } else { Moved { cars: [], changed: [], missed: true } }
+    r.let_go(number, p, mut moved)
+    let back = r.conns[k].away
+    let known: Vec<str> = []
+    if back { for q in r.live.values_view() { if q.owner != number && q.known & me != 0 { known.push(q.id.clone()) } } }
+    r.conns[k].away = false
+    let x = p.x
+    let z = p.z
+    let head = std.bytes.Bytes.with_capacity(120)
+    head.push_str("{\"t\":\"e\",\"i\":")
+    head.push_u64(number.to_u64())
+    head.push_str(",\"ms\":")
+    j.push_within(ms, 1e12, mut head)
+    head.push_str(",\"p\":")
+    p.push(mut head)
+    head.push_str(",\"c\":[")
+    let tail = std.bytes.Bytes.with_capacity(40)
+    tail.push_byte(']')
+    if here {
+        if j.numbers(j.field(0, "u"), 0, 3, 1e4) is .Some(u) {
+            tail.push_str(",\"u\":[")
+            tail.push_str(u)
+            tail.push_byte(']')
+        }
+    }
+    push_drone(j, j.field(0, "d"), mut tail)
+    r.conns[k].pose = .Some(move p)
+    r.keep(k)
+    if moved.missed { r.conns[k].missed = true } else if r.conns[k].missed {
+        r.conns[k].missed = false
+        let from = r.out.text.len()
+        r.out.text.push_str("{\"t\":\"acordou\"}")
+        r.out.send(slot, from)
+    }
+    r.conns[k].spoke = now
+    r.conns[k].latest = .Some(Update { head: std.bytes.Bytes.into_str_lossy(move head), tail: std.bytes.Bytes.into_str_lossy(move tail) })
+    r.look(k, x, z, now)
+    if back { r.refresh(k, known) }
+    let street = j.field(0, "v")
+    let live = if j.is_list(street) && j.count(street) > 0 { r.take_street(k, j, street) } else { [] }
+    let gone = r.take_gone(k, j, j.field(0, "r"))
+    let held = r.relay(k, x, z, move moved, move live, gone, now)
+    r.answer_asks(k, j, j.field(0, "q"), now)
+    if now - r.owed_at > OWED_EVERY || held && !r.owing { r.deliver_owed(now) }
+    if now - r.reviewed > REVIEW_EVERY { r.review(0, now) }
+}
+
+priv fn Room.relay(mut r: Room, k: u64, x: f64, z: f64, move moved: Moved, move live: Vec<LiveUpdate>, gone: Vec<Gone>, now: f64) -> bool {
+    let number = r.conns[k].i
+    let Moved { cars, changed, .. } = move moved
+    let urgent = changed.len() > 0
+    let held = false
+    let b = Batch { cars: move cars, live: move live }
+    for w in 0..r.conns.len() {
+        if w == k || !r.conns[w].here() { continue }
+        let him = bit(r.conns[w].i)
+        let left: Vec<str> = []
+        for g in gone { if g.known & him != 0 { left.push(g.id.clone()) } }
+        if r.conns[w].away {
+            if urgent {
+                let from = r.out.text.len()
+                if r.conns[k].latest is .Some(u) {
+                    r.out.text.push_str(u.head)
+                    for n in 0..changed.len() {
+                        if n > 0 { r.out.text.push_byte(',') }
+                        r.out.text.push_str(b.cars[changed[n]].text)
+                    }
+                    r.out.text.push_str(u.tail)
+                }
+                r.out.text.push_byte('}')
+                let slot = r.conns[w].slot
+                r.out.send(slot, from)
+            }
+            r.hide(w, left)
+            continue
+        }
+        let p = r.conns[w].pace(number)
+        if p == NONE {
+            p = r.conns[w].paces.len()
+            r.conns[w].paces.push(Pace { from: number, at: 0.0, behind: false, owed: Set.new<str>() })
+        }
+        let picks: Vec<(u64, bool)> = []
+        for n in 0..b.live.len() { if b.live[n].known & him != 0 { picks.push((n, false)) } }
+        if r.conns[w].pose is .Some(at) {
+            let hx = at.x
+            let hz = at.z
+            if !urgent && left.len() == 0 && now - r.conns[w].paces[p].at < gap_at(flat(hx, hz, x, z)) {
+                let close = false
+                for c in b.cars { if flat(hx, hz, c.x, c.z) <= NEAR { close = true } }
+                for (n, _) in picks { if flat(hx, hz, b.live[n].x, b.live[n].z) <= NEAR { close = true } }
+                if !close {
+                    held = true
+                    r.conns[w].paces[p].behind = true
+                    for c in b.cars { let _ = r.conns[w].paces[p].owed.insert(c.id.clone()) }
+                    for (n, _) in picks { let _ = r.conns[w].paces[p].owed.insert(b.live[n].id.clone()) }
+                    continue
+                }
+            }
+            for n in 0..b.live.len() {
+                if b.live[n].known & him != 0 || flat(hx, hz, b.live[n].x, b.live[n].z) >= ENTERS { continue }
+                b.live[n].known |= him
+                let s = r.street(b.live[n].id)
+                if s == NONE || r.alive()[s].known & him != 0 { continue }
+                r.reveal(s, him)
+                picks.push((n, true))
+            }
+        }
+        r.deliver(w, p, k, now, mut b, picks, left)
+    }
+    held
+}
+
+priv fn Room.answer_asks(mut r: Room, k: u64, j: Json, list: u64, now: f64) {
+    if !j.is_list(list) { return }
+    let number = r.conns[k].i
+    let given: Vec<u64> = []
+    let q = list + 1
+    for _ in 0..std.num.min(j.count(list), MOST_ASKS) {
+        let at = r.street(j.id(q) ?? "")
+        q = j.next(q)
+        if at == NONE { continue }
+        let all = r.live.values_view_mut()
+        if all[at].owner == number || all[at].fixed || now - all[at].since < ASK_AFTER { continue }
+        all[at].owner = number
+        all[at].since = now
+        given.push(at)
+    }
+    if given.len() > 0 { r.tell_owner(number, given) }
+}

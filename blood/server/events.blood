@@ -1,0 +1,172 @@
+namespace server
+
+const HIT: Rate = Rate { rate: 5.0, burst: 8.0 }
+const CAR_DAMAGE_RATE: Rate = Rate { rate: 0.45, burst: 2.0 }
+const GUN_RANGE: f64 = 450.0
+const FIST_RANGE: f64 = 40.0
+const PUSH: f64 = 130.0
+const BANS: u64 = 50
+
+priv fn clamp(v: f64, low: f64, high: f64) -> f64 { std.f64.max(low, std.f64.min(high, v)) }
+
+pub fn Room.within(r: Room, k: u64, x: f64, z: f64, range: f64) -> bool { if r.conns[k].pose is .Some(p) { flat(p.x, p.z, x, z) <= range } else { false } }
+
+priv fn Room.pays(mut r: Room, k: u64, move target: str, limit: Rate, cost: f64, now: f64) -> bool {
+    let .Some(next) = spend(r.conns[k].hits.lookup(target), limit, cost, now) else { return false }
+    r.conns[k].hits.insert(move target, next)
+    true
+}
+
+priv fn Room.owner_in_reach(r: Room, k: u64, id: str) -> u64 {
+    let c = r.car(id)
+    let s = if c == NONE { r.street(id) } else { NONE }
+    if c == NONE && s == NONE { return NONE }
+    let (owner, x, z) = if c != NONE { (r.cars[c].owner, r.cars[c].x, r.cars[c].z) } else { (r.alive()[s].owner, r.alive()[s].x, r.alive()[s].z) }
+    let w = if owner > 0 { r.player(owner) } else { NONE }
+    if w == NONE || w == k || !r.within(k, x, z, GUN_RANGE) { return NONE }
+    w
+}
+
+priv fn Outbox.push_field(mut o: Outbox, name: str, v: f64) {
+    o.text.push_str(name)
+    push_number(mut o.text, v)
+}
+
+pub fn wetness(j: Json, i: u64) -> f64 { std.f64.max(0.0, j.within(i, 1.0) ?? 0.0) }
+
+pub fn Room.event(mut r: Room, k: u64, j: Json, e: u64, armed: bool, now: f64) {
+    let kind = j.field(e, "t")
+    if j.kind(kind) != .Text { return }
+    let what = j.words(kind)
+    let id = j.id(j.field(e, "id")) ?? ""
+    let number = r.conns[k].i
+    let slot = r.conns[k].slot
+    let start = r.out.text.len()
+    if what == "x" {
+        let c = r.car(id)
+        if c != NONE && r.cars[c].owner == number && r.cars[c].driver == 0 { r.drop_car(c) }
+    } else if what == "h" {
+        let w = r.numbered(j, j.field(e, "a"))
+        if w == NONE || w == k { return }
+        let .Some(d) = j.within(j.field(e, "d"), 1e4) else { return }
+        let .Some(x) = j.within(j.field(e, "x"), 1e4) else { return }
+        let .Some(z) = j.within(j.field(e, "z"), 1e4) else { return }
+        let .Some(p) = r.conns[w].pose else { return }
+        if !r.within(k, p.x, p.z, if armed { GUN_RANGE } else { FIST_RANGE }) { return }
+        if !r.pays(k, "#${r.conns[w].i}", HIT, 1.0, now) { return }
+        r.out.text.push_str("{\"t\":\"h\",\"i\":")
+        r.out.text.push_u64(number.to_u64())
+        r.out.push_field(",\"d\":", clamp(d, 0.0, 60.0))
+        r.out.push_field(",\"x\":", clamp(x, -6.0, 6.0))
+        r.out.push_field(",\"z\":", clamp(z, -6.0, 6.0))
+        r.out.text.push_byte('}')
+        r.out.send(r.conns[w].slot, start)
+    } else if what == "d" {
+        let w = r.owner_in_reach(k, id)
+        let d = j.within(j.field(e, "d"), 0.2) ?? 0.0
+        if w == NONE || d <= 0.0 || !r.pays(k, id.clone(), CAR_DAMAGE_RATE, d, now) { return }
+        r.out.text.push_str("{\"t\":\"d\",\"id\":\"")
+        r.out.text.push_str(id)
+        r.out.push_field("\",\"d\":", d)
+        if j.truthy(j.field(e, "l")) { r.out.push_field(",\"l\":", (j.bits(j.field(e, "l")) & 0xA3000000).to_f64()) }
+        r.out.text.push_byte('}')
+        r.out.send(r.conns[w].slot, start)
+    } else if what == "bt" {
+        let w = r.owner_in_reach(k, id)
+        let list = j.field(e, "j")
+        if w == NONE || !j.is_list(list) { return }
+        let v: Vec<f64> = []
+        for q in 0..5u64 {
+            let .Some(n) = j.within(j.item(list, q), 1e4) else { return }
+            v.push(n)
+        }
+        r.out.text.push_str("{\"t\":\"bt\",\"id\":\"")
+        r.out.text.push_str(id)
+        r.out.text.push_str("\",\"de\":\"")
+        r.out.text.push_str(j.id(j.field(e, "de")) ?? "")
+        r.out.push_field("\",\"j\":[", clamp(v[JOLT_VX], -PUSH, PUSH))
+        r.out.push_field(",", clamp(v[JOLT_VZ], -PUSH, PUSH))
+        r.out.push_field(",", v[JOLT_X])
+        r.out.push_field(",", v[JOLT_Z])
+        r.out.push_field(",", clamp(v[JOLT_FORCE], 0.0, 60.0))
+        r.out.text.push_str("]}")
+        r.out.send(r.conns[w].slot, start)
+    } else if what == "pf" {
+        if r.street(id) == NONE || r.car(id) != NONE { return }
+        let w = r.owner_in_reach(k, id)
+        let .Some(d) = j.within(j.field(e, "d"), 1e4) else { return }
+        let .Some(x) = j.within(j.field(e, "x"), 1e4) else { return }
+        let .Some(z) = j.within(j.field(e, "z"), 1e4) else { return }
+        if w == NONE { return }
+        r.out.text.push_str("{\"t\":\"pf\",\"id\":\"")
+        r.out.text.push_str(id)
+        r.out.push_field("\",\"d\":", clamp(d, 0.0, 100.0))
+        r.out.push_field(",\"x\":", clamp(x, -30.0, 30.0))
+        r.out.push_field(",\"z\":", clamp(z, -30.0, 30.0))
+        r.out.text.push_byte('}')
+        r.out.send(r.conns[w].slot, start)
+    } else if what == "fora" {
+        r.catch_up(k, number, now)
+        r.conns[k].paces.clear()
+        r.conns[k].away = true
+        r.keep(k)
+        r.conns[k].looked = .None
+        r.conns[k].spoke = 0.0
+        for c in 0..r.cars.len() { if r.cars[c].owner == number { r.save_car(c) } }
+        r.review(0, now)
+    } else if what == "s" {
+        let .Some(p) = j.numbers(j.field(e, "p"), 0, 6, 1e4) else { return }
+        r.out.text.push_str("{\"t\":\"s\",\"i\":")
+        r.out.text.push_u64(number.to_u64())
+        r.out.text.push_str(",\"p\":[")
+        r.out.text.push_str(p)
+        r.out.text.push_str("]}")
+        r.cast(start, k, true)
+    } else if what == "k" {
+        r.out.text.push_str("{\"t\":\"k\",\"i\":")
+        r.out.text.push_u64(number.to_u64())
+        r.out.text.push_str(",\"por\":")
+        r.out.text.push_i64(j.bits(j.field(e, "por")).to_i32().to_i64())
+        r.out.text.push_byte('}')
+        r.cast(start, k, false)
+    } else if what == "b" {
+        let c = r.car(id)
+        let s = if c == NONE { r.street(id) } else { NONE }
+        let mine = c != NONE && r.cars[c].owner == number || s != NONE && r.alive()[s].owner == number
+        if !mine { return }
+        r.out.text.push_str("{\"t\":\"b\",\"id\":\"")
+        r.out.text.push_str(id)
+        r.out.text.push_str("\"}")
+        r.cast(start, k, false)
+    } else if what == "pub" {
+        if r.host() != number { return }
+        r.listing.open = j.equals(j.field(e, "v"), 1.0) && r.listing.room.len() > 0 && !is_rude(r.listing.room)
+        r.save_listing()
+        let from = r.out.text.len()
+        r.out.text.push_str(if r.listing.open { "{\"t\":\"lista\",\"pub\":1}" } else { "{\"t\":\"lista\",\"pub\":0}" })
+        r.cast(from, NONE, false)
+        r.announce(now)
+    } else if what == "tira" {
+        let w = r.numbered(j, j.field(e, "i"))
+        if r.host() != number || w == NONE || w == k { return }
+        r.listing.banned.push(r.conns[w].key.clone())
+        while r.listing.banned.len() > BANS { let _ = try r.listing.banned.remove(0) }
+        r.save_listing()
+        r.refuse(w, "tirado", 4005, now)
+    } else if what == "m" {
+        if r.host() != number { return }
+        let .Some(h) = j.within(j.field(e, "h"), 24.0) else { return }
+        let .Some(c) = j.within(j.field(e, "c"), 1.0) else { return }
+        if h < 0.0 || c < 0.0 { return }
+        let w = wetness(j, j.field(e, "w"))
+        r.save_world(now, h, c, w)
+        let from = r.out.text.len()
+        r.out.push_field("{\"t\":\"m\",\"h\":", h)
+        r.out.push_field(",\"c\":", c)
+        r.out.push_field(",\"w\":", w)
+        r.out.text.push_str(",\"i\":")
+        r.out.text.push_u64(number.to_u64())
+        r.out.text.push_byte('}')
+        r.cast(from, k, false)
+    }
+}

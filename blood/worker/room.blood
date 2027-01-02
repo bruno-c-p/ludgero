@@ -1,0 +1,111 @@
+namespace worker
+
+fn flush(room: u64) needs { Host } {
+    let sent = std.hot.with_box_mut<server.Room, server.Outbox>(room) { r => std.mem.replace(mut r.out, server.Outbox.new()) }
+    for c in sent.calls {
+        let text = sent.text.view_range(c.from, c.to)
+        match c.act {
+            .Send => Host.send(c.slot, text)
+            .Close => Host.close(c.slot, c.value.to_u32(), text)
+            .Keep => Host.keep(c.slot, text)
+            .Run => Host.run(text, sent.text.view_range(c.to, c.more))
+            .List => Host.list(text)
+            .Alarm => Host.alarm(c.value, 0)
+            .Timer => Host.timer(c.value)
+        }
+    }
+}
+
+fn hear(room: u64) needs { Host } {
+    let slots = std.hot.with_box<server.Room, Vec<u32>>(room) { r => r.conns.map { c => c.slot } }
+    for k in 0..slots.len() {
+        let at = Host.heard(slots[k])
+        std.hot.with_box_mut<server.Room, ()>(room) { r => r.conns[k].heard = at }
+    }
+}
+
+@export("room_open")
+pub fn open(setup: [u8]) -> u64 needs { Host } {
+    Host.run("CREATE TABLE IF NOT EXISTS carros (id TEXT PRIMARY KEY, estado TEXT); CREATE TABLE IF NOT EXISTS mundo (k INTEGER PRIMARY KEY, hora REAL, chuva REAL, em INTEGER)", "[]")
+    Host.run("CREATE TABLE IF NOT EXISTS lista (k INTEGER PRIMARY KEY, dado TEXT); CREATE TABLE IF NOT EXISTS road (k INTEGER PRIMARY KEY, wet REAL)", "[]")
+    let j = server.Json.read(setup)
+    let models: Set<str> = Set.new<str>()
+    let list = j.field(0, "models")
+    for k in 0..j.count(list) { let _ = models.insert(j.words(j.item(list, k))) }
+    let r = server.Room.new(j.number(j.field(0, "version")) ?? 0.0, move models)
+    let kept = rows("SELECT dado FROM lista", "[]")
+    let l = server.Json.read(kept)
+    if l.count(0) > 0 { r.load_listing(l.words(l.field(l.item(0, 0), "dado"))) }
+    let world = rows("SELECT hora, chuva, em FROM mundo", "[]")
+    let w = server.Json.read(world)
+    if w.count(0) > 0 {
+        r.hour = w.number(w.field(w.item(0, 0), "hora")) ?? 0.0
+        r.rain = w.number(w.field(w.item(0, 0), "chuva")) ?? 0.0
+        r.since = w.number(w.field(w.item(0, 0), "em")) ?? 0.0
+    }
+    let road = rows("SELECT wet FROM road", "[]")
+    let q = server.Json.read(road)
+    if q.count(0) > 0 { r.wet = q.number(q.field(q.item(0, 0), "wet")) ?? 0.0 }
+    std.hot.box_new<server.Room>(move r)
+}
+
+@export("room_connect")
+pub fn connect(room: u64, slot: u32, kept: [u8]) { std.hot.with_box_mut<server.Room, ()>(room) { r => r.connect(slot, kept) } }
+
+@export("room_wake")
+pub fn wake(room: u64) needs { Host } {
+    let cars = rows("SELECT id, estado FROM carros", "[]")
+    std.hot.with_box_mut<server.Room, ()>(room) { r => r.wake(cars) }
+    flush(room)
+}
+
+@export("room_message")
+pub fn message(room: u64, slot: u32, text: [u8], length: u32, now: f64) needs { Host } {
+    let due = std.hot.with_box<server.Room, bool>(room) { r => r.wants_heard(slot, now) }
+    if due { hear(room) }
+    std.hot.with_box_mut<server.Room, ()>(room) { r => r.message(slot, text, length, now) }
+    flush(room)
+}
+
+@export("room_hung_up")
+pub fn hung_up(room: u64, slot: u32, code: u32, answers: u32, now: f64) needs { Host } {
+    std.hot.with_box_mut<server.Room, ()>(room) { r => r.hung_up(slot, code, answers == 1, now) }
+    flush(room)
+}
+
+@export("room_timer")
+pub fn timer(room: u64, now: f64) needs { Host } {
+    std.hot.with_box_mut<server.Room, ()>(room) { r => r.timer(now) }
+    flush(room)
+}
+
+@export("room_alarm")
+pub fn alarm(room: u64, now: f64) needs { Host } {
+    hear(room)
+    std.hot.with_box_mut<server.Room, ()>(room) { r => r.alarm(now) }
+    flush(room)
+}
+
+@export("room_inspect")
+pub fn inspect(room: u64) needs { Host } {
+    let text = std.hot.with_box<server.Room, std.bytes.Bytes>(room) { r => r.inspect() }
+    Host.reply(text)
+}
+
+@export("room_forget_paces")
+pub fn forget_paces(room: u64) { std.hot.with_box_mut<server.Room, ()>(room) { r => for k in 0..r.conns.len() { r.conns[k].paces.clear() } } }
+
+@export("room_number")
+pub fn number(which: u32) -> f64 {
+    match which {
+        0 => server.MAX_PLAYERS.to_f64()
+        1 => server.MAX_CARS.to_f64()
+        2 => server.MAX_LIVE.to_f64()
+        3 => server.NEAR
+        4 => server.MIDDLE
+        5 => server.MIDDLE_GAP
+        6 => server.FAR_GAP
+        7 => server.RENEWS
+        _ => 0.0
+    }
+}

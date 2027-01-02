@@ -1,0 +1,230 @@
+namespace worker
+
+const MOST_EVENTS: f64 = 5000.0
+const MOST_PER_MINUTE: u64 = 120
+const MOST_SESSIONS_PER_DAY: u64 = 2000
+const MOST_VISITS_PER_DAY: u64 = 2000
+const MOST_VISITS_PER_MINUTE: u64 = 300
+
+pub struct Store { minute: f64 = 0.0, received: u64 = 0, per_day: Map<i64, u64> = Map.new<i64, u64>(), visit_minute: f64 = 0.0, visits: u64 = 0, visits_per_day: Map<i64, u64> = Map.new<i64, u64>() }
+
+fn hour_of(now: f64) -> f64 { std.f64.floor(now / server.HOUR) }
+
+fn day_of(now: f64) -> f64 { std.f64.floor(hour_of(now) / 24.0) }
+
+fn numbers(values: [f64]) -> std.bytes.Bytes {
+    let o = std.bytes.Bytes.new()
+    o.push_byte('[')
+    for k in 0..values.len() {
+        if k > 0 { o.push_byte(',') }
+        server.push_number(mut o, values[k])
+    }
+    o.push_byte(']')
+    o
+}
+
+fn first_number(statement: str, arguments: [u8], name: str) -> Option<f64> needs { Host } {
+    let found = rows(statement, arguments)
+    let j = server.Json.read(found)
+    j.number(j.field(j.item(0, 0), name))
+}
+
+@export("telemetry_open")
+pub fn telemetry_open() -> u64 needs { Host } {
+    Host.run("CREATE TABLE IF NOT EXISTS eventos (n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE, hora INTEGER, dado TEXT); CREATE INDEX IF NOT EXISTS por_hora ON eventos (hora)", "[]")
+    Host.run("CREATE TABLE IF NOT EXISTS sessoes (id TEXT PRIMARY KEY, dia INTEGER, versao TEXT, navegador TEXT, sistema TEXT, gpu TEXT, falha INTEGER) WITHOUT ROWID; CREATE INDEX IF NOT EXISTS por_dia ON sessoes (dia)", "[]")
+    Host.run("CREATE TABLE IF NOT EXISTS visits (id TEXT PRIMARY KEY, day INTEGER, ms INTEGER, data TEXT) WITHOUT ROWID; CREATE INDEX IF NOT EXISTS visits_by_day ON visits (day)", "[]")
+    std.hot.box_new<Store>(Store {})
+}
+
+fn prune(now: f64) needs { Host } {
+    Host.run("DELETE FROM eventos WHERE hora < ?", numbers([hour_of(now) - server.DAYS * 24.0]))
+    Host.run("DELETE FROM eventos WHERE n <= (SELECT MAX(n) FROM eventos) - ?", numbers([MOST_EVENTS]))
+    Host.run("DELETE FROM sessoes WHERE dia <= ?", numbers([day_of(now) - server.DAYS]))
+    Host.run("DELETE FROM visits WHERE day <= ?", numbers([day_of(now) - server.DAYS]))
+}
+
+fn push_or(j: server.Json, i: u64, name: str, other: str, mut o: std.bytes.Bytes) {
+    let v = j.field(i, name)
+    if v == server.NONE { server.push_words(mut o, other) } else { j.push_value(v, mut o) }
+}
+
+fn record_session(store: u64, j: server.Json, origin: u64, about: u64, failure: u64, now: f64) needs { Host } {
+    let id = std.bytes.Bytes.new()
+    id.push_byte('[')
+    j.push_value(j.field(origin, "id"), mut id)
+    id.push_byte(']')
+    if first_number("SELECT falha FROM sessoes WHERE id = ?", id, "falha") is .Some(before) {
+        if failure.to_f64() > before {
+            let o = std.bytes.Bytes.new()
+            o.push_byte('[')
+            o.push_u64(failure)
+            o.push_byte(',')
+            j.push_value(j.field(origin, "id"), mut o)
+            o.push_byte(']')
+            Host.run("UPDATE sessoes SET falha = ? WHERE id = ?", o)
+        }
+        return
+    }
+    let day = std.f64.floor((hour_of(now) - (j.number(j.field(origin, "atraso")) ?? 0.0)) / 24.0)
+    let counted = std.hot.with_box<Store, Option<u64>>(store) { s => s.per_day.lookup(day.to_i64()) }
+    let n = match counted { .Some(c) => c, .None => (first_number("SELECT COUNT(*) n FROM sessoes WHERE dia = ?", numbers([day]), "n") ?? 0.0).to_u64() }
+    let full = n >= MOST_SESSIONS_PER_DAY
+    std.hot.with_box_mut<Store, ()>(store) { s => s.per_day.insert(day.to_i64(), if full { n } else { n + 1 }) }
+    if full { return }
+    let o = std.bytes.Bytes.new()
+    o.push_byte('[')
+    j.push_value(j.field(origin, "id"), mut o)
+    o.push_byte(',')
+    server.push_number(mut o, day)
+    o.push_byte(',')
+    j.push_value(j.field(about, "versao"), mut o)
+    for name in ["navegador", "sistema", "gpu"] {
+        o.push_byte(',')
+        push_or(j, about, name, "outro", mut o)
+    }
+    o.push_byte(',')
+    o.push_u64(failure)
+    o.push_byte(']')
+    Host.run("INSERT INTO sessoes (id, dia, versao, navegador, sistema, gpu, falha) VALUES (?, ?, ?, ?, ?, ?, ?)", o)
+}
+
+@export("telemetry_keep_events")
+pub fn keep_events(store: u64, text: [u8], now: f64) needs { Host } {
+    let j = server.Json.read(text)
+    let events = j.item(0, 0)
+    let sessions = j.item(0, 1)
+    let arrived = j.count(events) + j.count(sessions)
+    let minute = std.f64.floor(now / 60e3)
+    let fits = std.hot.with_box_mut<Store, bool>(store) { s =>
+        if s.minute != minute {
+            s.minute = minute
+            s.received = 0
+        }
+        let ok = s.received + arrived <= MOST_PER_MINUTE
+        if ok { s.received += arrived }
+        ok
+    }
+    if !fits {
+        Host.reply("null")
+        return
+    }
+    for k in 0..j.count(sessions) { record_session(store, j, j.item(sessions, k), j.item(sessions, k), 0, now) }
+    let accepted: u64 = 0
+    for k in 0..j.count(events) {
+        let e = j.item(events, k)
+        let session = j.field(e, "sessao")
+        if j.is_object(session) { record_session(store, j, session, e, server.status_of(j, e).failure(), now) }
+        let kept = std.bytes.Bytes.with_capacity(480)
+        kept.push_byte('{')
+        let q = e + 1
+        for _ in 0..j.count(e) {
+            if !j.one_of(q, ["id", "atraso", "sessao"]) {
+                if kept.len() > 1 { kept.push_byte(',') }
+                j.push_value(q, mut kept)
+                kept.push_byte(':')
+                j.push_value(q + 1, mut kept)
+            }
+            q = j.next(q + 1)
+        }
+        kept.push_byte('}')
+        let o = std.bytes.Bytes.with_capacity(600)
+        o.push_byte('[')
+        j.push_value(j.field(e, "id"), mut o)
+        o.push_byte(',')
+        server.push_number(mut o, hour_of(now) - (j.number(j.field(e, "atraso")) ?? 0.0))
+        o.push_byte(',')
+        server.push_words(mut o, kept)
+        o.push_byte(']')
+        if first_number("INSERT INTO eventos (id, hora, dado) VALUES (?, ?, ?) ON CONFLICT (id) DO NOTHING RETURNING n", o, "n").is_some() { accepted += 1 }
+    }
+    prune(now)
+    Host.alarm(now + 24.0 * server.HOUR, 1)
+    Host.reply("$accepted")
+}
+
+@export("telemetry_keep_visit")
+pub fn keep_visit(store: u64, text: [u8], now: f64) needs { Host } {
+    let j = server.Json.read(text)
+    let v = j.item(0, 0)
+    let minute = std.f64.floor(now / 60e3)
+    let arrived = std.hot.with_box_mut<Store, u64>(store) { s =>
+        if s.visit_minute != minute {
+            s.visit_minute = minute
+            s.visits = 0
+        }
+        s.visits += 1
+        s.visits
+    }
+    if arrived > MOST_VISITS_PER_MINUTE {
+        Host.reply("false")
+        return
+    }
+    let ms = j.number(j.field(v, "ms")) ?? 0.0
+    let data = std.bytes.Bytes.new()
+    j.push_value(j.field(v, "data"), mut data)
+    let o = std.bytes.Bytes.new()
+    o.push_byte('[')
+    j.push_value(j.field(v, "id"), mut o)
+    o.push_byte(']')
+    if first_number("SELECT ms FROM visits WHERE id = ?", o, "ms") is .Some(before) {
+        if ms >= before {
+            o.clear()
+            o.push_byte('[')
+            server.push_number(mut o, ms)
+            o.push_byte(',')
+            server.push_words(mut o, data)
+            o.push_byte(',')
+            j.push_value(j.field(v, "id"), mut o)
+            o.push_byte(']')
+            Host.run("UPDATE visits SET ms = ?, data = ? WHERE id = ?", o)
+        }
+        Host.reply("true")
+        return
+    }
+    let day = day_of(now)
+    let counted = std.hot.with_box<Store, Option<u64>>(store) { s => s.visits_per_day.lookup(day.to_i64()) }
+    let n = match counted { .Some(c) => c, .None => (first_number("SELECT COUNT(*) n FROM visits WHERE day = ?", numbers([day]), "n") ?? 0.0).to_u64() }
+    let full = n >= MOST_VISITS_PER_DAY
+    std.hot.with_box_mut<Store, ()>(store) { s => s.visits_per_day.insert(day.to_i64(), if full { n } else { n + 1 }) }
+    if !full {
+        o.clear()
+        o.push_byte('[')
+        j.push_value(j.field(v, "id"), mut o)
+        o.push_byte(',')
+        server.push_number(mut o, day)
+        o.push_byte(',')
+        server.push_number(mut o, ms)
+        o.push_byte(',')
+        server.push_words(mut o, data)
+        o.push_byte(']')
+        Host.run("INSERT INTO visits (id, day, ms, data) VALUES (?, ?, ?, ?)", o)
+        Host.alarm(now + 24.0 * server.HOUR, 1)
+    }
+    Host.reply("true")
+}
+
+@export("telemetry_alarm")
+pub fn telemetry_alarm(_store: u64, now: f64) needs { Host } {
+    prune(now)
+    if first_number("SELECT 1 n FROM eventos UNION ALL SELECT 1 FROM sessoes UNION ALL SELECT 1 FROM visits LIMIT 1", "[]", "n").is_some() { Host.alarm(now + 24.0 * server.HOUR, 0) }
+}
+
+@export("telemetry_summary")
+pub fn telemetry_summary(_store: u64, text: [u8], now: f64) needs { Host } {
+    let j = server.Json.read(text)
+    let days = j.number(j.item(0, 0)) ?? 0.0
+    let since = numbers([day_of(now) - days])
+    let series = rows("SELECT dia, versao, navegador, sistema, gpu, COUNT(*) sessoes, SUM(falha = 2) confirmadas, SUM(falha = 1) possiveis FROM sessoes WHERE dia > ? GROUP BY dia, versao, navegador, sistema, gpu ORDER BY dia, sessoes DESC", since)
+    let visits = rows("SELECT data FROM visits WHERE day > ?", since)
+    let events = rows("SELECT hora, dado FROM eventos WHERE hora >= ?", numbers([hour_of(now) - days * 24.0]))
+    let o = std.bytes.Bytes.with_capacity(8192)
+    o.push_byte('{')
+    server.push_event_summary(server.Json.read(events), days.to_u64(), mut o)
+    o.push_str(",\"serie\":")
+    server.push_series(server.Json.read(series), mut o)
+    o.push_str(",\"visits\":")
+    server.push_visit_summary(server.Json.read(visits), true, mut o)
+    o.push_byte('}')
+    Host.reply(o)
+}

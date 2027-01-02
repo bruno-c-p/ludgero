@@ -1,23 +1,11 @@
 import { DurableObject } from 'cloudflare:workers';
+import { Restarting } from './engine.js'; import { RENEWS } from './shared.js'; import { Storage } from './storage.js';
 
-export const RENOVA = 120e3;
-const VALE = 300e3, POR_MINUTO = 60, MOSTRA = 50;
+export const RENOVA = RENEWS;
 export const indice = env => env.INDICE.get(env.INDICE.idFromName('unico'));
 
 export class Indice extends DurableObject {
-  constructor(ctx, env) {
-    super(ctx, env); this.sql = ctx.storage.sql; this.minuto = 0; this.pedidos = new Map();
-    this.sql.exec('CREATE TABLE IF NOT EXISTS salas (sala TEXT PRIMARY KEY, n INTEGER, nasceu INTEGER, visto INTEGER) WITHOUT ROWID');
-  }
-
-  avisa(sala, n, nasceu) {
-    if (n) this.sql.exec('INSERT OR REPLACE INTO salas VALUES (?, ?, ?, ?)', sala, n, nasceu, Date.now()); else this.sql.exec('DELETE FROM salas WHERE sala = ?', sala);
-  }
-
-  lista(ip, cabem) {
-    const agora = Date.now(), minuto = Math.floor(agora / 60e3); if (minuto !== this.minuto) { this.minuto = minuto; this.pedidos.clear(); }
-    const vezes = (this.pedidos.get(ip) || 0) + 1; this.pedidos.set(ip, vezes); if (vezes > POR_MINUTO) return null;
-    this.sql.exec('DELETE FROM salas WHERE visto < ?', agora - VALE);
-    return this.sql.exec('SELECT sala, n, nasceu FROM salas ORDER BY n >= ?, n DESC, nasceu DESC LIMIT ?', cabem, MOSTRA).toArray().map(({ sala, n, nasceu }) => ({ sala, n, cheia: n >= cabem, ha: Math.max(0, Math.round((agora - nasceu) / 1000)) }));
-  }
+  constructor(ctx, env) { super(ctx, env); this.engine = new Restarting(new Storage(ctx), 'index_open'); }
+  avisa(...report) { this.engine.ask('index_report', report, Date.now()); }
+  lista(...question) { return this.engine.ask('index_list', question, Date.now()); }
 }

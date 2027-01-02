@@ -2,10 +2,10 @@ import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FOLDER = process.argv[2] || path.resolve(HERE, '../../blood/jogo');
-const ROOM = process.argv[3] || path.resolve(HERE, '../../servidor/src/sala.js');
+const SERVER = process.argv[3] || path.resolve(HERE, '../../blood/server');
 const files = fs.readdirSync(FOLDER).filter(f => f.endsWith('.blood') && !f.endsWith('_tests.blood')).sort();
 const source = Object.fromEntries(files.map(f => [f, fs.readFileSync(path.join(FOLDER, f), 'utf8').split('\n')]));
-const room = fs.readFileSync(ROOM, 'utf8');
+const server = ['update', 'street', 'room', 'join', 'events'].map(f => fs.readFileSync(path.join(SERVER, f + '.blood'), 'utf8')).join('\n');
 
 const HEADER = /^(?:pub |priv )?fn (?:[A-Za-z_]\w*\.)?([A-Za-z_]\w*)\s*[(<]/;
 const functionAt = (f, i) => { for (let k = i; k >= 0; k--) { const m = HEADER.exec(source[f][k]); if (m) return m[1]; } return '?'; };
@@ -46,14 +46,13 @@ check(/if nid == 0 \{ return \}/.test(removes) && /let c = j\.carro_da_rede\(nid
 check(/if nid == 0 \{ return \}/.test(swaps) && /let i = j\.carro_da_rede\(nid\)/.test(swaps), 'troca_dono finds the car through carro_da_rede');
 check(/if nid == 0 \{ return NAO \}/.test(bodyOf(net, 'carro_da_rede')), 'carro_da_rede does not find nid 0');
 
-const sets = room.match(/this\.vivos\.set\(/g) || [];
-const city = /\n  cidade\(ws, eu, lista\) \{[\s\S]*?\n  \}\n/.exec(room)?.[0] || '';
-check(sets.length === 1 && /this\.vivos\.set\(/.test(city), 'vivos gains an id outside cidade()');
-check(/this\.cidade\(ws, eu, m\.v\.slice\(0, 400\)\)/.test(room), 'cidade() reads the v list');
-const vanishes = room.match(/t: 'some'/g) || [], owners = room.match(/t: 'dono'/g) || [];
-check(vanishes.length === 3 && owners.length === 1, `some (${vanishes.length}) or dono (${owners.length}) sent from a new place`);
-check(/if \(meu\.length\) ws\.send\(JSON\.stringify\(\{ t: 'some', ids: meu \}\)\)/.test(city) && /if \(v\) meu\.push\(v\[0\]\)/.test(city), 'the some from cidade() only returns ids from the v list itself');
-check(/const k = this\.vivos\.get\(id\); if \(k\?\.dono === eu\.i\) \{ this\.vivos\.delete\(id\); R\.push/.test(room), 'r only carries ids from vivos');
+const inserts = server.match(/\.live\.insert\(/g) || [], street = /fn Room\.take_street\([^]*?\n\}\n/.exec(server)?.[0] || '';
+check(inserts.length === 1 && street.includes('.live.insert('), 'the room gains a live entity outside take_street()');
+check(/r\.take_street\(k, j, street\)/.test(server) && /let street = j\.field\(0, "v"\)/.test(server), 'take_street() reads the v list');
+const vanishes = server.match(/\\"t\\":\\"some\\"/g) || [], owners = server.match(/\\"t\\":\\"dono\\"/g) || [];
+check(vanishes.length === 1 && owners.length === 1, `some (${vanishes.length}) or dono (${owners.length}) sent from a new place`);
+check(/mine\.push\(v\.id\.clone\(\)\)/.test(street) && /r\.hide\(k, mine\)/.test(street), 'the some from take_street() only returns ids from the v list itself');
+check(/let at = r\.street\(id\)\n\s*if at == NONE \|\| r\.alive\(\)\[at\]\.owner != number/.test(server), 'r only carries ids of live entities');
 
 const ok = failures.length === 0;
 for (const f of failures) console.error('  ' + f);

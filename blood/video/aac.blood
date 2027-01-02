@@ -1,0 +1,375 @@
+namespace video
+
+const HALF: u64 = 1024
+const QUARTER: u64 = 512
+const BANDS: u64 = 49
+const PI: f64 = 3.141592653589793
+const LARGEST: i32 = 8191
+const BIT_CEILING: u64 = 8000
+const BOOKS: [u8; 7] = [0, 2, 4, 6, 8, 10, 11]
+
+pub struct Lapped { window: Vec<f64>, twist: Vec<(f64, f64)>, roots: Vec<(f64, f64)> }
+
+pub fn Lapped.new() -> Lapped {
+    let n = HALF.to_f64()
+    Lapped {
+        window: [std.f64.sin(PI * (i.to_f64() + 0.5) / (n * 2.0)) for i in 0..HALF * 2]
+        twist: [(std.f64.cos(PI * (i.to_f64() + 0.125) / n), 0.0 - std.f64.sin(PI * (i.to_f64() + 0.125) / n)) for i in 0..QUARTER]
+        roots: [(std.f64.cos(2.0 * PI * i.to_f64() / QUARTER.to_f64()), 0.0 - std.f64.sin(2.0 * PI * i.to_f64() / QUARTER.to_f64())) for i in 0..QUARTER / 2]
+    }
+}
+
+fn times(a: (f64, f64), b: (f64, f64)) -> (f64, f64) { (a.0 * b.0 - a.1 * b.1, a.0 * b.1 + a.1 * b.0) }
+
+fn Lapped.spectrum(l: Lapped, mut v: Vec<(f64, f64)>) {
+    let j: u64 = 0
+    for i in 1..QUARTER {
+        let bit = QUARTER / 2
+        while j & bit != 0 {
+            j = j ^ bit
+            bit = bit / 2
+        }
+        j = j | bit
+        if i < j {
+            let t = v[i]
+            v[i] = v[j]
+            v[j] = t
+        }
+    }
+    let size: u64 = 2
+    while size <= QUARTER {
+        let step = QUARTER / size
+        for at in 0..step {
+            for k in 0..size / 2 {
+                let (p, q) = (at * size + k, at * size + k + size / 2)
+                let a = v[p]
+                let b = times(v[q], l.roots[k * step])
+                v[p] = (a.0 + b.0, a.1 + b.1)
+                v[q] = (a.0 - b.0, a.1 - b.1)
+            }
+        }
+        size = size * 2
+    }
+}
+
+pub fn Lapped.transform(l: Lapped, block: [f64]) -> Vec<f64> {
+    let folded: Vec<f64> = Vec.filled(HALF, 0.0)
+    for i in 0..QUARTER {
+        let (c, d) = (HALF + QUARTER - 1 - i, HALF + QUARTER + i)
+        folded[i] = 0.0 - block[c] * l.window[c] - block[d] * l.window[d]
+        let (a, b) = (i, HALF - 1 - i)
+        folded[QUARTER + i] = block[a] * l.window[a] - block[b] * l.window[b]
+    }
+    let v: Vec<(f64, f64)> = [times((folded[i * 2], folded[HALF - 1 - i * 2]), l.twist[i]) for i in 0..QUARTER]
+    l.spectrum(mut v)
+    let out: Vec<f64> = Vec.filled(HALF, 0.0)
+    for k in 0..QUARTER {
+        let y = times(v[k], l.twist[k])
+        out[k * 2] = y.0 * 2.0
+        out[HALF - 1 - k * 2] = y.1 * -2.0
+    }
+    out
+}
+
+fn hearing(hz: f64) -> f64 {
+    let k = std.num.max(hz, 40.0) / 1000.0
+    3.64 * std.f64.pow(k, -0.8) - 6.5 * std.f64.exp(-0.6 * (k - 3.3) * (k - 3.3)) + 0.001 * k * k * k * k
+}
+
+fn allowed_noise(x: [f64]) -> Vec<f64> {
+    let energy: Vec<f64> = []
+    for b in 0..BANDS {
+        let e: f64 = 0.0
+        for i in BAND_EDGES[b].to_u64()..BAND_EDGES[b + 1].to_u64() { e += x[i] * x[i] }
+        energy.push(e)
+    }
+    let out: Vec<f64> = []
+    let carried: f64 = 0.0
+    for b in 0..BANDS {
+        let width = (BAND_EDGES[b + 1] - BAND_EDGES[b]).to_f64()
+        carried = std.num.max(energy[b] / width, carried * 0.12)
+        let above = if b + 1 < BANDS { energy[b + 1] / (BAND_EDGES[b + 2] - BAND_EDGES[b + 1]).to_f64() * 0.01 } else { 0.0 }
+        let hz = (BAND_EDGES[b].to_f64() + width / 2.0) * SOUND_RATE.to_f64() / 2048.0
+        let ratio = std.f64.pow(10.0, 0.0 - (if hz < 3000.0 { 2.2 } else if hz < 9000.0 { 1.8 } else { 1.3 }))
+        let quiet = std.f64.pow(10.0, (hearing(hz) - 6.0) / 10.0) * 40.0
+        out.push(std.num.max(std.num.max(carried, above) * ratio, quiet) * width)
+    }
+    out
+}
+
+fn step_of(scale: i32) -> f64 { std.f64.exp2(0.25 * (scale - 100).to_f64()) }
+
+fn quantize_line(x: f64, inverse: f64) -> i32 {
+    let q = std.num.min((std.f64.pow(std.f64.abs(x) * inverse, 0.75) + 0.4054).to_i32(), LARGEST)
+    if x < 0.0 { 0 - q } else { q }
+}
+
+fn restored(q: i32, step: f64) -> f64 {
+    let a = q.to_f64()
+    if q < 0 { 0.0 - std.f64.pow(0.0 - a, 4.0 / 3.0) * step } else { std.f64.pow(a, 4.0 / 3.0) * step }
+}
+
+pub struct Channel { lines: Vec<i32>, scale: Vec<i32>, book: Vec<u8> }
+
+fn noise_at(x: [f64], scale: i32) -> f64 {
+    let step = step_of(scale)
+    let inverse = 1.0 / step
+    let n: f64 = 0.0
+    for v in x {
+        let d = v - restored(quantize_line(v, inverse), step)
+        n += d * d
+    }
+    n
+}
+
+fn finest(x: [f64]) -> i32 {
+    let peak: f64 = 0.0
+    for v in x { peak = std.num.max(peak, std.f64.abs(v)) }
+    if peak < 1.0e-9 { return 0 }
+    std.f64.ceil(100.0 + 4.0 * std.f64.log2(peak / std.f64.pow(8000.0, 4.0 / 3.0))).to_i32()
+}
+
+fn shaped(x: [f64], allowed: [f64], ease: f64) -> Channel {
+    let lines: Vec<i32> = Vec.filled(HALF, 0)
+    let scale: Vec<i32> = []
+    for b in 0..BANDS {
+        let band = x[BAND_EDGES[b].to_u64()..BAND_EDGES[b + 1].to_u64()]
+        let goal = allowed[b] * ease
+        let energy: f64 = 0.0
+        for v in band { energy += v * v }
+        if energy <= goal {
+            scale.push(-1)
+            continue
+        }
+        let (low, high) = (std.num.clamp(finest(band), 0, 255), 255i32)
+        while low < high {
+            let mid = (low + high + 1) / 2
+            if noise_at(band, mid) <= goal { low = mid } else { high = mid - 1 }
+        }
+        scale.push(low)
+    }
+    for _ in 0..3u64 {
+        for b in 0..BANDS { if scale[b] >= 0 && silent_at(x[BAND_EDGES[b].to_u64()..BAND_EDGES[b + 1].to_u64()], scale[b]) { scale[b] = -1 } }
+        let last: i32 = -1
+        for k in 0..BANDS * 2 {
+            let b = if k < BANDS { k } else { BANDS * 2 - 1 - k }
+            if scale[b] < 0 { continue }
+            if last >= 0 && scale[b] < last - 60 { scale[b] = last - 60 }
+            last = scale[b]
+        }
+    }
+    for b in 0..BANDS {
+        if scale[b] < 0 { continue }
+        let inverse = 1.0 / step_of(scale[b])
+        for i in BAND_EDGES[b].to_u64()..BAND_EDGES[b + 1].to_u64() { lines[i] = quantize_line(x[i], inverse) }
+    }
+    let last: i32 = 100
+    for b in 0..BANDS {
+        if scale[BANDS - 1 - b] >= 0 { last = scale[BANDS - 1 - b] }
+    }
+    for b in 0..BANDS { if scale[b] < 0 { scale[b] = last } else { last = scale[b] } }
+    let book = choose_books(lines)
+    Channel { lines, scale, book }
+}
+
+fn silent_at(x: [f64], scale: i32) -> bool {
+    let inverse = 1.0 / step_of(scale)
+    for v in x { if quantize_line(v, inverse) != 0 { return false } }
+    true
+}
+
+fn book_limit(book: u8) -> i32 {
+    match book {
+        0 => 0
+        2 => 1
+        4 => 2
+        6 => 4
+        8 => 7
+        10 => 12
+        _ => LARGEST
+    }
+}
+
+fn size_of(v: i32) -> u64 { (if v < 0 { 0 - v } else { v }).to_u64() }
+
+fn sign_bits(l: [i32]) -> u64 {
+    let n: u64 = 0
+    for v in l { if v != 0 { n += 1 } }
+    n
+}
+
+fn escape_bits(v: u64) -> u32 { bit_length(v.to_u32()) - 1 }
+
+fn code_of(book: u8, l: [i32]) -> (u32, u32) {
+    match book {
+        2 => {
+            let k = ((l[0] + 1) * 27 + (l[1] + 1) * 9 + (l[2] + 1) * 3 + l[3] + 1).to_u64()
+            (BOOK_2_BITS[k].to_u32(), BOOK_2_LEN[k].to_u32())
+        }
+        4 => {
+            let k = size_of(l[0]) * 27 + size_of(l[1]) * 9 + size_of(l[2]) * 3 + size_of(l[3])
+            (BOOK_4_BITS[k].to_u32(), BOOK_4_LEN[k].to_u32())
+        }
+        6 => {
+            let k = ((l[0] + 4) * 9 + l[1] + 4).to_u64()
+            (BOOK_6_BITS[k].to_u32(), BOOK_6_LEN[k].to_u32())
+        }
+        8 => {
+            let k = size_of(l[0]) * 8 + size_of(l[1])
+            (BOOK_8_BITS[k].to_u32(), BOOK_8_LEN[k].to_u32())
+        }
+        10 => {
+            let k = size_of(l[0]) * 13 + size_of(l[1])
+            (BOOK_10_BITS[k].to_u32(), BOOK_10_LEN[k].to_u32())
+        }
+        _ => {
+            let k = std.num.min(size_of(l[0]), 16u64) * 17 + std.num.min(size_of(l[1]), 16u64)
+            (BOOK_11_BITS[k].to_u32(), BOOK_11_LEN[k].to_u32())
+        }
+    }
+}
+
+fn group_of(book: u8) -> u64 { if book <= 4 { 4 } else { 2 } }
+
+fn has_signs(book: u8) -> bool { book == 4 || book >= 8 }
+
+fn band_bits(l: [i32], book: u8) -> u64 {
+    let peak: i32 = 0
+    for v in l { peak = std.num.max(peak, if v < 0 { 0 - v } else { v }) }
+    if peak > book_limit(book) { return 1000000 }
+    if book == 0 { return 0 }
+    let n: u64 = if has_signs(book) { sign_bits(l) } else { 0 }
+    let step = group_of(book)
+    let i: u64 = 0
+    while i < l.len() {
+        n += code_of(book, l[i..i + step]).1.to_u64()
+        if book == 11 { for v in l[i..i + step] { if size_of(v) >= 16 { n += (escape_bits(size_of(v)) * 2 - 3).to_u64() } } }
+        i += step
+    }
+    n
+}
+
+fn choose_books(lines: [i32]) -> Vec<u8> {
+    let cost: [u64; 7] = [0u64; 7]
+    let from: Vec<[u8; 7]> = []
+    for b in 0..BANDS {
+        let band = lines[BAND_EDGES[b].to_u64()..BAND_EDGES[b + 1].to_u64()]
+        let cheapest: u64 = 0
+        for k in 1..7u64 { if cost[k] < cost[cheapest] { cheapest = k } }
+        let next: [u64; 7] = [0u64; 7]
+        let origin: [u8; 7] = [0u8; 7]
+        for k in 0..7u64 {
+            let stay = b > 0 && cost[k] <= cost[cheapest] + 9
+            origin[k] = if stay { k.to_u8() } else { cheapest.to_u8() }
+            next[k] = (if stay { cost[k] } else { cost[cheapest] + 9 }) + band_bits(band, BOOKS[k])
+        }
+        cost = next
+        from.push(origin)
+    }
+    let at: u64 = 0
+    for k in 1..7u64 { if cost[k] < cost[at] { at = k } }
+    let out: Vec<u8> = Vec.filled(BANDS, 0u8)
+    for r in 0..BANDS {
+        let b = BANDS - 1 - r
+        out[b] = BOOKS[at]
+        at = from[b][at].to_u64()
+    }
+    out
+}
+
+fn put_channel(mut w: BitWriter, c: Channel) {
+    let start: i32 = 100
+    for b in 0..BANDS {
+        if c.book[b] != 0 {
+            start = c.scale[b]
+            break
+        }
+    }
+    w.put(start.to_u32(), 8)
+    let b: u64 = 0
+    while b < BANDS {
+        let n: u64 = 1
+        while b + n < BANDS && c.book[b + n] == c.book[b] { n += 1 }
+        w.put(c.book[b].to_u32(), 4)
+        let left = n
+        while left >= 31 {
+            w.put(31, 5)
+            left -= 31
+        }
+        w.put(left.to_u32(), 5)
+        b += n
+    }
+    let last = start
+    for b in 0..BANDS {
+        if c.book[b] == 0 { continue }
+        let k = (c.scale[b] - last + 60).to_u64()
+        w.put(SCALE_BITS[k], SCALE_LEN[k].to_u32())
+        last = c.scale[b]
+    }
+    w.put(0, 3)
+    for b in 0..BANDS {
+        let book = c.book[b]
+        if book == 0 { continue }
+        let step = group_of(book)
+        let i = BAND_EDGES[b].to_u64()
+        while i < BAND_EDGES[b + 1].to_u64() {
+            let l = c.lines[i..i + step]
+            let (bits, len) = code_of(book, l)
+            w.put(bits, len)
+            if has_signs(book) { for v in l { if v != 0 { w.flag(v < 0) } } }
+            if book == 11 {
+                for v in l {
+                    let size = size_of(v)
+                    if size < 16 { continue }
+                    let n = escape_bits(size)
+                    w.put((1u32 << (n - 3)) - 2, n - 3)
+                    w.put(size.to_u32() - (1u32 << n), n)
+                }
+            }
+            i += step
+        }
+    }
+}
+
+fn put_block(l: Channel, r: Channel) -> Vec<u8> {
+    let w = BitWriter {}
+    w.put(1, 3)
+    w.put(0, 4)
+    w.put(1, 1)
+    w.put(0, 4)
+    w.put(BANDS.to_u32(), 6)
+    w.put(0, 1)
+    w.put(0, 2)
+    put_channel(mut w, l)
+    put_channel(mut w, r)
+    w.put(7, 3)
+    w.align()
+    move w.bytes
+}
+
+fn encode_block(t: Lapped, samples: [f32], block: u64) -> Vec<u8> {
+    let length = samples.len() / 2
+    let heard: Vec<Vec<f64>> = []
+    for channel in 0..2u64 {
+        let v: Vec<f64> = Vec.filled(HALF * 2, 0.0)
+        for i in 0..HALF * 2 {
+            let at = block * HALF + i
+            if at >= HALF && at - HALF < length { v[i] = std.num.clamp(samples[(at - HALF) * 2 + channel].to_f64(), -1.0, 1.0) * 32767.0 }
+        }
+        heard.push(t.transform(v))
+    }
+    let (left, right) = (allowed_noise(heard[0]), allowed_noise(heard[1]))
+    let ease: f64 = 1.0
+    for _ in 0..40u64 {
+        let out = put_block(shaped(heard[0], left, ease), shaped(heard[1], right, ease))
+        if out.len() * 8 <= BIT_CEILING { return out }
+        ease = ease * 1.5
+    }
+    put_block(shaped(heard[0], left, 1.0e30), shaped(heard[1], right, 1.0e30))
+}
+
+pub fn encode_sound(samples: [f32]) -> Vec<Vec<u8>> needs { std.tasks.Tasks } {
+    let t = Lapped.new()
+    let blocks: Vec<u64> = [i for i in 0..samples.len() / 2 / HALF + 2]
+    std.tasks.par_map(blocks) { b => encode_block(t, samples, b) }
+}

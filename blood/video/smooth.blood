@@ -1,0 +1,100 @@
+namespace video
+
+const ALPHA: [u8; 52] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 5, 6, 7, 8, 9, 10, 12, 13, 15, 17, 20, 22, 25, 28, 32, 36, 40, 45, 50, 56, 63, 71, 80, 90, 101, 113, 127, 144, 162, 182, 203, 226, 255, 255]
+
+const BETA: [u8; 52] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15, 16, 16, 17, 17, 18, 18]
+
+const CLIP: [[u8; 3]; 52] = [
+    [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0],
+    [0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 1, 1], [0, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 2], [1, 1, 2], [1, 1, 2], [1, 2, 3], [1, 2, 3], [2, 2, 3],
+    [2, 2, 4], [2, 3, 4], [2, 3, 4], [3, 3, 5], [3, 4, 6], [3, 4, 6], [4, 5, 7], [4, 5, 8], [4, 6, 9], [5, 7, 10], [6, 8, 11], [6, 8, 13], [7, 10, 14], [8, 11, 16], [9, 12, 18], [10, 13, 20], [11, 15, 23], [13, 17, 25],
+]
+
+fn strength(a: Macro, b: Macro, ka: u32, kb: u32, edge: bool) -> u32 {
+    if a.intra || b.intra { return if edge { 4 } else { 3 } }
+    if (a.coded >> ka) & 1 == 1 || (b.coded >> kb) & 1 == 1 { return 2 }
+    if gap(a.motion.x, b.motion.x) >= 4 || gap(a.motion.y, b.motion.y) >= 4 { 1 } else { 0 }
+}
+
+fn gap(a: i32, b: i32) -> i32 { if a > b { a - b } else { b - a } }
+
+@overflow(wrap)
+fn soften(mut s: [u8], at: u64, across: u64, along: u64, count: u64, bs: u32, qp: u32, chroma: bool) {
+    let (alpha, beta) = (ALPHA[qp.to_u64()].to_i32(), BETA[qp.to_u64()].to_i32())
+    if alpha == 0 { return }
+    let limit = if bs < 4 { CLIP[qp.to_u64()][(bs - 1).to_u64()].to_i32() } else { 0i32 }
+    for n in 0..count {
+        let q = at + n * along
+        let p = q - across
+        let (p0, p1, q0, q1) = (s[p].to_i32(), s[p - across].to_i32(), s[q].to_i32(), s[q + across].to_i32())
+        if gap(p0, q0) >= alpha || gap(p1, p0) >= beta || gap(q1, q0) >= beta { continue }
+        if chroma {
+            if bs == 4 {
+                s[p] = ((2 * p1 + p0 + q1 + 2) >> 2).to_u8()
+                s[q] = ((2 * q1 + q0 + p1 + 2) >> 2).to_u8()
+            } else {
+                let d = std.num.clamp((((q0 - p0) << 2) + p1 - q1 + 4) >> 3, 0 - limit - 1, limit + 1)
+                s[p] = byte_of(p0 + d)
+                s[q] = byte_of(q0 - d)
+            }
+            continue
+        }
+        let (p2, q2) = (s[p - across * 2].to_i32(), s[q + across * 2].to_i32())
+        let (ap, aq) = (gap(p2, p0) < beta, gap(q2, q0) < beta)
+        if bs == 4 {
+            let close = gap(p0, q0) < (alpha >> 2) + 2
+            if ap && close {
+                let p3 = s[p - across * 3].to_i32()
+                s[p] = ((p2 + 2 * p1 + 2 * p0 + 2 * q0 + q1 + 4) >> 3).to_u8()
+                s[p - across] = ((p2 + p1 + p0 + q0 + 2) >> 2).to_u8()
+                s[p - across * 2] = ((2 * p3 + 3 * p2 + p1 + p0 + q0 + 4) >> 3).to_u8()
+            } else { s[p] = ((2 * p1 + p0 + q1 + 2) >> 2).to_u8() }
+            if aq && close {
+                let q3 = s[q + across * 3].to_i32()
+                s[q] = ((p1 + 2 * p0 + 2 * q0 + 2 * q1 + q2 + 4) >> 3).to_u8()
+                s[q + across] = ((p0 + q0 + q1 + q2 + 2) >> 2).to_u8()
+                s[q + across * 2] = ((2 * q3 + 3 * q2 + q1 + q0 + p0 + 4) >> 3).to_u8()
+            } else { s[q] = ((2 * q1 + q0 + p1 + 2) >> 2).to_u8() }
+            continue
+        }
+        let c = limit + (if ap { 1i32 } else { 0i32 }) + (if aq { 1i32 } else { 0i32 })
+        let d = std.num.clamp((((q0 - p0) << 2) + p1 - q1 + 4) >> 3, 0 - c, c)
+        if ap { s[p - across] = (p1 + std.num.clamp((p2 + ((p0 + q0 + 1) >> 1) - 2 * p1) >> 1, 0 - limit, limit)).to_u8() }
+        if aq { s[q + across] = (q1 + std.num.clamp((q2 + ((p0 + q0 + 1) >> 1) - 2 * q1) >> 1, 0 - limit, limit)).to_u8() }
+        s[p] = byte_of(p0 + d)
+        s[q] = byte_of(q0 - d)
+    }
+}
+
+pub fn smooth(mut s: Strip, macros: [Macro], across: u64, j: SliceJob) {
+    let tint = chroma_qp(j.qp)
+    let half = s.width / 2
+    for my in 0..j.rows { for mx in 0..across {
+        let here = macros[my * across + mx]
+        for upright in [true, false] {
+            for e in 0..4u64 {
+                if e == 0 && (if upright { mx == 0 } else { my == 0 }) { continue }
+                let other = if e > 0 { here } else if upright { macros[my * across + mx - 1] } else { macros[(my - 1) * across + mx] }
+                for k in 0..4u64 {
+                    let (x, y) = if upright { (e, k) } else { (k, e) }
+                    let mine = (y * 4 + x).to_u32()
+                    let theirs = if upright { y * 4 + (x + 3) % 4 } else { (y + 3) % 4 * 4 + x }
+                    let bs = strength(here, other, mine, theirs.to_u32(), e == 0)
+                    if bs == 0 { continue }
+                    let (px, py) = (mx * 16 + x * 4, my * 16 + y * 4)
+                    if upright { soften(mut s.y, py * s.width + px, 1, s.width, 4, bs, j.qp, false) } else { soften(mut s.y, py * s.width + px, s.width, 1, 4, bs, j.qp, false) }
+                    if e % 2 == 0 {
+                        let at = py / 2 * half + px / 2
+                        if upright {
+                            soften(mut s.u, at, 1, half, 2, bs, tint, true)
+                            soften(mut s.v, at, 1, half, 2, bs, tint, true)
+                        } else {
+                            soften(mut s.u, at, half, 1, 2, bs, tint, true)
+                            soften(mut s.v, at, half, 1, 2, bs, tint, true)
+                        }
+                    }
+                }
+            }
+        }
+    } }
+}

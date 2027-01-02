@@ -1,0 +1,181 @@
+namespace video
+
+const WORKERS: u64 = 12
+const LONGEST_HEAD: u64 = 32768
+const LONGEST_BODY: u64 = 1 << 30
+
+pub struct Request { post: bool, path: str, query: Map<str, u32>, body: u64 }
+
+pub fn read_request(head: str) -> Option<Request> {
+    let lines = head.split("\r\n")
+    let words = lines[0].split(" ")
+    if words.len() != 3 { return .None }
+    let target = words[1].split("?")
+    let query: Map<str, u32> = Map.new()
+    if target.len() > 1 {
+        for pair in target[1].split("&") {
+            let sides = pair.split("=")
+            if sides.len() == 2 { try { query.insert(sides[0].clone(), std.num.parse_u64(sides[1])?.to_u32()) } catch { _ => {} } }
+        }
+    }
+    let body: u64 = 0
+    for l in lines { if std.text.ascii_lower_str(l).starts_with("content-length:") { try { body = std.num.parse_u64(l[15..l.len()].trim())? } catch { _ => return .None } } }
+    .Some(Request { post: words[0] == "POST", path: target[0].clone(), query, body })
+}
+
+pub fn safe_path(path: str) -> bool { path.starts_with("/") && !path.contains("..") && !path.contains("//") && !path.contains("%") && !path.contains("\\") }
+
+fn kind_of(path: str) -> str {
+    for (end, kind) in [(".html", "text/html; charset=utf-8"), (".js", "text/javascript"), (".json", "application/json"), (".wasm", "application/wasm"), (".webp", "image/webp"), (".css", "text/css"), (".woff2", "font/woff2"), (".png", "image/png"), (".mp4", "video/mp4")] {
+        if path.ends_with(end) { return kind.clone() }
+    }
+    "application/octet-stream"
+}
+
+pub struct Plan { game: str, director: str, out: str, port: u16, qp: u32 }
+
+pub struct Studio { encoder: Option<Encoder>, pictures: Vec<Sample>, sounds: Vec<Vec<u8>>, sound_length: u64, finished: bool }
+
+pub fn Studio.new() -> Studio { Studio { encoder: .None, pictures: [], sounds: [], sound_length: 0, finished: false } }
+
+pub enum Reply { Fine { text: str }, Wrong { text: str } }
+
+fn field(r: Request, name: str) -> u32 { r.query.lookup(name) ?? 0 }
+
+fn Studio.starts(mut s: Studio, r: Request, plan: Plan) -> Reply {
+    let shape = Shape { width: field(r, "width"), height: field(r, "height"), fps: field(r, "fps"), qp: plan.qp }
+    if shape.width < 64 || shape.height < 64 || shape.width > 4096 || shape.height > 2304 || shape.width % 2 + shape.height % 2 > 0 || shape.fps == 0 || shape.fps > 60 { return .Wrong("unusable picture size or frame rate") }
+    s = Studio.new()
+    s.encoder = .Some(Encoder.new(shape))
+    .Fine("ready")
+}
+
+fn Studio.takes_picture(mut s: Studio, r: Request, body: [u8]) -> Reply needs { std.tasks.Tasks } {
+    let order = field(r, "n").to_u64()
+    if order != s.pictures.len() { return .Wrong("expected picture ${s.pictures.len()}, got $order") }
+    let .Some(e) = std.mem.take(mut s.encoder) else { return .Wrong("no film was started") }
+    if body.len() != e.shape.width.to_u64() * e.shape.height.to_u64() * 4 {
+        s.encoder = .Some(move e)
+        return .Wrong("a picture with the wrong number of bytes")
+    }
+    let sample = e.encode(body, field(r, "cut") == 1)
+    let size = sample.data.len()
+    s.pictures.push(move sample)
+    s.encoder = .Some(move e)
+    .Fine("$size ${std.hash.crc32(body)}")
+}
+
+fn Studio.takes_sound(mut s: Studio, body: [u8]) -> Reply needs { std.tasks.Tasks } {
+    let samples: Vec<f32> = Vec.with_capacity(body.len() / 4)
+    for i in 0..body.len() / 4 { samples.push(std.f32.from_bits(body[i * 4].to_u32() | (body[i * 4 + 1].to_u32() << 8) | (body[i * 4 + 2].to_u32() << 16) | (body[i * 4 + 3].to_u32() << 24))) }
+    s.sounds = encode_sound(samples)
+    s.sound_length = samples.len() / 2
+    .Fine("${s.sound_length}")
+}
+
+fn Studio.ends(mut s: Studio, plan: Plan) -> Reply needs { std.sys.Fs } {
+    let .Some(e) = std.mem.take(mut s.encoder) else { return .Wrong("no film was started") }
+    if s.pictures.len() == 0 { return .Wrong("the film has no pictures") }
+    let movie = Movie { shape: e.shape, pictures: std.mem.take(mut s.pictures), sounds: std.mem.take(mut s.sounds), sound_length: s.sound_length }
+    let file = movie.file()
+    let size = file.len()
+    try { std.sys.Fs.write(plan.out, std.bytes.Bytes.into_vec(move file))? } catch { e => return .Wrong("could not write ${plan.out}: $e") }
+    s.finished = true
+    .Fine("${movie.pictures.len()} pictures, ${movie.sound_length} sound samples, $size bytes in ${plan.out}")
+}
+
+fn answer(fd: std.os.Fd, status: str, kind: str, body: [u8]) needs { std.sys.Net } fails { std.sys.IoError } {
+    std.sys.Net.send(fd, std.bytes.of_str("HTTP/1.1 $status\r\nContent-Type: $kind\r\nContent-Length: ${body.len()}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n"))?
+    std.sys.Net.send(fd, body)?
+}
+
+fn serve_one(fd: std.os.Fd, plan: Plan, studio: std.sync.Mutex<Studio>) -> bool needs { std.sys.Net, std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } fails { std.sys.IoError } {
+    let input = std.bytes.Bytes.new()
+    let split: u64 = 0
+    while split == 0 {
+        let seen = input.len()
+        if seen > LONGEST_HEAD || std.sys.Net.recv(fd, mut input)? == 0 { return false }
+        let i = std.num.max(seen, 3u64) - 3
+        while i + 4 <= input.len() {
+            if input.byte(i) == 13 && input.byte(i + 1) == 10 && input.byte(i + 2) == 13 && input.byte(i + 3) == 10 {
+                split = i + 4
+                break
+            }
+            i += 1
+        }
+    }
+    let head = std.bytes.Bytes.into_str_lossy(std.bytes.Bytes.from_vec(input.view_of()[0..split].to_vec()))
+    let .Some(r) = read_request(head) else {
+        answer(fd, "400 Bad Request", "text/plain", [])?
+        return false
+    }
+    if r.body > LONGEST_BODY {
+        answer(fd, "413 Content Too Large", "text/plain", [])?
+        return false
+    }
+    input.reserve(split + r.body - std.num.min(input.len(), split + r.body))
+    while input.len() < split + r.body { if std.sys.Net.recv(fd, mut input)? == 0 { return false } }
+    if r.post {
+        let body = input.view_of()[split..split + r.body]
+        let (reply, finished) = studio.with { mut s =>
+            let reply: Reply = match r.path {
+                "/film/start" => s.starts(r, plan)
+                "/film/picture" => s.takes_picture(r, body)
+                "/film/sound" => s.takes_sound(body)
+                "/film/end" => s.ends(plan)
+                _ => .Wrong("unknown address")
+            }
+            (reply, s.finished)
+        }
+        match reply {
+            .Fine { text } => {
+                if finished || r.path == "/film/start" || r.path == "/film/sound" { std.sys.Stdio.eprintln("${r.path} $text") } else if field(r, "n") % 30 == 0 { std.sys.Stdio.eprintln("picture ${field(r, "n")}: $text") }
+                answer(fd, "200 OK", "text/plain", std.bytes.of_str(text))?
+            }
+            .Wrong { text } => {
+                std.sys.Stdio.eprintln("${r.path} refused: $text")
+                answer(fd, "409 Conflict", "text/plain", std.bytes.of_str(text))?
+            }
+        }
+        return finished
+    }
+    if r.path == "/" {
+        std.sys.Net.send(fd, std.bytes.of_str("HTTP/1.1 302 Found\r\nLocation: $PAGE\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"))?
+        return false
+    }
+    if !safe_path(r.path) {
+        answer(fd, "404 Not Found", "text/plain", [])?
+        return false
+    }
+    let file = if r.path == "/film/director.wasm" { plan.director.clone() } else if r.path.ends_with("/") { "${plan.game}${r.path}index.html" } else { "${plan.game}${r.path}" }
+    try {
+        let data = std.sys.Fs.read(file)?
+        answer(fd, "200 OK", kind_of(file), data)?
+    } catch { _ => answer(fd, "404 Not Found", "text/plain", [])? }
+    false
+}
+
+pub const PAGE: str = "/blood/?film&mudo&auto=0&dobra=0&q=2&escala=1&sem=oculto&solta"
+
+pub fn record(plan: Plan) needs { std.sys.Net, std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } fails { std.sys.IoError } {
+    let listener = std.sys.Net.listen(.V4 { ip: std.sys.Ipv4Addr.LOCALHOST, port: plan.port }, std.sys.ListenOptions {})?
+    defer std.sys.Net.close_quiet(move listener)
+    let port = std.sys.Net.local_port(listener)?
+    std.sys.Stdio.eprintln("open http://127.0.0.1:$port/ in Chrome and leave its tab in front")
+    let studio = std.sync.Mutex.new(Studio.new())
+    let over = std.sync.Atomic.new(false)
+    std.tasks.parallel_for(WORKERS) { _ =>
+        while !over.load(std.sync.Ordering.Acquire) {
+            try {
+                let fd = std.sys.Net.accept(listener)?
+                let finished = try { serve_one(fd, plan, studio)? } catch { _ => false }
+                std.sys.Net.close_quiet(move fd)
+                if finished {
+                    over.store(true, std.sync.Ordering.Release)
+                    for _ in 0..WORKERS { std.sys.Net.close_quiet(std.sys.Net.connect(.V4 { ip: std.sys.Ipv4Addr.LOCALHOST, port }, .None)?) }
+                }
+            } catch { _ => {} }
+        }
+    }
+    let _ = std.sync.Mutex.into_inner(move studio)
+}

@@ -1,0 +1,142 @@
+namespace video
+
+const QUANT: [[i32; 3]; 6] = [[13107, 5243, 8066], [11916, 4660, 7490], [10082, 4194, 6554], [9362, 3647, 5825], [8192, 3355, 5243], [7282, 2893, 4559]]
+
+const SCALE: [[i32; 3]; 6] = [[10, 16, 13], [11, 18, 14], [13, 20, 16], [14, 23, 18], [16, 25, 20], [18, 29, 23]]
+
+const PLACE: [u8; 16] = [0, 2, 0, 2, 2, 1, 2, 1, 0, 2, 0, 2, 2, 1, 2, 1]
+
+const CHROMA_QP: [u8; 22] = [29, 30, 31, 32, 32, 33, 34, 34, 35, 35, 36, 36, 37, 37, 37, 38, 38, 38, 39, 39, 39, 39]
+
+pub fn chroma_qp(qp: u32) -> u32 { if qp < 30 { qp } else { CHROMA_QP[(qp - 30).to_u64()].to_u32() } }
+
+@derive(Copy)
+pub struct Quantizer { qp: u32, per: i32, forward: [i32; 16], back: [i32; 16], bits: i32, round: i32 }
+
+pub fn Quantizer.new(qp: u32, intra: bool) -> Quantizer {
+    let forward: [i32; 16] = [0i32; 16]
+    let back: [i32; 16] = [0i32; 16]
+    let rem = (qp % 6).to_u64()
+    for i in 0..16u64 {
+        forward[i] = QUANT[rem][PLACE[i].to_u64()]
+        back[i] = SCALE[rem][PLACE[i].to_u64()]
+    }
+    let bits = 15 + (qp / 6).to_i32()
+    Quantizer { qp, per: (qp / 6).to_i32(), forward, back, bits, round: (1i32 << bits) / (if intra { 3 } else { 6 }) }
+}
+
+@overflow(wrap)
+fn quantized(value: i32, factor: i32, round: i32, bits: i32) -> i32 {
+    let size = if value < 0 { 0 - value } else { value }
+    let level = std.num.min(((size.to_i64() * factor.to_i64() + round.to_i64()) >> bits.to_i64()).to_i32(), LEVEL_LIMIT)
+    if value < 0 { 0 - level } else { level }
+}
+
+@overflow(wrap)
+pub fn forward4(mut b: [i32; 16]) {
+    for i in 0..4u64 {
+        let p = i * 4
+        let (s03, d03, s12, d12) = (b[p] + b[p + 3], b[p] - b[p + 3], b[p + 1] + b[p + 2], b[p + 1] - b[p + 2])
+        b[p] = s03 + s12
+        b[p + 1] = d03 * 2 + d12
+        b[p + 2] = s03 - s12
+        b[p + 3] = d03 - d12 * 2
+    }
+    for i in 0..4u64 {
+        let (s03, d03, s12, d12) = (b[i] + b[i + 12], b[i] - b[i + 12], b[i + 4] + b[i + 8], b[i + 4] - b[i + 8])
+        b[i] = s03 + s12
+        b[i + 4] = d03 * 2 + d12
+        b[i + 8] = s03 - s12
+        b[i + 12] = d03 - d12 * 2
+    }
+}
+
+@overflow(wrap)
+pub fn inverse4(mut b: [i32; 16]) {
+    for i in 0..4u64 {
+        let p = i * 4
+        let (e, f, g, h) = (b[p] + b[p + 2], b[p] - b[p + 2], (b[p + 1] >> 1) - b[p + 3], b[p + 1] + (b[p + 3] >> 1))
+        b[p] = e + h
+        b[p + 1] = f + g
+        b[p + 2] = f - g
+        b[p + 3] = e - h
+    }
+    for i in 0..4u64 {
+        let (e, f, g, h) = (b[i] + b[i + 8], b[i] - b[i + 8], (b[i + 4] >> 1) - b[i + 12], b[i + 4] + (b[i + 12] >> 1))
+        b[i] = (e + h + 32) >> 6
+        b[i + 4] = (f + g + 32) >> 6
+        b[i + 8] = (f - g + 32) >> 6
+        b[i + 12] = (e - h + 32) >> 6
+    }
+}
+
+@overflow(wrap)
+pub fn Quantizer.levels(q: Quantizer, b: [i32; 16], first: u64, mut out: [i32; 16]) -> bool {
+    let any = false
+    for k in first..16u64 {
+        let at = ZIGZAG[k].to_u64()
+        out[k] = quantized(b[at], q.forward[at], q.round, q.bits)
+        if out[k] != 0 { any = true }
+    }
+    any
+}
+
+@overflow(wrap)
+pub fn Quantizer.restore(q: Quantizer, levels: [i32; 16], first: u64, mut b: [i32; 16]) {
+    for k in first..16u64 {
+        let at = ZIGZAG[k].to_u64()
+        b[at] = (levels[k] * q.back[at]) << q.per
+    }
+}
+
+@overflow(wrap)
+fn hadamard4(mut b: [i32; 16]) {
+    for i in 0..4u64 {
+        let p = i * 4
+        let (s01, d01, s23, d23) = (b[p] + b[p + 1], b[p] - b[p + 1], b[p + 2] + b[p + 3], b[p + 2] - b[p + 3])
+        b[p] = s01 + s23
+        b[p + 1] = s01 - s23
+        b[p + 2] = d01 - d23
+        b[p + 3] = d01 + d23
+    }
+    for i in 0..4u64 {
+        let (s01, d01, s23, d23) = (b[i] + b[i + 4], b[i] - b[i + 4], b[i + 8] + b[i + 12], b[i + 8] - b[i + 12])
+        b[i] = s01 + s23
+        b[i + 4] = s01 - s23
+        b[i + 8] = d01 - d23
+        b[i + 12] = d01 + d23
+    }
+}
+
+@overflow(wrap)
+pub fn Quantizer.luma_dc_levels(q: Quantizer, dc: [i32; 16], mut out: [i32; 16]) {
+    let b = dc
+    hadamard4(mut b)
+    for k in 0..16u64 { out[k] = quantized((b[ZIGZAG[k].to_u64()] + 1) >> 1, q.forward[0], q.round * 2, q.bits + 1) }
+}
+
+@overflow(wrap)
+pub fn Quantizer.luma_dc_restore(q: Quantizer, levels: [i32; 16], mut dc: [i32; 16]) {
+    for k in 0..16u64 { dc[ZIGZAG[k].to_u64()] = levels[k] }
+    hadamard4(mut dc)
+    for i in 0..16u64 { dc[i] = if q.per >= 2 { (dc[i] * q.back[0]) << (q.per - 2) } else { (dc[i] * q.back[0] + (1i32 << (1 - q.per))) >> (2 - q.per) } }
+}
+
+@overflow(wrap)
+fn hadamard2(c: [i32; 4]) -> [i32; 4] { [c[0] + c[1] + c[2] + c[3], c[0] - c[1] + c[2] - c[3], c[0] + c[1] - c[2] - c[3], c[0] - c[1] - c[2] + c[3]] }
+
+@overflow(wrap)
+pub fn Quantizer.chroma_dc_levels(q: Quantizer, dc: [i32; 4]) -> [i32; 4] {
+    let b = hadamard2(dc)
+    for k in 0..4u64 { b[k] = quantized(b[k], q.forward[0], q.round * 2, q.bits + 1) }
+    b
+}
+
+@overflow(wrap)
+pub fn Quantizer.chroma_dc_restore(q: Quantizer, levels: [i32; 4]) -> [i32; 4] {
+    let b = hadamard2(levels)
+    for k in 0..4u64 { b[k] = ((b[k] * q.back[0]) << q.per) >> 1 }
+    b
+}
+
+pub fn byte_of(v: i32) -> u8 { std.num.clamp(v, 0i32, 255i32).to_u8() }

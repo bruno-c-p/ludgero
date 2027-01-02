@@ -1,0 +1,287 @@
+namespace video
+
+pub struct Boxes { bytes: std.bytes.Bytes = std.bytes.Bytes.new(), open: Vec<u64> = [] }
+
+pub fn Boxes.begin(mut b: Boxes, kind: str) {
+    b.open.push(b.bytes.len())
+    b.bytes.push_u32_be(0)
+    b.bytes.push_str(kind)
+}
+
+pub fn Boxes.begin_full(mut b: Boxes, kind: str, flags: u32) {
+    b.begin(kind)
+    b.bytes.push_u32_be(flags)
+}
+
+pub fn Boxes.end(mut b: Boxes) {
+    let at = b.open[b.open.len() - 1]
+    b.open.truncate(b.open.len() - 1)
+    let size = (b.bytes.len() - at).to_u32()
+    let field = b.bytes.slice_mut(at, at + 4)
+    for i in 0..4u64 { field[i] = ((size >> (24 - i.to_u32() * 8)) & 255).to_u8() }
+}
+
+fn Boxes.words(mut b: Boxes, l: [u32]) { for v in l { b.bytes.push_u32_be(v) } }
+
+fn Boxes.halves(mut b: Boxes, l: [u16]) { for v in l { b.bytes.push_u16_be(v) } }
+
+const UNITY: [u32; 9] = [0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000]
+
+pub const SOUND_RATE: u32 = 48000
+pub const SOUND_FRAME: u32 = 1024
+const MOVIE_SCALE: u32 = 48000
+
+pub struct Movie { shape: Shape, pictures: Vec<Sample>, sounds: Vec<Vec<u8>>, sound_length: u64 }
+
+@derive(Copy)
+struct Chunk { picture: bool, first: u64, count: u64, size: u64 }
+
+fn Movie.chunks(m: Movie) -> Vec<Chunk> {
+    let out: Vec<Chunk> = []
+    let step = m.shape.fps.to_u64() / 2
+    let (p, s): (u64, u64) = (0, 0)
+    while p < m.pictures.len() || s < m.sounds.len() {
+        let until = std.num.min(p + step, m.pictures.len())
+        if until > p {
+            let size: u64 = 0
+            for i in p..until { size += m.pictures[i].data.len() }
+            out.push(Chunk { picture: true, first: p, count: until - p, size })
+            p = until
+        }
+        let target = if p >= m.pictures.len() { m.sounds.len() } else { std.num.min(m.sounds.len(), p * SOUND_RATE.to_u64() / m.shape.fps.to_u64() / SOUND_FRAME.to_u64() + 1) }
+        if target > s {
+            let size: u64 = 0
+            for i in s..target { size += m.sounds[i].len() }
+            out.push(Chunk { picture: false, first: s, count: target - s, size })
+            s = target
+        }
+    }
+    out
+}
+
+fn Boxes.track_header(mut b: Boxes, id: u32, duration: u32, volume: u16, width: u32, height: u32) {
+    b.begin_full("tkhd", 3)
+    b.words([0, 0, id, 0, duration, 0, 0])
+    b.halves([0, 0, volume, 0])
+    b.words(UNITY)
+    b.words([width << 16, height << 16])
+    b.end()
+}
+
+fn Boxes.edit(mut b: Boxes, duration: u32, start: u32) {
+    b.begin("edts")
+    b.begin_full("elst", 0)
+    b.words([1, duration, start, 0x10000])
+    b.end()
+    b.end()
+}
+
+fn Boxes.media_header(mut b: Boxes, scale: u32, duration: u32, kind: str, name: str) {
+    b.begin_full("mdhd", 0)
+    b.words([0, 0, scale, duration])
+    b.halves([0x55C4, 0])
+    b.end()
+    b.begin_full("hdlr", 0)
+    b.words([0])
+    b.bytes.push_str(kind)
+    b.words([0, 0, 0])
+    b.bytes.push_str(name)
+    b.bytes.push_byte(0)
+    b.end()
+}
+
+fn Boxes.data_here(mut b: Boxes) {
+    b.begin("dinf")
+    b.begin_full("dref", 0)
+    b.words([1])
+    b.begin_full("url ", 1)
+    b.end()
+    b.end()
+    b.end()
+}
+
+fn Boxes.chunk_tables(mut b: Boxes, chunks: [Chunk], picture: bool, start: u64) {
+    b.begin_full("stsc", 0)
+    let runs: Vec<(u32, u32)> = []
+    let n: u32 = 0
+    for c in chunks {
+        if c.picture != picture { continue }
+        n += 1
+        if runs.len() == 0 || runs[runs.len() - 1].1 != c.count.to_u32() { runs.push((n, c.count.to_u32())) }
+    }
+    b.words([runs.len().to_u32()])
+    for (first, count) in runs { b.words([first, count, 1]) }
+    b.end()
+    b.begin_full("stco", 0)
+    b.words([n])
+    let at = start
+    for c in chunks {
+        if c.picture == picture { b.words([at.to_u32()]) }
+        at += c.size
+    }
+    b.end()
+}
+
+fn Boxes.descriptor(mut b: Boxes, tag: u8, size: u8) {
+    b.bytes.push_byte(tag)
+    for _ in 0..3u64 { b.bytes.push_byte(0x80) }
+    b.bytes.push_byte(size)
+}
+
+fn Movie.index(m: Movie, chunks: [Chunk], start: u64) -> std.bytes.Bytes {
+    let b = Boxes {}
+    let fps = m.shape.fps
+    let frames = m.pictures.len().to_u32()
+    let length = frames * (MOVIE_SCALE / fps)
+    let heard = std.num.min(length, m.sound_length.to_u32())
+    b.begin("moov")
+    b.begin_full("mvhd", 0)
+    b.words([0, 0, MOVIE_SCALE, length, 0x10000])
+    b.halves([0x100, 0])
+    b.words([0, 0])
+    b.words(UNITY)
+    b.words([0, 0, 0, 0, 0, 0, 3])
+    b.end()
+
+    b.begin("trak")
+    b.track_header(1, length, 0, m.shape.width, m.shape.height)
+    b.edit(length, 0)
+    b.begin("mdia")
+    b.media_header(fps * 1000, frames * 1000, "vide", "Ludgero video")
+    b.begin("minf")
+    b.begin_full("vmhd", 1)
+    b.words([0, 0])
+    b.end()
+    b.data_here()
+    b.begin("stbl")
+    b.begin_full("stsd", 0)
+    b.words([1])
+    b.begin("avc1")
+    b.halves([0, 0, 0, 1])
+    b.words([0, 0, 0, 0])
+    b.halves([m.shape.width.to_u16(), m.shape.height.to_u16()])
+    b.words([0x480000, 0x480000, 0])
+    b.halves([1])
+    b.words([0, 0, 0, 0, 0, 0, 0, 0])
+    b.halves([24, 0xFFFF])
+    b.begin("avcC")
+    let (sequence, picture) = (sequence_header(m.shape), picture_header())
+    for v in [1u8, sequence[1], sequence[2], sequence[3], 0xFF, 0xE1] { b.bytes.push_byte(v) }
+    b.halves([sequence.len().to_u16()])
+    b.bytes.push_bytes(sequence)
+    b.bytes.push_byte(1)
+    b.halves([picture.len().to_u16()])
+    b.bytes.push_bytes(picture)
+    b.end()
+    b.begin("colr")
+    b.bytes.push_str("nclx")
+    b.halves([1, 1, 1])
+    b.bytes.push_byte(0)
+    b.end()
+    b.end()
+    b.end()
+    b.begin_full("stts", 0)
+    b.words([1, frames, 1000])
+    b.end()
+    b.begin_full("stss", 0)
+    let keys: Vec<u32> = [i.to_u32() + 1 for i in 0..m.pictures.len() if m.pictures[i].key]
+    b.words([keys.len().to_u32()])
+    b.words(keys)
+    b.end()
+    b.begin_full("stsz", 0)
+    b.words([0, frames])
+    for p in m.pictures { b.words([p.data.len().to_u32()]) }
+    b.end()
+    b.chunk_tables(chunks, true, start)
+    b.end()
+    b.end()
+    b.end()
+    b.end()
+
+    if m.sounds.len() > 0 {
+        let blocks = m.sounds.len().to_u32()
+        b.begin("trak")
+        b.track_header(2, heard, 0x100, 0, 0)
+        b.edit(heard, SOUND_FRAME)
+        b.begin("mdia")
+        b.media_header(SOUND_RATE, blocks * SOUND_FRAME, "soun", "Ludgero sound")
+        b.begin("minf")
+        b.begin_full("smhd", 0)
+        b.words([0])
+        b.end()
+        b.data_here()
+        b.begin("stbl")
+        b.begin_full("stsd", 0)
+        b.words([1])
+        b.begin("mp4a")
+        b.halves([0, 0, 0, 1])
+        b.words([0, 0])
+        b.halves([2, 16, 0, 0])
+        b.words([SOUND_RATE << 16])
+        b.begin_full("esds", 0)
+        b.descriptor(3, 37)
+        b.halves([2])
+        b.bytes.push_byte(0)
+        b.descriptor(4, 23)
+        let total: u64 = 0
+        let largest: u64 = 0
+        for s in m.sounds {
+            total += s.len()
+            largest = std.num.max(largest, s.len())
+        }
+        let mean = (total * 8 * SOUND_RATE.to_u64() / (m.sounds.len() * SOUND_FRAME.to_u64())).to_u32()
+        for v in [0x40u8, 0x15, 0, 0x18, 0] { b.bytes.push_byte(v) }
+        b.words([(largest * 8 * SOUND_RATE.to_u64() / SOUND_FRAME.to_u64()).to_u32(), mean])
+        b.descriptor(5, 5)
+        for v in SOUND_CONFIG { b.bytes.push_byte(v) }
+        b.descriptor(6, 1)
+        b.bytes.push_byte(2)
+        b.end()
+        b.end()
+        b.end()
+        b.begin_full("stts", 0)
+        b.words([1, blocks, SOUND_FRAME])
+        b.end()
+        b.begin_full("stsz", 0)
+        b.words([0, blocks])
+        for s in m.sounds { b.words([s.len().to_u32()]) }
+        b.end()
+        b.chunk_tables(chunks, false, start)
+        b.begin_full("sgpd", 0x1000000)
+        b.bytes.push_str("roll")
+        b.words([2, 1])
+        b.halves([0xFFFF])
+        b.end()
+        b.begin_full("sbgp", 0)
+        b.bytes.push_str("roll")
+        b.words([1, blocks, 1])
+        b.end()
+        b.end()
+        b.end()
+        b.end()
+        b.end()
+    }
+    b.end()
+    move b.bytes
+}
+
+pub const SOUND_CONFIG: [u8; 5] = [0x11, 0x90, 0x56, 0xE5, 0x00]
+
+pub fn Movie.file(m: Movie) -> std.bytes.Bytes {
+    let chunks = m.chunks()
+    let b = Boxes {}
+    b.begin("ftyp")
+    b.bytes.push_str("isom")
+    b.words([0x200])
+    for k in ["isom", "iso2", "avc1", "mp41"] { b.bytes.push_str(k) }
+    b.end()
+    let index = m.index(chunks, 0)
+    let start = b.bytes.len() + index.len() + 8
+    b.bytes.push_bytes(m.index(chunks, start).view_of())
+    b.begin("mdat")
+    for c in chunks {
+        for i in c.first..c.first + c.count { if c.picture { b.bytes.push_bytes(m.pictures[i].data) } else { b.bytes.push_bytes(m.sounds[i]) } }
+    }
+    b.end()
+    move b.bytes
+}

@@ -1,0 +1,36 @@
+namespace video
+
+const USAGE: str = "usage: video OUT.mp4 [--game DIR] [--director FILE.wasm] [--port N] [--quality 10..40, lower is better]"
+
+pub fn read_plan(args: [str]) -> Option<Plan> {
+    let p = Plan { game: "../game", director: "director.wasm", out: "", port: 8790, qp: 23 }
+    let i: u64 = 0
+    while i < args.len() {
+        if args[i].starts_with("--") {
+            if i + 1 >= args.len() { return .None }
+            let v = args[i + 1].clone()
+            match args[i] {
+                "--game" => p.game = v
+                "--director" => p.director = v
+                "--port" => p.port = (try { std.num.parse_u64(v)? } catch { _ => return .None }).to_u16()
+                "--quality" => p.qp = std.num.clamp(try { std.num.parse_u64(v)? } catch { _ => return .None }, 10u64, 40u64).to_u32()
+                _ => return .None
+            }
+            i += 2
+        } else {
+            if p.out != "" { return .None }
+            p.out = args[i].clone()
+            i += 1
+        }
+    }
+    if p.out == "" { .None } else { .Some(p) }
+}
+
+pub fn main() fails { std.sys.IoError } {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        match read_plan(std.os.args()) {
+            .Some(p) => record(p)?
+            .None => std.sys.Stdio.eprintln(USAGE)
+        }
+    }
+}

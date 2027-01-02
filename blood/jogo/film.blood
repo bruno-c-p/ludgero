@@ -1,0 +1,44 @@
+namespace jogo
+
+@derive(Copy)
+pub struct Film { on: bool = false, at: [f32; 3] = [0.0f32; 3], yaw: f32 = 0.0, pitch: f32 = 0.0, fov: f32 = 50.0, roll: f32 = 0.0, hides_player: bool = false }
+
+struct Kept { orbit: Orbita, cam: [f32; 3], yaw: f32, pitch: f32, fov: f32, roll: f32, hidden: bool }
+
+@export("jogo_film")
+pub fn film(h: u64, x: f32, y: f32, z: f32, yaw: f32, pitch: f32, fov: f32, roll: f32, hides_player: u32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j => j.film = Film { on: fov > 0.0, at: [x, y, z], yaw, pitch, fov, roll, hides_player: hides_player != 0 } }
+}
+
+@export("jogo_film_seed")
+pub fn film_seed(h: u64, seed: u32) {
+    std.hot.with_box_mut<Jogo, ()>(h) { j =>
+        j.vida.so.s = seed
+        j.efeitos.so.s = seed + 1
+        if j.junta.len() > 0 { j.junta[0].restart() }
+    }
+}
+
+pub fn Jogo.starts_filming(mut j: Jogo) -> Option<Kept> {
+    if !j.film.on { return .None }
+    let f = j.film
+    let kept = Kept { orbit: std.mem.replace(mut j.orbita, Orbita {}), cam: j.cam, yaw: j.e.yaw, pitch: j.e.pitch, fov: j.fov, roll: j.deita, hidden: j.some_eu }
+    j.cam = f.at
+    j.e.yaw = f.yaw
+    j.e.pitch = f.pitch
+    j.fov = f.fov
+    j.deita = f.roll
+    j.some_eu = f.hides_player
+    .Some(kept)
+}
+
+pub fn Jogo.stops_filming(mut j: Jogo, move kept: Option<Kept>) {
+    let .Some(k) = move kept else { return }
+    j.orbita = k.orbit
+    j.cam = k.cam
+    j.e.yaw = k.yaw
+    j.e.pitch = k.pitch
+    j.fov = k.fov
+    j.deita = k.roll
+    j.some_eu = k.hidden
+}

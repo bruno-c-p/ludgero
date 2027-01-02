@@ -1,0 +1,59 @@
+namespace video
+
+pub struct BitWriter { bytes: Vec<u8> = [], hold: u64 = 0, pending: u32 = 0 }
+
+@overflow(wrap)
+pub fn BitWriter.put(mut w: BitWriter, value: u32, count: u32) {
+    w.hold = (w.hold << count.to_u64()) | value.to_u64()
+    w.pending += count
+    while w.pending >= 8 {
+        w.pending -= 8
+        w.bytes.push(((w.hold >> w.pending.to_u64()) & 255).to_u8())
+    }
+}
+
+pub fn BitWriter.flag(mut w: BitWriter, on: bool) { w.put(if on { 1 } else { 0 }, 1) }
+
+pub fn bit_length(value: u32) -> u32 {
+    let n: u32 = 0
+    let v = value
+    while v > 0 {
+        n += 1
+        v = v >> 1
+    }
+    n
+}
+
+pub fn BitWriter.unsigned(mut w: BitWriter, value: u32) {
+    let n = bit_length(value + 1)
+    w.put(0, n - 1)
+    w.put(value + 1, n)
+}
+
+pub fn signed_code(value: i32) -> u32 { if value > 0 { (value * 2 - 1).to_u32() } else { (value * -2).to_u32() } }
+
+pub fn BitWriter.signed(mut w: BitWriter, value: i32) { w.unsigned(signed_code(value)) }
+
+pub fn BitWriter.stop(mut w: BitWriter) {
+    w.put(1, 1)
+    w.align()
+}
+
+pub fn BitWriter.align(mut w: BitWriter) { if w.pending > 0 { w.put(0, 8 - w.pending) } }
+
+pub fn BitWriter.size(w: BitWriter) -> u64 { w.bytes.len() * 8 + w.pending.to_u64() }
+
+pub fn nal_unit(header: u8, payload: [u8]) -> Vec<u8> {
+    let out: Vec<u8> = Vec.with_capacity(payload.len() + payload.len() / 64 + 16)
+    out.push(header)
+    let zeros: u32 = 0
+    for b in payload {
+        if zeros >= 2 && b <= 3 {
+            out.push(3)
+            zeros = 0
+        }
+        out.push(b)
+        zeros = if b == 0 { zeros + 1 } else { 0 }
+    }
+    out
+}

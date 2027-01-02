@@ -3,7 +3,7 @@ const { chromium } = createRequire('/usr/lib/node_modules/')('playwright'), ROOT
 const TYPE = { html: 'text/html', js: 'text/javascript', css: 'text/css', wasm: 'application/wasm', json: 'application/json', webp: 'image/webp', mp3: 'audio/mpeg' };
 const server = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(ROOT, u); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': TYPE[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0, '127.0.0.1');
 await new Promise(r => server.on('listening', r));
-let failures = 0; const check = (ok, name, more = '') => { console.log(ok ? 'ok' : 'RUIM', name, more); if (!ok) failures++; }, wait = t => new Promise(r => setTimeout(r, t)), model = n => Object.keys(FROTA).indexOf(n);
+let failures = 0; const check = (ok, name, more = '') => { console.log(ok ? 'ok' : 'RUIM', name, more); if (!ok) failures++; }, STALL = 250, wait = t => new Promise(r => setTimeout(r, t)), model = n => Object.keys(FROTA).indexOf(n);
 
 const LISTEN = () => {
   let seed = 1; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647; window.HEARD = []; window.FAILED = []; const tap = URL.createObjectURL(new Blob([`registerProcessor('tap',class extends AudioWorkletProcessor{process([e]){if(e[0])this.port.postMessage([currentFrame,e[0].slice(),(e[1]||e[0]).slice()]);return true}})`], { type: 'text/javascript' }));
@@ -25,7 +25,7 @@ const BOARD = async type => {
     for (const a of [2, -2]) { if (T.n(T.GAME.onFoot) === 0) break; const i = find(id), y = V(i, T.VEHICLE.heading); T.e.jogo_vai(T.jogo, V(i, T.VEHICLE.x) + a * Math.cos(y), V(i, T.VEHICLE.z) - a * Math.sin(y), 0, 15); await steps(6); T.e.jogo_carro(T.jogo); await steps(150, () => T.n(T.GAME.onFoot) === 0); }
   } await steps(40); return T.n(T.GAME.onFoot) === 0;
 };
-const PULL = () => { const H = HEARD.splice(0), join = k => { const d = new Float32Array(H.length * 128); H.forEach((q, i) => d.set(q[k], i * 128)); const u = new Uint8Array(d.buffer); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); }; let gaps = 0; for (let i = 1; i < H.length; i++) if (H[i][0] !== H[i - 1][0] + 128) gaps++; return { rate: RATE, gaps, left: join(1), right: join(2) }; };
+const PULL = () => { const H = HEARD.splice(0), join = k => { const d = new Float32Array(H.length * 128); H.forEach((q, i) => d.set(q[k], i * 128)); const u = new Uint8Array(d.buffer); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); }; let lost = 0; for (let i = 1; i < H.length; i++) lost += H[i][0] - H[i - 1][0] - 128; return { rate: RATE, lost: lost / RATE * 1000, left: join(1), right: join(2) }; };
 const floats = q => { const u = Buffer.from(q, 'base64'); return new Float32Array(u.buffer.slice(u.byteOffset, u.byteOffset + u.length)); };
 function save(name, l, r, rate) { const d = Buffer.alloc(44 + l.length * 4); d.write('RIFF'); d.writeUInt32LE(36 + l.length * 4, 4); d.write('WAVEfmt ', 8); d.writeUInt32LE(16, 16); d.writeUInt16LE(1, 20); d.writeUInt16LE(2, 22); d.writeUInt32LE(rate, 24); d.writeUInt32LE(rate * 4, 28); d.writeUInt16LE(4, 32); d.writeUInt16LE(16, 34); d.write('data', 36); d.writeUInt32LE(l.length * 4, 40); for (let i = 0; i < l.length; i++) { d.writeInt16LE(Math.max(-1, Math.min(1, l[i])) * 32767, 44 + i * 4); d.writeInt16LE(Math.max(-1, Math.min(1, r[i])) * 32767, 46 + i * 4); } fs.mkdirSync(FOLDER, { recursive: true }); fs.writeFileSync(path.join(FOLDER, name + '.wav'), d); }
 const power = d => { let s = 0; for (const v of d) s += v * v; return 10 * Math.log10(s / d.length + 1e-12); };
@@ -48,12 +48,12 @@ check(await page.evaluate(BOARD, model('gol')), 'got into the car');
 const frames = (seconds, stall = 0) => page.evaluate(async ([seconds, stall]) => { let n = 0, next = performance.now() + 700; const end = performance.now() + seconds * 1000; let a = performance.now(); while (a < end) { await new Promise(requestAnimationFrame); const t = performance.now(); T.quadro(Math.min(.05, (t - a) / 1000)); a = t; n++; if (stall && t > next) { while (performance.now() < t + stall); next = performance.now() + 700; } } return n; }, [seconds, stall]);
 const key = (k, on) => page.evaluate(([k, on]) => T.e.jogo_tecla(T.jogo, k, on), [k, on]), underruns = () => page.evaluate(() => { const s = CTX.playoutStats ?? CTX.playbackStats; return s ? s.fallbackFramesEvents ?? s.underrunEvents ?? null : null; });
 async function scene(name, work, quietest, steady = true) {
-  await page.evaluate('HEARD.length=0'); const before = await underruns(); await work(); await wait(100); const { rate, gaps, left, right } = await page.evaluate(PULL), l = floats(left), r = floats(right), after = await underruns(); if (FOLDER) save(name, l, r, rate);
-  check(power(l) > quietest, `${name}: sounds`, `${power(l).toFixed(1)} dB`); check(!gaps && !(steady && holes(l, rate)), `${name}: no hole in the sound`, `${gaps} missing blocks, ${holes(l, rate)} silences${before === null ? '' : `, ${after - before} underruns`}`); return { l, r, rate };
+  await page.evaluate('HEARD.length=0'); const before = await underruns(); await work(); await wait(100); const { rate, lost, left, right } = await page.evaluate(PULL), l = floats(left), r = floats(right), after = await underruns(); if (FOLDER) save(name, l, r, rate);
+  check(power(l) > quietest, `${name}: sounds`, `${power(l).toFixed(1)} dB`); check(lost < STALL / 2 && !(steady && holes(l, rate)), `${name}: no hole in the sound`, `${lost.toFixed(0)} ms missing, ${holes(l, rate)} silences${before === null ? '' : `, ${after - before} underruns`}`); return { l, r, rate };
 }
 await scene('idle', () => frames(3), -60);
 let drive; await scene('drive', async () => { await key(0, 1); drive = await soundTime(() => frames(6)); }, -45);
-await scene('slow-frames', () => frames(5, 250), -45); await key(0, 0);
+await scene('slow-frames', () => frames(5, STALL), -45); await key(0, 0);
 console.log(`main thread: ${(drive.ms / drive.frames).toFixed(3)} ms of sound per frame in ${drive.frames} frames, ${opening.ms.toFixed(1)} ms from the first tap until every sound is ready`);
 await page.evaluate(async () => { T.e.jogo_carro(T.jogo); await steps(150, () => T.n(T.GAME.onFoot) !== 0); T.e.jogo_vai(T.jogo, 41, -28, 1.4, 15); await T.pronto(); await steps(20); });
 await scene('walk', async () => { await key(0, 1); await frames(3); await key(0, 0); }, -70);

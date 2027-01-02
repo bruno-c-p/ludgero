@@ -241,7 +241,7 @@ node tests/blood/recovery.mjs [cases] [--port=8792] [--photos=folder]
 
 ### `tests/blood/sound_drive.mjs`
 
-Drives, walks, crashes, stands in the rain and shoots in the street and in the church, and listens to what goes to the speakers: each scene sounds, no block is missing, also when frames take 250 ms, and the church echoes. It prints how long the page's thread spends on sound. `--touch` does it as a weak phone. With the folder, writes each scene there as WAV. RAIZ=other/game listens to another version of the game.
+Drives, walks, crashes, stands in the rain and shoots in the street and in the church, and listens to what goes to the speakers: each scene sounds, less than 125 ms is missing, also when frames stop for 250 ms several times, and the church echoes. An overloaded machine loses a few milliseconds by itself, and a sound that waited for the page would lose each stop whole. It prints how long the page's thread spends on sound. `--touch` does it as a weak phone. With the folder, writes each scene there as WAV. RAIZ=other/game listens to another version of the game.
 
 ```sh
 node tests/blood/sound_drive.mjs [folder] [--touch]

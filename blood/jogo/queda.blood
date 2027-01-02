@@ -48,7 +48,7 @@ pub fn Quedas.de(q: Quedas, quem: u32) -> u64 {
 }
 
 pub fn Quedas.tira(mut q: Quedas, i: u64) {
-    let _ = try { q.l.remove(i)? } catch { _ => return }
+    let _ = try q.l.remove(i)
 }
 
 @inline
@@ -542,7 +542,7 @@ pub fn Jogo.joga_corpos(mut j: Jogo, x: f32, z: f32, r: f32) {
 pub fn Jogo.anda_quedas(mut j: Jogo, dt: f32) {
     let l = std.mem.take(mut j.quedas.l)
     while l.len() > 0 {
-        let c = try { l.remove(0)? } catch { _ => return }
+        let .Ok(c) = try l.remove(0) else { return }
         if j.anda_uma_queda(mut c, dt) { j.quedas.l.push(move c) }
     }
 }

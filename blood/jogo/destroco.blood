@@ -182,7 +182,7 @@ priv fn no_casco(m: [f32; 16], p: [f32; 3]) -> [f32; 3] { [m[0] * p[0] + m[4] * 
 
 priv fn Jogo.solta_pedaco(mut j: Jogo, c: Carrinho, qual: u32, p: [f32; 3], meio: [f32; 3]) {
     let max = if j.peso > 2.5 { PEDACOS_FRACO } else { PEDACOS }
-    while j.pedacos.l.len() >= max { let _ = try { j.pedacos.l.remove(0)? } catch { _ => return } }
+    while j.pedacos.l.len() >= max { j.pedacos.l.drop_front(1) }
     let casco = casco_de(c)
     let onde = no_casco(casco, p)
     let (s, co) = std.f32.sin_cos(c.yaw)
@@ -210,7 +210,7 @@ pub fn Jogo.anda_pedacos(mut j: Jogo, dt: f32) {
         let q = j.pedacos.l[n]
         q.o.t += dt
         if q.o.t > 90.0 || hip(q.o.p[0] - x, q.o.p[2] - z) > 120.0 {
-            let _ = try { j.pedacos.l.remove(n)? } catch { _ => return }
+            let _ = try j.pedacos.l.remove(n)
             continue
         }
         if q.o.dorme <= 0.5 { q.o.rola(j.m, dt) }
@@ -434,15 +434,15 @@ priv fn Jogo.marca_furo(mut j: Jogo, i: u64, p: [f32; 3], v: [f32; 3]) -> u32 {
         let f = j.pedacos.furos[n]
         if f.chapa != chapa { continue }
         if c.furos == 0 {
-            let _ = try { j.pedacos.furos.remove(n)? } catch { _ => return 0 }
+            let _ = try j.pedacos.furos.remove(n)
             continue
         }
         meus += 1
         velho = n
         if f.frente { no_vidro += 1 }
     }
-    if meus >= FUROS { let _ = try { j.pedacos.furos.remove(velho)? } catch { _ => return 0 } }
-    if j.pedacos.furos.len() >= FUROS_TODOS { let _ = try { j.pedacos.furos.remove(0)? } catch { _ => return 0 } }
+    if meus >= FUROS { let _ = try j.pedacos.furos.remove(velho) }
+    if j.pedacos.furos.len() >= FUROS_TODOS { j.pedacos.furos.drop_front(1) }
     j.pedacos.furos.push(Furo { chapa, p: q, d, frente: vidro == SEM_PARABRISA })
     j.carros[i].furos = std.num.min(c.furos + 1, 200)
     if vidro == SEM_PARABRISA && no_vidro < FUROS_VIDRO { 0 } else { vidro }

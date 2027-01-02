@@ -1094,7 +1094,7 @@ priv fn recebe(mut j: Jogo, ms: f64) needs { placa.Gl, placa.Pagina } {
             let k = j.da_vez()
             if k == NAO { return }
             if j.pronto && placa.Pagina.agora() - t0 > ms * 0.2 { return }
-            let c = try { j.chegadas.remove(k)? } catch { _ => return }
+            let .Ok(c) = try j.chegadas.remove(k) else { return }
             abre_um(mut j, c.id, move c.dados)
         } else if !anda_obra(mut j) { monta(mut j) }
         if placa.Pagina.agora() - t0 > ms || placa.Pagina.cabe() == 0 { return }
@@ -1121,7 +1121,7 @@ priv fn anda_obra(mut j: Jogo) -> bool needs { placa.Pagina } {
 }
 
 priv fn monta(mut j: Jogo) needs { placa.Gl } {
-    let b = try { j.obra.remove(0)? } catch { _ => return }
+    let .Ok(b) = try j.obra.remove(0) else { return }
     let k = b.quadra
     let inteira = b.longe || j.cid.quadras[k].perto.fase != .Pronta
     match b.passo {
@@ -1273,10 +1273,10 @@ priv fn Jogo.larga_miudos(mut j: Jogo, k: u64, n: u64) needs { placa.Gl } {
 
 pub fn le_indice(d: [u8]) -> Json { if d.len() > 1 && d[0] == 0x1F && d[1] == 0x8B { Json.toma(aberto(d)) } else { Json.le(d) } }
 
-pub fn aberto(d: [u8]) -> Vec<u8> { try { abre(d)? } catch { _ => [] } }
+pub fn aberto(d: [u8]) -> Vec<u8> { abre(d) ?? [] }
 
 priv fn poe_detalhe(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
-    let s = try { j.lendo.remove(0)? } catch { _ => return }
+    let .Ok(s) = try j.lendo.remove(0) else { return }
     let k = s.k
     let (vao, vbo, ibo) = sobe_aperto(s.a)
     let (uso, painel) = (j.de_perto[k].uso, j.de_perto[k].t_painel)
@@ -1678,7 +1678,7 @@ priv fn sharpen_near(mut j: Jogo) needs { placa.Gl } {
     if j.near.arriving.len() == 0 { return }
     let k = j.near.arriving[0].model
     if j.near.arriving[0].step(j.modelos[k]) { return }
-    let _ = try { j.near.arriving.remove(0)? } catch { _ => return }
+    j.near.arriving.drop_front(1)
     j.modelos[k].sharp = true
     j.bosque.sharpen(k)
     if k == 5 { j.det.sharpen() }

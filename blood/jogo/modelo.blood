@@ -447,7 +447,7 @@ pub fn le_carro(move d: Vec<u8>, move r: Recorte) -> (Carro, Malha, Aperto) {
 pub fn le_pecinhas(d: [u8]) -> (Carro, Malha) {
     let n = u32le(d, 0).to_u64()
     let j = Json.le(d[4..4 + n])
-    let b = try { abre(d[4 + n..])? } catch { _ => [] }
+    let b = abre(d[4 + n..]) ?? []
     let c = Carro.vazio()
     let f = Malha.nova()
     let nv = j.num(j.em(0, "nv")).to_u64()

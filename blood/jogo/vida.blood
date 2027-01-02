@@ -177,8 +177,8 @@ pub fn Jogo.some(mut j: Jogo, i: u64) {
         j.fixos[fixo - 1] = if c.morreu() || c.fundo { [x, z, yaw, 0.0] } else { [c.x, c.z, c.yaw, c.dano] }
     }
     if j.mots[i].pil.tem { j.povo.larga_linha(j.mots[i].pil.lin) }
-    try { j.carros.remove(i)? } catch { _ => return }
-    try { j.mots.remove(i)? } catch { _ => return }
+    let _ = try j.carros.remove(i)
+    let _ = try j.mots.remove(i)
     if j.meu > i { j.meu -= 1 }
     if j.dirige is .Some(c) { if c > i { j.dirige = .Some(c - 1) } }
     if j.em_cima.tem {

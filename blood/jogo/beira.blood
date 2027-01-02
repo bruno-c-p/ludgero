@@ -113,7 +113,7 @@ priv fn Beira.brota(mut b: Beira, m: Mundo, i: i32, j: i32) {
     let bj = j >> 3
     for k in 0..b.blocos.len() {
         if b.blocos[k].i != bi || b.blocos[k].j != bj { continue }
-        if b.blocos[k].d.len() == 0 { b.blocos[k].d = try { abre(b.d[b.blocos[k].at..b.blocos[k].at + b.blocos[k].t])? } catch { _ => Vec.filled(65536, 0) } }
+        if b.blocos[k].d.len() == 0 { b.blocos[k].d = abre(b.d[b.blocos[k].at..b.blocos[k].at + b.blocos[k].t]) ?? Vec.filled(65536, 0) }
         let so = Sorte.de((i + 4096).to_u64(), (j + 4096).to_u64())
         let x0 = X0 + i.to_f32() * LADO_TUFO
         let z0 = Z0 + j.to_f32() * LADO_TUFO

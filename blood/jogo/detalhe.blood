@@ -77,7 +77,7 @@ priv fn Detalhe.trecho(t: Detalhe, q: u64) -> Trecho {
 priv fn Detalhe.abre(t: Detalhe, q: Trecho) -> Vec<u8> {
     let tem = if q.parte != NAO { t.partes_longe[q.parte].len() } else { t.d.len() }
     if q.at + q.t > tem { return [] }
-    try { abre(if q.parte != NAO { t.partes_longe[q.parte][q.at..q.at + q.t] } else { t.d[q.at..q.at + q.t] })? } catch { _ => [] }
+    abre(if q.parte != NAO { t.partes_longe[q.parte][q.at..q.at + q.t] } else { t.d[q.at..q.at + q.t] }) ?? []
 }
 
 priv fn Detalhe.pede_parte(mut t: Detalhe, k: u64) needs { placa.Pagina } {
@@ -286,7 +286,7 @@ pub struct BlocoFazendo {
 
 pub fn Detalhe.chega(mut t: Detalhe, k: u64, d: [u8]) {
     if t.fazendo.len() == 0 || t.fazendo[0].qual != k || t.fazendo[0].passo > 0 { return }
-    t.fazendo[0].cru = try { abre(d)? } catch { _ => [] }
+    t.fazendo[0].cru = abre(d) ?? []
     t.fazendo[0].passo = 1
 }
 
@@ -300,7 +300,7 @@ priv fn Detalhe.termina(mut t: Detalhe, mut folhas: Folhas, m: Mundo) needs { pl
 
 priv fn Detalhe.anda_bloco(mut t: Detalhe, mut folhas: Folhas, m: Mundo, mede: u32) needs { placa.Gl } {
     if t.fazendo[0].passo == 0 { return }
-    let q = try { t.fazendo.remove(0)? } catch { _ => return }
+    let .Ok(q) = try t.fazendo.remove(0) else { return }
     let b = t.blocos[q.qual]
     q.passo += 1
     if q.passo == 2 {

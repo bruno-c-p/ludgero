@@ -54,7 +54,7 @@ pub fn capped(h: u64, id: u32, d: [f32]) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
         for k in 0..j.cap_jobs.waiting.len() {
             if j.cap_jobs.waiting[k].id != id { continue }
-            let w = try { j.cap_jobs.waiting.remove(k)? } catch { _ => return }
+            let .Ok(w) = try j.cap_jobs.waiting.remove(k) else { return }
             let l: Vec<Solido> = []
             for i in 0..d.len() / SOLID { l.push(solid_at(d, i * SOLID)) }
             j.place_caps(w, move l)

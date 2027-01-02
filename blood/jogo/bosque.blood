@@ -83,7 +83,7 @@ const SEM_MUDA: Muda = Muda { modelo: NAO, casca: NAO, folha: NAO }
 pub fn Bosque.le(mut b: Bosque, d: [u8]) needs { placa.Gl } {
     let n = u32le(d, 0).to_u64()
     let j = Json.le(d[4..4 + n])
-    let v = try { abre(d[4 + n..])? } catch { _ => [] }
+    let v = abre(d[4 + n..]) ?? []
     let nv = j.num(j.em(0, "nv")).to_u64()
     let ni = j.num(j.em(0, "ni")).to_u64()
     if v.len() < nv * 28 + ni * 4 { return }

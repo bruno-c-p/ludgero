@@ -43,13 +43,10 @@ def fence(p, x0, x1, z=-.1, h=1.28, c=0x474a42, base=0x8f897d):
     for i in range(n): p.piece(('cerca', round(w, 3), h, c), x0 + i * w, 0, z, f)
     p.mat('liso', c); p.cx(x1 - .055, x1 + .055, .1, h + .02, z - .055, z + .055, 0, 'b'); solid(p, x0, x1, z - .1, z + .1, -1, h)
 def legs(p, L, D, y, c=0xa79f90, overhang=.25): p.mat('concreto', c); p.cx(-overhang, L + overhang, -1.6, y, -D - overhang, overhang, 0, 'b')
-def sides_closed(p, x0, x1, z0, z1, y, c): p.mat('reboco', c); p.cx(x0, x1, -.6, y, z0, z1, 0, 'b')
 def spear(p, x0, x1, y0, y1, c=GB, z=-.07, passo=.16):
     railing_(p, x0, x1, y0, y1, c, z, passo, 'v', 2.4); n = max(1, round((x1 - x0) / 2.4)); w = (x1 - x0) / n
     def f(): p.mat('liso', c); [p.cx(q - .02, q + .02, y1 + .02, y1 + .1, -.012, .012, 0, 'b') for q in np.arange(passo, w - .04, passo * 2)]
     for i in range(n): p.piece(('lan', round(w, 3), y1, c, passo), x0 + i * w, 0, z, f)
-def bollard(p, x0, x1, y0, y1, c, t, z=-.05):
-    p.mat('tijolo', t); p.quad((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z))
 def parking(p, xs, z0, z1, c, y=.05, w=.1, crooked=0):
     p.mat('liso', c)
     for x in xs:

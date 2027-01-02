@@ -90,7 +90,6 @@ def net(p, x0, x1, h, c=0x4a4d48, z=0, mod=2.6):
     p.mat('liso', c); p.cx(x1 - .03, x1 + .03, -.3, h + .06, z - .03, z + .03, 0, 'b'); solid(p, x0, x1, z - .06, z + .06, -1, h)
 def canvas(p, x0, x1, y, z, d, c, arch_=0):
     t = np.linspace(0, 1, 9 if arch_ else 2); X = x0 + (x1 - x0) * t; a = arch_ * np.sin(math.pi * t) ** .8; p.mat('liso', c); A = np.array([[(x, y + .45 + k, z), (x, y + .12 + k, z + d), (x, y - .12, z + d + .01)] for x, k in zip(X, a)]); p.strip_of(A, X, [0, d, d + .3], inverse=1, smooth_j=0); p.strip_of(A - [0, .015, 0], X, [0, d, d + .3], inverse=0, smooth_j=0)
-def plates(p, x, z, t='vasorafis', s=.8): plan(p, t, x, z, s)
 def bush(p, x0, x1, z, h=.85, e=.32, c=0x3f522a):
     k = max(1, round((x1 - x0) / 1.3)); w = (x1 - x0) / k
     def f():
@@ -136,7 +135,6 @@ def cisa(p):
     solid(p, x0, L, -D, 0, -1, 7); solid(p, 0, .28, -6.5, .2, -1, 3.1); solid(p, 0, x0, -D, -6.5, -1, 6); solid(p, L, L + 1, -3.6, -1.2, -1, 1.6)
 def back_white(p):
     L, D = p.L, p.D; b = 0xe2e3e0; g = 0x9aa0a1; main_body(p, 0, L, -D, 0, 6.3, b, [*jan((1.0, 5.6), 4.3, 2.0, 1.2, 4, g), *jan((1.0, 4.4, 7.6), 1.2, 1.9, 1.1, 3, g)], sides(jan((2, ), 4.3, 1.4, 1.1, 2)), sides(jan((2,), 4.3, 1.4, 1.1, 2)), suj=.5); telha(p, (-.5, 6.35, .6), (L + .4, 6.35, .6), (L + .4, 6.95, -D - .3), (-.5, 6.95, -D - .3), 0x878986, 'fibro'); p.quad((-.5, 6.3, 0), (L + .4, 6.3, 0), (L + .4, 6.3, .6), (-.5, 6.3, .6)); p.mat('reboco', b); p.quad((L, 6.3, -D), (0, 6.3, -D), (0, 6.93, -D), (L, 6.93, -D)); [p._p([(x, 6.3, 0), (x, 6.3, -D), (x, 6.93, -D)], [(s, 0, 0)] * 3, [(0, 0), (6, 0), (6, 1)], [(0, 1, 2) if s > 0 else (0, 2, 1)]) for x, s in ((0, -1), (L, 1))]; solid(p, 0, L, -D, 0, -1, 6.5)
-TAB = 0x7a4a2c
 def salvatore(p):
     L, D = p.L, p.D; b = W_; m = 0x3a231c; y2 = 4.0
     main_body(p, 0, L, -D, 0, y2, b, [V_(2.4, .12, 2.25, 2.7, n=4, pf=2, cq=PR, ramo=1), V_(7.75, .12, 1.5, 2.5, n=1, cq=0xd9dbd9, ramo=2), V_(9.65, .12, 1.5, 2.45, n=2, pf=1, cq=0xdfe1df, ramo=2)], [], sides([J(6, 1.2, 1.4, 1.1, n=2, cq=PR), J(11, 1.2, 1.4, 1.1, n=2, cq=PR)]), [J(4, 1.2, 1.6, 1.1, n=2, fino=1)], suj=.4)

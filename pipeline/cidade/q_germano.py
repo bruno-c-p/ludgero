@@ -138,7 +138,6 @@ def retaining_wall(p):
     for i in range(17): plan(p, 'sebe', b + .7 + i * (L - b - 1.4) / 16, -.36 - .06 * (i % 3), 1.72 + .1 * (i * 2 % 3))
     for i in range(16): plan(p, ('sebe', 'samambaia', 'arb')[i % 3], b + .5 + i * (L - b - 1) / 15, -1.0 - .25 * (i % 3), (1.7, 1.3, 1.0)[i % 3])
     ground_mat(p, 0, L, -5, -.4, 'grama', 0xffffff, .06, 2.5); ground_mat(p, a, b, -5, .0, 'concreto', 0xa1937f, .09, 2.5); seedlings(p, (('jeriva', X(125.2), -2.0, .78), ('jeriva', X(120.2), -1.9, .74), ('jeriva', X(115.8), -2.0, .72)))
-def ball8(p, x, z, s): plan(p, 'ligustro', x, z, s, 1)
 MC = 0xd8d2c4
 def tube_list(p, x0, x1, y0, y1, c=0xcfc4ab, z=-.08, passo=.5):
     n = max(1, round((x1 - x0) / 2.2)); w = (x1 - x0) / n

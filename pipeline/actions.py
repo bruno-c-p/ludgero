@@ -19,8 +19,6 @@ def fk(R,Q,T=T):
     else: P[:,i]=P[:,p]+qr(W[:,p],T[i]);W[:,i]=qm(W[:,p],Q[:,i])
   return P,W
 P0,W0=[x[0] for x in fk(T[:1],Q0[None])]; HQ=P0[1,1]
-def read_clip(name):
-  c=J['cl'][name]; n=c['n']; q=unpack_curve(c['q'],n,NB*3,1/16000).reshape(n,NB,3); w=np.sqrt(np.clip(1-(q**2).sum(-1),0,1)); return np.concatenate([q,w[...,None]],-1),unpack_curve(c['r'],n,3,1/8000),c
 def bvh(f):
   L=open(f).read().split('\n'); names=[];parents=[];offsets=[];channels=[];open_joints=[];ig=False
   for k,l in enumerate(L):
@@ -58,8 +56,6 @@ def retarget(f,start=1,end=None,fps=30,smoothing=0):
   for i in range(23): Q[:,i]=WT[:,i] if PA[i]<0 else qm(qi(WT[:,PA[i]]),WT[:,i])
   m=(P[:,X['LeftUpLeg']]+P[:,X['RightUpLeg']])/2*sc; R=np.zeros((n,3)); p_,_=fk(R,Q); R=m-(p_[:,15]+p_[:,19])/2
   return R[1:],Q[1:]
-def ground_clip(R,Q,pct=2,span=None):
-  P,_=fk(R,Q); y=np.minimum(P[:,18,1]-P0[18,1],P[:,22,1]-P0[22,1]); y=np.minimum(y,np.minimum(P[:,17,1]-P0[17,1],P[:,21,1]-P0[21,1])); R=R.copy(); R[:,1]-=np.percentile(y if span is None else y[span[0]:span[1]],pct); return R
 def face_forward(R,Q,k=0,heading=0.):
   P,_=fk(R[k][None],Q[k][None]); d=P[0,15]-P[0,19]; yaw=np.arctan2(-d[2],d[0])-heading; q=ax(1,-yaw); R=R-[R[k,0],0,R[k,2]]; R=qr(q,R); Q=Q.copy(); Q[:,0]=qm(q,Q[:,0]); return R,Q
 from scipy.ndimage import gaussian_filter1d as smooth

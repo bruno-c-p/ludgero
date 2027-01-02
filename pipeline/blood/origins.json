@@ -23,7 +23,6 @@
     "recompress.py": "only recompresses .bin files that already exist, without changing the content",
     "join_south.mjs": "one-off tool to join two maps (takes three folders on the command line)",
     "join_north.mjs": "joins the pavement recorded for a new strip to the north (takes three folders on the command line): docs/braco-do-norte-corridor.md",
-    "page.mjs": "has not run since b21cf3c9: game/index.html no longer has the old game page, and game/blood/index.html is edited by hand",
     "skin_glsl.mjs": "part of skin.mjs, which imports it",
     "split_skin.mjs": "part of skin.mjs, which imports it",
     "pack_floor.mjs": "part of skin.mjs, which imports it"

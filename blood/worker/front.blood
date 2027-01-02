@@ -1,0 +1,35 @@
+namespace worker
+
+@export("server_answer")
+pub fn server_answer(text: [u8]) needs { Host } {
+    let o = std.bytes.Bytes.new()
+    server.answer(server.Json.read(text), mut o)
+    Host.reply(o)
+}
+
+@export("server_answer_after")
+pub fn server_answer_after(text: [u8]) needs { Host } {
+    let o = std.bytes.Bytes.new()
+    server.answer_after(server.Json.read(text), mut o)
+    Host.reply(o)
+}
+
+@export("server_is_rude")
+pub fn server_is_rude(name: [u8]) -> u32 { if server.is_rude(std.text.from_utf8_lossy(name)) { 1 } else { 0 } }
+
+@export("server_has_valid_environment")
+pub fn server_has_valid_environment(text: [u8]) -> u32 { if server.has_valid_environment(server.Json.read(text), 0) { 1 } else { 0 } }
+
+@export("server_read_visit")
+pub fn server_read_visit(text: [u8]) needs { Host } {
+    let j = server.Json.read(text)
+    let o = std.bytes.Bytes.new()
+    if server.push_visit(j, j.item(0, 0), j.words(j.item(0, 1)), mut o) { Host.reply(o) } else { Host.reply("null") }
+}
+
+@export("server_summarize_visits")
+pub fn server_summarize_visits(text: [u8]) needs { Host } {
+    let o = std.bytes.Bytes.new()
+    server.push_visit_summary(server.Json.read(text), false, mut o)
+    Host.reply(o)
+}

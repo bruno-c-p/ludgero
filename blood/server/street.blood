@@ -1,0 +1,148 @@
+namespace server
+
+const ENTERS: f64 = 430.0
+const EXITS: f64 = 520.0
+const FAR_OWNER: f64 = 180.0
+const SIGHT: f64 = 350.0
+const ACTIVE: f64 = 7000.0
+const LOOK_EVERY: f64 = 400.0
+const LOOK_STEP: f64 = 60.0
+
+pub fn enters(x: f64, z: f64, k: Live) -> bool { flat(x, z, k.x, k.z) < ENTERS }
+
+pub fn Room.reveal(mut r: Room, at: u64, who: u64) {
+    let all = r.live.values_view_mut()
+    all[at].known |= who
+}
+
+pub fn Room.show(mut r: Room, w: u64, list: Vec<u64>, mine: bool) {
+    if list.len() == 0 { return }
+    let me = bit(r.conns[w].i)
+    let from = r.out.text.len()
+    r.out.text.push_str("{\"t\":\"vs\",\"vs\":[")
+    for n in 0..list.len() {
+        if n > 0 { r.out.text.push_byte(',') }
+        r.reveal(list[n], me)
+        let k = r.live.values_view()[list[n]]
+        k.push_with_owner(if mine { 0 } else { k.owner }, mut r.out.text)
+    }
+    r.out.text.push_str("]}")
+    let slot = r.conns[w].slot
+    r.out.send(slot, from)
+}
+
+pub fn Room.hide(mut r: Room, w: u64, ids: Vec<str>) {
+    if ids.len() == 0 { return }
+    let from = r.out.text.len()
+    r.out.text.push_str("{\"t\":\"some\",\"ids\":")
+    push_ids(ids, mut r.out.text)
+    r.out.text.push_byte('}')
+    let slot = r.conns[w].slot
+    r.out.send(slot, from)
+}
+
+pub fn Room.tell_owner(mut r: Room, number: u32, given: Vec<u64>) {
+    for w in 0..r.conns.len() {
+        if !r.conns[w].here() { continue }
+        let me = bit(r.conns[w].i)
+        if r.conns[w].i == number {
+            let fresh: Vec<u64> = []
+            for k in given { if r.alive()[k].known & me == 0 { fresh.push(k) } }
+            r.show(w, fresh, true)
+        }
+        let ids: Vec<str> = []
+        for k in given { if r.alive()[k].known & me != 0 { ids.push(r.alive()[k].id.clone()) } }
+        if ids.len() == 0 { continue }
+        let from = r.out.text.len()
+        r.out.text.push_str("{\"t\":\"dono\",\"i\":")
+        r.out.text.push_u64(number.to_u64())
+        r.out.text.push_str(",\"ids\":")
+        push_ids(ids, mut r.out.text)
+        r.out.text.push_byte('}')
+        let slot = r.conns[w].slot
+        r.out.send(slot, from)
+    }
+}
+
+pub fn Room.look(mut r: Room, k: u64, x: f64, z: f64, now: f64) {
+    if r.conns[k].looked is .Some(l) { if now - l.at < LOOK_EVERY && flat(x, z, l.x, l.z) < LOOK_STEP { return } }
+    r.conns[k].looked = .Some(Look { at: now, x, z })
+    let number = r.conns[k].i
+    let me = bit(number)
+    let comes: Vec<u64> = []
+    let goes: Vec<str> = []
+    let all = r.live.values_view_mut()
+    for n in 0..all.len() {
+        if all[n].owner == number { continue }
+        let d = flat(x, z, all[n].x, all[n].z)
+        let known = all[n].known & me != 0
+        if !known && d < ENTERS { comes.push(n) } else if known && d > EXITS {
+            all[n].known &= std.u64.MAX ^ me
+            goes.push(all[n].id.clone())
+        }
+    }
+    r.show(k, comes, false)
+    r.hide(k, goes)
+}
+
+struct Watcher { i: u32, x: f64, z: f64, given: Vec<u64> }
+
+pub fn Room.review(mut r: Room, left: u32, now: f64) {
+    r.reviewed = now
+    let present = r.present()
+    let watchers: Vec<Watcher> = []
+    for c in r.conns {
+        if !c.here() || now - c.spoke >= ACTIVE { continue }
+        if c.pose is .Some(p) { watchers.push(Watcher { i: c.i, x: p.x, z: p.z, given: [] }) }
+    }
+    let order: Vec<u64> = []
+    let lost: Vec<u64> = []
+    let all = r.live.values_view_mut()
+    for n in 0..all.len() {
+        let o = NONE
+        for w in 0..watchers.len() { if watchers[w].i == all[n].owner { o = w } }
+        if o != NONE && all[n].fixed { continue }
+        let d = if o != NONE { flat(watchers[o].x, watchers[o].z, all[n].x, all[n].z) } else { std.f64.INFINITY }
+        if d < FAR_OWNER { continue }
+        let best = NONE
+        let nearest = std.f64.min(SIGHT, d * 0.6)
+        if !all[n].fixed {
+            for w in 0..watchers.len() {
+                if w == o { continue }
+                let e = flat(watchers[w].x, watchers[w].z, all[n].x, all[n].z)
+                if e < nearest {
+                    nearest = e
+                    best = w
+                }
+            }
+        }
+        if best != NONE {
+            all[n].owner = watchers[best].i
+            all[n].since = now
+            if watchers[best].given.len() == 0 { order.push(best) }
+            watchers[best].given.push(n)
+        } else if present & bit(all[n].owner) == 0 || all[n].owner == left || o == NONE && all[n].fixed { lost.push(n) }
+    }
+    for w in order { r.tell_owner(watchers[w].i, watchers[w].given) }
+    if lost.len() == 0 { return }
+    for w in 0..r.conns.len() {
+        if !r.conns[w].here() { continue }
+        let me = bit(r.conns[w].i)
+        let ids: Vec<str> = []
+        for n in lost { if r.alive()[n].known & me != 0 { ids.push(r.alive()[n].id.clone()) } }
+        r.hide(w, ids)
+    }
+    let ids: Vec<str> = []
+    for n in lost { ids.push(r.alive()[n].id.clone()) }
+    r.forget_live(ids)
+}
+
+pub fn Room.forget_live(mut r: Room, ids: Vec<str>) {
+    if ids.len() == 1 {
+        let _ = r.live.shift_remove(ids[0])
+        return
+    }
+    let gone: Set<str> = Set.new<str>()
+    for id in ids { let _ = gone.insert(id.clone()) }
+    r.live.retain { id, _ => !gone.contains(id) }
+}

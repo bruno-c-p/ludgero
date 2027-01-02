@@ -1,0 +1,366 @@
+namespace server
+
+pub struct Pose {
+    pub x: f64
+    pub z: f64
+    pub hand: u32
+    pub vehicle: str
+    pub seat: u64
+    pub place: str
+    pub rest: str
+    pub mount: str
+}
+
+@derive(Copy)
+pub struct Budget { pub left: f64, pub at: f64 }
+
+@derive(Copy)
+pub struct Rate { pub rate: f64, pub burst: f64 }
+
+pub struct Pace { pub from: u32, pub at: f64, pub behind: bool, pub owed: Set<str> }
+
+pub struct Update { pub head: str, pub tail: str }
+
+@derive(Copy)
+pub struct Look { pub at: f64, pub x: f64, pub z: f64 }
+
+pub struct Conn {
+    pub slot: u32
+    pub i: u32 = 0
+    pub closed: bool = false
+    pub room: str = ""
+    pub name: str = ""
+    pub body: u32 = 0
+    pub pose: Option<Pose> = .None
+    pub key: str = ""
+    pub order: i64 = 0
+    pub away: bool = false
+    pub noticed: f64 = 0.0
+    pub heard: f64 = 0.0
+    pub spoke: f64 = 0.0
+    pub looked: Option<Look> = .None
+    pub messages: Option<Budget> = .None
+    pub travel: Option<Budget> = .None
+    pub jump: Option<Budget> = .None
+    pub hits: Map<str, Budget> = Map.new<str, Budget>()
+    pub missed: bool = false
+    pub paces: Vec<Pace> = []
+    pub latest: Option<Update> = .None
+}
+
+pub struct Car {
+    pub id: str
+    pub first: str
+    pub driving: bool
+    pub claims: bool
+    pub numbers: str
+    pub parts: str
+    pub x: f64
+    pub z: f64
+    pub vx: f64
+    pub vz: f64
+    pub owner: u32 = 0
+    pub driver: u32 = 0
+    pub travel: Option<Budget> = .None
+}
+
+pub struct Live {
+    pub id: str
+    pub row: str
+    pub details: str
+    pub fixed: bool
+    pub x: f64
+    pub z: f64
+    pub owner: u32
+    pub since: f64
+    pub known: u64
+}
+
+pub struct Seen { pub live: Live, pub has_details: bool, pub talks: bool }
+
+@derive(Copy, Eq, Show)
+pub enum Act { Send, Close, Keep, Run, List, Alarm, Timer }
+
+@derive(Copy)
+pub struct Call { pub act: Act, pub slot: u32, pub value: f64, pub from: u64, pub to: u64, pub more: u64 }
+
+pub struct Outbox { pub text: std.bytes.Bytes, pub calls: Vec<Call> }
+
+pub fn Outbox.new() -> Outbox { Outbox { text: std.bytes.Bytes.with_capacity(4096), calls: [] } }
+
+pub fn Outbox.clear(mut o: Outbox) {
+    o.text.clear()
+    o.calls.clear()
+}
+
+pub fn Outbox.call(mut o: Outbox, act: Act, slot: u32, value: f64, from: u64) {
+    let to = o.text.len()
+    o.calls.push(Call { act, slot, value, from, to, more: to })
+}
+
+pub fn Outbox.send(mut o: Outbox, slot: u32, from: u64) { o.call(.Send, slot, 0.0, from) }
+
+pub fn Outbox.close(mut o: Outbox, slot: u32, code: u32, why: str) {
+    let from = o.text.len()
+    o.text.push_str(why)
+    o.call(.Close, slot, code.to_f64(), from)
+}
+
+pub fn Outbox.run(mut o: Outbox, statement: str) -> u64 {
+    o.text.push_str(statement)
+    o.text.len()
+}
+
+pub fn Outbox.with(mut o: Outbox, statement: str, arguments: u64) {
+    let from = arguments - statement.len()
+    let to = o.text.len()
+    o.calls.push(Call { act: .Run, slot: 0, value: 0.0, from, to: arguments, more: to })
+}
+
+pub fn flat(ax: f64, az: f64, bx: f64, bz: f64) -> f64 { std.f64.hypot(ax - bx, az - bz) }
+
+pub fn spend(b: Option<Budget>, r: Rate, cost: f64, now: f64) -> Option<Budget> {
+    let have = match b {
+        .Some(v) => v.left + std.f64.max(0.0, now - v.at) / 1000.0 * r.rate
+        .None => r.burst
+    }
+    let left = have - cost
+    if left < 0.0 { return .None }
+    .Some(Budget { left: std.f64.min(r.burst, left), at: now })
+}
+
+pub fn bit(i: u32) -> u64 { 1u64 << i.to_u64() }
+
+pub fn is_id(s: [u8]) -> bool {
+    if s.len() == 0 || s.len() > 24 { return false }
+    for c in s { if !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_' || c == '-') { return false } }
+    true
+}
+
+pub fn Json.id(j: Json, i: u64) -> Option<str> {
+    if j.kind(i) != .Text { return .None }
+    let s = j.words(i)
+    if is_id(s) { .Some(s) } else { .None }
+}
+
+priv fn owned(move b: std.bytes.Bytes) -> str { std.bytes.Bytes.into_str_lossy(move b) }
+
+pub fn Json.numbers(j: Json, list: u64, first: u64, count: u64, limit: f64) -> Option<str> {
+    if !j.is_list(list) || first + count > j.count(list) { return .None }
+    let out = std.bytes.Bytes.with_capacity(count * 8)
+    let q = j.item(list, first)
+    for k in 0..count {
+        if j.number(q).is_none() { return .None }
+        if k > 0 { out.push_byte(',') }
+        j.push_within(q, limit, mut out)
+        q = j.next(q)
+    }
+    .Some(owned(move out))
+}
+
+pub fn read_pose(j: Json, i: u64) -> Option<Pose> {
+    if !j.is_list(i) || j.count(i) != PLAYER_MOUNT && j.count(i) != PLAYER_MOUNT_YAW + 1 { return .None }
+    let at: Vec<u64> = Vec.with_capacity(16)
+    let q = i + 1
+    for _ in 0..j.count(i) {
+        at.push(q)
+        q = j.next(q)
+    }
+    let pose = NONE
+    for k in 0..POSES.len() { if j.is(at[PLAYER_POSE], POSES[k]) { pose = k } }
+    if pose == NONE { return .None }
+    let .Some(place) = j.numbers(i, PLAYER_X, 3, 1e4) else { return .None }
+    let .Some(yaw) = j.numbers(i, PLAYER_YAW, 1, 1e4) else { return .None }
+    let .Some(motion) = j.numbers(i, PLAYER_SPEED, 3, 1e4) else { return .None }
+    let vehicle = ""
+    if !j.equals(at[PLAYER_VEHICLE], 0.0) {
+        let .Some(id) = j.id(at[PLAYER_VEHICLE]) else { return .None }
+        vehicle = move id
+    }
+    let seat: u64 = 0
+    if vehicle.len() > 0 {
+        let wanted = j.bits(at[PLAYER_SEAT]).to_i32()
+        seat = if wanted < 0 { 0 } else if wanted > 3 { 3 } else { wanted.to_u64() }
+    }
+    let rest = std.bytes.Bytes.with_capacity(48)
+    rest.push_byte(',')
+    rest.push_str(yaw)
+    rest.push_str(",\"")
+    rest.push_str(POSES[pose])
+    rest.push_str("\",")
+    rest.push_str(motion)
+    if vehicle.len() > 0 {
+        rest.push_str(",\"")
+        rest.push_str(vehicle)
+        rest.push_str("\",")
+        rest.push_u64(seat)
+    } else { rest.push_str(",0,0") }
+    let mount = std.bytes.Bytes.new()
+    if at.len() > PLAYER_MOUNT {
+        if j.id(at[PLAYER_MOUNT]) is .Some(id) {
+            if j.numbers(i, PLAYER_MOUNT_X, 4, 1e4) is .Some(where_) {
+                mount.push_str(",\"")
+                mount.push_str(id)
+                mount.push_str("\",")
+                mount.push_str(where_)
+            }
+        }
+    }
+    let x = j.within(at[PLAYER_X], 1e4) ?? 0.0
+    let z = j.within(at[PLAYER_Z], 1e4) ?? 0.0
+    let hand = wrap_u32(j.within(at[PLAYER_HAND], 1e4) ?? 0.0)
+    .Some(Pose { x, z, hand, vehicle: move vehicle, seat, place: move place, rest: owned(move rest), mount: owned(move mount) })
+}
+
+pub fn Pose.push(p: Pose, mut out: std.bytes.Bytes) {
+    out.push_byte('[')
+    out.push_str(p.place)
+    out.push_str(p.rest)
+    out.push_str(p.mount)
+    out.push_byte(']')
+}
+
+pub fn Pose.drives(p: Pose, id: str) -> bool { p.seat == 0 && p.vehicle.len() > 0 && p.vehicle == id }
+
+pub fn read_car(j: Json, i: u64, models: Set<str>, stored: bool) -> Option<Car> {
+    let n = j.count(i)
+    if !j.is_list(i) || !(n == CAR_OWNER || n == CAR_DAMAGE || n == CAR_DAMAGE + 1 || stored && n == CAR_OWNER + 1) { return .None }
+    let at: Vec<u64> = Vec.with_capacity(26)
+    let q = i + 1
+    for _ in 0..n {
+        at.push(q)
+        q = j.next(q)
+    }
+    let .Some(id) = j.id(at[CAR_ID]) else { return .None }
+    if j.kind(at[CAR_MODEL]) != .Text { return .None }
+    let model = j.words(at[CAR_MODEL])
+    if !models.contains(model) { return .None }
+    let .Some(numbers) = j.numbers(i, CAR_X, CAR_OWNER - CAR_X, 1e4) else { return .None }
+    let first = std.bytes.Bytes.with_capacity(48)
+    first.push_str("[\"")
+    first.push_str(id)
+    first.push_str("\",\"")
+    first.push_str(model)
+    first.push_str("\",")
+    if j.kind(at[CAR_COLOR]) == .Null { first.push_str("null") } else { first.push_u64((j.bits(at[CAR_COLOR]) & 0xFFFFFF).to_u64()) }
+    let parts = std.bytes.Bytes.new()
+    if n > CAR_PARTS_B {
+        let damaged = n > CAR_DAMAGE && (stored || j.truthy(at[CAR_DAMAGE]))
+        if stored || damaged || j.truthy(at[CAR_PARTS_A]) || j.truthy(at[CAR_PARTS_B]) {
+            for k in CAR_PARTS_A..(if damaged { CAR_DAMAGE + 1 } else { CAR_DAMAGE }) {
+                parts.push_byte(',')
+                parts.push_u64(j.bits(at[k]).to_u64())
+            }
+        }
+    }
+    let x = j.within(at[CAR_X], 1e4) ?? 0.0
+    let z = j.within(at[CAR_Z], 1e4) ?? 0.0
+    let vx = j.within(at[CAR_VX], 1e4) ?? 0.0
+    let vz = j.within(at[CAR_VZ], 1e4) ?? 0.0
+    let owner = if stored && n > CAR_OWNER { j.bits(at[CAR_OWNER]) } else { 0 }
+    .Some(Car { id: move id, first: owned(move first), driving: j.truthy(at[CAR_DRIVING]), claims: j.truthy(at[CAR_CLAIMS]), numbers: move numbers, parts: owned(move parts), x, z, vx, vz, owner })
+}
+
+priv fn Car.push_as(c: Car, middle: bool, owner: u32, mut out: std.bytes.Bytes) {
+    out.push_str(c.first)
+    out.push_str(if c.driving { ",1,0," } else { ",0,0," })
+    out.push_str(c.numbers)
+    if middle {
+        out.push_byte(',')
+        out.push_u64(owner.to_u64())
+    }
+    out.push_str(c.parts)
+    out.push_byte(']')
+}
+
+pub fn Car.push_update(c: Car, mut out: std.bytes.Bytes) { c.push_as(c.parts.len() > 0, 0, mut out) }
+
+pub fn Car.push_owned(c: Car, mut out: std.bytes.Bytes) { c.push_as(true, c.owner, mut out) }
+
+pub fn Car.halt(mut c: Car) {
+    let out = std.bytes.Bytes.with_capacity(c.numbers.len())
+    let field = CAR_X
+    let from: u64 = 0
+    let s: [u8] = c.numbers
+    for at in 0..s.len() + 1 {
+        if at < s.len() && s[at] != ',' { continue }
+        if field > CAR_X { out.push_byte(',') }
+        if field == CAR_VX || field == CAR_VY || field == CAR_VZ || field == CAR_TURN || field == CAR_ACCEL || field == CAR_TRAVEL { out.push_byte('0') } else { out.push_bytes(s[from..at]) }
+        from = at + 1
+        field += 1
+    }
+    c.numbers = owned(move out)
+    c.vx = 0.0
+    c.vz = 0.0
+    c.driving = false
+    c.driver = 0
+}
+
+const DETAILS_LIMIT: u64 = 700
+
+pub fn read_live(j: Json, i: u64, models: Set<str>) -> Option<Seen> {
+    if !j.is_list(i) || j.count(i) < 2 { return .None }
+    let .Some(id) = j.id(i + 1) else { return .None }
+    let kind = j.next(i + 1)
+    let person = j.is(kind, "p") || j.is(kind, "v")
+    if !person && (j.kind(kind) != .Text || !models.contains(j.words(kind))) { return .None }
+    let end = if person { LIVE_PERSON_DETAILS } else { LIVE_CAR_DETAILS }
+    let n = j.count(i)
+    if n < end || n > end + 1 { return .None }
+    let .Some(numbers) = j.numbers(i, LIVE_CAR_X, end - LIVE_CAR_X, 1e4) else { return .None }
+    let details = ""
+    let fixed = false
+    let talks = false
+    if n > end {
+        let d = j.item(i, end)
+        if !j.is_object(d) { return .None }
+        let text = std.bytes.Bytes.with_capacity(j.raw(d).len())
+        j.push_value(d, mut text)
+        if units(text) > DETAILS_LIMIT { return .None }
+        details = owned(move text)
+        fixed = j.truthy(j.field(d, "f"))
+        talks = j.truthy(j.field(d, "t"))
+    }
+    let row = std.bytes.Bytes.with_capacity(numbers.len() + 40)
+    row.push_str("[\"")
+    row.push_str(id)
+    row.push_str("\",\"")
+    row.push_str(j.words(kind))
+    row.push_str("\",")
+    row.push_str(numbers)
+    let x = j.within(j.item(i, LIVE_CAR_X), 1e4) ?? 0.0
+    let z = j.within(j.item(i, LIVE_CAR_Z), 1e4) ?? 0.0
+    let live = Live { id: move id, row: owned(move row), details: move details, fixed, x, z, owner: 0, since: 0.0, known: 0 }
+    .Some(Seen { live: move live, has_details: n > end, talks })
+}
+
+pub fn push_live(row: str, details: str, mut out: std.bytes.Bytes) {
+    out.push_str(row)
+    if details.len() > 0 {
+        out.push_byte(',')
+        out.push_str(details)
+    }
+    out.push_byte(']')
+}
+
+pub fn Live.push(k: Live, mut out: std.bytes.Bytes) { push_live(k.row, k.details, mut out) }
+
+pub fn Live.push_with_owner(k: Live, owner: u32, mut out: std.bytes.Bytes) {
+    out.push_byte('[')
+    out.push_u64(owner.to_u64())
+    out.push_byte(',')
+    k.push(mut out)
+    out.push_byte(']')
+}
+
+pub fn push_drone(j: Json, i: u64, mut out: std.bytes.Bytes) {
+    if !j.is_list(i) || j.count(i) != 8 { return }
+    let .Some(v) = j.numbers(i, 1, 7, 1e4) else { return }
+    let .Some(state) = j.within(i + 1, 1e4) else { return }
+    if state < 1.0 || state > 4.0 { return }
+    out.push_str(",\"d\":[")
+    out.push_u64(state.to_u64())
+    out.push_byte(',')
+    out.push_str(v)
+    out.push_byte(']')
+}

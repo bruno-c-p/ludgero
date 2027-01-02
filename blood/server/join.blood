@@ -1,0 +1,122 @@
+namespace server
+
+pub fn Room.join(mut r: Room, k: u64, j: Json, now: f64) {
+    if !j.equals(j.field(0, "v"), r.version) {
+        r.refuse(k, "versao", 4001, now)
+        return
+    }
+    let room = r.conns[k].room.clone()
+    let key = clean_words(j.words(j.field(0, "k")), 24)
+    let kept: Option<i64> = .None
+    if key.len() > 0 {
+        let old = NONE
+        for w in 0..r.conns.len() { if old == NONE && w != k && r.conns[w].here() && r.conns[w].key == key { old = w } }
+        if old != NONE {
+            kept = .Some(r.conns[old].order)
+            r.leave(old, now)
+            r.shut(old, 4004, "voltou")
+        }
+    }
+    r.sweep(k, now, true)
+    let others = r.count()
+    if others >= MAX_PLAYERS {
+        r.refuse(k, "cheia", 4002, now)
+        return
+    }
+    if others > 0 && key.len() > 0 && r.listing.banned.contains(key) {
+        r.refuse(k, "tirado", 4005, now)
+        return
+    }
+    if others == 0 && r.cars.len() > 0 { r.reset() }
+    let taken = r.present()
+    let number: u32 = 1
+    while taken & bit(number) != 0 { number += 1 }
+    let near: Option<(f64, f64)> = .None
+    let place = j.field(0, "p")
+    if j.within(j.item(place, 0), 1e4) is .Some(x) { if j.within(j.item(place, 1), 1e4) is .Some(z) { near = .Some((x, z)) } }
+    if near.is_none() {
+        for c in r.conns { if near.is_none() && c.here() { if c.pose is .Some(p) { near = .Some((p.x, p.z)) } } }
+    }
+    let shown: Vec<u64> = []
+    if near is .Some(at) {
+        let all = r.live.values_view_mut()
+        for n in 0..all.len() {
+            if enters(at.0, at.1, all[n]) {
+                all[n].known |= bit(number)
+                shown.push(n)
+            }
+        }
+    }
+    let last: i64 = 0
+    for c in r.conns { if c.here() { last = std.num.max(last, c.order) } }
+    let returned = others > 0 && key.len() > 0 && key == r.listing.creator
+    let name = clean_words(j.words(j.field(0, "n")), 16)
+    if name.len() == 0 || is_rude(name) { name = "Visitante" }
+    let body = j.bits(j.field(0, "a")).to_i32()
+    let slot = r.conns[k].slot
+    let present: Vec<u64> = []
+    for w in 0..r.conns.len() { if r.conns[w].here() { present.push(w) } }
+    let messages = r.conns[k].messages
+    r.conns[k] = Conn { slot, i: number, name: move name, body: if body < 0 { 0 } else if body > 14 { 14 } else { body.to_u32() }, key: key.clone(), order: if returned { 0 } else { kept ?? last + 1 }, messages, heard: r.conns[k].heard }
+    r.keep(k)
+    if others == 0 || r.listing.room.len() == 0 {
+        let open = others == 0 && j.equals(j.field(0, "pub"), 1.0) && !is_rude(room)
+        r.listing = Listing { room: move room, born: now, creator: if others > 0 { "" } else { move key }, open, banned: [] }
+        r.save_listing()
+    }
+    if others == 0 { r.save_world(now, j.within(j.field(0, "h"), 24.0) ?? 19.0, std.f64.max(0.0, j.within(j.field(0, "c"), 1.0) ?? 0.0), wetness(j, j.field(0, "w"))) }
+    let host = r.host()
+    let from = r.out.text.len()
+    r.out.text.push_str("{\"t\":\"ola\",\"i\":")
+    r.out.text.push_u64(number.to_u64())
+    r.out.text.push_str(",\"n\":")
+    push_words(mut r.out.text, r.conns[k].name)
+    r.out.text.push_str(",\"host\":")
+    r.out.text.push_u64(host.to_u64())
+    r.out.text.push_str(if r.listing.open { ",\"pub\":1,\"g\":[" } else { ",\"pub\":0,\"g\":[" })
+    for n in 0..present.len() {
+        if n > 0 { r.out.text.push_byte(',') }
+        r.out.text.push_str("{\"i\":")
+        r.out.text.push_u64(r.conns[present[n]].i.to_u64())
+        r.out.text.push_str(",\"n\":")
+        push_words(mut r.out.text, r.conns[present[n]].name)
+        r.out.text.push_str(",\"a\":")
+        r.out.text.push_u64(r.conns[present[n]].body.to_u64())
+        r.out.text.push_str(",\"p\":")
+        r.conns[present[n]].push_pose(mut r.out.text)
+        r.out.text.push_byte('}')
+    }
+    r.out.text.push_str("],\"c\":[")
+    for n in 0..r.cars.len() {
+        if n > 0 { r.out.text.push_byte(',') }
+        r.cars[n].push_owned(mut r.out.text)
+    }
+    r.out.text.push_str("],\"vs\":[")
+    for n in 0..shown.len() {
+        if n > 0 { r.out.text.push_byte(',') }
+        let q = r.live.values_view()[shown[n]]
+        q.push_with_owner(q.owner, mut r.out.text)
+    }
+    r.out.text.push_str("],\"h\":")
+    push_number(mut r.out.text, r.hour)
+    r.out.text.push_str(",\"ch\":")
+    push_number(mut r.out.text, r.rain)
+    r.out.text.push_str(",\"w\":")
+    push_number(mut r.out.text, r.wet)
+    r.out.text.push_str(",\"ha\":")
+    push_number(mut r.out.text, (now - r.since) / 1000.0)
+    r.out.text.push_byte('}')
+    r.out.send(slot, from)
+    from = r.out.text.len()
+    r.out.text.push_str("{\"t\":\"chega\",\"i\":")
+    r.out.text.push_u64(number.to_u64())
+    r.out.text.push_str(",\"host\":")
+    r.out.text.push_u64(host.to_u64())
+    r.out.text.push_str(",\"n\":")
+    push_words(mut r.out.text, r.conns[k].name)
+    r.out.text.push_str(",\"a\":")
+    r.out.text.push_u64(r.conns[k].body.to_u64())
+    r.out.text.push_byte('}')
+    r.cast(from, k, false)
+    if r.listing.open { r.announce(now) }
+}

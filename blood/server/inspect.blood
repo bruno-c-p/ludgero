@@ -1,0 +1,78 @@
+namespace server
+
+priv fn push_budget(mut o: std.bytes.Bytes, name: str, b: Option<Budget>) {
+    let .Some(v) = b else { return }
+    o.push_str(",\"")
+    o.push_str(name)
+    o.push_str("\":{\"n\":")
+    push_number(mut o, v.left)
+    o.push_str(",\"at\":")
+    push_number(mut o, v.at)
+    o.push_byte('}')
+}
+
+pub fn Room.inspect(r: Room) -> std.bytes.Bytes {
+    let o = std.bytes.Bytes.new()
+    o.push_str("{\"cars\":[")
+    for k in 0..r.cars.len() {
+        if k > 0 { o.push_byte(',') }
+        o.push_str("[\"")
+        o.push_str(r.cars[k].id)
+        o.push_str("\",{\"c\":")
+        r.cars[k].push_update(mut o)
+        o.push_str(",\"dono\":")
+        o.push_u64(r.cars[k].owner.to_u64())
+        o.push_str(",\"mot\":")
+        o.push_u64(r.cars[k].driver.to_u64())
+        o.push_str("}]")
+    }
+    o.push_str("],\"live\":[")
+    let first = true
+    for q in r.alive() {
+        if !first { o.push_byte(',') }
+        first = false
+        o.push_str("[\"")
+        o.push_str(q.id)
+        o.push_str("\",{\"v\":")
+        q.push(mut o)
+        o.push_str(",\"dono\":")
+        o.push_u64(q.owner.to_u64())
+        o.push_str(",\"em\":")
+        push_number(mut o, q.since)
+        o.push_str(",\"sabe\":[")
+        let any = false
+        for i in 1..33u32 {
+            if q.known & bit(i) == 0 { continue }
+            if any { o.push_byte(',') }
+            any = true
+            o.push_u64(i.to_u64())
+        }
+        o.push_str("]}]")
+    }
+    o.push_str("],\"conns\":[")
+    for k in 0..r.conns.len() {
+        if k > 0 { o.push_byte(',') }
+        o.push_str("{\"slot\":")
+        o.push_u64(r.conns[k].slot.to_u64())
+        o.push_str(",\"i\":")
+        o.push_u64((if r.conns[k].here() { r.conns[k].i } else { 0 }).to_u64())
+        push_budget(mut o, "messages", r.conns[k].messages)
+        push_budget(mut o, "travel", r.conns[k].travel)
+        push_budget(mut o, "jump", r.conns[k].jump)
+        o.push_str(",\"hits\":[")
+        let any = false
+        for key in r.conns[k].hits.keys_view() {
+            let .Some(b) = r.conns[k].hits.lookup(key) else { continue }
+            if any { o.push_byte(',') }
+            any = true
+            o.push_byte('[')
+            push_words(mut o, key)
+            o.push_byte(',')
+            push_number(mut o, b.left)
+            o.push_byte(']')
+        }
+        o.push_str("]}")
+    }
+    o.push_str(if r.listing.open { "],\"open\":1}" } else { "],\"open\":0}" })
+    o
+}

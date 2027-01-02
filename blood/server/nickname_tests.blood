@@ -1,0 +1,16 @@
+namespace server
+
+test "swear words are caught through accents, digits, spaces and repeated letters" {
+    for n in ["puta123", "P U T A", "Pütaa", "cu", "filho da puta", "xCARALHOx", "m.e.r.d.a", "viado", "fdp", "C4r4lh0", "ＰＵＴＡ", "arrrrombado"] { assert is_rude(n) }
+}
+
+test "ordinary names pass" {
+    for n in ["Cuca", "Aviador", "Deputado", "Computador", "Temporada", "Nazira", "Curitiba", "Rolando", "Pinto", "Ana 1", "fusca-4821", "São Ludgero", "李", "", "arombado"] { assert !is_rude(n) }
+}
+
+test "a name loses what cannot be seen and is cut to size" {
+    assert clean_words("  Ana\u{7}  Maria com nome muito comprido ", 16) == "Ana Maria com no"
+    assert clean_words("a\u{200b}b\u{202e}c", 16) == "abc"
+    assert clean_words("   ", 16) == ""
+    assert clean_words("abc 🚗🚗", 5) == "abc "
+}

@@ -1,0 +1,229 @@
+namespace server
+
+const MOST_BYTES: f64 = 8192.0
+const NO_STORE: str = "\"Cache-Control\":\"no-store\""
+
+priv fn push_reply(mut out: std.bytes.Bytes, status: u64, body: str, headers: str) {
+    out.push_str("{\"status\":")
+    out.push_u64(status)
+    if body.len() > 0 {
+        out.push_str(",\"body\":")
+        push_words(mut out, body)
+    }
+    out.push_str(",\"headers\":{")
+    out.push_str(headers)
+    out.push_str("}}")
+}
+
+priv fn push_json_reply(mut out: std.bytes.Bytes, status: u64, body: str, more: str) { push_reply(mut out, status, body, "\"Content-Type\":\"application/json\",$NO_STORE$more") }
+
+priv fn push_error(mut out: std.bytes.Bytes, status: u64, name: str) { push_json_reply(mut out, status, "{\"erro\":\"$name\"}", if status == 429 { ",\"Retry-After\":\"60\"" } else { "" }) }
+
+priv fn network_of(ip: str) -> str {
+    let colons: u64 = 0
+    let s: [u8] = ip
+    for at in 0..s.len() {
+        if s[at] != ':' { continue }
+        colons += 1
+        if colons == 4 { return ip[0..at].clone() }
+    }
+    ip.clone()
+}
+
+pub fn is_room_name(s: [u8]) -> bool {
+    if s.len() < 3 || s.len() > 24 { return false }
+    for c in s { if !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-') { return false } }
+    true
+}
+
+pub fn answer(j: Json, mut out: std.bytes.Bytes) {
+    let path = j.words(j.field(0, "path"))
+    if path.starts_with("/telemetria/") {
+        answer_telemetry(j, path, mut out)
+        return
+    }
+    if path == "/salas" {
+        if !j.is(j.field(0, "method"), "GET") {
+            push_reply(mut out, 405, "", "")
+            return
+        }
+        out.push_str("{\"list\":[")
+        push_words(mut out, network_of(j.words(j.field(0, "ip"))))
+        out.push_byte(',')
+        out.push_u64(MAX_PLAYERS)
+        out.push_str("]}")
+        return
+    }
+    if path == "/sala/" {
+        push_reply(mut out, 200, "{\"gtasl\":1}", "\"Content-Type\":\"application/json\"")
+        return
+    }
+    let name = if path.starts_with("/sala/") { path[6..path.len()].clone() } else { "" }
+    if !is_room_name(name) {
+        push_reply(mut out, 404, "Sala inválida", "")
+        return
+    }
+    if !j.is(j.field(0, "upgrade"), "websocket") {
+        push_reply(mut out, 426, "Aqui só entra o jogo", "")
+        return
+    }
+    if j.truthy(j.field(0, "origin")) && !same_site(j) {
+        push_reply(mut out, 403, "Origem não permitida", "")
+        return
+    }
+    out.push_str("{\"room\":\"")
+    out.push_str(name)
+    out.push_str("\"}")
+}
+
+priv fn same_site(j: Json) -> bool { j.kind(j.field(0, "site")) == .Text && j.words(j.field(0, "site")) == j.words(j.field(0, "host")) }
+
+priv fn is_json_type(s: str) -> bool {
+    if !s.starts_with("application/json") { return false }
+    s.len() == 16 || !std.text.is_ascii_alnum(s.byte(16)) && s.byte(16) != '_'
+}
+
+priv fn answer_telemetry(j: Json, path: str, mut out: std.bytes.Bytes) {
+    let events = path == "/telemetria/eventos"
+    let visit = path == "/telemetria/visita"
+    let summary = path == "/telemetria/resumo"
+    if !j.truthy(j.field(0, "keyed")) || !events && !visit && !summary {
+        push_error(mut out, 404, "desligada")
+        return
+    }
+    if summary {
+        if !j.is(j.field(0, "method"), "GET") {
+            push_error(mut out, 405, "metodo")
+            return
+        }
+        if !j.has(0, "authorized") {
+            out.push_str("{\"need\":\"key\"}")
+            return
+        }
+        if !j.truthy(j.field(0, "authorized")) {
+            push_error(mut out, 401, "chave")
+            return
+        }
+        let days = j.field(0, "days")
+        if !j.whole(days, 1.0, DAYS) {
+            push_error(mut out, 400, "dias")
+            return
+        }
+        out.push_str("{\"call\":\"resumo\",\"args\":[")
+        j.push_value(days, mut out)
+        out.push_str("],\"then\":{\"call\":\"resumo\"}}")
+        return
+    }
+    if !j.is(j.field(0, "method"), "POST") {
+        push_error(mut out, 405, "metodo")
+        return
+    }
+    if !same_site(j) {
+        push_error(mut out, 403, "origem")
+        return
+    }
+    if !is_json_type(j.words(j.field(0, "type"))) {
+        push_error(mut out, 415, "formato")
+        return
+    }
+    let length = j.field(0, "length")
+    if !j.has(0, "length") || j.empty(length) {
+        push_error(mut out, 411, "tamanho")
+        return
+    }
+    let size = std.num.parse_f64(j.words(length)) ?? std.f64.INFINITY
+    if !(size <= MOST_BYTES) {
+        push_error(mut out, 413, "tamanho")
+        return
+    }
+    if !j.has(0, "body") {
+        out.push_str("{\"need\":\"body\"}")
+        return
+    }
+    let text = j.words(j.field(0, "body"))
+    let body = Json.read(text)
+    if !body.valid {
+        push_error(mut out, 400, "json")
+        return
+    }
+    if visit {
+        out.push_str("{\"call\":\"keepVisit\",\"args\":[")
+        if !push_visit(body, 0, j.words(j.field(0, "agent")), mut out) {
+            out.clear()
+            push_error(mut out, 400, "visita")
+            return
+        }
+        out.push_str("],\"then\":{\"call\":\"keepVisit\"}}")
+        return
+    }
+    receive(body, mut out)
+}
+
+priv fn receive(b: Json, mut out: std.bytes.Bytes) {
+    let v = b.number(b.field(0, "v")) ?? 0.0
+    let events = b.field(0, "eventos")
+    let sessions = if v == 2.0 { b.field(0, "sessoes") } else { NONE }
+    let received = b.count(events) + b.count(sessions)
+    if v != 1.0 && v != 2.0 || !b.is_list(events) || v == 2.0 && !b.is_list(sessions) || received == 0 || received > MOST_IN_BATCH {
+        push_error(mut out, 400, "lote")
+        return
+    }
+    out.push_str("{\"call\":\"guarda\",\"args\":[[")
+    let good: u64 = 0
+    for k in 0..b.count(events) {
+        let e = b.item(events, k)
+        if !is_valid_event(b, e, v) { continue }
+        if good > 0 { out.push_byte(',') }
+        b.push_value(e, mut out)
+        good += 1
+    }
+    out.push_str("],[")
+    let started: u64 = 0
+    for k in 0..b.count(sessions) {
+        let s = b.item(sessions, k)
+        if !is_valid_session(b, s) { continue }
+        if started > 0 { out.push_byte(',') }
+        b.push_value(s, mut out)
+        started += 1
+    }
+    out.push_str("]],\"then\":{\"call\":\"guarda\",\"events\":")
+    out.push_u64(good)
+    out.push_str(",\"refused\":")
+    out.push_u64(received - good - started)
+    out.push_str("}}")
+    if good + started == 0 {
+        out.clear()
+        push_counts(mut out, 0, 0, received)
+    }
+}
+
+priv fn push_counts(mut out: std.bytes.Bytes, accepted: u64, repeated: u64, refused: u64) { push_json_reply(mut out, 200, "{\"aceitos\":$accepted,\"repetidos\":$repeated,\"recusados\":$refused}", "") }
+
+pub fn answer_after(j: Json, mut out: std.bytes.Bytes) {
+    let call = j.field(0, "call")
+    let result = j.field(0, "result")
+    if j.is(call, "list") {
+        if !j.is_list(result) {
+            push_error(mut out, 429, "muitos")
+            return
+        }
+        let body = std.bytes.Bytes.new()
+        body.push_str("{\"salas\":")
+        j.push_value(result, mut body)
+        body.push_byte('}')
+        push_json_reply(mut out, 200, std.bytes.Bytes.into_str_lossy(move body), "")
+    } else if j.is(call, "keepVisit") {
+        if j.truthy(result) { push_reply(mut out, 204, "", "") } else { push_error(mut out, 429, "muitos") }
+    } else if j.is(call, "guarda") {
+        let .Some(accepted) = j.number(result) else {
+            push_error(mut out, 429, "muitos")
+            return
+        }
+        let events = (j.number(j.field(0, "events")) ?? 0.0).to_u64()
+        push_counts(mut out, accepted.to_u64(), events - accepted.to_u64(), (j.number(j.field(0, "refused")) ?? 0.0).to_u64())
+    } else {
+        let body = std.bytes.Bytes.new()
+        j.push_value(result, mut body)
+        push_json_reply(mut out, 200, std.bytes.Bytes.into_str_lossy(move body), "")
+    }
+}

@@ -1,0 +1,310 @@
+namespace server
+
+const STAGES: [str; 8] = ["start", "page", "compiled", "created", "world", "models", "city", "playable"]
+const PLAYABLE: u64 = 7
+const WEEK: f64 = 604800000.0
+const MOST_SETUPS: u64 = 5
+const MOST_VISIT_GROUPS: u64 = 50
+
+priv fn is_time(j: Json, i: u64) -> bool { j.whole(i, 0.0, WEEK) }
+
+priv fn is_cost(j: Json, i: u64) -> bool { j.empty(i) || j.between(i, 0.0, 60000.0) }
+
+priv fn has_ordered_stages(j: Json, i: u64) -> bool {
+    if j.count(i) != STAGES.len() || !j.is_list(i) || j.empty(i + 1) { return false }
+    let last: f64 = 0.0
+    for k in 0..STAGES.len() {
+        let q = j.item(i, k)
+        if j.empty(q) { continue }
+        if !is_time(j, q) { return false }
+        let t = j.number(q) ?? 0.0
+        if t < last { return false }
+        last = t
+    }
+    true
+}
+
+priv fn is_play(j: Json, i: u64) -> bool {
+    j.is_object(i) && j.count(i) == 13 && j.whole(j.field(i, "q"), 0.0, 2.0) && j.whole(j.field(i, "scale"), 1.0, 100.0) && j.whole(j.field(i, "auto"), 50.0, 100.0) && j.one_number(j.field(i, "limit"), [0.0f64, 30.0, 60.0]) && j.flag(j.field(i, "eased")) && j.flag(j.field(i, "fold"))
+        && j.whole(j.field(i, "seconds"), 0.0, 604800.0) && j.whole(j.field(i, "fps"), 0.0, 1000.0) && j.whole(j.field(i, "low"), 0.0, 1000.0) && is_cost(j, j.field(i, "engine")) && is_cost(j, j.field(i, "js")) && (j.empty(j.field(i, "draws")) || j.whole(j.field(i, "draws"), 0.0, 1e6)) && is_cost(j, j.field(i, "gpu"))
+}
+
+priv fn is_visit(j: Json, i: u64) -> bool {
+    if !j.is_object(i) || j.count(i) != 16 { return false }
+    let freezes = j.field(i, "freezes")
+    if !j.empty(freezes) {
+        if !j.is_list(freezes) || j.count(freezes) != 4 { return false }
+        for k in 0..4u64 { if !is_time(j, j.item(freezes, k)) { return false } }
+    }
+    j.equals(j.field(i, "v"), 1.0) && j.hex(j.field(i, "id"), 32) && is_time(j, j.field(i, "ms")) && j.build(j.field(i, "versao")) && j.flag(j.field(i, "touch")) && j.flag(j.field(i, "installed")) && (j.empty(j.field(i, "gpu")) || is_gpu(j, j.field(i, "gpu"))) && (j.empty(j.field(i, "model")) || j.lettered(j.field(i, "model"), 32, true))
+        && (j.empty(j.field(i, "memory")) || j.one_number(j.field(i, "memory"), [0.25f64, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 32.0])) && has_ordered_stages(j, j.field(i, "stages")) && is_time(j, j.field(i, "away")) && j.flag(j.field(i, "frozen")) && j.whole(j.field(i, "lost"), 0.0, 2.0) && j.flag(j.field(i, "late"))
+        && (j.empty(j.field(i, "play")) || is_play(j, j.field(i, "play")))
+}
+
+pub fn push_visit(j: Json, i: u64, agent: str, mut out: std.bytes.Bytes) -> bool {
+    if !is_visit(j, i) { return false }
+    out.push_str("{\"id\":")
+    j.push_value(j.field(i, "id"), mut out)
+    out.push_str(",\"ms\":")
+    j.push_value(j.field(i, "ms"), mut out)
+    out.push_str(",\"data\":{")
+    let q = i + 1
+    for _ in 0..j.count(i) {
+        if !j.one_of(q, ["v", "id", "ms", "touch", "installed"]) {
+            j.push_value(q, mut out)
+            out.push_byte(':')
+            j.push_value(q + 1, mut out)
+            out.push_byte(',')
+        }
+        q = j.next(q + 1)
+    }
+    let ms = j.number(j.field(i, "ms")) ?? 0.0
+    out.push_str("\"sec\":")
+    push_number(mut out, std.f64.floor(ms / 1000.0 + 0.5))
+    out.push_str(",\"navegador\":\"")
+    out.push_str(if j.equals(j.field(i, "installed"), 1.0) { "safari" } else { browser_of(agent) })
+    out.push_str("\",\"sistema\":\"")
+    out.push_str(system_of(agent, j.equals(j.field(i, "touch"), 1.0)))
+    out.push_str("\"}}")
+    true
+}
+
+struct Play { setup: str, fps: Option<f64>, low: Option<f64>, costs: Vec<Option<f64>> }
+
+struct Visit { browser: str, system: str, gpu: Option<str>, model: Option<str>, memory: Option<str>, stages: Vec<Option<f64>>, away: bool, frozen: bool, freezes: Vec<f64>, lost: bool, late: bool, seconds: Option<f64>, play: Option<Play> }
+
+priv fn text_or_none(j: Json, i: u64) -> Option<str> {
+    if i == NONE || j.empty(i) { return .None }
+    if j.kind(i) == .Text { return .Some(j.words(i)) }
+    let out = std.bytes.Bytes.new()
+    j.push_value(i, mut out)
+    .Some(std.bytes.Bytes.into_str_lossy(move out))
+}
+
+const COSTS: [str; 4] = ["engine", "js", "draws", "gpu"]
+const SETUP: [str; 6] = ["q", "scale", "auto", "limit", "eased", "fold"]
+
+priv fn read_visit(j: Json, i: u64) -> Visit {
+    let stages: Vec<Option<f64>> = []
+    for k in 0..STAGES.len() { stages.push(j.number(j.item(j.field(i, "stages"), k))) }
+    let freezes: Vec<f64> = []
+    let f = j.field(i, "freezes")
+    for k in 0..j.count(f) { freezes.push(j.number(j.item(f, k)) ?? 0.0) }
+    let play: Option<Play> = .None
+    let p = j.field(i, "play")
+    if j.is_object(p) {
+        let setup = std.bytes.Bytes.new()
+        for name in SETUP {
+            if !setup.is_empty() { setup.push_byte(',') }
+            setup.push_byte('"')
+            setup.push_str(name)
+            setup.push_str("\":")
+            j.push_value(j.field(p, name), mut setup)
+        }
+        let costs: Vec<Option<f64>> = []
+        for name in COSTS { costs.push(j.number(j.field(p, name))) }
+        play = .Some(Play { setup: std.bytes.Bytes.into_str_lossy(move setup), fps: j.number(j.field(p, "fps")), low: j.number(j.field(p, "low")), costs })
+    }
+    Visit {
+        browser: j.words(j.field(i, "navegador")), system: j.words(j.field(i, "sistema")), gpu: text_or_none(j, j.field(i, "gpu")), model: text_or_none(j, j.field(i, "model")), memory: text_or_none(j, j.field(i, "memory")), stages
+        away: (j.number(j.field(i, "away")) ?? 0.0) >= 1000.0, frozen: j.truthy(j.field(i, "frozen")), freezes, lost: j.equals(j.field(i, "lost"), 2.0), late: j.truthy(j.field(i, "late")), seconds: j.number(j.field(i, "sec")), play
+    }
+}
+
+struct Tally { key: str, members: Vec<u64> }
+
+priv fn Tally.add(mut all: Vec<Tally>, key: str, member: u64) {
+    for k in 0..all.len() {
+        if all[k].key == key {
+            all[k].members.push(member)
+            return
+        }
+    }
+    all.push(Tally { key: key.clone(), members: [member] })
+}
+
+priv fn by_size(mut all: Vec<Tally>) { all.sort_by { a, b => b.members.len().cmp(a.members.len()) } }
+
+priv fn last_stage(v: Visit) -> u64 {
+    let last: u64 = 0
+    for k in 0..STAGES.len() { if v.stages[k].is_some() { last = k } }
+    last
+}
+
+priv fn spent(v: Visit, k: u64) -> Option<f64> {
+    let .Some(t) = v.stages[k] else { return .None }
+    let before: f64 = 0.0
+    for q in 0..k { if v.stages[q] is .Some(b) { before = b } }
+    .Some(t - before)
+}
+
+priv fn in_seconds(ms: Option<f64>) -> Option<f64> {
+    let .Some(v) = ms else { return .None }
+    .Some(std.f64.floor(v / 100.0 + 0.5) / 10.0)
+}
+
+priv fn largest(values: Vec<f64>) -> Option<f64> {
+    if values.len() == 0 { return .None }
+    let most = values[0]
+    for v in values { most = std.f64.max(most, v) }
+    .Some(most)
+}
+
+priv fn push_named(mut out: std.bytes.Bytes, name: str, v: Option<f64>) {
+    out.push_str(name)
+    push_maybe(mut out, v)
+}
+
+priv fn push_count(mut out: std.bytes.Bytes, name: str, n: u64) {
+    out.push_str(name)
+    out.push_u64(n)
+}
+
+priv fn push_tally(mut out: std.bytes.Bytes, mut all: Vec<Tally>) {
+    by_size(mut all)
+    out.push_byte('{')
+    for k in 0..all.len() {
+        if k > 0 { out.push_byte(',') }
+        push_words(mut out, all[k].key)
+        out.push_byte(':')
+        out.push_u64(all[k].members.len())
+    }
+    out.push_byte('}')
+}
+
+priv fn push_freezing(mut out: std.bytes.Bytes, visits: Vec<Visit>, members: Vec<u64>, k: u64) {
+    let counts: Vec<f64> = []
+    let longest: Vec<f64> = [0.0f64]
+    for m in members {
+        if visits[m].freezes.len() < 4 || visits[m].freezes[k] == 0.0 { continue }
+        counts.push(visits[m].freezes[k])
+        longest.push(visits[m].freezes[k + 1])
+    }
+    push_count(mut out, "{\"visits\":", counts.len())
+    push_named(mut out, ",\"count\":", median(counts))
+    push_named(mut out, ",\"longest\":", in_seconds(largest(longest)))
+    out.push_byte('}')
+}
+
+priv fn push_group(mut out: std.bytes.Bytes, visits: Vec<Visit>, members: Vec<u64>) {
+    let first = members[0]
+    let ready: Vec<f64> = []
+    let stopped: Vec<Tally> = []
+    let setups: Vec<Tally> = []
+    let memory: Vec<Tally> = []
+    let models: Vec<Tally> = []
+    let away: u64 = 0
+    let watched: u64 = 0
+    let frozen: u64 = 0
+    let late: u64 = 0
+    let lost: u64 = 0
+    for m in members {
+        if visits[m].stages[PLAYABLE] is .Some(t) { ready.push(t) } else { Tally.add(mut stopped, STAGES[last_stage(visits[m])], m) }
+        if visits[m].play is .Some(p) { Tally.add(mut setups, p.setup, m) }
+        if visits[m].memory is .Some(s) { Tally.add(mut memory, s, m) }
+        if visits[m].model is .Some(s) { Tally.add(mut models, s, m) }
+        if visits[m].away { away += 1 }
+        if visits[m].freezes.len() == 4 { watched += 1 }
+        if visits[m].frozen { frozen += 1 }
+        if visits[m].late { late += 1 }
+        if visits[m].lost { lost += 1 }
+    }
+    out.push_str("{\"navegador\":")
+    push_words(mut out, visits[first].browser)
+    out.push_str(",\"sistema\":")
+    push_words(mut out, visits[first].system)
+    out.push_str(",\"gpu\":")
+    if visits[first].gpu is .Some(g) { push_words(mut out, g) } else { out.push_str("\"unknown\"") }
+    push_count(mut out, ",\"visits\":", members.len())
+    push_count(mut out, ",\"playable\":", ready.len())
+    push_count(mut out, ",\"away\":", away)
+    if ready.len() > 0 {
+        push_named(mut out, ",\"load\":{\"median\":", in_seconds(median(ready)))
+        push_named(mut out, ",\"worst\":", in_seconds(largest(ready)))
+        out.push_byte('}')
+    } else { out.push_str(",\"load\":null") }
+    out.push_str(",\"stages\":{")
+    let any = false
+    for k in 0..STAGES.len() {
+        let times: Vec<f64> = []
+        for m in members { if spent(visits[m], k) is .Some(t) { times.push(t) } }
+        if times.len() == 0 { continue }
+        if any { out.push_byte(',') }
+        any = true
+        push_words(mut out, STAGES[k])
+        push_count(mut out, ":{\"visits\":", times.len())
+        push_named(mut out, ",\"median\":", in_seconds(median(times)))
+        push_named(mut out, ",\"worst\":", in_seconds(largest(times)))
+        out.push_byte('}')
+    }
+    out.push_str("},\"stopped\":{")
+    by_size(mut stopped)
+    for k in 0..stopped.len() {
+        if k > 0 { out.push_byte(',') }
+        let after: Vec<f64> = []
+        for m in stopped[k].members { if visits[m].seconds is .Some(s) { after.push(s) } }
+        push_words(mut out, stopped[k].key)
+        push_count(mut out, ":{\"visits\":", stopped[k].members.len())
+        push_named(mut out, ",\"after\":", median(after))
+        out.push_byte('}')
+    }
+    out.push_str("},\"play\":[")
+    by_size(mut setups)
+    for k in 0..std.num.min(setups.len(), MOST_SETUPS) {
+        if k > 0 { out.push_byte(',') }
+        let rates: Vec<Vec<f64>> = [[], [], [], [], [], []]
+        for m in setups[k].members {
+            if visits[m].play is .Some(p) {
+                if p.fps is .Some(v) { rates[0].push(v) }
+                if p.low is .Some(v) { rates[1].push(v) }
+                for c in 0..COSTS.len() { if p.costs[c] is .Some(v) { rates[2 + c].push(v) } }
+            }
+        }
+        out.push_byte('{')
+        out.push_str(setups[k].key)
+        push_count(mut out, ",\"visits\":", setups[k].members.len())
+        push_named(mut out, ",\"fps\":", median(rates[0]))
+        push_named(mut out, ",\"low\":", median(rates[1]))
+        for c in 0..COSTS.len() {
+            out.push_str(",\"")
+            out.push_str(COSTS[c])
+            push_named(mut out, "\":", median(rates[2 + c]))
+        }
+        out.push_byte('}')
+    }
+    push_count(mut out, "],\"freezes\":{\"watched\":", watched)
+    out.push_str(",\"loading\":")
+    push_freezing(mut out, visits, members, 0)
+    out.push_str(",\"playing\":")
+    push_freezing(mut out, visits, members, 2)
+    push_count(mut out, ",\"frozenAtLast\":", frozen)
+    push_count(mut out, "},\"late\":", late)
+    push_count(mut out, ",\"contextLost\":", lost)
+    out.push_str(",\"memory\":")
+    push_tally(mut out, mut memory)
+    out.push_str(",\"models\":")
+    push_tally(mut out, mut models)
+    out.push_byte('}')
+}
+
+pub fn push_visit_summary(rows: Json, stored: bool, mut out: std.bytes.Bytes) {
+    let visits: Vec<Visit> = []
+    let groups: Vec<Tally> = []
+    let q = rows.item(0, 0)
+    for n in 0..rows.count(0) {
+        if stored {
+            let text = rows.words(rows.field(q, "data"))
+            visits.push(read_visit(Json.read(text), 0))
+        } else { visits.push(read_visit(rows, q)) }
+        q = rows.next(q)
+        let gpu = if visits[n].gpu is .Some(g) { g.clone() } else { "" }
+        Tally.add(mut groups, "${visits[n].browser},${visits[n].system},$gpu", n)
+    }
+    by_size(mut groups)
+    out.push_byte('[')
+    for k in 0..std.num.min(groups.len(), MOST_VISIT_GROUPS) {
+        if k > 0 { out.push_byte(',') }
+        push_group(mut out, visits, groups[k].members)
+    }
+    out.push_byte(']')
+}

@@ -1,0 +1,42 @@
+namespace server
+
+pub fn Json.whole(j: Json, i: u64, low: f64, high: f64) -> bool {
+    let .Some(v) = j.number(i) else { return false }
+    v == std.f64.trunc(v) && v >= low && v <= high
+}
+
+pub fn Json.between(j: Json, i: u64, low: f64, high: f64) -> bool { if j.number(i) is .Some(v) { v >= low && v <= high } else { false } }
+
+pub fn Json.empty(j: Json, i: u64) -> bool { j.kind(i) == .Null }
+
+pub fn Json.one_of(j: Json, i: u64, names: [str]) -> bool {
+    for n in names { if j.is(i, n) { return true } }
+    false
+}
+
+pub fn Json.one_number(j: Json, i: u64, values: [f64]) -> bool {
+    for v in values { if j.equals(i, v) { return true } }
+    false
+}
+
+pub fn Json.flag(j: Json, i: u64) -> bool { j.one_number(i, [0.0f64, 1.0]) }
+
+pub fn Json.hex(j: Json, i: u64, size: u64) -> bool {
+    if j.kind(i) != .Text { return false }
+    let s = j.words(i)
+    if s.len() != size { return false }
+    let bytes: [u8] = s
+    for c in bytes { if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f') { return false } }
+    true
+}
+
+pub fn Json.build(j: Json, i: u64) -> bool { j.is(i, "") || j.hex(i, 12) }
+
+pub fn Json.lettered(j: Json, i: u64, longest: u64, wide: bool) -> bool {
+    if j.kind(i) != .Text { return false }
+    let s = j.words(i)
+    if s.len() == 0 || s.len() > longest { return false }
+    let bytes: [u8] = s
+    for c in bytes { if !(c >= 'a' && c <= 'z' || wide && (c == ' ' || c >= '0' && c <= '9')) { return false } }
+    true
+}

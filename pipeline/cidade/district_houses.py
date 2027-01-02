@@ -232,7 +232,6 @@ def house_v(p, l, c, i=0, fundo=0):
     p.M = M0
 def letreiro(p, e, x0, x1, y, z, h=.75):
     t = e['letreiro']; s = t['t']; w = min(x1 - x0 - .4, max(2.4, len(s) * .3)); m = (x0 + x1) / 2; p.mat('liso', t['f']); p.cx(m - w / 2, m + w / 2, y - h / 2, y + h / 2, z, z + .1, 0, 't'); a = min(.36, (w - .4) / max(1, len(s)) * 1.45); texto(p, s, m, y - a * .4, a, z + .1, t['l'], larg=min(w - .3, a * .72 * len(s)))
-def bands_l(p, W, D, y, c, e=.05, h=.16): p.mat('reboco', c, 3); p.cx(-e, W + e, y - h / 2, y + h / 2, -D - e, e, 0, '')
 def faixa(p, a, b, y0, y1, vs, cor, z=.015):
     p.mat('reboco', cor, 5)
     with near(): [qd(p, *q, z) for q in panels(a, b, y0, y1, [v for v in vs if v['x'] < b and v['x'] + v['w'] > a])]

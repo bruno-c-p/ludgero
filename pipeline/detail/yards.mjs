@@ -2,7 +2,6 @@ import { heightAt, surfaceAt, roadNear, roadEdge, slopeAt, solidWithin, propWith
 import { Frame, row, paint, dice, hash, CONCRETE, WOOD, PLAIN } from './mesh.mjs'; import { PROPS, EARTHS, hedge, silo } from './props.mjs'; import { isBody, doors } from './faces.mjs';
 
 const LIFT = .05, EDGE_GREEN = paint(0x5a5a40), DIRT = [CONCRETE, 0, 9, 99], TRACK = [CONCRETE, 0, 9, 80], HALF = 1.3, CAR = 1.5, STEP = 1, FARTHEST = 95, STEEPEST = .42, POST = 2.9, P = row(PLAIN);
-export const BODIED = /^(casa|galpao|rancho|aviario|miudo|aberto|fundos)/;
 const open = s => s === GRASS || s === YARD || s === 8;
 const boundsOf = bodies => [Math.min(...bodies.map(s => s[0])), Math.max(...bodies.map(s => s[1])), Math.min(...bodies.map(s => s[2])), Math.max(...bodies.map(s => s[3]))];
 

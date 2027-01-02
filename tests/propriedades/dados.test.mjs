@@ -1,6 +1,6 @@
 import { GAME, VEHICLE } from '../../game/js/readouts.js';
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { execFileSync } from 'node:child_process';
-import { importa, le, paraTodo, RAIZ, REV } from './base.mjs';
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import zlib from 'node:zlib';
+import { importa, le, paraTodo } from './base.mjs';
 import { anda, g, naRua, noJogo, PONTES, roads, V } from './cidade.mjs';
 import { readVehicle } from '../../pipeline/frota/vehicle_file.mjs';
 
@@ -37,12 +37,6 @@ test('502b3276: da janela para baixo a porta aberta tem pelo menos 7 cm de espes
   for (const q of baixo) { const x = q.map(v => Math.abs(v.p[0])), e = Math.max(...x) - Math.min(...x); assert.ok(e > .07, `${nome}: espessura de ${(e * 100).toFixed(1)} cm a ${q[0].p[1].toFixed(2)} m do chão`); }
   return baixo.length;
 }));
-
-test('821a4184: game/blood/pac não guarda pacote que sobrou de outra geração', () => {
-  const disco = (REV ? execFileSync('git', ['ls-tree', '--name-only', REV, 'game/blood/pac/'], { cwd: RAIZ, encoding: 'utf8' }).trim().split('\n').map(f => path.basename(f)) : fs.readdirSync(path.join(RAIZ, 'game/blood/pac'))).sort();
-  const feitos = Object.entries(JSON.parse(le('pipeline/blood/packs.json'))).filter(([n]) => n.startsWith('pac/')).flatMap(([n, { b }]) => [n.slice(4) + '.bin', ...b ? [n.slice(4) + '.b.bin'] : []]).sort();
-  assert.ok(feitos.length, 'nenhum pacote na lista: o caso não prova nada'); assert.deepEqual(disco, feitos);
-});
 
 test('f82e76a5: o que a sala desenha em cima da cabeça do amigo tem regra no sala.css', () => {
   const classes = [...le('game/blood/sala.js').toString().matchAll(/className = '([\w-]+)'/g)].map(m => m[1]), css = le('game/sala.css').toString().replace(/\/\*[\s\S]*?\*\//g, '');

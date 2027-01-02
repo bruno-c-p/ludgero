@@ -1,8 +1,6 @@
 from district_pieces import *
 from q_joseeing import walk, block3, globe, cypress
 houses.telha, houses.ridge = telha, ridge
-def face_(p, w, y0, y1, c, F=(), z=0, mt='reboco'):
-    with p.at(mv(0, 0, z)): par(p, w, y0, y1, c, F, mt)
 def nome(p, s, x, y, h, z, c, larg):
     with near(): texto(p, s, x, y, h, z, c, larg=larg, grosso=.012)
 def plank(p, x0, x1, y0, y1, z0, z1, c=0x8a6242, t=''): p.mat('madeira', c); p.cx(x0, x1, y0, y1, z0, z1, 0, t)

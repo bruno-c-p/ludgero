@@ -321,7 +321,6 @@ def wall_white2(p):
     ground_mat(p, 0, a, -12.5, -.05, 'grama', 0xe6decb, .05, 3); ground_mat(p, a, b + .1, -13, .1, 'ladrilho', 0xb7b0a4, .06, 3); ground_mat(p, c - .1, d, -18, -.05, 'concreto', 0x9e998d, .05, 3); ground_mat(p, d, L, -14, -.05, 'grama', 0xe6decb, .05, 3)
     with p.lado('d', 0, c - .1, -14, 0): p.mat('caiado', 0xdedcd5); p.cx(1.2, 13.5, -.5, .85, -.12, .0, 0, 'b'); solid(p, 1.2, 13.5, -.12, 0, -1, .85)
     for t, x, z, s in (('vasobuxo', 1.6, -2.4, 1.2), ('hortrosa', c + .5, -2.6, 1.1), ('ligustro', c + .4, -4.4, .5), ('pin', L - .7, -1.7, .36), ('buxinho', L - 1.4, -1.2, .8), ('azaleia', d + .8, -1.0, 1.0)): plan(p, t, x, z, s, t == 'pin')
-def backs_orange(p): L, D = p.L, p.D; c = 0xddd2bf; w = lambda W: sides([J(k, 1, 1.5, 1.2, n=2, cq=BR) for k in np.arange(1.6, W - 2, 4.4)]); main_body(p, 0, L, -D, 0, 3.0, c, w(L), w(D), w(D), w(L)); four_slopes(p, 0, L, -D, 0, 3.0, 2.1, .7, 0xa06a54); solid(p, 0, L, -D, 0, -1, 3)
 P('subestacao', 'e', 7.4, 24.9, 6.7, 14, substation, cola=1); P('telheiro', 'e', 17.8, 24.6, 13.5, 9, shelter); P('galpao branco', 'e', 25.0, 50.4, 6.75, 21.5, shed_white); P('anexo galpao', 'e', 31, 38, 28.6, 13, annex_shed)
 P('casa 1', 'e', 52.6, 61.6, 12.0, 15, house1); P('carport', 'e', 62.2, 67.0, 13.2, 8, carport); P('frente 1', 'e', 50.8, 67.2, 7.75, 4.3, front1, cola=1)
 P('casa 2', 'e', 71.6, 80.2, 12.4, 13.5, house2); P('frente 2', 'e', 67.5, 80.2, 8.3, 4, front2, cola=1); P('fundos 2', 'e', 65, 78.6, 28.4, 11, backs2)

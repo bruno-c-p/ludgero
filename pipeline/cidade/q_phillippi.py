@@ -37,15 +37,6 @@ def crown(p, x, y, z, r, cor=0x4b5f38, skip_list=1, n=17, m=11): p.piece(('copa'
 def crown_(p, x, y, z, r, cor, skip_list, n, m):
     g = np.random.default_rng(skip_list); a = g.random((n, m)) * .22 + .86; a[-1] = a[0]; t = np.linspace(.02, math.pi - .02, m); f = np.linspace(0, 2 * math.pi, n); a[:, 0] = a[:, -1] = .95
     A = np.array([[(x + r * a[i, j] * math.sin(q) * math.cos(b), y - r * a[i, j] * math.cos(q), z - r * a[i, j] * math.sin(q) * math.sin(b)) for j, q in enumerate(t)] for i, b in enumerate(f)]); p.mat('grama', cor); p.strip_of(A, f * r, t * r); p.mat('madeira', 0x6a5847); p.tube([(x, -.4, z), (x + .04, y - r * .7, z)], .07, 7)
-def chain_link(p, pts, h, c=0x5f6d62):
-    for (xa, za), (xb, zb) in zip(pts, pts[1:]):
-        W = math.dist((xa, za), (xb, zb)); n = max(1, round(W / 3)); w = W / n
-        def f():
-            p.mat('zinco', c); p.cx(-.03, .03, -.3, h, -.03, .03, 0, 'b'); [p.cx(0, w, y - .018, y + .018, -.018, .018, 0, 'ed') for y in (.12, h - .04)]
-            for q in np.arange(.3, w, .3): p.quad((q - .006, .1, .0), (q + .006, .1, .0), (q + .006, h, .0), (q - .006, h, .0)); p.quad((q + .006, .1, .0), (q - .006, .1, .0), (q - .006, h, .0), (q + .006, h, .0))
-            for y in np.arange(.5, h - .1, .4): p.quad((0, y - .006, 0), (w, y - .006, 0), (w, y + .006, 0), (0, y + .006, 0)); p.quad((w, y - .006, 0), (0, y - .006, 0), (0, y + .006, 0), (w, y + .006, 0))
-        r = math.atan2(-(zb - za), xb - xa); c_, s_ = math.cos(r), math.sin(r); M = np.array([[c_, 0, s_, 0], [0, 1, 0, 0], [-s_, 0, c_, 0], [0, 0, 0, 1.]])
-        for i in range(n): p.piece(('alam', round(w, 3), h), xa + (xb - xa) * i / n, 0, za + (zb - za) * i / n, f, M)
 def bench(p, x, z, r=0):
     def f(): p.mat('concreto', 0xb7b2a6); p.cx(-.8, .8, .4, .48, -.22, .22, 0, ''); [p.cx(q - .08, q + .08, -.2, .4, -.17, .17, 0, 'bc') for q in (-.55, .55)]
     p.piece(('banco',), x, 0, z, f, mv(0, 0, 0, r))

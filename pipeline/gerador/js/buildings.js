@@ -1,7 +1,7 @@
 import { THREE, U, clamp, lerp, sstep, hash2, rng, pick, std, Geo, GeoG, hex, canvasTex, pbrTex, fbm, voronoi, dataTex } from './core.js';
 import { W, H, surf, addSolid, collide, along, mask } from './world.js';
 import * as F from './facade.js';
-export const SIGNS = F.SHOP_SIGNS.map(l => l.nome), IND = F.INDUSTRIES;
+export const IND = F.INDUSTRIES;
 const WALLC = [0xf6f5f1, 0xfaf8f2, 0xf4f4f2, 0xf1ece0, 0xf5f3ee, 0xeeeae0, 0xe9e2d2, 0xe6ddd0, 0xdfe4e6, 0xdedede, 0xd8d2c4, 0xd9cfc0, 0xd2dbe0, 0xc9ccc9, 0xb9bfc0, 0xa9b4b8, 0xc9b49a, 0xe0cfae, 0xefe0b8, 0xe8c9a8, 0xd9b59c, 0xc7d0c2, 0xaab49c, 0xb7c6cf, 0x9c5a44, 0x8f9a86];
 import { centroTem } from './downtown.js'; import { blockHas } from './blocks.js'; import { isRare } from './slice.js';
 import { REFLEXO } from './shop_window.js';
@@ -283,4 +283,3 @@ function wireMat() { const m = new THREE.LineBasicMaterial({ color: 0x0a0a0b, tr
 export function lampMap() { const n = 2048, S = 4600, x0 = -2600, z0 = -1700, k = n / S, f = new Float32Array(n * n * 2); const R = 21; for (const [x, y, z] of W.lamps) { const cx = (x - x0) * k, cz = (z - z0) * k, r = R * k; for (let j = Math.floor(cz - r); j <= cz + r; j++) for (let i = Math.floor(cx - r); i <= cx + r; i++) { if (i < 0 || j < 0 || i >= n || j >= n) continue; const d = Math.sqrt((i - cx) * (i - cx) + (j - cz) * (j - cz)) / r; if (d < 1) { const q = (j * n + i) * 2; f[q] += (1 - d) ** 2 * (1 - d * .3); } } }
   const h = new Uint16Array(n * n * 2); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = (j * n + i) * 2; if (f[q]) h[q] = THREE.DataUtils.toHalfFloat(Math.min(1, f[q])); h[q + 1] = THREE.DataUtils.toHalfFloat(H(x0 + i / k, z0 + j / k) / 500); }
   U.uLamp.value = dataTex(h, n, n, { format: THREE.RGFormat, type: THREE.HalfFloatType, skipMips: 1, clamp: 1 }); U.uLamp.value.userData.espera = 2; U.uLampB.value.set(x0, z0, S, 0); }
-export function finishCity(scene, mat) { W.cityTiles = []; for (const [, G] of W.tilesMap || []) ; return mat; }

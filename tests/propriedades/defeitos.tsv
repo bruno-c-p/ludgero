@@ -9,9 +9,9 @@ c4f370c7	propriedade	cows.test.mjs	com o commit anterior	Vaca tem corpo, e ningu
 db2b01ee	sem propriedade	custo na placa: programas de sombreado e do quadro movido, só o relógio do aparelho mostra		Carro inteiro sem a conta do amassado, e só o programa completo descarta ponto
 5c5bb713	propriedade	quadro.test.mjs	tirando o conserto do código de hoje	Tira as travadas de quem anda depressa: sombra em pedaços e chunk novo só no pedaço dele
 4c415c2f	propriedade	quadro.test.mjs	tirando o conserto do código de hoje	Quadro movido sem poste em dobro nem risco de sombra a 65 km/h, e preparo dividido
-c48667e0	modelo	varredura.test.mjs: página de protocolo antigo não entra na sala (3a79c189)		Junta refs/tmp/ritmo no lote
+c48667e0	modelo	sobras.test.mjs: página de versão antiga é recusada com aviso (10090540)		Junta refs/tmp/ritmo no lote
 10090540	propriedade	sobras.test.mjs	com o commit anterior ou tirando o conserto	Junta o PR 291 (mapa maior e Morro da Cruz) e separa a sala do mapa antigo no lote
-3a79c189	propriedade	varredura.test.mjs	com o commit anterior ou tirando o conserto	Junta o lote 80e33e2b
+3a79c189	modelo	sobras.test.mjs: página de versão antiga é recusada com aviso (10090540)		Junta o lote 80e33e2b
 80e33e2b	propriedade	sobras.test.mjs	com o commit anterior ou tirando o conserto	Junta o PR 289 (celular lento mais liso) e separa a sala das páginas sem caminhões no lote
 a12f9b27	sem propriedade	o lugar errado também é alto de morro: só a coordenada certa diria, e ela é o próprio dado		Mapa 2 km maior para o sul e Morro da Cruz no lugar certo
 3db907d9	propriedade	arquivos.test.mjs	com 3db907d9^	Conserta a parada ao passar por vizinhança com um bloco só
@@ -40,7 +40,7 @@ e1ea90d9	propriedade	camera.test.mjs	tirando o conserto do código de hoje	A câ
 149e4647	propriedade	vivos.test.mjs	tirando o conserto do código de hoje	Conserta o painel dos carros e as telas sobrepostas no celular
 911028a8	propriedade	vivos.test.mjs	tirando o conserto do código de hoje	Mais fps: a barra da academia anda com a mão; no celular o cartão do pedido não tapa a lista do bar nem as repetições
 02298b17	propriedade	sobras.test.mjs	com o commit anterior ou tirando o conserto	Árvore não some mais de perto com a malha leve
-821a4184	propriedade	dados.test.mjs	com o commit anterior ou tirando o conserto	Tira nove pacotes velhos que sobraram de uma geração anterior
+821a4184	modelo	tests/blood/pacotes.mjs confere que nenhum pacote sobra		Tira nove pacotes velhos que sobraram de uma geração anterior
 de8b4bea	sem propriedade	aparência no sombreador ou no desenho (brilho, folha, linha preta, faixa, esconder atrás de parede)		Folha em celular fraco volta a receber a luz rebatida do lado contrário ao sol
 57eb9198	sem propriedade	arte: malha refeita a partir de foto		Rua Coberta com treliça preta e o brasão da cidade, sem a placa que não existe
 5cf4ea24	sem propriedade	piso de 95 trechos e uma UBS, conferidos à mão: não há regra além do próprio dado		Piso certo em 95 trechos de rua, UBS Encosta do Sol pronta e lado leste da avenida conferido
@@ -62,7 +62,7 @@ dea6d6c5	propriedade	entrega.test.mjs	tirando o conserto do código de hoje	Entr
 15697977	propriedade	mundo.test.mjs	tirando o conserto do código de hoje	Entrega: sem ir direto pelo mapa com pedido na mão, aviso da moto e seta maior
 ebbbec80	sem propriedade	visão dobrada no quadro que só move: só em pontos pintados		Junta as bebidas e as portas (PR 258); quem vê dobrado também no quadro que só move
 70dfb815	propriedade	sobras.test.mjs	com o commit anterior ou tirando o conserto	Junta as bebidas com os PRs 255, 256 e 257; ombros menores, cotovelo, poste e saída da barra
-2c65f7d7	propriedade	dados.test.mjs, portas.test.mjs	com o commit anterior ou tirando o conserto	O painel fica no carro quando a porta abre
+2c65f7d7	propriedade	dados.test.mjs	com o commit anterior ou tirando o conserto	O painel fica no carro quando a porta abre
 1bfd1052	propriedade	vivos.test.mjs	tirando o conserto do código de hoje	Tira do dedo.css o bloco do comércio que a junção repetiu
 89f25a7a	propriedade	corpo.test.mjs	tirando o conserto do código de hoje	Junta o conserto do Android (PR 257); pose do jogador não pula ao sair do carro
 3a5b2d05	propriedade	vivos.test.mjs	tirando o conserto do código de hoje	Conserta a junção da folha de estilo dos botões de dedo

@@ -47,9 +47,6 @@ def edge_line(p, A, B):
 def top_(p, C, y, mt='concreto', c=0x9b9890, above=1): p.mat(mt, c); flat(p, C, y, above)
 def sheet(p, x0, x1, z0, z1, y0, y1, c=0x7b8186, e=.1):
     telha(p, (x0, y0, z1), (x1, y0, z1), (x1, y1, z0), (x0, y1, z0), c, 'fibro'); p.mat('fibro', esc(c, .75)); p.quad((x1, y0 - e, z1), (x0, y0 - e, z1), (x0, y1 - e, z0), (x1, y1 - e, z0)); p.mat('liso', esc(c, .8)); p.quad((x0, y0 - e, z1), (x1, y0 - e, z1), (x1, y0, z1), (x0, y0, z1)); p.quad((x0, y0 - e, z0), (x0, y0 - e, z1), (x0, y0, z1), (x0, y0, z0)) if y0 == y1 else [p.quad(*(q if x == x1 else q[::-1])) for x in (x0, x1) for q in ([(x, y0 - e, z1), (x, y1 - e, z0), (x, y1, z0), (x, y0, z1)],)]
-def sides_body(p, x0, x1, z0, z1, y0, y1, c, mt='reboco'): p.mat(mt, c); p.cx(x0, x1, y0, y1, z0, z1, 0, 'b')
-def tall_palm(p, x, z, h, skip_list=1, c=0x8d8478):
-    plan(p, 'jeriva', x, z, h, 1)
 def truck(p, x, z, c=0xe2e3e0, head_=0xd9dbd9):
     def f():
         p.mat('alu', c); p.cx(-1.2, 1.2, 1.0, 3.45, -7.5, -1.75, 0, ''); p.mat('liso', head_); p.cx(-1.1, 1.1, .62, 1.55, -1.6, 0, 0, 'b'); p.cx(-1.05, 1.05, 1.55, 2.5, -1.6, -.2, 0, 'b'); p.mat('tijovidro', 0x1f272b); p.cx(-.95, .95, 1.6, 2.3, -.2, -.17, 0, 't'); [p.cx(*sorted((s * 1.05, s * 1.065)), 1.6, 2.25, -1.2, -.35) for s in (1, -1)]

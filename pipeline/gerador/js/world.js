@@ -17,11 +17,6 @@ export function H(x, z) {
 }
 let LAD = null, WHICH = null; export const surfEm = (i, j) => i < 0 || j < 0 || i >= S || j >= S ? 0 : LAD ? LAD[WHICH[(j >> 4) * 512 + (i >> 4)] * 256 + (j & 15) * 16 + (i & 15)] : W.surfA[j * S + i];
 export function foldSurf() { if (!LAD) [LAD, WHICH] = toTiles(W.surfA, S), W.surfA = null; }
-export function paintSurf(x0, x1, z0, z1, tipo) {
-  const a = Math.floor(x0 - W.X0), b = Math.floor(x1 - W.X0), c = Math.floor(z0 - W.Z0), d = Math.floor(z1 - W.Z0), freshOnes = [new Uint8Array(256).fill(tipo)], n0 = LAD.length / 256;
-  for (let v = c >> 4; v <= d - 1 >> 4; v++) for (let u = a >> 4; u <= b - 1 >> 4; u++) { const q = v * 512 + u, i0 = Math.max(a, u * 16), i1 = Math.min(b, u * 16 + 16), j0 = Math.max(c, v * 16), j1 = Math.min(d, v * 16 + 16); if (i1 - i0 === 16 && j1 - j0 === 16) { WHICH[q] = n0; continue; } const l = LAD.slice(WHICH[q] * 256, WHICH[q] * 256 + 256); for (let j = j0; j < j1; j++) l.fill(tipo, (j & 15) * 16 + i0 - u * 16, (j & 15) * 16 + i1 - u * 16); WHICH[q] = n0 + freshOnes.push(l) - 1; }
-  const L = new Uint8Array(LAD.length + freshOnes.length * 256); L.set(LAD); freshOnes.forEach((x, k) => L.set(x, LAD.length + k * 256)); LAD = L;
-}
 export function storeGrass() { const s = W.grassT.image.data, b = W.capim = new Uint32Array(s.length / 32); for (let i = 0; i < s.length; i++) if (s[i] > 150) b[i >> 5] |= 1 << (i & 31); }
 export const surf = (x, z) => surfEm(Math.floor(x - W.X0), Math.floor(z - W.Z0));
 export const mask = (x, z, c = 0) => { const i = clamp(((x - W.X0) / 8) | 0, 0, 1023), j = clamp(((z - W.Z0) / 8) | 0, 0, 1023); return W.mask[(j * 1024 + i) * 4 + c] / 255; };

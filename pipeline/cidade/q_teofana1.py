@@ -191,8 +191,6 @@ def bianco(p):
     fx(p, 0xb2ada2, 1.1, 3.1, -.5, .06, 0, 1.2, mt='concreto'); handrail(p, [(3.25, -.12, 1.15), (4.7, -.12, 1.15)]); solid(p, 3.2, 4.75, 1.1, 1.2, -1, .8)
     slab(p, 0, L, -D, 0, 4.0); telha(p, (.3, 4.05, -.4), (L * .48, 4.5, -.4), (L * .48, 4.5, -D + .3), (.3, 4.05, -D + .3), 0x8a6d5c); telha(p, (L * .48, 4.5, -.4), (L - .3, 4.05, -.4), (L - .3, 4.05, -D + .3), (L * .48, 4.5, -D + .3), 0xa9a69e, 'fibro'); solid(p, 0, L, -D, 0, -1, 4.)
 def shade(c, k): return sum(min(255, int((c >> s & 255) * k)) << s for s in (16, 8, 0))
-def ramp_e(p, x0, x1, y0, y1, z0, z1):
-    with p.at(mv(x1 + x0, 0, z0 + z1, math.pi)): ramp(p, x0, x1, y1, y0, z0, z1)
 AZ, NV = 0x34609a, 0x1c2f5c
 def wizard(p):
     L, D = p.L, p.D; b = 0xe6e5e1; F0, F1 = 1.4, L - .6

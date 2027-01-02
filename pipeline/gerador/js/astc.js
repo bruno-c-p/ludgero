@@ -45,7 +45,6 @@ function table() {
   for (let q = 127; q >= 0; q--) { let a, b, c; if ((q >> 1 & 3) === 3 && !(q >> 5)) { const z = q & 1; c = z << 2 | andNot(q >> 4, z) << 1 | andNot(q >> 3, z); a = b = 4; } else { let C; if ((q >> 1 & 3) === 3) { c = 4; C = (q >> 3 & 3) << 3 | (~(q >> 5) & 3) << 1 | q & 1; } else { c = q >> 5; C = q & 31; } if ((C & 7) === 5) { b = 4; a = C >> 3; } else { b = C >> 3; a = C & 7; } } if (a < 5 && b < 5 && c < 5) T[(5 * 256 + a + b * 5 + c * 25) * 2] = q; } return T;
 }
 let SKIP = 0, R, gl, ext, PR, LUT, FB, GAP, BUF; export const totals = { n: 0, antes: 0, afterBytes: 0, ms: 0 };
-export const compressing = () => !!ext;
 export function enableASTC(r, middle) { SKIP = middle ? 1 : 0; const g = r.getContext(), e = g.getExtension('WEBGL_compressed_texture_astc'); if (e) { R = r; gl = g; ext = e; } return !!e; }
 function build() { PR = [0, 1].map(l => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, V], [gl.FRAGMENT_SHADER, F(l)]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); gl.deleteShader(h); } gl.linkProgram(p); return p; });
   PR = PR.map(p => { if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error('astc: ' + gl.getProgramInfoLog(p) + gl.getAttachedShaders(p).map(s => gl.getShaderInfoLog(s))); return { p, u: Object.fromEntries(['t', 'L', 'k', 'tam'].map(n => [n, gl.getUniformLocation(p, n)])) }; }); FB = gl.createFramebuffer(); GAP = gl.createVertexArray(); BUF = gl.createBuffer(); }

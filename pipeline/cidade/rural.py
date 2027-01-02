@@ -10,9 +10,6 @@ KINDS_R = [(.4, 'madeira', {}), (.4, 'alvenaria', {}), (.2, 'sobrado', {})]; KIN
 PLANK = (0x8a7a66, 0x7b6a58, 0x94836c, 0x6f6458, 0x8c6f56, 0x7d7468); CURTAIN = (0x4d6d8c, 0xb9a657, 0xd9d8d0, 0x5f7f63, 0x8c8f90); OLD = ('fibrovelho', 'fibrovelho', 'fibro', 'velha', 'velha', 'metal')
 OUTSIDE = ('footway', 'path', 'steps', 'cycleway')
 
-class Chunk:
-    fundo = 0
-    def __init__(b): b.W = world_()
 _house = District._house
 
 def aviario(p, c, r):

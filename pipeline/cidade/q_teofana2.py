@@ -199,14 +199,6 @@ def cellar(p):
     steps(p, xg + 2.7, xg + 4.1, B, 5, .22, .28, .03, 0xa08c7c); pipe_(p, 0xdcd3bd, [(xg + 4.15, B - .1, .1), (xg + 4.15, 0.1, 1.45)], .02, .9)
     p.mat('reboco', 0xd8cfba); p.cx(-.1, xg, 2.42, 2.6, -2.6, -1.3, 0, 't'); railing_(p, -.1, xg - .02, 2.62, 3.42, 0x3a3f44, -1.36, .13, 'v', 1.9, .008); two_slopes(p, 0, L, -D, 0, H, k, .7, t, 'telha', c, 1, 0x4c342a); p.mat('madeira', 0xb9a88e); p.quad((0, H - .02, -2.6), (xg, H - .02, -2.6), (xg, H - .02, .0), (0, H - .02, .0)); pil(p, 0, .22, -.25, 0, H, c)
     p.mat('madeira', 0x3d2a22); p.disc(L / 2, H + .95, .02, .28, 12); p.cx(xg, L, H - .05, H + .04, 0, .03, 0, 't'); solid(p, 0, xg, -D, -2.6, -1, 5); solid(p, xg, L, -D, 0, -1, 5.4)
-def discrete(p):
-    e = p.nome.startswith('e14'); L, D = p.L, p.D; c = 0xe0d8c6 if e else 0xdfc98f; pj = 0xdedcd4 if e else 0x6d4632; t = 0x7c6557 if e else 0x6e5347; H = 2.95
-    if e: main_body(p, 0, L, -D, 0, H, c, [J(1.0, 1.0, 1.7, 1.15, n=2, cq=pj), P_(3.9, .95, pc=0x7a5a42), J(6.0, 1.0, 1.7, 1.15, n=2, cq=pj)], sides(W2((2.5, 6.5))), sides(W2((2.5, 6.5))), sides(W2((2,)))); p.mat('concreto', 0xa79f92); p.cx(3.5, 5.2, -.6, .03, 0, 1.2, 0, 'b'); telha(p, (3.4, 2.4, 1.3), (5.3, 2.4, 1.3), (5.3, 2.8, .02), (3.4, 2.8, .02), t)
-    else:
-        main_body(p, 0, L, -D, -2.0, H, c, [P_(1.0, .95, pc=pj), J(3.2, .95, 1.8, 1.2, n=2, cq=pj)], sides(W2((3, 7), c=pj)), sides(W2((3, 7), c=pj)), sides(W2((2,)))); p.mat('ladrilho', 0xa07f6c); p.cx(0, L, -.7, .03, -2, 0, 0, 'b'); [pil(p, x, x + .2, -.2, 0, H - .15, 0xe6dfc8) for x in (0, L / 2 - .1, L - .2)]; p.mat('reboco', c); p.cx(0, L, H - .2, H, -.2, 0, 0, ''); p.mat('madeira', 0xc9b98c); p.quad((0, H - .1, -2), (L, H - .1, -2), (L, H - .1, -.2), (0, H - .1, -.2)); low_wall(p, .2, L / 2 - .1, .7, c, e=.12, y0=0)
-    two_slopes(p, 0, L, -D, 0, H, 1.45, .6, t, 'telha', c, 1, 0x54402f); solid(p, 0, L, -D, 0 if e else -2, -1, 3.8); solid(p, .2, L / 2, -.12, 0, -1, .7) if not e else None
-def front14(p):
-    L = p.L; b = 0xdcd8cc; low_wall(p, 0, 4.6, .7, b); railing_(p, 0, 4.6, .75, 1.35, 0x8d8f8c, -.07, .13, 'v', 2.3, .008); gate_(p, 4.7, 8.0, 1.35, 0x8d8f8c, 2, -.07, .13); low_wall(p, 8.1, L, .7, b); railing_(p, 8.1, L, .75, 1.35, 0x8d8f8c, -.07, .13, 'v', 2.3, .008); solid(p, 0, L, -.18, 0, -1, 1.35); ground_mat(p, 0, 4.6, -1.6, -.15, 'grama', 0xffffff, .05); ground_mat(p, 4.6, 8.1, -6, 0, 'concreto', 0xaaa294, .03, 3); ground_mat(p, 8.1, L, -2, -.15, 'grama', 0xffffff, .05, 3); flowerbed(p, .4, 4.2, -1.2, -.5, 4, 52, 0, ('buxinho', 'vasocapim')); plan(p, 'ligustro', L - 1.5, -1.5, 1.0)
 def tower8(p):
     L, D = p.L, p.D; m = 0x8f8078; b = 0xe3e2de; g = 0x8b8d8f; T = 3.75; P1 = 12.6; pb = .55; ZF = 1.35; zr = -1.3
     vs = [O_(1.0, .02, 1.8, 2.9, 1.2, [P_(1.35, .95, 2.2, pc=0x6b5a52)], fc=0xb09a8e, piso=0xb9ada0), V_(4.65, .05, 2.6, 2.95, n=2, pf=1, cq=0xc9cccb, ramo=3), V_(7.45, .05, 2.6, 2.95, n=2, pf=1, cq=0xc9cccb, ramo=3), V_(10.75, .05, 2.65, 2.95, n=2, cq=0xc9cccb, ramo=3), R_(13.8, 2.7, 2.8, pc=0xe4e5e3), V_(16.9, .05, 1.3, 3.3, n=1, cq=b, ramo=3)]
@@ -351,8 +343,6 @@ def front13d(p):
         for i in range(85):
             y_ = float(g.uniform(.5, 3.0)); q = .3 + .3 * y_; x, z, a, e = float(g.uniform(-q, q)), float(g.uniform(-.3, .5)), float(g.uniform(-1.0, 1.0)) + (math.pi if i % 2 else 0), float(g.uniform(.4, .7)); u, v, o = np.array([math.cos(a), math.sin(a), .3]) * e * .5, np.array([-math.sin(a), math.cos(a), .25]) * e * .13, np.array([x, y_, z]); p.mat('grama', (0xefe27a, 0xd5cf5c, 0xb3bd5c, 0xf5ea8c)[i % 4]); p.quad(o - u, o - v, o + u, o + v)
     p.piece(('bambu',), L - 1.5, 0, -1.7, bamboo)
-def front14d(p):
-    L = p.L; low_wall(p, 0, 4.0, .85, 0xa09e98, 'concreto', passo=2.4); gate_(p, 4.05, 7.4, 1.2, 0x6d4632, 2, -.08, .13); low_wall(p, 7.45, L, .85, 0xa09e98, 'concreto', passo=2.4); solid(p, 0, L, -.16, 0, -1, .9); ground_mat(p, 0, 4, -3.2, -.16, 'grama', 0xffffff, .05, 3); ground_mat(p, 4, 7.45, -9, 0, 'concreto', 0xa39b8c, .03, 3); ground_mat(p, 7.45, L, -3.2, -.16, 'grama', 0xffffff, .05, 3); flowerbed(p, 8, L - .4, -1.6, -.6, 8, 14, .2, ('ligustro', 'vasocapim', 'azaleia', 'touceira')); flowerbed(p, .4, 3.8, -1.5, -.6, 4, 15, 0); plan(p, 'ligustro', 1.4, -3.4, 1.2, 1)
 def walkway(bands, w0, w1):
     def f(p):
         L = p.L; w = lambda x: w0 + (w1 - w0) * x / L

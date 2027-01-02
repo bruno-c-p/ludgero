@@ -28,7 +28,7 @@ const E = [
   [.445, -1.795, .372, .430, -1.715, .36, .30, -1.66, 2.3, 0, 0],
   [.335, -1.775, .360, .330, -1.700, .35, .30, -1.66, 2.3, 0, 0]];
 const T = [0]; for (let i = 1; i < E.length; i++) T.push(T[i - 1] + (Math.hypot(E[i][0] - E[i - 1][0], E[i][1] - E[i - 1][1]) + Math.hypot(E[i][2] - E[i - 1][2], E[i][3] - E[i - 1][3], E[i][4] - E[i - 1][4])) / 2);
-const TT = T.at(-1), est = spline(T.map(t => t / TT), E); export const NOS = T.map(t => t / TT);
+const TT = T.at(-1), est = spline(T.map(t => t / TT), E);
 export function body(u, v) {
   u = clamp(u, -.02, 1.02); const [cy, cz, bx, by, bz, sx, sy, sz, n, L, bar] = est(u), a = Math.abs(v), s = Math.sign(v) || 1;
   if (a <= VB) { const f = a / VB * Math.PI / 2, c = Math.cos(f), i = Math.sin(f), r = Math.pow(Math.pow(Math.max(c, 0), n) + Math.pow(i, n), -1 / n), h = Math.max(c, 0) * r; return [s * bx * i * r * (1 - L * h), by + (cy - by) * h, bz + (cz - bz) * h]; }

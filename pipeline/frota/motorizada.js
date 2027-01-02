@@ -105,7 +105,6 @@ function engine(O) {
     if (near()) for (const t of [.22, .44, .60]) O.place('plastico', dir([[.0184, -.0022], [.0196, -.002], [.0196, .002], [.0184, .0022]].reverse(), onTube([0, .795, .377], BB, t), sub(BB, [0, .795, .377]), 20)); }
 }
 export function pezinho() { k = 1; return { aco: T([[-.010, 0, 0], [.012, -.004, .004], [.050, -.10, .022], [.092, -.232, .040], [.100, -.244, .056]], .0062, { n: 18 }) }; }
-export const PIN = [.040, .272, -.115];
 export function moto(n) {
   k = [1, .5, .2][n]; const O = new Pc.BuildSet(); frame(O); engine(O); const m = crank(), e = footpeg(), v = { corpo: O, garfo: fork(), roda: wheel(0), rodat: wheel(1), eixo: { rf: R, rt: R, zf: ZF, zt: ZT } };
   if (n) { const placeAt = (M, o) => { for (const a in M) O.place(a, g.place(M[a], o)); }; placeAt(m, g.M4(BB)); placeAt(e, g.M4([0, BB[1], BB[2] + PV])); placeAt(e, g.M4([0, BB[1], BB[2] - PV], [0, PI, 0])); } else v.extra = { manivela0: m, estribo0: e };

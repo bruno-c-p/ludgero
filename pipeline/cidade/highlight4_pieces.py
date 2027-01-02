@@ -39,7 +39,6 @@ def olive(p):
     four_slopes(p, .1, L - .1, -D + .1, -.35, H + .16, 2., .0, 0xa8765e, calhas=0, forro=0xc9cac6)
     p.mat('liso', 0xe6e5e0); p.cx(1.0, 10.1, 3.12, 3.82, 1.0, 1.14, 0, 't'); p.cx(m + 2.6, m + 8.2, 3.12, 3.82, 1.0, 1.14, 0, 't'); nome(p, 'Oliveira', 2.85, 3.3, .38, 1.14, 0x1d1f21, 2.9); nome(p, 'Móveis & Estofados', 7.2, 3.32, .3, 1.14, 0x2f6b45, 5.2); nome(p, 'ODONTOLOGIA', m + 5.4, 3.33, .28, 1.14, 0x2f6b45, 4.4)
     solid(p, 0, L, -D, 0, -1.2, H)
-def olive_floor(p): ground_mat(p, 0, p.L, -p.D, 0, 'ladrilho', 0xcdcbc4, .05, 3)
 def parkings(p):
     L = p.L; ground_mat(p, .2, L, -11, 0, 'ladrilho', 0x99958c, .15, 4); p.mat('liso', 0xd9d8d0); [ground_mat(p, x - .05, x + .05, -9.6, -4.6, 'liso', 0xd2d1c9, .165, 5) for x in np.linspace(1.4, L - .6, 4)]
 def odonto(p):

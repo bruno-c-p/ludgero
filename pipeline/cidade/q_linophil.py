@@ -3,7 +3,6 @@ import pieces
 W_ = 0xe4e4df; MR_ = 0x634b3b; FER = 0x7d5a48; PD = 0x928d85; BRITA = 0xa8a298
 AXIS = [[-27.4, 220.1], [-72.4, 269.8], [-111.4, 312.8], [-120.4, 323.7], [-128.2, 335], [-155.5, 364.3], [-165.7, 373]]
 VZ = dict(tipo='vazio')
-MAO = {'e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8'}
 _L = [dict(id='e110', s=[103.5, 117.6]), dict(id='e150', s=[146.2, 156.6]), dict(id='e186', s=[179.2, 196])]
 B = District(__name__, eixo=AXIS, seed=6, lotes=_L, overrides={
     'e110': dict(tipo='alvenaria', fl=1, volume='reto', telhado='l2', tel='velha', cor=0xdfd3bd, barra=0, muro='gradil', portao='v', jan='c', garagem='nao'),

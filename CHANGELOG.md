@@ -2,6 +2,9 @@
 
 ## Próxima versão
 
+**Motor do jogo mais enxuto**
+- O código que faz a cidade andar ficou menor e mais simples de mexer. Pra quem joga, nada muda.
+
 **Sala cheia dura a noite toda**
 - Uma sala com 32 pessoas gasta bem menos da cota diária do servidor, então dá pra jogar por mais horas antes de as salas pararem.
 - O trânsito que o teu amigo simula anda mais liso na tua tela.

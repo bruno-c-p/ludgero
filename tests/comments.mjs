@@ -21,15 +21,6 @@ const PRINTS_ITS_HEADER = ['tests/affected.mjs'];
 
 const PROSE_IN_TYPES = { 'game/blood/ambiente.js': 1, 'game/blood/glremote.js': 1, 'game/blood/resolution.js': 1, 'game/js/menu.js': 1 };
 
-export const EXCEPTIONS = {
-  type: 'a JSDoc block with a type tag, which tests/types/check.mjs reads',
-  label: 'the name of a readout in Blood, which pipeline/blood/readouts.mjs reads',
-  marker: 'a mark that pipeline/blood/versao.mjs looks for in the page',
-  usage: 'the header that a script prints as its own help',
-  directive: 'an order to a tool: shebang, @ts-check, sourceMappingURL and the like',
-  licence: 'a licence or the source of the data',
-};
-
 const REGEX_AFTER = new Set(['return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'new', 'do', 'else', 'instanceof', 'yield', 'await', 'default', 'extends']);
 const lineEnd = (s, i) => { const n = s.indexOf('\n', i); return n < 0 ? s.length : n; };
 const closing = (s, mark, i) => { const n = s.indexOf(mark, i); if (n < 0) throw Error(`no ${mark} after position ${i}`); return n + mark.length; };

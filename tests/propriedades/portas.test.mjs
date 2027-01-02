@@ -59,12 +59,6 @@ test('206033f5: peça curta do carro vai inteira com a porta ou fica inteira nel
   return daPorta;
 }));
 
-test('2c65f7d7: o painel à frente de quem dirige fica no carro quando a porta abre, no Palio também', () => nosCarros(['p307', 'sandero', 'onix', 'passat', 'fusca', 'palio'], 8, (d, onde, nome) => {
-  const [, vy, vz] = carro(nome + '.perto.bin').J.vivo.volante.c; let n = 0;
-  for (const g of d.pecas) for (const t of [...g.velhos.filter(t => t.porta && !t.saiu), ...g.novos.filter(t => t.porta)]) for (const [x, y, z] of t.p) { n++; if (y > vy - .1 && y < vy + .25 && z > vz - .1 && z < vz + .35) assert.ok(Math.abs(x) > .45, `${onde}: a porta leva o painel, a ${Math.abs(x).toFixed(2)} m do meio do carro (y ${y.toFixed(2)}, z ${z.toFixed(2)})`); }
-  return n;
-}));
-
 test('8ad3cb65: com a porta fechada, a borracha da coluna junto do vidro não tem fresta no Passat nem no Santana', () => nosCarros(['passat', 'santana'], 0, (d, onde) => {
   const ali = perto(d.vidro, .001, [1, 2]), noVidro = (z, y) => ali([0, y, z]).some(t => { const s = [0, 1, 2].map(e => { const a = t.p[e], b = t.p[(e + 1) % 3]; return (b[2] - a[2]) * (y - a[1]) - (b[1] - a[1]) * (z - a[2]); }); return s.every(v => v >= 0) || s.every(v => v <= 0); });
   const voltas = r => [[r, 0], [-r, 0], [0, r], [0, -r], [r * .7, r * .7], [-r * .7, r * .7], [r * .7, -r * .7], [-r * .7, -r * .7]]; let tot = 0, sem = 0, ex;

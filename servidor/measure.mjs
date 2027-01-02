@@ -19,7 +19,8 @@ function replay(Sala) {
   for (const [at, n, text] of trace) { while (queue.length && queue[0][0] <= at) { const [when, f] = queue.shift(); now = when; f(); } now = at; while (sockets.length <= n) sockets.push(connect()); room.webSocketMessage(sockets[n], text); }
   const { user, system } = process.cpuUsage(start); Date.now = realNow; Object.assign(globalThis, { setTimeout: timers }); return { us: (user + system) / trace.length, sent, bytes };
 }
-const middle = l => [...l].sort((a, b) => a - b)[l.length >> 1], results = [[], []], rounds = +o.rounds; const first = [replay(Old), replay(New)];
+const hello = trace.find(t => t[2].includes('"oi"'))[2], opening = Sala => { const start = performance.now(), { room, connect } = open(Sala, () => { }), ws = connect(); room.webSocketMessage(ws, hello); return (performance.now() - start) * 1000; };
+const middle = l => [...l].sort((a, b) => a - b)[l.length >> 1], results = [[], []], rounds = +o.rounds; const first = [replay(Old), replay(New)], openings = [[], []]; for (let k = 0; k < 200; k++) for (const s of k % 2 ? [1, 0] : [0, 1]) openings[s].push(opening([Old, New][s]));
 for (let k = 0; k < rounds; k++) for (const s of k % 2 ? [1, 0] : [0, 1]) results[s].push(replay([Old, New][s]));
-const report = s => ({ 'first replay, us per message': +first[s].us.toFixed(1), 'median, us per message': +middle(results[s].map(r => r.us)).toFixed(1), least: +Math.min(...results[s].map(r => r.us)).toFixed(1), 'messages out': first[s].sent, 'bytes out': first[s].bytes });
+const report = s => ({ 'median, us per message': +middle(results[s].map(r => r.us)).toFixed(1), least: +Math.min(...results[s].map(r => r.us)).toFixed(1), 'opening a room, median us': Math.round(middle(openings[s])), 'messages out': first[s].sent, 'bytes out': first[s].bytes });
 console.log(`${o.layout}: ${trace.length} messages in, ${rounds} alternating rounds`); console.table({ JavaScript: report(0), Blood: report(1) }); process.exit(0);

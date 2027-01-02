@@ -8,6 +8,7 @@
   ],
   "excluded": {
     "room_table.mjs": "does not write a game file but the table in blood/prova and room_relay.json, which --confere rebuilds and compares in CI",
+    "server_tables.mjs": "does not write a game file but the tables of blood/server; tests/protocol.test.mjs compares wire.blood with protocol.mjs in CI",
     "protocol.mjs": "declares the messages of the room; contract.mjs, room_table.mjs and the tests import it",
     "contract.mjs": "makes the version of the room; does not write: versao.mjs calls it and writes game/js/proto.js, which git does not keep",
     "readouts.mjs": "does not write: versao.mjs calls it and writes game/js/readouts.js, which git does not keep",

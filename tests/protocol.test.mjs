@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path';
-import * as protocol from '../pipeline/blood/protocol.mjs'; import { contract } from '../pipeline/blood/contract.mjs'; import { canBuild, serverWith } from './server_build.mjs';
+import * as protocol from '../pipeline/blood/protocol.mjs'; import { contract } from '../pipeline/blood/contract.mjs'; import { wireModule } from '../pipeline/blood/server_tables.mjs'; import { staleWasm } from '../pipeline/blood/built.mjs'; import { canBuild, serverWith } from './server_build.mjs';
 const ROOT = path.resolve(import.meta.dirname, '..'), { ROWS, OBJECTS, TO_SERVER, TO_PLAYERS, LIMITS, VALUES, IDS, problem } = protocol, files = new Map(), read = f => { if (!files.has(f)) files.set(f, fs.readFileSync(path.join(ROOT, f), 'utf8')); return files.get(f); };
 const NOW = contract(read), ENGINE = 'blood/jogo/rede.blood', FLEET = 'blood/jogo/frota.blood', PLACES = 'blood/jogo/lugares.blood', MARKS = 'blood/jogo/marcos.blood';
 const edited = (file, from, to) => { const s = read(file); assert.ok(s.includes(from), `"${from}" is not in ${file}`); return contract(f => f === file ? s.replace(from, () => to) : read(f)); };
@@ -16,6 +16,8 @@ test('a comment in the code leaves the version alone', () => {
   for (const f of [ENGINE, 'blood/regras/posse.blood', FLEET, PLACES, MARKS, 'blood/jogo/patios.blood', 'blood/README.md']) assert.equal(contract(g => g === f ? `// a note\n${read(g)}` : read(g)), NOW, f);
   assert.equal(edited(PLACES, 'Papel { x: 38.67', '// who talks at the door\n    Papel { x: 38.670'), NOW); assert.equal(edited(MARKS, '(70.18, 1.38,', '(70.180, 1.38,'), NOW);
 });
+test('the server reads the declared positions and limits', () => assert.equal(read('blood/server/wire.blood'), wireModule(), 'run node pipeline/blood/server_tables.mjs and pipeline/blood/compila.sh'));
+test('the committed server.wasm is the one this code builds', () => assert.equal(staleWasm('server'), null));
 test('the compiled server answers what the version was made from', () => { execFileSync(process.execPath, ['pipeline/blood/room_table.mjs', '--confere'], { cwd: ROOT, stdio: 'pipe' }); });
 test('tuning a limit that only the server uses leaves the version alone', NEEDS_BLOOD, async () => assert.equal(await versionWith([STREET, 'SIGHT: f64 = 350.0', 'SIGHT: f64 = 380.0'], [STREET, 'FAR_OWNER: f64 = 180.0', 'FAR_OWNER: f64 = 200.0'], [EVENTS, 'v[JOLT_FORCE], 0.0, 60.0', 'v[JOLT_FORCE], 0.0, 130.0']), NOW));
 const DECISIONS = {

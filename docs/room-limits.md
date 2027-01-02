@@ -31,3 +31,13 @@ A gun only counts as such for whoever has it drawn, in this message or in the la
 - Automatic aim, or any cheat that stays inside the limits.
 - A client that declares jumps it did not make: it goes where "Ir pra lá" would take it, as often as the limit allows.
 - Whoever opens connection after connection. Each one costs a request before the room can refuse it. That needs a rate limit at Cloudflare, in front of the Worker.
+
+## How long a full room lasts on the free plan
+
+Cloudflare counts 20 incoming messages as one request, and the whole account has 100,000 requests a day. Outgoing messages are not counted. So the hours a day are `100,000 / (messages per second × 3600 / 20)`, and only what the players' games send matters, not what the room does with it.
+
+```sh
+node tests/room_motion.mjs --case crowd --players 32 --layout town    # or --layout crowd: hoursPerDay
+```
+
+The other daily limit is duration: 13,000 GB-s. An object counts as 128 MB whatever it uses, so one room can stay awake 28.9 hours a day. The memory of the wasm does not change that. A timer the room sets for what it held back keeps it awake only until it fires.

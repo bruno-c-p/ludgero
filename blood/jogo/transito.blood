@@ -237,7 +237,7 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
         let lw = v.hx + 0.5
         let k = guia_perto(m, c, s, co, 0.0f32 - lw) - guia_perto(m, c, s, co, lw)
         if k != 0.0 {
-            let pd = (if k > 0.0 { 1.0f32 } else { -1.0f32 }) * (lw + 0.9)
+            let pd = side(k > 0.0) * (lw + 0.9)
             for f in [1.5f32, 3.5f32] { if w.ocupa(perto, c.x + s * f + co * pd, c.z + co * f - s * pd, 0.3, c.y + 0.3, c.y + 1.2) { k = 0.0 } }
             tx += co * k * 0.95
             tz -= s * k * 0.95
@@ -308,7 +308,7 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
             let g = f - v.hz - lo
             if g < -1.5 && (v.hz > 2.9 || vf < 1.0) {
                 if l < v.hx + la + 1.2 {
-                    junto = if dx * co - dz * s > 0.0 { 1.0 } else { -1.0 }
+                    junto = side(dx * co - dz * s > 0.0)
                     aperto = std.f32.max(aperto, v.hx + la + 0.5 - l)
                 }
                 continue

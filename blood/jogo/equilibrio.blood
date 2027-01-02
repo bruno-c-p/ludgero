@@ -89,7 +89,7 @@ priv fn quanto_deita(tipo: u64, kmh: f32, quem: u64) -> f32 {
         let t = i.to_f32() * 0.0083
         let r = t - std.f32.floor(t / 0.4) * 0.4
         let mx: f32 = if quem == 0 { if t < 0.1 { -1.0 } else { 0.0 } } else if quem == 1 { if r < 0.12 { -1.0 } else if r > 0.2 && r < 0.32 { 1.0 } else { 0.0 } } else { -1.0 }
-        c.pe = if c.rapidez() < kmh / 3.6 { 1.0 } else { 0.0 }
+        c.pe = flag(c.rapidez() < kmh / 3.6)
         c.vira(mx, 0.0083)
         c.pilotar(fi, 0.0083, 1.12, false, 0.0)
         c.yaw += c.yr * 0.0083

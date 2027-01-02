@@ -412,7 +412,7 @@ pub fn Jogo.chama_policia(mut j: Jogo) {
             if k != NAO {
                 let (_, _, tx, tz) = j.ruas.ruas[k].em(onde)
                 let (s, c) = std.f32.sin_cos(v.yaw)
-                let dir: f32 = if j.ruas.ruas[k].canteiro || tx * s + tz * c > 0.0 { 1.0 } else { -1.0 }
+                let dir: f32 = side(j.ruas.ruas[k].canteiro || tx * s + tz * c > 0.0)
                 j.carros[i].dono = .Transito
                 j.carros[i].sirene = false
                 j.mots[i] = Motorista { rua: k, d: onde, dir, vmax: 9.0, gy: v.yaw, dentro: j.mots[i].dentro }
@@ -456,7 +456,7 @@ priv fn Jogo.let_out(mut j: Jogo, mut c: Carrinho, mut q: Motorista) -> bool {
     c.pe = if c.vf > 1.0 { -1.0 } else { 0.0 }
     c.mao = true
     if c.rapidez() >= 2.0 { return true }
-    match j.exit_spot(c, if q.dentro % 2 == 1 { 1.0 } else { -1.0 }) {
+    match j.exit_spot(c, side(q.dentro % 2 == 1)) {
         .Some(p) => {
             q.dentro -= 1
             q.waits = 0.0

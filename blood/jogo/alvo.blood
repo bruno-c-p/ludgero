@@ -157,7 +157,7 @@ pub fn Jogo.fere_motorista(mut j: Jogo, i: u64, d: f32, vx: f32, vz: f32) -> u32
         }
         return 0
     }
-    let id = j.expulsa(i, if vx * std.f32.cos(c.yaw) - vz * std.f32.sin(c.yaw) > 0.0 { 1.0f32 } else { -1.0f32 }, false)[0]
+    let id = j.expulsa(i, side(vx * std.f32.cos(c.yaw) - vz * std.f32.sin(c.yaw) > 0.0), false)[0]
     j.carros[i].cai()
     j.mots[i] = Motorista { fixo: j.mots[i].fixo, vaga: j.mots[i].vaga, baleado: j.mots[i].baleado }
     j.eco(SUSTO, c.x, c.y + 1.2, c.z, id.to_f32())

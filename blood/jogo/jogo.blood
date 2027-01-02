@@ -568,7 +568,7 @@ pub fn veiculo(h: u64, i: u32, k: u32) -> f64 {
             52 => j.mots[i.to_u64()].duty.number() // duty: 0 none, 1 ambulance, 2 patrol car sent to an accident, 3 tow truck
             53 => j.mots[i.to_u64()].errand.number() // errand: 0 on the way, 1 at the scene, 2 leaving
             54 => j.mots[i.to_u64()].dentro.to_f64() // officersInside
-            55 => if c.sirene { 1.0 } else { 0.0 } // siren
+            55 => flag(c.sirene).to_f64() // siren
             56 => j.mots[i.to_u64()].towed.to_f64() // towedBy: id of the truck carrying it, 0 for none
             57 => j.mots[i.to_u64()].buzina.to_f64() // horn: seconds it still sounds
             _ => c.tomb.to_f64() // 99 tumble
@@ -610,7 +610,7 @@ pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
             6 => p.corpo.av.to_f32() // body
             8 => p.longe.to_f32() // simulatedBy: 0 is this player
             9 => j.sala.numero_do_amigo(p.id) // friendNumber: their number in the room, 0 for anyone else
-            10 => if j.gente.jeitos[p.lin].fone { 1.0f32 } else { 0.0f32 } // onPhone: 1 while using it
+            10 => flag(j.gente.jeitos[p.lin].fone) // onPhone: 1 while using it
             11 => p.id.to_f32() // id: stays the same when the list changes order
             12 => if p.faz == .Papel { 0.0f32 - PAPEIS[p.papel].grupo.to_f32() } else { p.lider.to_f32() } // follows: id of whom they walk with, or minus the number of the talking group
             13 => p.terra.to_f32() // origin: 1 is from the Northeast
@@ -619,10 +619,10 @@ pub fn alguem(h: u64, i: u32, k: u32) -> f64 {
             16 => p.semente.to_f32() // seed: the draw that made this person
             17 => j.gente.jeitos[p.lin].forma // muscle
             18 => p.vida // health
-            19 => if j.povo.passando(p.id) { 1.0f32 } else { 0.0f32 } // vaulting: 1 while getting over an obstacle
+            19 => flag(j.povo.passando(p.id)) // vaulting: 1 while getting over an obstacle
             23 => p.visit.number() // visit: 0 none, 1 on the way to a door, 2 going in, 3 standing there, 4 walking back
             24 => p.door.to_f32() // visitDoor: which door of doorsteps.blood, when visiting
-            22 => if p.watches { 1.0f32 } else { 0.0f32 } // watching: 1 while stopped to look at an accident
+            22 => flag(p.watches) // watching: 1 while stopped to look at an accident
             _ => j.m.piso(p.x, p.z).to_f32() // 7 ground: the surface under them
         }).to_f64()
     }
@@ -652,13 +652,13 @@ priv fn Jogo.meu_osso(j: Jogo, i: u64, k: u32) -> f32 {
 priv fn mede(j: Jogo, k: u32) -> f64 {
     let (x, y, z) = j.onde_esta()
     match k {
-        0 => if j.pronto && j.aquece == 0 { 1.0 } else { 0.0 } // placeReady: 1 when the city around the player is loaded and drawn
+        0 => flag(j.pronto && j.aquece == 0).to_f64() // placeReady: 1 when the city around the player is loaded and drawn
         1 => j.chamadas.to_f64() // drawCalls
-        50 => if j.pronto { 1.0 } else { 0.0 } // loaded: 1 when the startup finished
-        165 => if j.vida.filling == 0 { 1.0 } else { 0.0 } // trafficReady: 1 when the first cast of vehicles arrived and the streets are filled
+        50 => flag(j.pronto).to_f64() // loaded: 1 when the startup finished
+        165 => flag(j.vida.filling == 0).to_f64() // trafficReady: 1 when the first cast of vehicles arrived and the streets are filled
         166 => j.det.ready().to_f64() // detailReady: detail blocks whose mesh is on the GPU
         167 => j.det.missing(x, z).to_f64() // detailMissing: detail blocks within their draw distance of the player whose mesh is not on the GPU yet
-        168 => if j.p.mask_is_whole() { 1.0 } else { 0.0 } // wholeMask: 1 when the woods mask on the GPU is the whole one, not the half-size copy startup opens with
+        168 => flag(j.p.mask_is_whole()).to_f64() // wholeMask: 1 when the woods mask on the GPU is the whole one, not the half-size copy startup opens with
         169 => j.near_missing().to_f64() // nearMissing: models whose near level of detail is not on the GPU yet
         171 => j.gente.bodies_missing().to_f64() // bodiesMissing: bodies whose mesh is not on the GPU yet
         172 => j.people_hidden.to_f64() // peopleStandIns: people the last frame drew with the stand-in body because their own has not arrived
@@ -748,7 +748,7 @@ priv fn mede(j: Jogo, k: u32) -> f64 {
             }
             n
         }
-        54 => if j.balcao.aberto { 1.0 } else { 0.0 } // shopOpen: 1 while the counter menu is open
+        54 => flag(j.balcao.aberto).to_f64() // shopOpen: 1 while the counter menu is open
         55 => j.dobra.movidos.to_f64() // warpedFrames: frames moved since the last one painted in full
         70 => j.cam[0].to_f64() // cameraX
         71 => j.cam[1].to_f64() // cameraY
@@ -2190,7 +2190,7 @@ priv fn painel(mut j: Jogo) needs { placa.Pagina } {
     let dr = j.drone
     let dentro = j.la_dentro()
     let q: Vec<f32> = [
-        l.vida, l.estrelas.to_f32(), if l.foge { 1.0 } else { 0.0 }, if l.arma && j.em() == .None { 1.0 } else { 0.0 }, l.balas.to_f32(),
+        l.vida, l.estrelas.to_f32(), flag(l.foge), flag(l.arma && j.em() == .None), l.balas.to_f32(),
         if j.dirige != .None { 1.0 } else if j.carona != .None { 2.0 } else { 0.0 },
     ]
     let frase = ""
@@ -2198,7 +2198,7 @@ priv fn painel(mut j: Jogo) needs { placa.Pagina } {
         .Some(c) => {
             let v = j.carros[c]
             let f = FROTA[v.tipo]
-            for x in [v.vf * 3.6, v.marcha.to_f32(), limita(v.gira_motor(), 0.0, 1.0), v.dano, if v.tipo >= BICIS { 1.0 } else if f.pedala { 2.0 } else if f.eletrica { 4.0 } else { 0.0 }, if f.moto { 1.0 } else { 0.0 }, if dentro { if f.moto { 2.0 } else { 1.0 } } else { 0.0 }, if dentro && !f.moto && f.relogio > 0.0 { 1.0 } else { 0.0 }] { q.push(x) }
+            for x in [v.vf * 3.6, v.marcha.to_f32(), limita(v.gira_motor(), 0.0, 1.0), v.dano, if v.tipo >= BICIS { 1.0 } else if f.pedala { 2.0 } else if f.eletrica { 4.0 } else { 0.0 }, flag(f.moto), if dentro { if f.moto { 2.0 } else { 1.0 } } else { 0.0 }, flag(dentro && !f.moto && f.relogio > 0.0)] { q.push(x) }
         }
         .None => {
             for _ in 0..8u64 { q.push(0.0) }
@@ -2212,11 +2212,11 @@ priv fn painel(mut j: Jogo) needs { placa.Pagina } {
     }
     let etapa: f32 = if l.fim <= 0.0 { 0.0 } else if l.fim < 1.2 { 2.0 } else { 1.0 }
     for x in [
-        if j.apontando() { 1.0f32 } else { 0.0f32 }, if dr.est == .Voando { 1.0 } else { 0.0 }, if dr.filma() { 1.0 } else { 0.0 }, std.f32.max(0.0, dr.y - j.m.altura(dr.x, dr.z)), j.longe_do_drone(),
-        std.f32.sqrt(dr.vx * dr.vx + dr.vy * dr.vy + dr.vz * dr.vz) * 3.6, if dr.fraco { 1.0 } else { 0.0 }, dr.t, etapa, if l.motivo == PRESO { 1.0 } else if l.motivo == APAGOU { 2.0 } else { 0.0 }, l.dor, j.hora,
-        if j.em() == .None && j.eu.nada { 1.0 } else { 0.0 },
+        flag(j.apontando()), flag(dr.est == .Voando), flag(dr.filma()), std.f32.max(0.0, dr.y - j.m.altura(dr.x, dr.z)), j.longe_do_drone(),
+        std.f32.sqrt(dr.vx * dr.vx + dr.vy * dr.vy + dr.vz * dr.vz) * 3.6, flag(dr.fraco), dr.t, etapa, if l.motivo == PRESO { 1.0 } else if l.motivo == APAGOU { 2.0 } else { 0.0 }, l.dor, j.hora,
+        flag(j.em() == .None && j.eu.nada),
         j.grana.to_f32(),
-        if j.treinando() { 1.0 } else { 0.0 }, j.treino.feitas.to_f32(), j.treino.ritmo, j.forma,
+        flag(j.treinando()), j.treino.feitas.to_f32(), j.treino.ritmo, j.forma,
         if l.marca_t < DURA_MARCA { l.marca.to_f32() } else { 0.0 }, l.marca_t / DURA_MARCA,
     ] { q.push(x) }
     placa.Pagina.relato(4, q)
@@ -2283,8 +2283,8 @@ priv fn mexe(mut j: Jogo, dt: f32) {
     }
     j.e.parado += dt
     let t = j.e.teclas
-    let mx = limita((if t[DIREITA] { 1.0f32 } else { 0.0f32 }) - (if t[ESQUERDA] { 1.0f32 } else { 0.0f32 }) + j.e.mx, -1.0, 1.0)
-    let mz = limita((if t[FRENTE] { 1.0f32 } else { 0.0f32 }) - (if t[TRAS_] { 1.0f32 } else { 0.0f32 }) + j.e.mz, -1.0, 1.0)
+    let mx = limita(flag(t[DIREITA]) - flag(t[ESQUERDA]) + j.e.mx, -1.0, 1.0)
+    let mz = limita(flag(t[FRENTE]) - flag(t[TRAS_]) + j.e.mz, -1.0, 1.0)
     let corre = t[CORRE] || hip(j.e.mx, j.e.mz) > 0.92
     let pula = t[PULA]
     if j.estado != JOGANDO { j.pol.preso = 0.0 }
@@ -2611,7 +2611,7 @@ priv fn de_dentro(mut j: Jogo, dt: f32) {
             o = [l[0], o[1] + l[1] - b[1] - (if j.lugar > 1 { 0.02f32 } else { 0.0f32 }), o[2] + l[2] - b[2]]
         }
         let tras = limita((modulo(y) - 1.2) / 1.2, 0.0, 1.0)
-        o[0] += limita(j.cabeca[0], -0.05, 0.05) - (if y > 0.0 { 1.0f32 } else { -1.0f32 }) * tras * 0.1 * (if o[0] * y > 0.0 { -0.5f32 } else { 1.0f32 })
+        o[0] += limita(j.cabeca[0], -0.05, 0.05) - side(y > 0.0) * tras * 0.1 * (if o[0] * y > 0.0 { -0.5f32 } else { 1.0f32 })
         o[1] += limita(j.cabeca[1], -0.03, 0.03)
         o[2] += limita(j.cabeca[2], -0.05, 0.06) + tras * 0.05
         for n in 0..3u64 { j.cam[n] = m[n] * o[0] + m[4 + n] * o[1] + m[8 + n] * o[2] + m[12 + n] }

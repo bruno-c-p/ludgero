@@ -833,7 +833,7 @@ priv fn Pintor.recortada(p: Pintor, t: u32, fmt: u32, w: i32, h: i32, cor: bool,
     placa.Gl.desliga(placa.MISTURA)
     placa.Gl.liga_vao(p.nada)
     placa.Gl.usa(p.recorta.p)
-    placa.Gl.u4f(p.recorta.uj, if cor { 1.0 } else { 0.0 }, if tiras { 1.0 } else { 0.0 }, 0.0, 0.0)
+    placa.Gl.u4f(p.recorta.uj, flag(cor), flag(tiras), 0.0, 0.0)
     placa.Gl.janela(0, 0, w, h)
     placa.Gl.liga_tex(0, placa.T2, t)
     placa.Gl.pontos(placa.TRI, 3)

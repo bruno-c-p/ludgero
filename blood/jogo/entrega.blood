@@ -80,7 +80,7 @@ pub fn Jogo.draw_door(mut j: Jogo, cx: f32, cz: f32, near: f32, far: f32, longes
         let (x, z, tx, tz) = r.em(d)
         let e = hip(x - cx, z - cz)
         if e < near || e > far { continue }
-        let lado: f32 = if j.vida.so.u() < 0.5 { 1.0 } else { -1.0 }
+        let lado: f32 = side(j.vida.so.u() < 0.5)
         let o = (r.larg / 2.0 + 1.15) * lado
         let px = x - tz * o
         let pz = z + tx * o
@@ -154,7 +154,7 @@ priv fn Jogo.moto_do_restaurante(mut j: Jogo, cx: f32, cz: f32) -> MotoPerto {
     if k == NAO { return .Nenhuma }
     let r = j.ruas.ruas[k]
     let (mx, mz, ux, uz) = r.em(d)
-    let lado: f32 = if (cx - mx) * (0.0f32 - uz) + (cz - mz) * ux > 0.0 { 1.0 } else { -1.0 }
+    let lado: f32 = side((cx - mx) * (0.0f32 - uz) + (cz - mz) * ux > 0.0)
     for p in [0.0f32, 3.0, -3.0, 6.0, -6.0, 9.0, -9.0, 12.0, -12.0] {
         let (x, z, tx, tz) = r.em(limita(d + p, 1.0, r.len - 1.0))
         let o = (r.larg / 2.0 - 0.7) * lado
@@ -292,7 +292,7 @@ priv fn caixote(mut f: Malha, a: [f32; 3], b: [f32; 3], cor: u32, tipo: u32) {
     for e in 0..3u64 {
         for s in 0..2u64 {
             let n: [f32; 3] = [0.0f32; 3]
-            n[e] = if s == 1 { 1.0 } else { -1.0 }
+            n[e] = side(s == 1)
             let u = (e + 1) % 3
             let v = (e + 2) % 3
             let k = f.conta()
@@ -355,7 +355,7 @@ priv fn Gente.nas_costas(g: Gente, av: u64, lin: u64) -> [f32; 16] {
     let (x, y, z) = gira(g.tela, e, r[15], r[16] - 0.13, r[17] - 0.13)
     let m: [f32; 16] = [0.0f32; 16]
     for c in 0..3u64 {
-        let (a, b, d) = gira(g.tela, e, if c == 0 { 1.0 } else { 0.0 }, if c == 1 { 1.0 } else { 0.0 }, if c == 2 { 1.0 } else { 0.0 })
+        let (a, b, d) = gira(g.tela, e, flag(c == 0), flag(c == 1), flag(c == 2))
         m[c * 4] = a
         m[c * 4 + 1] = b
         m[c * 4 + 2] = d

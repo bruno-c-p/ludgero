@@ -461,7 +461,7 @@ pub fn Junta.fecha(mut q: Junta, tab: [f32], nada: u32, sombra: u32, dirige: boo
     placa.Gl.liga_tex(2, placa.T2, q.t[de])
     q.liga(para, q.soma, tab)
     placa.Gl.u4f(q.soma.ul, q.w.to_f32(), q.h.to_f32(), q.tw.to_f32(), q.th.to_f32())
-    placa.Gl.u4f(q.soma.ut, q.jx, q.jy, if q.novo { 1.0 } else { 0.0 }, 0.0)
+    placa.Gl.u4f(q.soma.ut, q.jx, q.jy, flag(q.novo), 0.0)
     pinta_tela()
     placa.Gl.liga_tex(0, placa.T2, q.t[para])
     q.liga(A_GUARDA, q.guarda, tab)

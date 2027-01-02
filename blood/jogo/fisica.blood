@@ -640,7 +640,7 @@ pub fn Carrinho.suspende(mut c: Carrinho, fi: Ficha, dt: f32, no: bool) {
         if !no || modulo(x) > 0.6 {
             c.canto[i] = if no { c.q[i] } else { c.plano(fi, i) + limita(c.canto[i] - c.plano(fi, i), 0.0f32 - fi.curso, fi.curso) }
             c.cantov[i] = if no { 0.0f32 } else { c.vy }
-            c.carga[i] = if no { 1.0f32 } else { 0.0f32 }
+            c.carga[i] = flag(no)
         } else {
             let f = std.f32.max(0.0f32 - G, x * k + (limita((c.q[i] - antes) / dt, -4.0, 4.0) - c.cantov[i]) * a)
             c.carga[i] = limita(1.0f32 + f / G, 0.15, 1.8)

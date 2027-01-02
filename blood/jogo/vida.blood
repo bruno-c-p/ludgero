@@ -431,7 +431,7 @@ priv fn estaciona_um(mut j: Jogo, x: f32, z: f32, cheio: bool) {
         let (px, pz, tx, tz) = r.em(d)
         let e = hip(px - x, pz - z)
         if e > 190.0 || e < (if cheio { 9.0f32 } else { 90.0f32 }) || (!cheio && j.visto(px, pz)) { continue }
-        let lado: f32 = if vaga > 1 { if k % 2 == 1 { 1.0f32 } else { -1.0f32 } } else if r.canteiro || (h * 100.0).to_u32() % 2 == 1 { 1.0 } else { -1.0 }
+        let lado: f32 = if vaga > 1 { side(k % 2 == 1) } else if r.canteiro || (h * 100.0).to_u32() % 2 == 1 { 1.0 } else { -1.0 }
         let o = (r.larg / 2.0 - 0.75) * lado
         let cx = px - tz * o
         let cz = pz + tx * o

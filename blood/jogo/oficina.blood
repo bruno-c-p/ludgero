@@ -215,14 +215,14 @@ pub fn Jogo.rodas_mexidas(mut j: Jogo, v: Carrinho, rd: Parte, vao: u32) needs {
     let casco = lugar(v.x, v.y, v.z, v.yaw, v.pitch, v.roll)
     let m: [[f32; 16]; 4] = [[0.0f32; 16]; 4]
     for k in 0..4u64 {
-        let esq: f32 = if k % 2 == 0 { 1.0 } else { -1.0 }
+        let esq: f32 = side(k % 2 == 0)
         let frente = k < 2
         let vira = (if frente { v.volante } else { 0.0f32 }) + (if esq < 0.0 { 3.14159265f32 } else { 0.0f32 })
         let eixo = lugar(esq * ((if frente { fi.ef } else { fi.et }) + fora), fi.r + v.roda_solta(fi, k), if frente { fi.zf } else { fi.zf - fi.wb }, 0.0, 0.0, esq * cai)
         m[k] = vezes(casco, vezes(eixo, lugar(0.0, 0.0, 0.0, vira, 0.0f32 - v.roda * esq, 0.0)))
     }
     placa.Gl.u4f(j.p.carro.ut, c[0], c[1], c[2], 0.2)
-    placa.Gl.u4f(j.p.carro.ud, escala, ri, fi.r, if nova { 1.0 } else { 0.0 })
+    placa.Gl.u4f(j.p.carro.ud, escala, ri, fi.r, flag(nova))
     for k in 0..4u64 {
         placa.Gl.um4(j.p.carro.um, m[k])
         j.tri(rd.n, rd.ini, 1)
@@ -251,7 +251,7 @@ priv fn perfil(mut f: Malha, e: Vec<[f32; 2]>, x0: f32, x1: f32, cor: u32, tipo:
         let b = e[(i + 1) % n]
         area += a[0] * b[1] - b[0] * a[1]
     }
-    let lado: f32 = if area > 0.0 { 1.0 } else { -1.0 }
+    let lado: f32 = side(area > 0.0)
     for i in 0..n {
         let a = e[i]
         let b = e[(i + 1) % n]
@@ -268,7 +268,7 @@ priv fn perfil(mut f: Malha, e: Vec<[f32; 2]>, x0: f32, x1: f32, cor: u32, tipo:
         }
     }
     for x in [x0, x1] {
-        let fora: f32 = if x == x1 { 1.0 } else { -1.0 }
+        let fora: f32 = side(x == x1)
         let k = f.conta()
         for q in e { let _ = ponto_da_roda(mut f, [x, q[1], q[0]], [fora, 0.0, 0.0], cor, tipo, mat) }
         for i in 1..(n - 1).to_u32() {
@@ -493,7 +493,7 @@ pub fn onde_a_parte(h: u64, k: u32) -> f64 {
 @export("jogo_kit_de")
 pub fn kit_de(h: u64, k: u32) -> f64 {
     std.hot.with_box_mut<Jogo, f64>(h) { j =>
-        if k == 5 { return if j.oficina { 1.0 } else { 0.0 } }
+        if k == 5 { return flag(j.oficina).to_f64() }
         match j.dirige {
             .Some(i) => {
                 let v = j.carros[i]
@@ -505,7 +505,7 @@ pub fn kit_de(h: u64, k: u32) -> f64 {
                     4 => if FROTA[v.tipo].moto { 1.0 } else if FROTA[v.tipo].caminhao { 2.0 } else { 0.0 }
                     6 => (FROTA[v.tipo].vao + v.regulado().0 + v.bh).to_f64()
                     7 => v.raspa.to_f64()
-                    8 => if v.dano > 0.0 || v.lata != 0 { 1.0 } else { 0.0 }
+                    8 => flag(v.dano > 0.0 || v.lata != 0).to_f64()
                     _ => 0.0
                 }
             }

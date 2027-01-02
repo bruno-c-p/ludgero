@@ -97,7 +97,7 @@ priv fn Jogo.no_vao(j: Jogo, v: Carrinho, s: f32, lado: f32, b: [f32; 9], volant
     let fim = k.senta(v, 0.0)
     if !volante {
         for i in 0..2u64 {
-            let e: f32 = if i == 0 { 1.0 } else { -1.0 }
+            let e: f32 = side(i == 0)
             fim.p[i] = [b[0] + e * b[5], fim.p[i][1], fim.p[i][2]]
             fim.m[i] = [b[0] + e * 0.12, b[1] + 0.16, b[2] + 0.30]
         }
@@ -123,7 +123,7 @@ priv fn Jogo.no_vao(j: Jogo, v: Carrinho, s: f32, lado: f32, b: [f32; 9], volant
     t.aro = fim.aro && s > 0.86
     t.solta = !fim.aro || s < 0.8
     for i in 0..2u64 {
-        let e: f32 = if i == 0 { 1.0 } else { -1.0 }
+        let e: f32 = side(i == 0)
         let dentro = e * lado < 0.0
         let n = if dentro { suave(0.06, 0.52, s) } else { suave(0.46, 0.98, s) }
         let chao: [f32; 3] = if dentro { [xe - lado * 0.02, 0.03, ze + 0.12] } else { [xe + lado * 0.03, 0.03, ze - 0.12] }
@@ -467,7 +467,7 @@ pub fn Jogo.posa_embarque(mut j: Jogo) -> bool {
     let (x, z, d) = (dx * co - dz * s, dx * s + dz * co, volta(j.eu.yaw - v.yaw))
     let q = std.mem.take(mut j.gente.pronta)
     if porta > 0.01 {
-        let l: f32 = if e.lado > 0.0 { 1.0 } else { -1.0 }
+        let l: f32 = side(e.lado > 0.0)
         let c: u64 = if e.lado > 0.0 { 8 } else { 12 }
         let a = para_o_corpo(j.macaneta(v, e.lado, false), x, z, d)
         a[1] += v.y - j.eu.y
@@ -481,7 +481,7 @@ pub fn Jogo.posa_embarque(mut j: Jogo) -> bool {
             [p.x + e.lado * 0.16, p.t.q[1] + 0.40, p.z]
         } else { [e.lado * (FROTA[v.tipo].hx + 0.5), 1.0, j.vao_de(v.tipo)[0] + 0.3] }
         for k in 0..2u64 {
-            let l: f32 = if k == 0 { 1.0 } else { -1.0 }
+            let l: f32 = side(k == 0)
             let c = 8 + k * 4
             let a = para_o_corpo(alvo, x, z, d)
             let m = j.gente.ate_osso(j.av, q, j.gente.pronta_r, c + 2).1

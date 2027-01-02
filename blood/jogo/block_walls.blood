@@ -51,7 +51,7 @@ pub fn Cidade.raise_far_walls(mut c: Cidade, most: u64) {
             v.push(base + u16le(d, o + 10).to_f32() / 100.0)
             let cut = i16le(d, o + 12)
             if cut != 0 {
-                v.push(if cut < 0 { 1.0f32 } else { 0.0f32 })
+                v.push(flag(cut < 0))
                 for _ in 0..modulo(cut.to_f32()).to_u64() {
                     v.push(i16le(d, first_step + c.far_walls.step * 2).to_f32())
                     c.far_walls.step += 1

@@ -170,7 +170,7 @@ priv fn Jogo.traz_drone(mut j: Jogo, livre: bool, dt: f32) {
     let d = j.drone
     let (px, py, pz) = j.onde_esta()
     let (s, c) = std.f32.sin_cos(j.eu.yaw)
-    let l: f32 = if livre { 1.0 } else { 0.0 }
+    let l: f32 = flag(livre)
     let tx = px + (s * 0.35 - c * 0.26) * l
     let tz = pz + (c * 0.35 + s * 0.26) * l
     let ty = py + 2.05

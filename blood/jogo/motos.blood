@@ -151,7 +151,7 @@ pub fn Carrinho.tranco(mut c: Carrinho, fi: Ficha, perde: f32) {
 pub fn Carrinho.cai(mut c: Carrinho) {
     if !FROTA[c.tipo].moto || c.tomb != 0.0 { return }
     let q = if c.inc != 0.0 { c.inc } else if c.vl != 0.0 { c.vl } else { c.sorteia() }
-    c.tomb = if q < 0.0 { 1.0 } else { -1.0 }
+    c.tomb = side(q < 0.0)
     c.yr += c.sorteia() * 3.0
     c.pe = 0.0
     c.mao = false
@@ -273,7 +273,7 @@ pub fn Piloto.monta(mut k: Piloto, v: Carrinho, dt: f32) -> Montado {
     }
     let guidao = garfo(lugar(0.0, 0.0, 0.0, 0.0, 0.0, 0.0), fi, v.volante)
     for i in 0..2u64 {
-        let lado: f32 = if i == 0 { 1.0 } else { -1.0 }
+        let lado: f32 = side(i == 0)
         t.p[i][0] = fi.pe[0] * lado
         if fi.pedala {
             let g = v.ped + (if i == 0 { 0.0f32 } else { 3.14159265f32 })
@@ -327,7 +327,7 @@ pub fn Piloto.senta(mut k: Piloto, v: Carrinho, dt: f32) -> Montado {
     let t = Montado { q: [b[0], b[1], b[2]], pitch: 0.0f32 - b[3], curva: b[4], vira: 0.0, lado: 0.0, cabeca: (b[3] - b[4]) * 0.8, olha: k.olha, nivel: 0.0, p: [pe, pe], f: [b[8], b[8]], m: [pe, pe] }
     t.aro = true
     for i in 0..2u64 {
-        let lado: f32 = if i == 0 { 1.0 } else { -1.0 }
+        let lado: f32 = side(i == 0)
         t.p[i][0] = b[0] + lado * b[5]
         let lim: f32 = if v.volante * lado < 0.0 { 0.38 } else { 0.55 }
         let (s, c) = std.f32.sin_cos((if i == 0 { 0.24f32 } else { 2.9015927f32 }) - lim * std.f32.tanh(v.volante * 2.2 / lim))
@@ -360,7 +360,7 @@ pub fn Piloto.vai_atras(mut k: Piloto, v: Carrinho, dt: f32) -> Montado {
     if k.er > 0.01 { t.curva -= limita((v.emp - 0.6) / 0.8, 0.0, 1.0) * 0.3 }
     t.cabeca = (t.pitch + t.curva) * -0.82 + corre * 0.12 + k.er * 0.42
     for i in 0..2u64 {
-        let lado: f32 = if i == 0 { 1.0 } else { -1.0 }
+        let lado: f32 = side(i == 0)
         t.p[i][0] = fi.pe2[0] * lado
         t.m[i] = [(fi.mao2[0] + 0.03) * lado, fi.mao2[1], fi.mao2[2] - 0.03]
     }
@@ -374,7 +374,7 @@ pub fn Piloto.vai_ao_lado(mut k: Piloto, v: Carrinho, n: u64, dt: f32) -> Montad
     let pe: [f32; 3] = [b[0], b[6] + 0.02 - 0.13 * sf, b[7] + 0.13 * cf]
     let t = Montado { q: [b[0], b[1], b[2]], pitch: 0.0f32 - b[3], curva: b[4], vira: 0.0, lado: 0.0, cabeca: (b[3] - b[4]) * 0.8, olha: k.olha, nivel: 0.0, p: [pe, pe], f: [b[8], b[8]], m: [pe, pe], solta: true }
     for i in 0..2u64 {
-        let lado: f32 = if i == 0 { 1.0 } else { -1.0 }
+        let lado: f32 = side(i == 0)
         t.p[i][0] = b[0] + lado * b[5]
     }
     t

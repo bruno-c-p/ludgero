@@ -466,7 +466,7 @@ pub fn Jogo.carry_wrecks(mut j: Jogo, dt: f32) {
         v.y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]
         v.z = m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]
         v.yaw = volta(truck.yaw + mistura(h[3], turned, along))
-        let facing: f32 = if turned == 0.0 { 1.0 } else { -1.0 }
+        let facing: f32 = side(turned == 0.0)
         v.pitch = mistura(v.pitch, truck.pitch * facing, along)
         v.roll = mistura(v.roll, truck.roll * facing, along)
         v.vx = truck.vx

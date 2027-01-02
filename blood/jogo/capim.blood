@@ -99,7 +99,7 @@ priv fn urbano(m: Mundo, x: f32, z: f32) -> f32 {
     let fu = u - std.f32.floor(u)
     let fv = v - std.f32.floor(v)
     let e = [0.0f32, 0.0, 0.0, 0.0]
-    for k in 0..4u64 { e[k] = if m.cidade(x - fu * 64.0 + (k % 2).to_f32() * 64.0, z - fv * 64.0 + (k / 2).to_f32() * 64.0) { 1.0 } else { 0.0 } }
+    for k in 0..4u64 { e[k] = flag(m.cidade(x - fu * 64.0 + (k % 2).to_f32() * 64.0, z - fv * 64.0 + (k / 2).to_f32() * 64.0)) }
     mistura(mistura(e[0], e[1], fu), mistura(e[2], e[3], fu), fv)
 }
 

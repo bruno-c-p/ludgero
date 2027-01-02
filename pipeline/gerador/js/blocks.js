@@ -49,7 +49,6 @@ function put(q, d, distant) {
 }
 const applyView = q => { if (q.longe) q.longe.m.visible = !q.perto; if (q.fundo) q.fundo.visible = !q.perto && !q.longe; };
 function remove(q, which) { const t = q[which], P = t.P; if (t.corpo) removeBody(t.corpo); P.t.splice(P.t.indexOf(t), 1); P.v.solta(t.v, t.nv); P.i.solta(t.i, t.ni); if (P.t.length) redo(P); else giveBack(P); q[which] = null; applyView(q); }
-export const countTriangles = () => { const n = t => t.q.reduce((s, c) => s + c.fim[c.fim.length - 1] / 3, 0), p = L.filter(q => q.perto), l = L.filter(q => q.longe); return { perto: p.length, longe: l.length, fundo: L.filter(q => q.fundo?.visible).length, malhas: PAG.length, tri: p.reduce((s, q) => s + n(q.perto), 0) + l.reduce((s, q) => s + (q.longe.m.visible ? n(q.longe) : 0), 0) }; };
 let deadline = 0; export function updateBlocks(x, z) {
   const t = performance.now(); if (t < deadline || !scene || everything) return; deadline = t + 250; let m = null, md = 1e9;
   for (const q of L) { const d = missing(q, x, z); if (q.perto && q.longe && d > letGo(q)) remove(q, 'perto'); if (q.fundo && q.longe && d > END) remove(q, 'longe'); if (q.vem || q.errorCount && t < q.afterBytes) continue; const wants = !q.perto && d < near(q) ? 1 : !q.longe && (!q.perto || d >= letGo(q)) && !(q.fundo && d > MIDDLE) ? 2 : 0; if (wants && d + (wants - 1) * 200 < md) { md = d + (wants - 1) * 200; m = [q, wants]; } }

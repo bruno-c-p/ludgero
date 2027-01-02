@@ -3,7 +3,6 @@ const { add, sub, mul, norm, cross, dot, mix, mix3, smoothstep, clamp } = g;
 export const roundedPolygon = (p, r, v = 2) => g.roundedPolygon(g.softened(p, v), r), symmetric = P => [...P, ...P.slice().reverse().map(p => [-p[0], ...p.slice(1)]).filter(p => p[0] !== 0)];
 export const sideOf = (P, r = .01, v = 2, xmin = .40) => { const f = roundedPolygon(P.map(p => p.length > 2 ? [p[2], p[1]] : p), r, v); return p => Math.max(f(p[2], p[1]), xmin - Math.abs(p[0])); };
 export const seenFrom = (d, P, r, middle = 1, v = 2) => { const n = norm(d), a = norm(cross([0, 1, 0], n)), b = cross(n, a), f = roundedPolygon(P.map(p => [dot(p, a), dot(p, b)]), r, v); return p => { const q = middle ? [Math.abs(p[0]), p[1], p[2]] : p; return f(dot(q, a), dot(q, b)); }; };
-export const fromFrontXy = (P, r, when, v = 2) => { const f = roundedPolygon(P, r, v); return p => when(p[2]) ? f(p[0], p[1]) : 1; };
 export const mirrored = f => p => f([Math.abs(p[0]), p[1], p[2]]);
 export const edging = (l, d) => { const V = l.flatMap((v, i) => { const a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], n = norm(cross(sub(b.p, a.p), v.n)); return [{ ...v, n }, { ...v, p: add(v.p, v.n, d), n }]; }), T = [], n = l.length; for (let i = 0; i < (l.closedShape ? n : n - 1); i++) { const a = i * 2, b = (i + 1) % n * 2; T.push(a, a + 1, b, a + 1, b + 1, b); } return { V, T }; };
 export const lowered = (l, d) => Object.assign(l.map(v => ({ ...v, p: add(v.p, v.n, d) })), { closedShape: l.closedShape }), middle = l => mul(l.reduce((a, v) => add(a, v.p), [0, 0, 0]), 1 / l.length);

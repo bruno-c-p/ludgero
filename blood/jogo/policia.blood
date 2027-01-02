@@ -49,7 +49,7 @@ pub fn Jogo.crime(mut j: Jogo, h: f32, menos: u32, num_pm: bool) {
 }
 
 pub fn Jogo.machuca(mut j: Jogo, d: f32) {
-    if j.pol.fim > 0.0 || d <= 0.0 || j.estado != 1 { return }
+    if j.pol.fim > 0.0 || d <= 0.0 || j.estado != .Playing { return }
     j.pol.vida -= d
     j.pol.paz = 0.0
     j.pol.dor = 1.0
@@ -112,7 +112,6 @@ pub fn Jogo.fere(mut j: Jogo, i: u64, d: f32, vx: f32, vz: f32, leve: bool) {
 }
 
 pub fn Jogo.briga(mut j: Jogo, dt: f32) {
-    let l = j.pol
     j.pol.paz += dt
     j.pol.cd -= dt
     j.pol.soco += dt

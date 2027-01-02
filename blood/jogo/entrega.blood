@@ -189,7 +189,7 @@ priv fn Jogo.larga_entrega(mut j: Jogo, recado: str) {
 }
 
 pub fn Jogo.anda_entrega(mut j: Jogo, dt: f32) {
-    if !j.ent.on || j.estado != JOGANDO { return }
+    if !j.ent.on || j.estado != .Playing { return }
     if j.pol.fim > 0.0 {
         j.ent.seguidas = 0
         j.larga_entrega("Perdeste o pedido.")

@@ -19,7 +19,7 @@ pub fn Mass.pull(m: Mass, usual: f32) -> f32 {
     match m {
         .Gathering => CALL
         .Seated => 0.0
-        _ => usual
+        .Quiet | .Leaving => usual
     }
 }
 

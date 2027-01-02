@@ -54,7 +54,7 @@ pub fn Jogo.aperta_drone(mut j: Jogo) {
             }
             j.drone = Drone { est: .Subindo, lente: j.drone.lente, x: j.eu.x, y: j.eu.y + 1.0, z: j.eu.z, yaw: j.eu.yaw }
         }
-        _ => {}
+        .Subindo | .NaMao => {}
     }
 }
 
@@ -108,7 +108,7 @@ pub fn Jogo.voa_drone(mut j: Jogo, mx: f32, mz: f32, corre: bool, sobe: bool, dt
             j.segura_drone(1.0f32 - std.f32.exp(-14.0f32 * t))
             if t > 1.1 { j.drone.est = .Guardado }
         }
-        _ => {}
+        .Guardado => {}
     }
 }
 

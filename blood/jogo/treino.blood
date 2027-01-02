@@ -32,7 +32,7 @@ priv fn Exercicio.passo(e: Exercicio) -> f32 {
         .Anda => 2.5
         .Pula => 5.6
         .Agacha => 2.3
-        _ => 2.7
+        .Empurra | .Ergue | .Rosca => 2.7
     }
 }
 
@@ -126,7 +126,7 @@ pub fn Jogo.treina(mut j: Jogo, anda: bool, dt: f32) {
 }
 
 pub fn Jogo.destreina(mut j: Jogo, dt: f32) {
-    if j.forma == 0.0 || j.treinando() || j.estado != JOGANDO { return }
+    if j.forma == 0.0 || j.treinando() || j.estado != .Playing { return }
     let d = dt / DESTREINA
     j.forma = if modulo(j.forma) <= d { 0.0 } else if j.forma > 0.0 { j.forma - d } else { j.forma + d }
 }

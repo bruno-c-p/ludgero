@@ -1775,13 +1775,15 @@ priv fn miudo(mut j: Jogo, nome: str, m: [f32; 16], t: [f32; 3]) needs { placa.G
 
 priv fn adereco(mut j: Jogo, m: [f32; 16], av: u64, lin: u64, dist: f32) needs { placa.Gl } {
     let v = j.gente.jeitos[lin]
-    if v.chapeu != .Nada && v.chapeu != .Capacete && dist < 90.0 {
+    let hat = match v.chapeu {
+        .Bone => "bone"
+        .Palha => "palha"
+        .Quepe => "quepe"
+        .Nada | .Capacete => ""
+    }
+    if hat != "" && dist < 90.0 {
         let c = cor_de(v.cor3)
-        miudo(mut j, match v.chapeu {
-            .Bone => "bone"
-            .Palha => "palha"
-            _ => "quepe"
-        }, vezes(m, j.gente.na_testa(av, lin)), [c.r, c.g, c.b])
+        miudo(mut j, hat, vezes(m, j.gente.na_testa(av, lin)), [c.r, c.g, c.b])
     }
     if v.oculos > 0 && dist < 20.0 { miudo(mut j, if v.oculos == 2 { "escuros" } else { "oculos" }, vezes(m, j.gente.nos_olhos(av, lin)), [1.0f32; 3]) }
 }

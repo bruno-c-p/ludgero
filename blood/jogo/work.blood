@@ -249,7 +249,7 @@ pub fn Jogo.keeps(j: Jogo, c: Carrinho) -> bool { j.work.trade != .Off && c.num 
 pub fn Jogo.at_the_wheel(j: Jogo, i: u64) -> bool { j.dirige == .Some(i) }
 
 pub fn Jogo.step_work(mut j: Jogo, dt: f32) {
-    if j.estado != JOGANDO { return }
+    if j.estado != .Playing { return }
     if !j.sala.on { j.mind_desk(dt) }
     j.tidy_yard()
     if j.work.trade == .Off {

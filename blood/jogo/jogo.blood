@@ -33,9 +33,9 @@ pub const MAO_LIVRE: u64 = 19
 pub const PISTOLA: u64 = 20
 const TECLAS: u64 = 24
 
-const NA_CAPA: u32 = 0
-const JOGANDO: u32 = 1
-const PARADO_: u32 = 2
+@derive(Copy, Eq)
+pub enum Screen { Cover, Playing, Paused }
+
 const BODY_FILE: u32 = 40
 const ABERTURA: [(u32, str); 20] = [
     (1, "mundo.json"), (2, "chao/longe.bin"), (3, "guias.bin"),
@@ -60,7 +60,7 @@ pub struct Jogo {
     pub botao: [f32; 16] = [0.0f32; 16]
     first_body: u64 = 6, bodies_asked: bool = false, wearing: u64 = NAO, pub people_hidden: u32 = 0
     modelos: Vec<Modelo> = [], near: NearLevels = NearLevels {}, model_at: u64 = 0, model_photo: u64 = 0, model_sharp: u32 = 0, frota: Vec<Carro> = [], de_perto: Vec<Carro> = [], lendo: Vec<Lendo> = [], capacete: Peca = Peca {}, miudos: Carro = Carro {}, relogio: u32 = 0
-    modo: u32 = 0, modo_carro: u32 = 0, largura: f32 = 1.6, pub estado: u32 = JOGANDO, gira_menu: f32 = 0.0, pub some_eu: bool = false
+    modo: u32 = 0, modo_carro: u32 = 0, largura: f32 = 1.6, pub estado: Screen = .Playing, gira_menu: f32 = 0.0, pub some_eu: bool = false
     olhava: f32 = 9.0, cabeca: [f32; 3] = [0.0f32; 3], cabeca_v: [f32; 3] = [0.0f32; 3], vf_antes: f32 = 0.0, pub ponteiros: [f32; 4] = [0.0f32; 4], nave: (u32, u32), cabe_nave: Caixa = Caixa {}, montes: u32 = 0, gomos: Vec<Gomo> = [], malha_rodas: u32 = 0, onde_rodas: [[u32; 2]; 6] = [[0u32; 2]; 6], malha_asas: u32 = 0, pub malha_barra: (u32, u32), pub treino: Treino = Treino {}, pub forma: f32 = 0.0, onde_asas: [[u32; 2]; 5] = [[0u32; 2]; 5], pub oficina: bool = false, pub ofi_vao: [f32; 4] = [0.0f32; 4], pub ofi_quer: [f32; 4] = [0.0f32; 4], pub ofi_gira: f32 = 1.0, pub ofi_dist: f32 = 0.0, capim: Capim = Capim.novo(), pub beira: Beira = Beira.nova(), pub pombos: Pombos = Pombos.novos(), pub vacas: Vacas = Vacas.novas(), pub soltos: Soltos = Soltos {}, pub turnos: Turnos = Turnos {}, tem: Vec<bool> = Vec.filled(VEICULOS, false), gente: Gente = Gente.nova(), povo: Povo = Povo.novo(), corpo: Corpo = Corpo {}, copias_gente: Vec<f32> = [], buf_gente: u32, lotes_gente: Vec<LoteGente> = []
     fase: u32 = 0, abertos: u64 = 0, escala: f32 = 1.0, pronto: bool = false, ja_abriu: bool = false
     stalled: f32 = 0.0
@@ -1105,7 +1105,7 @@ priv fn monta(mut j: Jogo) needs { placa.Gl } {
     let k = b.quadra
     let inteira = b.longe || j.cid.quadras[k].perto.fase != .Pronta
     match b.passo {
-        1 => {
+        .Index | .Raise => {
             if !b.longe { j.cid.put_props(k, b.j, j.m) }
             b.dados = []
             b.j = Json {}
@@ -1115,53 +1115,53 @@ priv fn monta(mut j: Jogo) needs { placa.Gl } {
                 j.poe_quadra(b, pc)
                 return
             }
-            b.passo = 2
+            b.passo = .Measure
         }
-        2 => {
+        .Measure => {
             let n = b.malha.conta()
             let ate = std.num.min(b.onde.to_u32() + LOTE_CAIXA, n)
             for q in b.onde.to_u32()..ate { b.caixa.junta(b.malha.x(q), b.malha.y(q), b.malha.z(q)) }
             b.onde = ate.to_u64()
-            if ate == n { b.passo = 3 }
+            if ate == n { b.passo = .Pave }
         }
-        3 => {
+        .Pave => {
             if !b.longe && inteira { j.assoalha_quadra(b) }
-            b.passo = 4
+            b.passo = .Order
         }
-        4 => if !b.ordem.anda(mut b.malha, b.cortes) {
+        .Order => if !b.ordem.anda(mut b.malha, b.cortes) {
             b.fatias = b.ordem.fatias
             b.partes = std.mem.take(mut b.ordem.partes)
-            b.passo = if b.longe { 11 } else { 5 }
+            b.passo = if b.longe { .Thin } else { .Split }
         }
-        11 => {
+        .Thin => {
             let i = std.mem.take(mut b.malha.i)
             b.malha = b.malha.so_com(move i, b.fatias.cuts(FAIXAS))
-            b.passo = 7
+            b.passo = .Reserve
         }
-        5 => {
+        .Split => {
             let (f, l) = (b.fatias, std.mem.take(mut b.partes))
             let (i, ini) = b.malha.reparte(mut f, mut l)
             b.fatias = f
             b.partes = move l
             b.soltos = move i
             b.ini_miudos = ini
-            b.passo = 6
+            b.passo = .Repack
         }
-        6 => {
+        .Repack => {
             let q = b.repartida.len()
             let i = std.mem.take(mut b.soltos[q])
             b.repartida.push(b.malha.so_com(move i, if q == 0 { b.fatias.cuts(GROSSAS) } else { b.ini_miudos[q - 1].to_vec() }))
             if q == 2 {
                 b.malha = Malha.nova()
-                b.passo = 7
+                b.passo = .Reserve
             }
         }
-        7 => {
+        .Reserve => {
             if inteira { b.vaga = if b.longe { j.folhas.reserva(b.malha.v.len() / PASSO, b.malha.i.len()) } else { j.folhas.reserva(b.repartida[0].v.len() / PASSO, b.repartida[0].i.len()) } }
             b.onde = 0
-            b.passo = if inteira { 8 } else { 9 }
+            b.passo = if inteira { .Upload } else { .NextDetail }
         }
-        8 => {
+        .Upload => {
             b.onde = if b.longe { j.folhas.sobe(b.vaga, b.malha.v, b.malha.i, b.onde) } else { j.folhas.sobe(b.vaga, b.repartida[0].v, b.repartida[0].i, b.onde) }
             if b.onde == NAO {
                 let pc = Peca {}
@@ -1173,10 +1173,10 @@ priv fn monta(mut j: Jogo) needs { placa.Gl } {
                 j.poe_quadra(b, pc)
                 if b.longe { return }
                 b.repartida[0] = Malha.nova()
-                b.passo = 9
+                b.passo = .NextDetail
             }
         }
-        9 => {
+        .NextDetail => {
             if !j.falta_miuda(k) {
                 j.cid.quadras[k].pedindo = false
                 return
@@ -1184,9 +1184,9 @@ priv fn monta(mut j: Jogo) needs { placa.Gl } {
             b.miuda = j.cid.quadras[k].tem
             b.vaga = j.folhas.reserva(b.repartida[b.miuda + 1].v.len() / PASSO, b.repartida[b.miuda + 1].i.len())
             b.onde = 0
-            b.passo = 10
+            b.passo = .UploadDetail
         }
-        _ => {
+        .UploadDetail => {
             b.onde = j.folhas.sobe(b.vaga, b.repartida[b.miuda + 1].v, b.repartida[b.miuda + 1].i, b.onde)
             if b.onde == NAO {
                 if j.cid.quadras[k].tem == b.miuda {
@@ -1194,7 +1194,7 @@ priv fn monta(mut j: Jogo) needs { placa.Gl } {
                     j.cid.quadras[k].tem += 1
                     j.novidades += 1
                 } else { j.folhas.tira(b.vaga) }
-                b.passo = 9
+                b.passo = .NextDetail
             }
         }
     }
@@ -2056,17 +2056,17 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     if j.pronto && j.vida.filling > 0 && (j.vida.traffic_in || j.elenco_aqui()) {
         j.vida.traffic_in = true
         let (hx, hz) = j.foco()
-        for _ in 0..6u64 { if !j.vida.ninguem && !j.sala.calma() { povoa_veiculos(mut j, hx, hz, j.estado == NA_CAPA, Ceu.as(j.hora, 0.0).noite) } }
+        for _ in 0..6u64 { if !j.vida.ninguem && !j.sala.calma() { povoa_veiculos(mut j, hx, hz, j.estado == .Cover, Ceu.as(j.hora, 0.0).noite) } }
         j.vida.filling -= 6
     }
     j.sala.agora = placa.Pagina.agora()
     let (ex, ez) = j.foco()
     let arrived = j.m.tem(ex, ez, 40.0) && j.bosque.ready_at(ex, ez, 40.0) && j.cid.walls_ready_at(ex, ez, 40.0)
-    let outran = j.pronto && j.estado == JOGANDO && !arrived
+    let outran = j.pronto && j.estado == .Playing && !arrived
     if outran && j.stalled <= 0.3 && j.stalled + dt > 0.3 { placa.Pagina.texto(0, "Montando as ruas") }
     if !outran && j.stalled > 0.3 { placa.Pagina.texto(0, "") }
     j.stalled = if outran { j.stalled + dt } else { 0.0 }
-    if dt0 >= 0.0 && (j.estado != PARADO_ || j.sala.on) && (arrived || !j.pronto) && moves { mexe(mut j, dt) } else if j.estado == PARADO_ && j.pronto { j.guia_ate(dt) }
+    if dt0 >= 0.0 && (j.estado != .Paused || j.sala.on) && (arrived || !j.pronto) && moves { mexe(mut j, dt) } else if j.estado == .Paused && j.pronto { j.guia_ate(dt) }
     let (x, z) = j.foco()
     if j.pronto {
         traz_chao(mut j)
@@ -2091,7 +2091,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     }
     let t0 = placa.Pagina.agora()
     if j.pronto {
-        let capa = j.estado == NA_CAPA
+        let capa = j.estado == .Cover
         j.keeps_pavement()
         if capa || !j.vai_pintar() {
             j.trouxe += 1
@@ -2128,7 +2128,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
                 refine(mut j)
                 j.quadro = 0
                 for _ in 0..3u64 { mexe(mut j, 0.04) }
-            } else if j.estado == NA_CAPA { gira_na_capa(mut j, 0.0) } else { camera(mut j, 1.0) }
+            } else if j.estado == .Cover { gira_na_capa(mut j, 0.0) } else { camera(mut j, 1.0) }
             if j.aquece == 0 { placa.Pagina.texto(0, "") }
         } else { placa.Pagina.texto(0, "Montando as ruas") }
     }
@@ -2185,7 +2185,7 @@ priv fn painel(mut j: Jogo) needs { placa.Pagina } {
             for _ in 0..8u64 { q.push(0.0) }
             let (amigo, _) = j.carona_perto()
             let qual = j.carro_perto()
-            if dr.voando() || l.fim > 0.0 || j.caido > 0.0 || j.embarque.tem || j.estado != JOGANDO {} else if j.treinando() { frase = "E: parar de treinar · Espaço: caprichar" } else if amigo != NAO { frase = "F: pegar carona com @${j.carros[amigo].longe}${if j.carros[amigo].tem_vao() && !j.em_cima.tem { " · Espaço: pular na caçamba" } else { "" }}" } else if qual != NAO {
+            if dr.voando() || l.fim > 0.0 || j.caido > 0.0 || j.embarque.tem || j.estado != .Playing {} else if j.treinando() { frase = "E: parar de treinar · Espaço: caprichar" } else if amigo != NAO { frase = "F: pegar carona com @${j.carros[amigo].longe}${if j.carros[amigo].tem_vao() && !j.em_cima.tem { " · Espaço: pular na caçamba" } else { "" }}" } else if qual != NAO {
                 let v = j.carros[qual]
                 frase = "F: ${if v.dono == .Transito || v.dono == .Morador || v.dono == .Policia { "roubar" } else { "entrar" }} (${TITULOS[v.tipo]})${if v.tem_vao() && !j.em_cima.tem { " · Espaço: pular na caçamba" } else { "" }}"
             }
@@ -2253,7 +2253,7 @@ pub fn Jogo.advance_clock(mut j: Jogo, dt: f32) {
 priv fn mexe(mut j: Jogo, dt: f32) {
     j.tranco *= std.f32.max(0.0, 1.0f32 - 5.0 * dt)
     j.tempo += dt
-    j.advance_clock(dt * (if j.estado == JOGANDO || j.sala.on { 1.0f32 } else { 0.2f32 }))
+    j.advance_clock(dt * (if j.estado == .Playing || j.sala.on { 1.0f32 } else { 0.2f32 }))
     if j.tempo_.passa(dt, mut j.vida.so) { j.eco(TROVAO, 0.0, 0.0, 0.0, 0.0) }
     j.m.soak(j.tempo_.alvo, dt)
     j.assopra(dt)
@@ -2268,8 +2268,8 @@ priv fn mexe(mut j: Jogo, dt: f32) {
     let mz = limita(flag(t[FRENTE]) - flag(t[TRAS_]) + j.e.mz, -1.0, 1.0)
     let corre = t[CORRE] || hip(j.e.mx, j.e.mz) > 0.92
     let pula = t[PULA]
-    if j.estado != JOGANDO { j.pol.preso = 0.0 }
-    if j.pol.fim > 0.0 || j.estado != JOGANDO {
+    if j.estado != .Playing { j.pol.preso = 0.0 }
+    if j.pol.fim > 0.0 || j.estado != .Playing {
         mx = 0.0
         mz = 0.0
         pula = j.em() != .None
@@ -2383,7 +2383,7 @@ priv fn mexe(mut j: Jogo, dt: f32) {
     j.step_work(dt)
     j.guia_ate(dt)
     j.some_eu = false
-    if j.estado == NA_CAPA { gira_na_capa(mut j, dt) } else { camera(mut j, dt) }
+    if j.estado == .Cover { gira_na_capa(mut j, dt) } else { camera(mut j, dt) }
 }
 
 pub fn Jogo.apontando(j: Jogo) -> bool { j.pol.arma && (j.e.teclas[MIRA] || j.modo == 2) && j.em() == .None && !j.drone.voando() && j.pol.fim <= 0.0 }
@@ -2410,7 +2410,8 @@ pub fn onde_o_mapinha(h: u64, x: f32, y: f32, w: f32, a: f32) { std.hot.with_box
 @export("jogo_estado")
 pub fn muda_estado(h: u64, k: u32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
-        if j.estado == NA_CAPA && k == JOGANDO {
+        let screen: Screen = if k == 0 { .Cover } else if k == 1 { .Playing } else { .Paused }
+        if j.estado == .Cover && screen == .Playing {
             j.eu.yaw = std.f32.atan2(13.6f32 - j.eu.x, -3.1f32 - j.eu.z)
             j.e.yaw = j.eu.yaw
             j.e.pitch = -0.12
@@ -2418,7 +2419,7 @@ pub fn muda_estado(h: u64, k: u32) {
             j.fov = 62.0
             j.eco(SINO, 0.0, 0.0, 0.0, 0.0)
         }
-        j.estado = k
+        j.estado = screen
         for i in 0..TECLAS { j.e.teclas[i] = false }
         j.e.mx = 0.0
         j.e.mz = 0.0
@@ -2528,7 +2529,7 @@ pub fn Jogo.tipo_dirigido(j: Jogo) -> u64 {
 }
 
 pub fn Jogo.la_dentro(j: Jogo) -> bool {
-    if j.drone.est == .Voando || j.pol.fim > 0.0 || j.estado == NA_CAPA || j.oficina { return false }
+    if j.drone.est == .Voando || j.pol.fim > 0.0 || j.estado == .Cover || j.oficina { return false }
     match j.em() {
         .Some(c) => {
             let k = j.carros[c].tipo

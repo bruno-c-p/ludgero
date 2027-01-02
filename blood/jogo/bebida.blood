@@ -30,7 +30,7 @@ priv fn Bebida.preco(b: Bebida, r: Ramo) -> i32 {
         .Bar => b.bar
         .Loja => b.loja
         .Restaurante => b.mesa
-        _ => 0
+        .Academia | .Outro | .Trabalho => 0
     }
 }
 
@@ -90,7 +90,7 @@ pub fn Jogo.anda_porre(mut j: Jogo, dt: f32) {
         }
     }
     j.porre = p
-    if j.porre.alcool >= APAGA_EM && j.pol.fim <= 0.0 && j.estado == 1 { j.apaga(APAGOU) }
+    if j.porre.alcool >= APAGA_EM && j.pol.fim <= 0.0 && j.estado == .Playing { j.apaga(APAGOU) }
     let k = j.tonto()
     let v = hip(j.eu.vx, j.eu.vz)
     if k > 0.4 && v > 2.0 && j.pode_usar() && !j.eu.no_ar && j.vida.so.u() < dt * (k - 0.35) * (if v > 4.5 { 0.32f32 } else { 0.07f32 }) {

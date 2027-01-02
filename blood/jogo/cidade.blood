@@ -443,10 +443,16 @@ priv fn Lugar.face(l: Lugar, mut f: Malha, p: [f32], t: Tinta) {
     f.face(q[0..n * 3], uv[0..n * 2], t, ob.x + ob.e * l.mx - ob.s * l.mz, ob.y + l.my, ob.z + ob.s * l.mx + ob.e * l.mz)
 }
 
+@derive(Copy, Eq)
+pub enum Building { Index, Raise, Measure, Pave, Order, Thin, Split, Repack, Reserve, Upload, NextDetail, UploadDetail }
+
+@derive(Copy, Eq)
+enum Part { Mesh, Panels, Walls, Solids }
+
 pub struct Obrando {
     pub quadra: u64, pub longe: bool, pub dados: Vec<u8>, pub ini: u64 = 0, pub j: Json = Json {}, pub obra: u64 = 0, pub malha: Malha = Malha.nova(), pub cortes: Vec<u32> = [], pub tampas: Vec<Solido> = []
-    pub passo: u32 = 0, pub caixa: Caixa = Caixa {}, pub fatias: Fatias = Fatias {}, pub partes: Vec<Pedaco> = [], pub repartida: Vec<Malha> = [], pub ini_miudos: [[u32; 3]; 2] = [[0u32; 3]; 2]
-    parte: u32 = 0, de: u64 = 0, v0: u32 = 0, vistos: u64 = 0, cantos: Vec<f32> = [], solids: Vec<f32> = [], telhas: Vec<u32> = [], pub caps: Vec<f32> = []
+    pub passo: Building = .Index, pub caixa: Caixa = Caixa {}, pub fatias: Fatias = Fatias {}, pub partes: Vec<Pedaco> = [], pub repartida: Vec<Malha> = [], pub ini_miudos: [[u32; 3]; 2] = [[0u32; 3]; 2]
+    parte: Part = .Mesh, de: u64 = 0, v0: u32 = 0, vistos: u64 = 0, cantos: Vec<f32> = [], solids: Vec<f32> = [], telhas: Vec<u32> = [], pub caps: Vec<f32> = []
     pub onde: u64 = 0, pub ordem: Ordem = Ordem {}, pub soltos: [Vec<u32>; 3], pub vaga: Vaga = Vaga {}, pub miuda: u64 = 0
 }
 
@@ -471,19 +477,19 @@ priv fn Obrando.indice(mut b: Obrando) {
     }
     b.malha.v.reserve((nv + nv / 8) * PASSO)
     b.malha.i.reserve(ni + ni / 8)
-    b.passo = 1
+    b.passo = .Raise
 }
 
 pub fn Obrando.anda(mut b: Obrando, mut tons: Tons, m: Mundo, obras: [Obra], volumes: [(u64, u64, Solido)], rampas: [f32], mut paredes: Paredes) -> bool {
-    if b.passo > 1 { return false }
-    if b.passo == 0 {
+    if b.passo != .Index && b.passo != .Raise { return false }
+    if b.passo == .Index {
         b.indice()
         return true
     }
     let lista = b.j.em(0, "obras")
     if b.obra >= b.j.conta(lista) || b.obra >= obras.len() { return false }
     let ob = obras[b.obra]
-    if b.parte == 0 {
+    if b.parte == .Mesh {
         let o = b.j.item(lista, b.obra)
         b.de = b.malha.i.len()
         b.v0 = b.malha.conta()
@@ -506,19 +512,19 @@ pub fn Obrando.anda(mut b: Obrando, mut tons: Tons, m: Mundo, obras: [Obra], vol
                 }
             }
         }
-        b.parte = 1
+        b.parte = .Panels
         return true
     }
-    if b.parte == 1 {
+    if b.parte == .Panels {
         tag_wall_panels(mut b.malha, mut tons, b.v0, b.de, ob)
         if ob.cola { dobra(mut b.malha, b.de, m, rampas) }
-        b.parte = 2
+        b.parte = .Walls
         return true
     }
-    if b.parte == 2 {
+    if b.parte == .Walls {
         measure_walls(mut b.malha, b.v0, b.malha.conta(), m)
         if !b.longe { add_sill_stains(mut b.malha, mut tons, b.de, m) }
-        b.parte = 3
+        b.parte = .Solids
         b.vistos = 0
         return true
     }
@@ -539,7 +545,7 @@ pub fn Obrando.anda(mut b: Obrando, mut tons: Tons, m: Mundo, obras: [Obra], vol
         put_building(mut b.caps, b.cantos, b.solids)
         b.solids = []
     }
-    b.parte = 0
+    b.parte = .Mesh
     b.cantos = []
     b.telhas = []
     b.cortes.push((b.malha.i.len() / 3).to_u32())

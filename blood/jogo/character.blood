@@ -147,7 +147,7 @@ pub fn Jogo.pose_character(mut j: Jogo, light: f32) {
     j.gente.com_pronta = false
 }
 
-pub fn Jogo.character_freezes_world(j: Jogo) -> bool { j.character.open && j.estado == PARADO_ && !j.sala.on }
+pub fn Jogo.character_freezes_world(j: Jogo) -> bool { j.character.open && j.estado == .Paused && !j.sala.on }
 
 @export("jogo_character")
 pub fn open_character(h: u64, on: u32) {

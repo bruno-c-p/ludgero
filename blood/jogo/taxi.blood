@@ -471,7 +471,7 @@ priv fn Jogo.write_fare_card(mut j: Jogo, i: u64, driving: bool) {
             let mood = if j.work.care < COMPLAINT { "bad" } else if f.left <= 0.0 { "late" } else if f.left < 15.0 { "soon" } else { "" }
             "Corrida ${f.place}|${distance(far)}|${if f.left < 0.0 { "-" } else { "" }}${s / 60}:${s % 60 / 10}${s % 10}|R$ ${j.work.pay}${if f.left > 0.0 { " + gorjeta" } else { "" }}|${(j.work.care * 100.0).to_u32()}|$mood"
         }
-        _ => "Corrida paga|O passageiro está descendo|||"
+        .Idle | .Out => "Corrida paga|O passageiro está descendo|||"
     }
 }
 

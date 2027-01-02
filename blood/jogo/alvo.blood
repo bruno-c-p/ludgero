@@ -134,7 +134,7 @@ pub fn bala_de_fora(h: u64, i: u32, ax: f32, ay: f32, az: f32, bx: f32, by: f32,
         if r.carro != i.to_u64() { return 0 }
         match r.quem {
             .Motorista => 2
-            _ => 1
+            .Ninguem | .Amigo(_) => 1
         }
     }
 }

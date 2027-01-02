@@ -417,7 +417,7 @@ priv fn Jogo.maos_no_embarque(j: Jogo) -> (f32, f32) {
             let preso = j.refem(0) != NAO
             (0.0, suave(0.0, T_AGARRA, e.t) * (if preso { 1.0f32 } else { 1.0f32 - suave(0.0, 0.16, e.t - T_AGARRA - (if e.passo == .Puxa { T_PUXA } else { 0.24f32 })) }))
         }
-        _ => (0.0, 0.0)
+        .Chega | .Senta | .Desce | .Larga => (0.0, 0.0)
     }
 }
 

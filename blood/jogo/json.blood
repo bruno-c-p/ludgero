@@ -149,9 +149,8 @@ pub fn Json.tipo(j: Json, i: u64) -> Tipo { if i < j.nos.len() { j.nos[i].tipo }
 
 pub fn Json.conta(j: Json, i: u64) -> u64 {
     match j.tipo(i) {
-        .Lista => j.nos[i].n.to_u64(),
-        .Objeto => j.nos[i].n.to_u64(),
-        _ => 0,
+        .Lista | .Objeto => j.nos[i].n.to_u64()
+        .Nada | .Numero | .Texto => 0
     }
 }
 

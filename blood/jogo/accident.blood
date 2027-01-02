@@ -41,7 +41,7 @@ priv fn Duty.index(k: Duty) -> u64 {
     match k {
         .Patrol => 1
         .Tow => 2
-        _ => 0
+        .Nothing | .Ambulance => 0
     }
 }
 
@@ -392,7 +392,7 @@ pub fn Jogo.attend(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: f32) -> b
     let over = match q.duty {
         .Ambulance => q.work > 22.0
         .Patrol => q.work > 35.0 && (s.done[2] || !s.blocks || j.tow_here(s)) || q.work > 110.0
-        _ => j.load_wreck(c, q, s)
+        .Nothing | .Tow => j.load_wreck(c, q, s)
     }
     if !over { return false }
     if q.duty == .Ambulance { j.take_body(s) }

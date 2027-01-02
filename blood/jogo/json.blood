@@ -17,7 +17,7 @@ pub fn Json.letras(j: Json, i: u64) -> [u8] {
     j.texto.view_of()[b & 0xFFFFFFFF..b >> 32]
 }
 
-pub struct Json { pub texto: Vec<u8>, pub nos: Vec<No> }
+pub struct Json { pub texto: Vec<u8> = [], pub nos: Vec<No> = [] }
 
 pub const NAO: u64 = 0xFFFFFFFF
 
@@ -149,9 +149,8 @@ pub fn Json.tipo(j: Json, i: u64) -> Tipo { if i < j.nos.len() { j.nos[i].tipo }
 
 pub fn Json.conta(j: Json, i: u64) -> u64 {
     match j.tipo(i) {
-        .Lista => j.nos[i].n.to_u64(),
-        .Objeto => j.nos[i].n.to_u64(),
-        _ => 0,
+        .Lista | .Objeto => j.nos[i].n.to_u64()
+        .Nada | .Numero | .Texto => 0
     }
 }
 

@@ -8,7 +8,6 @@ const POPS_FROM: f32 = 32.0
 const WALKS_FROM: f32 = 150.0
 const STEP_LIMIT: f32 = 9.0
 const AT_STEP: f32 = 0.35
-const ON_THE_COVER: u32 = 0
 const SETTLES_IN: u32 = 10
 const CAUGHT: f32 = 1.2
 const NEARLY_OUT: f32 = 2.5
@@ -292,7 +291,7 @@ pub fn Jogo.swap_luck(mut j: Jogo) {
 }
 
 pub fn Jogo.keep_visits(mut j: Jogo, fill: bool, max: f32) {
-    if !j.ja_abriu || j.estado == ON_THE_COVER { return }
+    if !j.ja_abriu || j.estado == .Cover { return }
     if !fill && j.town.wait > 0 {
         j.town.wait -= 1
         return

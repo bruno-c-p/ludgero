@@ -10,5 +10,6 @@ if ! node pipeline/blood/built.mjs 2>/dev/null; then
   (cd blood && blood build jogo --cdylib --target wasm32-unknown-unknown --opt 3 --db "$db/db" -o "$db/jogo.wasm")
   cp "$db/jogo.wasm" game/blood/jogo.wasm
   node pipeline/blood/built.mjs --record "$key"
+  node pipeline/blood/lint.mjs "$db/db"
 fi
 node pipeline/blood/versao.mjs

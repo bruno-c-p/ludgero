@@ -28,8 +28,8 @@ pub struct Pombos {
 }
 
 pub fn Pombos.novos() -> Pombos {
-    let v = Prog { p: 0, uc: 0, uj: 0, ul: 0, um: 0, ut: 0, ue: 0 }
-    Pombos { l: [], so: Sorte { s: 77 }, olhar: 0.0, perigos: [], prog: v, sombra: v, pedido: false, modelo: Modelo.vazio(), buf: 0, v: [], n: [0i32; 2] }
+    let v = Prog {}
+    Pombos { l: [], so: Sorte { s: 77 }, olhar: 0.0, perigos: [], prog: v, sombra: v, pedido: false, modelo: Modelo {}, buf: 0, v: [], n: [0i32; 2] }
 }
 
 pub fn Pombos.liga(mut p: Pombos) needs { placa.Gl } {
@@ -318,7 +318,7 @@ pub fn separa_pombos(mut j: Jogo, pl: [f32; 24], x: f32, y: f32, z: f32, noite: 
             let c = Caixa { x0: q.x - 1.0, x1: q.x + 1.0, y0: q.y - 1.0, y1: q.y + 1.0, z0: q.z - 1.0, z1: q.z + 1.0 }
             if !j.oculto.desligado && !(ve_caixa(pl, c) && j.oculto.ve(c)) && !na_faixa(j.sombras[0], c) { continue }
             let voa = q.voo == .Voa || q.voo == .Pousa
-            for w in [q.x, q.y, q.z, q.yaw, q.fase, if voa { 1.0 } else { 0.0f32 }, if voa { q.asa } else { q.bica }, q.passo, q.empina, q.tomba, q.tam, 0.0, q.cor[0], q.cor[1], q.cor[2], q.cor[3]] { j.pombos.v.push(w) }
+            for w in [q.x, q.y, q.z, q.yaw, q.fase, flag(voa), if voa { q.asa } else { q.bica }, q.passo, q.empina, q.tomba, q.tam, 0.0, q.cor[0], q.cor[1], q.cor[2], q.cor[3]] { j.pombos.v.push(w) }
             j.pombos.n[nivel] += 1
         }
     }
@@ -350,12 +350,6 @@ pub fn pombos(mut j: Jogo, sombra: bool) needs { placa.Gl } {
         j.tri(pt.n, pt.ini, n)
         ini += n
     }
-}
-
-pub fn Pombos.conta(p: Pombos) -> (u64, u64) {
-    let n: u64 = 0
-    for q in p.l { if q.voo != .Chao { n += 1 } }
-    (p.l.len(), n)
 }
 
 pub const VS_POMBO: str = r"

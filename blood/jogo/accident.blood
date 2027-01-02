@@ -23,11 +23,9 @@ pub struct Scene {
     sent: [u32; 3] = [0u32; 3], done: [bool; 3] = [false, false, false], tow_after: f32 = 0.0, onlookers: u32 = 0
 }
 
-pub struct Accidents { pub scenes: Vec<Scene>, clock: f32, survey: f32, so: Sorte, id: u32, pub towing: bool }
+pub struct Accidents { pub scenes: Vec<Scene> = Vec.filled(SCENES, Scene {}), clock: f32 = 0.0, survey: f32 = 0.0, so: Sorte = Sorte { s: 90210 }, id: u32 = 0, pub towing: bool = false }
 
 pub fn Scene.answered(s: Scene) -> bool { s.sent[2] != 0 && !s.done[2] }
-
-pub fn Accidents.none() -> Accidents { Accidents { scenes: Vec.filled(SCENES, Scene {}), clock: 0.0, survey: 0.0, so: Sorte { s: 90210 }, id: 0, towing: false } }
 
 pub struct Lead { id: u32, road: u64, d: f32, dir: f32, far: Vec<f32> }
 
@@ -43,7 +41,7 @@ priv fn Duty.index(k: Duty) -> u64 {
     match k {
         .Patrol => 1
         .Tow => 2
-        _ => 0
+        .Nothing | .Ambulance => 0
     }
 }
 
@@ -210,8 +208,7 @@ priv fn Jogo.look_at_people(mut j: Jogo) {
 
 priv fn Jogo.gather_onlookers(mut j: Jogo, k: u64) {
     let s = j.accidents.scenes[k]
-    let watching: u32 = 0
-    for p in j.povo.l { if p.watches && p.scene == s.id { watching += 1 } }
+    let watching = j.povo.l.count { p => p.watches && p.scene == s.id }
     for i in 0..j.povo.l.len() {
         if watching >= 4 || j.accidents.scenes[k].onlookers >= 12 { return }
         let p = j.povo.l[i]
@@ -230,8 +227,7 @@ priv fn Jogo.gather_onlookers(mut j: Jogo, k: u64) {
 }
 
 pub fn Jogo.accident_near(j: Jogo, x: f32, z: f32) -> bool {
-    for s in j.accidents.scenes { if s.on && hip(s.x - x, s.z - z) < KEEPS_AWAY { return true } }
-    false
+    j.accidents.scenes.any { s => s.on && hip(s.x - x, s.z - z) < KEEPS_AWAY }
 }
 
 pub fn Jogo.unit(j: Jogo, num: u32) -> u64 {
@@ -396,7 +392,7 @@ pub fn Jogo.attend(mut j: Jogo, mut c: Carrinho, mut q: Motorista, dt: f32) -> b
     let over = match q.duty {
         .Ambulance => q.work > 22.0
         .Patrol => q.work > 35.0 && (s.done[2] || !s.blocks || j.tow_here(s)) || q.work > 110.0
-        _ => j.load_wreck(c, q, s)
+        .Nothing | .Tow => j.load_wreck(c, q, s)
     }
     if !over { return false }
     if q.duty == .Ambulance { j.take_body(s) }
@@ -468,7 +464,7 @@ pub fn Jogo.carry_wrecks(mut j: Jogo, dt: f32) {
         v.y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]
         v.z = m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]
         v.yaw = volta(truck.yaw + mistura(h[3], turned, along))
-        let facing: f32 = if turned == 0.0 { 1.0 } else { -1.0 }
+        let facing: f32 = side(turned == 0.0)
         v.pitch = mistura(v.pitch, truck.pitch * facing, along)
         v.roll = mistura(v.roll, truck.roll * facing, along)
         v.vx = truck.vx

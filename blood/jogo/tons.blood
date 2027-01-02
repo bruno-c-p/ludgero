@@ -4,9 +4,7 @@ const CASAS_: u64 = 131072
 const FILEIRA: u64 = 256
 pub const MAX_TONS: u64 = 65536
 
-pub struct Tons { pub v: Vec<f32>, casas: Vec<u32>, subiu: u64, pub tex: u32 }
-
-pub fn Tons.novos() -> Tons { Tons { v: [0.0f32, 0.0f32, 0.0f32, 0.0f32], casas: Vec.filled(CASAS_, 0), subiu: 0, tex: 0 } }
+pub struct Tons { pub v: Vec<f32> = [0.0f32, 0.0f32, 0.0f32, 0.0f32], casas: Vec<u32> = Vec.filled(CASAS_, 0), subiu: u64 = 0, pub tex: u32 = 0 }
 
 pub fn Tons.conta(t: Tons) -> u64 { t.v.len() / 4 }
 
@@ -54,7 +52,7 @@ pub fn da_parede(tipo: u32) -> bool { tipo < 40 && tipo != 20 }
 pub fn de_vitrine(tipo: u32) -> bool { tipo == 2 || tipo == 14 || (tipo > 32 && tipo < 40) }
 
 test "peças iguais dividem a linha" {
-    let t = Tons.novos()
+    let t = Tons {}
     let a = t.linha(4, 1.5, 3.0, 2.0)
     let b = t.linha(4, 1.5, 3.0, 2.5)
     assert a == 1 && b == 2

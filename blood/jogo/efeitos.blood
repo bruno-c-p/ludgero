@@ -34,16 +34,16 @@ const PINGOS: u64 = 420
 const MUDDY: f32 = 0.25
 
 pub struct Efeitos {
-    graos: Vec<Grao>, ig: u64, vivos: u64
-    riscos: Vec<f32>, ir: u64, nr: u64
+    graos: Vec<Grao> = Vec.filled(GRAOS, Grao {}), ig: u64 = 0, vivos: u64 = 0
+    riscos: Vec<f32>, ir: u64 = 0, nr: u64 = 0
     pingos: Vec<f32>
-    copias: Vec<f32>
-    so: Sorte
+    copias: Vec<f32> = []
+    so: Sorte = Sorte { s: 77 }
     buf: u32
 }
 
 pub fn Efeitos.novo() -> Efeitos needs { placa.Gl } {
-    Efeitos { graos: Vec.filled(GRAOS, Grao {}), ig: 0, vivos: 0, riscos: Vec.filled(RISCOS * 8, 0.0), ir: 0, nr: 0, pingos: Vec.filled(PINGOS * 4, 2.0), copias: [], so: Sorte { s: 77 }, buf: placa.Gl.buffer() }
+    Efeitos { riscos: Vec.filled(RISCOS * 8, 0.0), pingos: Vec.filled(PINGOS * 4, 2.0), buf: placa.Gl.buffer() }
 }
 
 priv fn Efeitos.solta_grao(mut e: Efeitos, g: Grao) {
@@ -71,13 +71,6 @@ pub fn Efeitos.poeira(mut e: Efeitos, x: f32, y: f32, z: f32, n: u64) {
 pub fn Efeitos.mud(mut e: Efeitos, x: f32, y: f32, z: f32, vx: f32, vz: f32) {
     let g = Grao { x: x + e.em_volta(0.2), y: y + 0.1, z: z + e.em_volta(0.2), vx: vx * 0.3 + e.em_volta(1.2), vy: 1.8f32 + e.so.u() * 2.4, vz: vz * 0.3 + e.em_volta(1.2), s: 0.4f32 + e.so.u() * 0.25, cresce: 1.2, l: 0.7, peso: 9.0, c: [0.5, 0.33, 0.19, 0.95] }
     e.solta_grao(g)
-}
-
-pub fn Efeitos.respinga(mut e: Efeitos, x: f32, y: f32, z: f32, n: u64) {
-    for _ in 0..n {
-        let g = Grao { x, y, z, vx: e.em_volta(2.5), vy: 1.5f32 + e.so.u() * 4.0, vz: e.em_volta(2.5), s: 0.25, cresce: 0.9, l: 0.7, peso: 10.0, c: [0.85, 0.9, 0.9, 0.35] }
-        e.solta_grao(g)
-    }
 }
 
 pub fn Efeitos.bracada(mut e: Efeitos, x: f32, y: f32, z: f32, yaw: f32, v: f32) {

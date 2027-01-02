@@ -298,7 +298,7 @@ priv fn Jogo.car_behind(j: Jogo, i: u64, w: u64) -> bool {
 
 priv fn Jogo.yard_side(j: Jogo, c: Carrinho) -> f32 {
     let (s, co) = std.f32.sin_cos(c.yaw)
-    if (YARD.1 - c.x) * co - (YARD.2 - c.z) * s > 0.0 { 1.0 } else { -1.0 }
+    side((YARD.1 - c.x) * co - (YARD.2 - c.z) * s > 0.0)
 }
 
 pub fn Jogo.hook_speed(j: Jogo, w: u64) -> f32 { if j.work.trade == .Tow && j.work.call.stage == .Lowering && j.carros[w].num == j.work.call.car { -1.0 } else { 1.0 } }

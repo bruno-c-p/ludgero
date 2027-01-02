@@ -101,29 +101,6 @@ priv fn planos(d: [u8]) -> Vec<u8> {
     v
 }
 
-pub fn abre_aos_pedacos(d: [u8], passo: u64, recebe: (u64, [u8]) -> ()) fails { std.compress.gzip.Error } {
-    let g = std.compress.gzip.Decoder.new()
-    let v: Vec<u8> = Vec.with_capacity(passo * 2)
-    let at: u64 = 0
-    let k: u64 = 0
-    loop {
-        let antes = v.len()
-        if at < d.len() {
-            let fim = std.num.min(at + 65536, d.len())
-            let (leu, _) = std.compress.gzip.Decoder.push_bounded(mut g, d[at..fim], passo, mut v)?
-            at += leu
-        } else { std.compress.gzip.Decoder.finish_bounded(mut g, passo, mut v)? }
-        let parou = at >= d.len() && v.len() == antes
-        let n = v.len() / passo
-        for i in 0..n {
-            recebe(k, v.view_of()[i * passo..(i + 1) * passo])
-            k += 1
-        }
-        if n > 0 { v.drop_front(n * passo) }
-        if parou { break }
-    }
-}
-
 test "tabela que passa do fim do arquivo volta vazia" {
     let d: Vec<u8> = [0x50, 0x4C, 0x4E, 0x31, 11, 0, 0, 0]
     for c in [0x5Bu8, 0x5B, 0x30, 0x2C, 0x34, 0x2C, 0x31, 0x2C, 0x31, 0x5D, 0x5D] { d.push(c) }

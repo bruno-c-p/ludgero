@@ -24,7 +24,7 @@ pub fn Jogo.light_windows(mut j: Jogo, x: f32, z: f32) {
             b = i
         }
     }
-    let open: f32 = (if a != NAO && j.serves(a) { 1.0f32 } else { 0.0f32 }) + (if b != NAO && j.serves(b) { 2.0f32 } else { 0.0f32 })
+    let open: f32 = flag(a != NAO && j.serves(a)) + (if b != NAO && j.serves(b) { 2.0f32 } else { 0.0f32 })
     let far: f32 = 1.0e6
     j.grava(24, read_curve(HOMES_LIT, j.hora), read_curve(TRADES_OPEN, j.hora), open, 0.0)
     j.grava(25, if a == NAO { far } else { j.pontos[a].x }, if a == NAO { far } else { j.pontos[a].z }, if b == NAO { far } else { j.pontos[b].x }, if b == NAO { far } else { j.pontos[b].z })

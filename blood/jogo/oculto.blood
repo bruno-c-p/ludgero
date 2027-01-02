@@ -1,8 +1,6 @@
 namespace jogo
 
-pub struct Partes { pub l: Vec<Pedaco>, pub tampas: Vec<Solido> }
-
-pub fn Partes.vazias() -> Partes { Partes { l: [], tampas: [] } }
+pub struct Partes { pub l: Vec<Pedaco> = [], pub tampas: Vec<Solido> = [] }
 
 pub fn Solido.tapa_vista(s: Solido) -> bool { s.r == 0.0 && std.f32.max(s.hx, s.hz) > 1.3 && s.topo - s.base > 3.2 }
 
@@ -51,7 +49,7 @@ pub fn tampas_de(cantos: [f32], s: Solido, mut fica: Vec<Solido>) {
         }
         for lado in 0..4u64 {
             let eixo = lado / 2
-            let sinal: f32 = if lado % 2 == 0 { 1.0 } else { -1.0 }
+            let sinal: f32 = side(lado % 2 == 0)
             let meio = if eixo == 0 { s.hx } else { s.hz }
             let rente = true
             for k in 0..3u64 {
@@ -100,7 +98,7 @@ pub fn tampas_de(cantos: [f32], s: Solido, mut fica: Vec<Solido>) {
         let topo = s.base + y1.to_f32() * PASSO_TAMPA - 0.2
         let largo = (x1 - x0).to_f32() * PASSO_TAMPA - FOLGA_TAMPA * 2.0
         if topo - base < 1.6 || largo < 1.5 || (corpo.topo - corpo.base > 1.6 && topo < corpo.topo + 1.0) { continue }
-        let sinal: f32 = if lado % 2 == 0 { 1.0 } else { -1.0 }
+        let sinal: f32 = side(lado % 2 == 0)
         let (m, p) = if lado < 2 { (s.hz, sinal * (s.hx - FOLGA_TAMPA)) } else { (s.hx, sinal * (s.hz - FOLGA_TAMPA)) }
         let q = (x0 + x1).to_f32() * 0.5 * PASSO_TAMPA - m
         let (u, v) = if lado < 2 { (p, q) } else { (q, p) }
@@ -159,7 +157,7 @@ priv fn apara_fila(r: f32, a: f32, sy: f32, v: f32, mut lo: u64, mut hi: u64) {
 priv fn cobre(mut g: Vec<bool>, n: u64, ny: u64, a: [f32; 6]) {
     let area = (a[2] - a[0]) * (a[5] - a[1]) - (a[4] - a[0]) * (a[3] - a[1])
     if modulo(area) < 0.0001 { return }
-    let v: f32 = if area > 0.0 { 1.0 } else { -1.0 }
+    let v: f32 = side(area > 0.0)
     let x0 = limita(std.f32.min(a[0], std.f32.min(a[2], a[4])), 0.0, n.to_f32()).to_u64()
     let x1 = limita(std.f32.max(a[0], std.f32.max(a[2], a[4])) + 1.0, 0.0, n.to_f32()).to_u64()
     let y0 = limita(std.f32.min(a[1], std.f32.min(a[3], a[5])), 0.0, ny.to_f32()).to_u64()
@@ -184,9 +182,9 @@ const BLOCO: u64 = 8
 const RENTE_OLHO: f32 = 0.12
 const ALCANCE_TAMPA: f32 = 260.0
 
-pub struct Oculto { pub vale: bool, pub desligado: bool, cam: [f32; 3], r: [f32; 3], u: [f32; 3], f: [f32; 3], fecho: [f32; 2], g: Vec<f32>, blocos: Vec<f32>, pub vista: Vec<u64>, guardadas: Vec<u64>, onde: Vec<u64>, quadro: u64, antes: Vec<Vec<bool>> }
+pub struct Oculto { pub vale: bool = false, pub desligado: bool = false, cam: [f32; 3] = [0.0f32; 3], r: [f32; 3] = [0.0f32; 3], u: [f32; 3] = [0.0f32; 3], f: [f32; 3] = [0.0f32; 3], fecho: [f32; 2] = [0.0f32; 2], g: Vec<f32>, blocos: Vec<f32>, pub vista: Vec<u64> = [], guardadas: Vec<u64> = [], onde: Vec<u64> = [], quadro: u64 = 0, antes: Vec<Vec<bool>> = [] }
 
-pub fn Oculto.novo() -> Oculto { Oculto { vale: false, desligado: false, cam: [0.0f32; 3], r: [0.0f32; 3], u: [0.0f32; 3], f: [0.0f32; 3], fecho: [0.0f32; 2], g: Vec.filled(GW * GH, 0.0), blocos: Vec.filled(GW / BLOCO * (GH / BLOCO), 0.0), vista: [], guardadas: [], onde: [], quadro: 0, antes: [] } }
+pub fn Oculto.novo() -> Oculto { Oculto { g: Vec.filled(GW * GH, 0.0), blocos: Vec.filled(GW / BLOCO * (GH / BLOCO), 0.0) } }
 
 pub fn Oculto.comeca(mut o: Oculto, cam: [f32; 3], r: [f32; 3], u: [f32; 3], f: [f32; 3]) {
     o.vale = !o.desligado
@@ -507,7 +505,7 @@ test "a fileira cortada pelas arestas dá o mesmo que casinha por casinha" {
         cobre(mut g, 40, 30, a)
         let area = (a[2] - a[0]) * (a[5] - a[1]) - (a[4] - a[0]) * (a[3] - a[1])
         if modulo(area) < 0.0001 { continue }
-        let v: f32 = if area > 0.0 { 1.0 } else { -1.0 }
+        let v: f32 = side(area > 0.0)
         for y in 0..30u64 {
             for x in 0..40u64 {
                 let dentro = true

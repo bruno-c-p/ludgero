@@ -19,19 +19,13 @@ priv fn Dado.rola(mut d: Dado) -> f32 {
 pub struct Pente { k: u64, d: Dado, cy: f32, cz: f32, ondas: [[f32; 4]; 5] }
 
 @inline
-priv fn vez(a: [f32; 3], b: [f32; 3]) -> f32 { a[0] * b[0] + a[1] * b[1] + a[2] * b[2] }
-
-@inline
-priv fn cruza(a: [f32; 3], b: [f32; 3]) -> [f32; 3] { [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]] }
-
-@inline
 priv fn um(a: [f32; 3]) -> [f32; 3] {
-    let l = std.f32.sqrt(vez(a, a))
+    let l = std.f32.sqrt(dot_v(a, a))
     if l < 1.0e-9 { a } else { [a[0] / l, a[1] / l, a[2] / l] }
 }
 
 priv fn deitado_em(d: [f32; 3], n: [f32; 3]) -> [f32; 3] {
-    let e = vez(d, n)
+    let e = dot_v(d, n)
     um([d[0] - e * n[0], d[1] - e * n[1], d[2] - e * n[2]])
 }
 
@@ -95,7 +89,7 @@ pub fn Pente.novo(k: u64, v0: u64, nv: u64, fm: [f32], mut f: Malha) -> Pente {
             u[e] += 0.003
             g[e] = (q.alt(u) - a) / 0.003 * w
         }
-        let gn = vez(g, nn)
+        let gn = dot_v(g, nn)
         poe_ponto(mut f, v0 + i, [p[0] + nn[0] * a * w, p[1] + nn[1] * a * w, p[2] + nn[2] * a * w], um([nn[0] - g[0] + gn * nn[0], nn[1] - g[1] + gn * nn[1], nn[2] - g[2] + gn * nn[2]]))
     }
     q
@@ -118,10 +112,10 @@ pub fn Pente.mechas(mut q: Pente, v0: u64, ix: [f32], faces: [f32], fm: [f32], m
         let a = lugar_de(f, v0 + v[0])
         let b = lugar_de(f, v0 + v[1])
         let c = lugar_de(f, v0 + v[2])
-        let w = cruza([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]])
+        let w = cross_v([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]])
         let m = (fm[v[0]] + fm[v[1]] + fm[v[2]]) / 765.0 - (if a[2] > q.cz + 0.045 { 0.1f32 } else { 0.0f32 })
         let testa: f32 = if a[2] > q.cz + 0.045 { 2.2 } else { 1.0 }
-        soma += std.f32.sqrt(vez(w, w)) * (if m < 0.13 { 0.0f32 } else if m < 0.7 { 1.7f32 } else { 1.0f32 }) * testa
+        soma += std.f32.sqrt(dot_v(w, w)) * (if m < 0.13 { 0.0f32 } else if m < 0.7 { 1.7f32 } else { 1.0f32 }) * testa
         ac.push(soma)
     }
     if ac.len() == 0 || soma <= 0.0 { return }
@@ -166,7 +160,7 @@ pub fn Pente.mechas(mut q: Pente, v0: u64, ix: [f32], faces: [f32], fm: [f32], m
         comp *= 1.0f32 - fr + fr * (if h[1] > 0.035 { 0.30f32 + r * r * r } else { 0.45f32 + 1.5 * r * r * r })
         let g = q.rumo(pt, nn)
         let (sy, cy) = std.f32.sin_cos((q.d.rola() - 0.5) * 2.0 * h[3])
-        let la = cruza(nn, g)
+        let la = cross_v(nn, g)
         let di: [f32; 3] = [g[0] * cy + la[0] * sy, g[1] * cy + la[1] * sy, g[2] * cy + la[2] * sy]
         let larg = (0.0065f32 + 0.0050 * q.d.rola()) * (0.7f32 + 0.6 * fo) * (1.0f32 - 0.35 * fr)
         let semente = 3 + (q.d.rola() * 250.0).to_u32()
@@ -174,7 +168,7 @@ pub fn Pente.mechas(mut q: Pente, v0: u64, ix: [f32], faces: [f32], fm: [f32], m
         let o = f.conta()
         for i in 0..3u64 {
             let k = i.to_f32() / 2.0
-            let sd = cruza(nn, di)
+            let sd = cross_v(nn, di)
             let w = larg * (1.0f32 - 0.35 * k) * 0.5
             let so: f32 = if i == 0 { -0.0008 } else { 0.0 }
             for lado in [-1.0f32, 1.0] {
@@ -216,7 +210,7 @@ pub fn falange(v0: u64, nv: u64, rq: [f32], rp: [f32], mut f: Malha) {
                 for e in 0..4u32 {
                     if (f.v[k * PASSO + 4] >> e * 8 & 255).to_u64() != i || f.v[k * PASSO + 6] >> e * 8 & 255 <= 128 { continue }
                     let p = lugar_de(f, k)
-                    let a = vez([p[0] - o[0], p[1] - o[1], p[2] - o[2]], x)
+                    let a = dot_v([p[0] - o[0], p[1] - o[1], p[2] - o[2]], x)
                     if a <= 0.0 { continue }
                     quais.push((k, a))
                     cumprido = std.f32.max(cumprido, a)

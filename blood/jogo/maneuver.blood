@@ -101,15 +101,13 @@ priv fn solids_near(c: Carrinho, me: u64, vs: [Vulto], w: Paredes, r: f32, mut n
 }
 
 pub struct Search {
-    pub who: u32, pub kept: bool
-    ready: bool, back: bool, x: f32, z: f32, yaw: f32, gx: f32, gz: f32, gyaw: f32, ahead: Motorista
-    solids: Vec<Solido>, close: Vec<u32>, nodes: Vec<Node>, open: Vec<u32>, seen: Vec<bool>
+    pub who: u32 = 0, pub kept: bool = false
+    ready: bool = false, back: bool = false, x: f32 = 0.0, z: f32 = 0.0, yaw: f32 = 0.0, gx: f32 = 0.0, gz: f32 = 0.0, gyaw: f32 = 0.0, ahead: Motorista = Motorista {}
+    solids: Vec<Solido> = [], close: Vec<u32> = [], nodes: Vec<Node> = [], open: Vec<u32> = [], seen: Vec<bool> = []
 }
 
 @derive(Copy, Eq)
 pub enum Outcome { Searching, Found, Failed }
-
-pub fn Search.idle() -> Search { Search { who: 0, kept: false, ready: false, back: false, x: 0.0, z: 0.0, yaw: 0.0, gx: 0.0, gz: 0.0, gyaw: 0.0, ahead: Motorista {}, solids: [], close: [], nodes: [], open: [], seen: [] } }
 
 pub fn Search.next_frame(mut h: Search) {
     if !h.kept { h.who = 0 }

@@ -9,14 +9,12 @@ const ASSEMBLED: u64 = 6
 struct HouseTile { bounds: Caixa, houses: Vec<Loose>, vaga: Vaga, raised: bool }
 
 pub struct North {
-    asked: bool, step: u64
-    world: Vec<u8>, coarse: Vec<u8>, curbs: Vec<u8>, mask: Vec<u8>, pavement: Vec<u8>
-    json: Json
-    photo: u32
-    tiles: Vec<HouseTile>
+    asked: bool = false, step: u64 = 0
+    world: Vec<u8> = [], coarse: Vec<u8> = [], curbs: Vec<u8> = [], mask: Vec<u8> = [], pavement: Vec<u8> = []
+    json: Json = Json {}
+    photo: u32 = 0
+    tiles: Vec<HouseTile> = []
 }
-
-pub fn North.empty() -> North { North { asked: false, step: 0, world: [], coarse: [], curbs: [], mask: [], pavement: [], json: Json { texto: [], nos: [] }, photo: 0, tiles: [] } }
 
 pub fn Jogo.ask_north(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
     if j.north.asked || j.m.bz >= NORTH || !j.ja_abriu { return }
@@ -79,11 +77,11 @@ pub fn Jogo.assemble_north(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
             for k in 0..j.ruas3d.len() {
                 if j.ruas3d[k].j > NORTH.to_u64() * 2 { continue }
                 j.folhas.tira(j.ruas3d[k].peca.vaga)
-                j.ruas3d[k].peca = Peca.vazia()
+                j.ruas3d[k].peca = Peca {}
             }
         }
         _ => {
-            j.north.json = Json { texto: [], nos: [] }
+            j.north.json = Json {}
             j.m.north = true
             j.carta.stale = true
             j.vida.x = 1.0e9
@@ -94,7 +92,7 @@ pub fn Jogo.assemble_north(mut j: Jogo) needs { placa.Gl, placa.Pagina } {
 
 priv fn Jogo.settle_houses(mut j: Jogo) {
     let across = (LADO_X / HOUSE_TILE).to_u64()
-    for _ in 0..across * (NORTH.to_u64() * 2 + 1) { j.north.tiles.push(HouseTile { bounds: Caixa.vazia(), houses: [], vaga: Vaga {}, raised: false }) }
+    for _ in 0..across * (NORTH.to_u64() * 2 + 1) { j.north.tiles.push(HouseTile { bounds: Caixa {}, houses: [], vaga: Vaga {}, raised: false }) }
     let n: u32 = 0
     for b in j.north.json.itens(j.north.json.em(0, "bld")) {
         n += 1

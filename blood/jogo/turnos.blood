@@ -30,9 +30,7 @@ struct Turno { outro: Prog, noite: bool }
 @derive(Copy)
 struct Atrasado { k: u64, p: Prog }
 
-pub struct Turnos { pedidos: Vec<u32>, l: Vec<Turno>, atrasados: Vec<Atrasado>, pub aberto: bool }
-
-pub fn Turnos.novo() -> Turnos { Turnos { pedidos: [], l: [], atrasados: [], aberto: false } }
+pub struct Turnos { pedidos: Vec<u32> = [], l: Vec<Turno> = [], atrasados: Vec<Atrasado> = [], pub aberto: bool = false }
 
 priv fn fontes(k: u64) -> (Vec<str>, Vec<str>) {
     match k {

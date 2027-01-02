@@ -96,6 +96,14 @@ pub fn hip(a: f32, b: f32) -> f32 { std.f32.sqrt(a * a + b * b) }
 @inline
 pub fn modulo(a: f32) -> f32 { std.f32.abs(a) }
 
+pub fn drop_at<T>(mut v: Vec<T>, i: u64) { let _ = try v.remove(i) }
+
+@inline
+pub fn flag(on: bool) -> f32 { if on { 1.0 } else { 0.0 } }
+
+@inline
+pub fn side(positive: bool) -> f32 { if positive { 1.0 } else { -1.0 } }
+
 @inline
 pub fn fast_min(a: f32, b: f32) -> f32 { if a < b { a } else { b } }
 
@@ -308,13 +316,11 @@ pub fn chunk_touches(id: u32, x: f32, z: f32, r: f32) -> bool {
 }
 
 pub fn Mundo.awaits(m: Mundo, x: f32, z: f32, r: f32) -> bool {
-    for v in m.vagas { if !v.cheio && v.id != SEM_CHUNK && chunk_touches(v.id, x, z, r) { return true } }
-    false
+    m.vagas.any { v => !v.cheio && v.id != SEM_CHUNK && chunk_touches(v.id, x, z, r) }
 }
 
 pub fn Mundo.completo(m: Mundo) -> bool {
-    for v in m.vagas { if !v.cheio { return false } }
-    true
+    !m.vagas.any { v => !v.cheio }
 }
 
 pub fn Mundo.para_placa(m: Mundo, k: u64) -> (Vec<u16>, Vec<u8>) {

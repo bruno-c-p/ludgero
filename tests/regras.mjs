@@ -1,4 +1,4 @@
-import { spawnSync } from 'child_process'; import path from 'path'; import { fileURLToPath } from 'url'; import { allProblems } from './comments.mjs';
+import { spawnSync } from 'child_process'; import path from 'path'; import { fileURLToPath } from 'url'; import { allShapeProblems } from './blood_shape.mjs'; import { allProblems } from './comments.mjs';
 
 const DECORATION = ['beira', 'bosque', 'capim', 'cidade', 'noite', 'sujeira'];
 const GROUND_READS = { atleta: 1, drone: 2, jogo: 4, pombos: 5, povo: 1, relato: 2, treino: 1, vacas: 3, vida: 1 };
@@ -39,6 +39,7 @@ const testsMatching = p => search(p, commit, 'tests/blood/*.mjs').filter(a => !S
 for (const a of testsMatching(['-E', 'while ?\\(.*(T\\.n\\((9|T\\.GAME\\.phase)\\)|window\\.READY)'])) errors.push(`${a.file}:${a.line}: waits for startup on its own; use await T.pronto(), which knows everything still missing.`);
 for (const f of new Set(testsMatching(['-F', '?teste']).map(a => a.file))) if (!waiting.has(f)) errors.push(`${f}: opens the game with ?teste and does not wait until it is ready; call await T.pronto() before touching it.`);
 errors.push(...allProblems(commit));
+if (process.env.GITHUB_EVENT_NAME !== 'push') errors.push(...allShapeProblems(commit));
 
 console.log(errors.length ? errors.join('\n') : 'Rules: nothing found.');
 process.exit(errors.length ? 1 : 0);

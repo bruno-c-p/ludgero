@@ -1,12 +1,5 @@
 namespace jogo
 
-pub const ASFALTO: u32 = 40
-pub const LAJOTA: u32 = 41
-pub const TERRA: u32 = 42
-pub const CALCADA: u32 = 43
-pub const GUIA: u32 = 45
-pub const PRACA: u32 = 47
-pub const AGUA: u32 = 48
 pub const POSTE: u32 = 49
 pub const LUZ: u32 = 50
 
@@ -29,16 +22,14 @@ pub enum Classe { Tronco, Media, Comum, Servico, Pe }
 pub fn Rua.movimento(r: Rua) -> f32 { if r.classe == .Tronco { 1.0 } else if r.classe == .Media { 0.7 } else { 0.2 } }
 
 pub struct Ruas {
-    pub ruas: Vec<Rua>, pub postes: Vec<f32>
-    pub no: Vec<u32>, pub pontas: Vec<Vec<u32>>, tips: Vec<f32>
-    pub juntas: bool
-    pub leads: Vec<Lead>
+    pub ruas: Vec<Rua> = [], pub postes: Vec<f32> = []
+    pub no: Vec<u32> = [], pub pontas: Vec<Vec<u32>> = [], tips: Vec<f32> = []
+    pub juntas: bool = true
+    pub leads: Vec<Lead> = []
 }
 
-pub fn Ruas.vazia() -> Ruas { Ruas { ruas: [], postes: [], no: [], pontas: [], tips: [], juntas: true, leads: [] } }
-
 pub fn Ruas.le(mut m: Mundo, j: Json) -> Ruas {
-    let r = Ruas.vazia()
+    let r = Ruas {}
     r.add(mut m, j)
     r
 }
@@ -215,12 +206,12 @@ pub fn bloco(mut f: Malha, m: Mundo, r: Ruas, bi: u64, bj: u64) -> Bloco {
         if x >= x0 && x < x0 + 256.0 && z >= z0 && z < z0 + 256.0 { here.push(k * 6) }
     }
     let poles: Vec<Pole> = []
-    let caixa = Caixa.vazia()
+    let caixa = Caixa {}
     for k in here {
         let (x, y, z) = (r.postes[k], r.postes[k + 1], r.postes[k + 2])
         let (start, v0) = (f.i.len().to_u32(), f.conta())
         poste(mut f, x, y, z, r.postes[k + 3], r.postes[k + 4], r.postes[k + 5])
-        let bounds = Caixa.vazia()
+        let bounds = Caixa {}
         for q in v0..f.conta() {
             bounds.junta(f.x(q), f.y(q), f.z(q))
             caixa.junta(f.x(q), f.y(q), f.z(q))
@@ -249,7 +240,7 @@ priv fn cano(mut f: Malha, xa: f32, ya: f32, za: f32, xb: f32, yb: f32, zb: f32,
     let dz = zb - za
     let l = std.f32.sqrt(dx * dx + dy * dy + dz * dz) + 0.0001
     let de_pe = modulo(dy) > l * 0.7
-    let ux: f32 = if de_pe { 1.0 } else { 0.0 }
+    let ux: f32 = flag(de_pe)
     let uy: f32 = if de_pe { 0.0 } else { 1.0 }
     let vx = (dy * 0.0 - dz * uy) / l
     let vy = (dz * ux) / l

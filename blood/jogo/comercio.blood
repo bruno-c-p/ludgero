@@ -62,27 +62,6 @@ pub fn pontos_da_cidade() -> Vec<Ponto> {
     l
 }
 
-pub fn Jogo.poe_ponto(mut j: Jogo, move p: Ponto) -> u32 {
-    j.balcao.vez += 1
-    p.id = 1000 + j.balcao.vez
-    let id = p.id
-    j.pontos.push(move p)
-    j.balcao.mapa = true
-    j.balcao.olha = 0.0
-    id
-}
-
-pub fn Jogo.tira_ponto(mut j: Jogo, id: u32) {
-    for i in 0..j.pontos.len() {
-        if j.pontos[i].id != id { continue }
-        j.fecha_balcao()
-        j.balcao.perto = NAO
-        j.balcao.mapa = true
-        let _ = try { j.pontos.remove(i)? } catch { _ => return }
-        return
-    }
-}
-
 pub fn Jogo.ganha(mut j: Jogo, v: i32) { j.grana = std.num.min(j.grana + v, 9999999) }
 
 pub fn Jogo.paga(mut j: Jogo, v: i32) -> bool {
@@ -98,13 +77,13 @@ pub fn Jogo.paga(mut j: Jogo, v: i32) -> bool {
 pub fn poe_grana(h: u64, v: i32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.grana = std.num.max(0, std.num.min(v, 9999999)) } }
 
 pub fn Jogo.socorre(mut j: Jogo) {
-    if j.grana >= LISO || j.estado != 1 { return }
+    if j.grana >= LISO || j.estado != .Playing { return }
     j.ganha(PIX)
     j.avisa("A vó mandou um Pix de R$ $PIX.")
 }
 
 pub fn Jogo.pode_usar(j: Jogo) -> bool {
-    j.em() == .None && j.estado == 1 && !j.drone.voando() && j.pol.fim <= 0.0 && j.caido <= 0.0 && !j.embarque.tem && !j.eu.nada && !j.treinando() && j.quedas.de(0) == NAO
+    j.em() == .None && j.estado == .Playing && !j.drone.voando() && j.pol.fim <= 0.0 && j.caido <= 0.0 && !j.embarque.tem && !j.eu.nada && !j.treinando() && j.quedas.de(0) == NAO
 }
 
 pub fn Jogo.opcoes_do_ponto(j: Jogo, i: u64) -> Vec<Opcao> {

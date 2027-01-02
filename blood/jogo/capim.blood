@@ -7,12 +7,12 @@ const LAMINAS: u64 = 10
 struct Grade { passo: f32, alcance: f32, vao: u32, copias: u32, indices: i32, lista: Vec<f32> }
 
 pub struct Capim {
-    prog: [Prog; 2], grades: Vec<Grade>, janela: Vec<u8>, tex: u32, x0: f32, z0: f32
+    prog: [Prog; 2], grades: Vec<Grade> = [], janela: Vec<u8>, tex: u32 = 0, x0: f32 = 1.0e9, z0: f32 = 0.0
 }
 
 pub fn Capim.novo() -> Capim {
-    let v = Prog { p: 0, uc: 0, uj: 0, ul: 0, um: 0, ut: 0, ue: 0 }
-    Capim { prog: [v, v], grades: [], janela: Vec.filled(JANELA * JANELA * 2, 0), tex: 0, x0: 1.0e9, z0: 0.0 }
+    let v = Prog {}
+    Capim { prog: [v, v], janela: Vec.filled(JANELA * JANELA * 2, 0) }
 }
 
 pub fn Capim.liga(mut c: Capim) needs { placa.Gl } {
@@ -99,7 +99,7 @@ priv fn urbano(m: Mundo, x: f32, z: f32) -> f32 {
     let fu = u - std.f32.floor(u)
     let fv = v - std.f32.floor(v)
     let e = [0.0f32, 0.0, 0.0, 0.0]
-    for k in 0..4u64 { e[k] = if m.cidade(x - fu * 64.0 + (k % 2).to_f32() * 64.0, z - fv * 64.0 + (k / 2).to_f32() * 64.0) { 1.0 } else { 0.0 } }
+    for k in 0..4u64 { e[k] = flag(m.cidade(x - fu * 64.0 + (k % 2).to_f32() * 64.0, z - fv * 64.0 + (k / 2).to_f32() * 64.0)) }
     mistura(mistura(e[0], e[1], fu), mistura(e[2], e[3], fu), fv)
 }
 

@@ -14,21 +14,17 @@ pub const APAGOU: u32 = 3
 struct Rota { num: u32, pts: Vec<f32>, pi: u64, t: f32 }
 
 pub struct Policia {
-    pub calor: f32, pub estrelas: u32
-    pub sumiu: f32, pub foge: bool
-    pub preso: f32
-    pub fim: f32, pub motivo: u32
-    pub aviso: str, pub aviso_t: f32
-    pub vida: f32, pub paz: f32, pub dor: f32
-    pub arma: bool, pub balas: u32, pub cd: f32
-    pub soco: f32, pub tiro: f32, pub canhota: bool, acertou: bool, mirado: u32
-    pub marca: u32, pub marca_t: f32
-    rotas: Vec<Rota>
-    pub chases: Vec<Chase>, pub paths: Pathfinder
-}
-
-pub fn Policia.nova() -> Policia {
-    Policia { calor: 0.0, estrelas: 0, sumiu: 0.0, foge: false, preso: 0.0, fim: 0.0, motivo: 0, aviso: "", aviso_t: 0.0, vida: 100.0, paz: 9.0, dor: 0.0, arma: false, balas: 48, cd: 0.0, soco: 9.0, tiro: 9.0, canhota: false, acertou: true, mirado: 0, marca: 0, marca_t: 9.0, rotas: [], chases: [], paths: Pathfinder.idle() }
+    pub calor: f32 = 0.0, pub estrelas: u32 = 0
+    pub sumiu: f32 = 0.0, pub foge: bool = false
+    pub preso: f32 = 0.0
+    pub fim: f32 = 0.0, pub motivo: u32 = 0
+    pub aviso: str = "", pub aviso_t: f32 = 0.0
+    pub vida: f32 = 100.0, pub paz: f32 = 9.0, pub dor: f32 = 0.0
+    pub arma: bool = false, pub balas: u32 = 48, pub cd: f32 = 0.0
+    pub soco: f32 = 9.0, pub tiro: f32 = 9.0, pub canhota: bool = false, acertou: bool = true, mirado: u32 = 0
+    pub marca: u32 = 0, pub marca_t: f32 = 9.0
+    rotas: Vec<Rota> = []
+    pub chases: Vec<Chase> = [], pub paths: Pathfinder = Pathfinder {}
 }
 
 pub fn Jogo.avisa(mut j: Jogo, t: str) {
@@ -53,7 +49,7 @@ pub fn Jogo.crime(mut j: Jogo, h: f32, menos: u32, num_pm: bool) {
 }
 
 pub fn Jogo.machuca(mut j: Jogo, d: f32) {
-    if j.pol.fim > 0.0 || d <= 0.0 || j.estado != 1 { return }
+    if j.pol.fim > 0.0 || d <= 0.0 || j.estado != .Playing { return }
     j.pol.vida -= d
     j.pol.paz = 0.0
     j.pol.dor = 1.0
@@ -116,7 +112,6 @@ pub fn Jogo.fere(mut j: Jogo, i: u64, d: f32, vx: f32, vz: f32, leve: bool) {
 }
 
 pub fn Jogo.briga(mut j: Jogo, dt: f32) {
-    let l = j.pol
     j.pol.paz += dt
     j.pol.cd -= dt
     j.pol.soco += dt
@@ -321,13 +316,10 @@ priv fn Jogo.atira(mut j: Jogo) {
 }
 
 priv fn Jogo.acorda(mut j: Jogo) {
-    match j.dirige {
-        .Some(c) => {
-            j.carros[c].dono = .Ninguem
-            j.carros[c].pe = 0.0
-            j.carros[c].mao = true
-        }
-        .None => {}
+    if j.dirige is .Some(c) {
+        j.carros[c].dono = .Ninguem
+        j.carros[c].pe = 0.0
+        j.carros[c].mao = true
     }
     j.dirige = .None
     j.carona = .None
@@ -355,7 +347,7 @@ priv fn Jogo.acorda(mut j: Jogo) {
     j.caido = 0.0
     let q = j.quedas.de(0)
     if q != NAO { j.quedas.tira(q) }
-    j.pol = Policia { balas: std.num.max(j.pol.balas, 12), ..Policia.nova() }
+    j.pol = Policia { balas: std.num.max(j.pol.balas, 12), ..Policia {} }
     for i in 0..j.povo.l.len() { if j.povo.l[i].pm && j.povo.l[i].longe == 0 { j.povo.l[i].some = true } }
     let i: u64 = 0
     while i < j.carros.len() { if j.carros[i].dono == .Policia && j.carros[i].longe == 0 { j.some(i) } else { i += 1 } }
@@ -419,7 +411,7 @@ pub fn Jogo.chama_policia(mut j: Jogo) {
             if k != NAO {
                 let (_, _, tx, tz) = j.ruas.ruas[k].em(onde)
                 let (s, c) = std.f32.sin_cos(v.yaw)
-                let dir: f32 = if j.ruas.ruas[k].canteiro || tx * s + tz * c > 0.0 { 1.0 } else { -1.0 }
+                let dir: f32 = side(j.ruas.ruas[k].canteiro || tx * s + tz * c > 0.0)
                 j.carros[i].dono = .Transito
                 j.carros[i].sirene = false
                 j.mots[i] = Motorista { rua: k, d: onde, dir, vmax: 9.0, gy: v.yaw, dentro: j.mots[i].dentro }
@@ -455,15 +447,14 @@ pub fn Jogo.chama_policia(mut j: Jogo) {
 }
 
 priv fn Jogo.crew_outside(j: Jogo, v: Carrinho) -> bool {
-    for p in j.povo.l { if p.pm && p.longe == 0 && !p.some && p.vida > 0.0 && hip(p.x - v.x, p.z - v.z) < 60.0 { return true } }
-    false
+    j.povo.l.any { p => p.pm && p.longe == 0 && !p.some && p.vida > 0.0 && hip(p.x - v.x, p.z - v.z) < 60.0 }
 }
 
 priv fn Jogo.let_out(mut j: Jogo, mut c: Carrinho, mut q: Motorista) -> bool {
     c.pe = if c.vf > 1.0 { -1.0 } else { 0.0 }
     c.mao = true
     if c.rapidez() >= 2.0 { return true }
-    match j.exit_spot(c, if q.dentro % 2 == 1 { 1.0 } else { -1.0 }) {
+    match j.exit_spot(c, side(q.dentro % 2 == 1)) {
         .Some(p) => {
             q.dentro -= 1
             q.waits = 0.0
@@ -576,18 +567,12 @@ pub fn Jogo.ronda(mut j: Jogo, mut p: Alguem, dt: f32) -> (f32, f32, bool) {
                 j.eco(TIRO, p.x, p.y + 1.45, p.z, 0.0)
                 p.atirou = 0.0
                 j.efeitos.clarao(p.x + std.f32.sin(a) * 0.7, p.y + 1.45, p.z + std.f32.cos(a) * 0.7)
-                let v = match j.em() {
-                    .Some(k) => j.carros[k].rapidez()
-                    .None => hip(j.eu.vx, j.eu.vz)
-                }
+                let v = j.speed()
                 if j.vida.so.u() < limita(0.62f32 - d * 0.012 - v * 0.03, 0.1, 0.6) {
                     if de_carro {
                         j.efeitos.faiscas(x, y + 0.8, z, 4.0)
                         j.eco(IMPACTO, x, y + 0.8, z, 1.0)
-                        match j.dirige {
-                            .Some(k) => j.fura_em(k, 0.035, [x + j.efeitos.sorte() - 0.5, y + 0.4 + j.efeitos.sorte() * 0.9, z + j.efeitos.sorte() - 0.5], [x - p.x, -0.4, z - p.z])
-                            .None => {}
-                        }
+                        if j.dirige is .Some(k) { j.fura_em(k, 0.035, [x + j.efeitos.sorte() - 0.5, y + 0.4 + j.efeitos.sorte() * 0.9, z + j.efeitos.sorte() - 0.5], [x - p.x, -0.4, z - p.z]) }
                     } else { j.machuca(7.0) }
                 }
             }

@@ -14,17 +14,15 @@ pub struct Lampada { pub x: f32, pub y: f32, pub z: f32, pub tipo: u64, pub forc
 struct FarolPerto { nota: f32, i: u64 }
 
 pub struct Noite {
-    pub postes: Vec<Lampada>
-    pub claroes: Vec<f32>
-    pub manchas: Vec<f32>
-    pub vitrines: Vec<f32>
-    pub tex: u32, x0: f32, z0: f32
-    outro: u32, ox: f32, oz: f32, feitas: u64
-    farois: Vec<FarolPerto>, copias: Vec<f32>
-    pub olho: f32
+    pub postes: Vec<Lampada> = []
+    pub claroes: Vec<f32> = []
+    pub manchas: Vec<f32> = []
+    pub vitrines: Vec<f32> = []
+    pub tex: u32 = 0, x0: f32 = 1.0e9, z0: f32 = 0.0
+    outro: u32 = 0, ox: f32 = 0.0, oz: f32 = 0.0, feitas: u64 = CASAS_LUZ
+    farois: Vec<FarolPerto> = [], copias: Vec<f32> = []
+    pub olho: f32 = 1.0
 }
-
-pub fn Noite.nova() -> Noite { Noite { postes: [], claroes: [], manchas: [], vitrines: [], tex: 0, x0: 1.0e9, z0: 0.0, outro: 0, ox: 0.0, oz: 0.0, feitas: CASAS_LUZ, farois: [], copias: [], olho: 1.0 } }
 
 pub fn Noite.le(mut n: Noite, j: Json) {
     for q in j.itens(j.em(0, "postes")) {
@@ -232,7 +230,7 @@ pub fn Jogo.pinta_claroes(mut j: Jogo, ponto: f32) needs { placa.Gl } {
 }
 
 test "cada casa guarda os postes do mais perto para o mais longe" {
-    let n = Noite.nova()
+    let n = Noite {}
     n.postes = [Lampada { x: 30.0, y: 8.0, z: 10.0, tipo: 0, forca: 1.0 }, Lampada { x: 12.0, y: 8.0, z: 10.0, tipo: 0, forca: 1.0 }, Lampada { x: 900.0, y: 8.0, z: 900.0, tipo: 2, forca: 1.0 }, Lampada { x: 30.0, y: 8.0, z: 74.0, tipo: 1, forca: 1.0 }]
     let c = n.casas(0, CASAS_LUZ)
     let e = (4 * 512 + 4) * 4u64

@@ -376,7 +376,7 @@ pub fn Atleta.vive(mut a: Atleta, g: Gente, m: Mundo, w: Paredes, perto: [u32], 
     if vivo {
         let c1 = g.qual(a.av, a.n1)
         let c2 = g.qual(a.av, a.n2)
-        a.g.passo(dt, a.tempo, a.v, a.ph, g.ciclos[c1], g.ciclos[c2], a.gg, if anda && !a.drunk { 1.0 } else { 0.0 }, if em_pe && a.gw <= 0.0 { if o.ocupada { 0.4 } else { 1.0 } } else { 0.0 }, mut so)
+        a.g.passo(dt, a.tempo, a.v, a.ph, g.ciclos[c1], g.ciclos[c2], a.gg, flag(anda && !a.drunk), if em_pe && a.gw <= 0.0 { if o.ocupada { 0.4 } else { 1.0 } } else { 0.0 }, mut so)
     } else {
         a.g.an = 0.0
         a.g.pa = 0.0
@@ -414,7 +414,7 @@ priv fn Atleta.impulso(mut a: Atleta, g: Gente, ar: bool, dt: f32) {
     if k < 0.01 { return }
     let junto = if ar { std.f32.sin(3.14159265 * u) } else { 0.0f32 }
     for l in 0..2u64 {
-        let s: f32 = if l == 0 { 1.0 } else { -1.0 }
+        let s: f32 = side(l == 0)
         let d = 1.0f32 + s * 0.10
         a.no_eixo(g, 8 + l * 4, [1.0, 0.0, 0.0], -1.15 * k * d)
         a.no_eixo(g, 8 + l * 4, [0.0, 0.0, 1.0], s * 0.30 * k)
@@ -426,7 +426,7 @@ priv fn Atleta.impulso(mut a: Atleta, g: Gente, ar: bool, dt: f32) {
 }
 
 priv fn Atleta.empunha(mut a: Atleta, g: Gente, o: Ato, mira: bool, dt: f32) {
-    a.emp = chega(a.emp, if mira && !o.solto { 1.0 } else { 0.0 }, if mira { 11.0 } else { 9.0 }, dt)
+    a.emp = chega(a.emp, flag(mira && !o.solto), if mira { 11.0 } else { 9.0 }, dt)
     let k = if a.emp > 0.985 { 1.0f32 } else { a.emp }
     if k < 0.02 { return }
     let c = std.f32.exp(-10.0f32 * o.tiro) * (1.0f32 - std.f32.exp(-70.0f32 * (o.tiro + 0.01))) * k
@@ -463,7 +463,7 @@ priv fn Atleta.solta(mut a: Atleta, g: Gente, w: f32) {
     let meu: [f32; 2] = if a.eu { [0.0, 0.01] } else { [((a.kk * 4.3 + 1.591) % 1.0 - 0.5) * 0.05, ((a.kk * 6.1 + 2.257) % 1.0 - 0.5) * 0.09 * w] }
     let ab = ((if g.av[a.av].homem { 0.092f32 } else { 0.04 }) + meu[0] - std.f32.max(0.0, a.gordo) * 0.05) * w
     for l in 0..2u64 {
-        let s: f32 = if l == 0 { 1.0 } else { -1.0 }
+        let s: f32 = side(l == 0)
         let o = 7 + l * 4
         a.no_eixo(g, o + 1, [0.0, 0.0, 1.0], 0.0f32 - s * ab)
         a.no_eixo(g, o, [0.0, 0.0, 1.0], meu[1] - s * 0.03 * w)
@@ -589,7 +589,7 @@ priv fn Atleta.sacode(mut a: Atleta, g: Gente, o: Ato, dt: f32) {
 pub const BATE: f32 = 0.16
 priv fn Atleta.briga(mut a: Atleta, g: Gente, o: Ato, dt: f32) {
     let pode = a.faz != .Nada && a.faz != .Mira && !o.solto
-    let quer: f32 = if pode && o.soco < 1.6 { 1.0 } else { 0.0 }
+    let quer: f32 = flag(pode && o.soco < 1.6)
     let parado = a.faz == .Parado || a.faz == .Conversa
     if quer > 0.0 && o.soco < a.sant {
         a.socos += 1

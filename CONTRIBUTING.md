@@ -162,6 +162,21 @@ git add <file>
 
 The third command must show only your own changes. If it also undoes something that another pull request merged, bring that back by hand.
 
+## Blood rules
+
+A pull request fails when the Blood code gets worse on any of these. What the code already had is counted in the two scripts, by rule or by function. Lower a count when you remove one.
+
+| What | Limit | Where |
+|---|---|---|
+| findings of `blood lint`, warnings and advice | the count in `KNOWN.findings`, 0 for any other rule | `pipeline/blood/lint.mjs` |
+| functions and constants that nothing uses | none, except two in files that other work has open | `pipeline/blood/lint.mjs` |
+| complexity of a function, as `blood map --hotspots` counts it | 40 | `pipeline/blood/lint.mjs` |
+| a `match` that names variants of an enum and ends in `_` | none: name every variant, so a new one stops the build | `tests/blood_shape.mjs` |
+| parameters | 9 | `tests/blood_shape.mjs` |
+| nesting | 5 levels | `tests/blood_shape.mjs` |
+
+`node tests/regras.mjs` runs the second script and needs no compiler. `pipeline/blood/compila.sh` runs the first after it builds: on your computer it only prints, and in a pull request it fails. `node pipeline/blood/lint.mjs` runs it alone. Neither stops a deploy. `blood/blood-lint.json`, which silences rules, is refused.
+
 ## Glossary
 
 One English term per concept. Use these names when writing new code or renaming old code. If a concept is missing, add it here in the same pull request.

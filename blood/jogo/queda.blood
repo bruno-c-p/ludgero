@@ -38,7 +38,7 @@ pub struct Quedas { pub l: Vec<Queda>, pub formas: Vec<Perfil> }
 
 pub fn Quedas.novas() -> Quedas {
     let formas: Vec<Perfil> = []
-    for _ in 0..VEICULOS { formas.push(Perfil.vazio()) }
+    for _ in 0..VEICULOS { formas.push(Perfil {}) }
     Quedas { l: [], formas }
 }
 
@@ -48,7 +48,7 @@ pub fn Quedas.de(q: Quedas, quem: u32) -> u64 {
 }
 
 pub fn Quedas.tira(mut q: Quedas, i: u64) {
-    let _ = try { q.l.remove(i)? } catch { _ => return }
+    drop_at(mut q.l, i)
 }
 
 @inline
@@ -364,25 +364,22 @@ priv fn Jogo.rola(mut j: Jogo, mut c: Queda, dt0: f32) {
 }
 
 priv fn Queda.segue_a_rede(mut c: Queda, dt: f64) {
-    match c.puxa {
-        .Some(p) => {
-            let dx = p[0] - c.b.p[0].x[0]
-            let dz = p[1] - c.b.p[0].x[2]
-            let d = std.f64.sqrt(dx * dx + dz * dz)
-            if d < (if c.b.toca && c.t > 1.0 { 0.7 } else { 0.2 }) || c.t < 0.15 { return }
-            let k = std.f64.min(1.0, dt * 6.0 * lim64((c.t - 0.15) * 2.0, 0.0, 1.0))
-            let g: f64 = if c.t < 1.2 { 4.0 } else { 2.2 }
-            for i in 0..PARTES {
-                if d > 5.0 {
-                    c.b.p[i].x[0] += dx
-                    c.b.p[i].x[2] += dz
-                } else {
-                    c.b.p[i].v[0] += (dx * g - c.b.p[i].v[0]) * k
-                    c.b.p[i].v[2] += (dz * g - c.b.p[i].v[2]) * k
-                }
+    if c.puxa is .Some(p) {
+        let dx = p[0] - c.b.p[0].x[0]
+        let dz = p[1] - c.b.p[0].x[2]
+        let d = std.f64.sqrt(dx * dx + dz * dz)
+        if d < (if c.b.toca && c.t > 1.0 { 0.7 } else { 0.2 }) || c.t < 0.15 { return }
+        let k = std.f64.min(1.0, dt * 6.0 * lim64((c.t - 0.15) * 2.0, 0.0, 1.0))
+        let g: f64 = if c.t < 1.2 { 4.0 } else { 2.2 }
+        for i in 0..PARTES {
+            if d > 5.0 {
+                c.b.p[i].x[0] += dx
+                c.b.p[i].x[2] += dz
+            } else {
+                c.b.p[i].v[0] += (dx * g - c.b.p[i].v[0]) * k
+                c.b.p[i].v[2] += (dz * g - c.b.p[i].v[2]) * k
             }
         }
-        .None => {}
     }
 }
 
@@ -406,18 +403,15 @@ priv fn Jogo.por_cima(mut j: Jogo, mut c: Queda, l: Lata, dt: f64) {
     } else if c.em == l.num { c.colado = std.f64.max(0.0, c.colado - dt * 2.0) }
     c.roda_t = std.f64.max(0.0, c.roda_t - dt)
     if c.roda_t > 0.0 || l.rapidez < 1.2 { return }
-    match l.pisou(c.b) {
-        .Some(n) => {
-            c.roda_t = 0.22
-            let k = lim64(l.rapidez / 12.0, 0.3, 1.0)
-            let e = c.b.es[n]
-            j.carros[l.i].bhv += 0.55f32 * k.to_f32()
-            j.carros[l.i].bpv += (j.vida.so.u() - 0.5) * 0.5 * k.to_f32()
-            j.carros[l.i].brv += (j.vida.so.u() - 0.5) * 0.6 * k.to_f32()
-            j.eco(TOMBO, e.c[0].to_f32(), e.c[1].to_f32(), e.c[2].to_f32(), 0.5f32 * k.to_f32())
-            c.b.empurra(e.parte, [l.v[0] * 1.6, 5.0f64 * k, l.v[2] * 1.6], c.b.p[e.parte].x)
-        }
-        .None => {}
+    if l.pisou(c.b) is .Some(n) {
+        c.roda_t = 0.22
+        let k = lim64(l.rapidez / 12.0, 0.3, 1.0)
+        let e = c.b.es[n]
+        j.carros[l.i].bhv += 0.55f32 * k.to_f32()
+        j.carros[l.i].bpv += (j.vida.so.u() - 0.5) * 0.5 * k.to_f32()
+        j.carros[l.i].brv += (j.vida.so.u() - 0.5) * 0.6 * k.to_f32()
+        j.eco(TOMBO, e.c[0].to_f32(), e.c[1].to_f32(), e.c[2].to_f32(), 0.5f32 * k.to_f32())
+        c.b.empurra(e.parte, [l.v[0] * 1.6, 5.0f64 * k, l.v[2] * 1.6], c.b.p[e.parte].x)
     }
 }
 
@@ -459,8 +453,7 @@ priv fn Jogo.comeca_queda(mut j: Jogo, quem: u32, av: u64, onde: [f32; 3], yaw: 
         j.quedas.tira(i)
     }
     if quem != 0 {
-        let n: u64 = 0
-        for c in j.quedas.l { if !c.b.dorme && c.de_pe < 0.0 { n += 1 } }
+        let n = j.quedas.l.count { c => !c.b.dorme && c.de_pe < 0.0 }
         if n >= CABEM_ROLANDO || j.quedas.l.len() >= CABEM_NO_CHAO { return false }
     }
     let c = Queda.nova(mut j.gente, quem, av, op.lin, onde, yaw, s, op, mut j.vida.so)
@@ -548,7 +541,7 @@ pub fn Jogo.joga_corpos(mut j: Jogo, x: f32, z: f32, r: f32) {
 pub fn Jogo.anda_quedas(mut j: Jogo, dt: f32) {
     let l = std.mem.take(mut j.quedas.l)
     while l.len() > 0 {
-        let c = try { l.remove(0)? } catch { _ => return }
+        let .Ok(c) = try l.remove(0) else { return }
         if j.anda_uma_queda(mut c, dt) { j.quedas.l.push(move c) }
     }
 }

@@ -43,6 +43,16 @@ priv fn luz_de(c: Ceu, x: f32, y: f32, z: f32, r: f32, lado: i32) -> [f32; 16] {
     [ax / r, bx / r, 0.0f32 - l[0] / f, 0.0, 0.0, by / r, 0.0f32 - l[1] / f, 0.0, az / r, bz / r, 0.0f32 - l[2] / f, 0.0, 0.0f32 - u / r, 0.0f32 - v / r, w / f, 1.0]
 }
 
+pub fn perspective(eye: [f32; 3], r: [f32; 3], u: [f32; 3], f: [f32; 3], ta: f32, tg: f32, near: f32, far: f32) -> [f32; 16] {
+    let a = (far + near) / (far - near)
+    let b = 2.0 * far * near / (far - near)
+    let depth = dot_v(f, eye)
+    [
+        r[0] / ta, u[0] / tg, a * f[0], f[0], r[1] / ta, u[1] / tg, a * f[1], f[1], r[2] / ta, u[2] / tg, a * f[2], f[2],
+        0.0f32 - dot_v(r, eye) / ta, 0.0f32 - dot_v(u, eye) / tg, 0.0f32 - a * depth - b, 0.0f32 - depth,
+    ]
+}
+
 pub fn na_faixa(m: [f32; 16], c: Caixa) -> bool {
     let x = (c.x0 + c.x1) / 2.0
     let y = (c.y0 + c.y1) / 2.0
@@ -80,15 +90,8 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     let z = j.cam[2]
     let perto: f32 = if j.la_dentro() { 0.07 } else { 0.15 }
     let longe: f32 = 12000.0
-    let dr = r[0] * x + r[1] * y + r[2] * z
-    let du = u[0] * x + u[1] * y + u[2] * z
-    let df = f[0] * x + f[1] * y + f[2] * z
-    let a = (longe + perto) / (longe - perto)
+    let vp = perspective([x, y, z], r, u, f, ta, tg, perto, longe)
     let b = 2.0 * longe * perto / (longe - perto)
-    let vp: [f32; 16] = [
-        r[0] / ta, u[0] / tg, a * f[0], f[0], r[1] / ta, u[1] / tg, a * f[1], f[1], r[2] / ta, u[2] / tg, a * f[2], f[2],
-        0.0f32 - dr / ta, 0.0f32 - du / tg, 0.0f32 - a * df - b, 0.0f32 - df,
-    ]
     let pl = planos_de(vp)
     j.planos = pl
     if !j.p.rapido { marca_detalhe(mut j, pl) }
@@ -256,7 +259,7 @@ pub fn desenha(mut j: Jogo, w: i32, h: i32, tw: i32, th: i32) needs { placa.Gl, 
     if junta {
         let v = j.pol.vida
         let dor = std.f32.max(j.pol.dor * 0.7, if v < 25.0 { 0.35f32 + 0.15 * std.f32.sin(j.tempo * 5.0) } else { 0.0f32 })
-        j.junta[0].fecha(j.tabela, j.p.nada, j.p.t_sombra, j.em() != .None, [dor, if j.pol.fim > 0.0 { 1.0 } else { 0.0 }], j.ve_dobrado(), j.sem, j.p.fosca)
+        j.junta[0].fecha(j.tabela, j.p.nada, j.p.t_sombra, j.em() != .None, [dor, flag(j.pol.fim > 0.0)], j.ve_dobrado(), j.sem, j.p.fosca)
     } else { j.p.fecha(j.tabela, tw, th, j.ve_dobrado(), j.sem) }
     j.anota_dobra(f, vc)
     j.anota_passada()
@@ -339,7 +342,7 @@ priv fn Jogo.clareia(mut j: Jogo, c: Ceu) needs { placa.Gl } {
         placa.Gl.liga_tex(12, placa.T2, j.p.ceus[c.a.foto])
         placa.Gl.liga_tex(13, placa.T2, j.p.ceus[c.b.foto])
         if k == 1 {
-            placa.Gl.u4f(p.uj, c.alto.r * 0.55, c.alto.g * 0.55, c.alto.b * 0.55, if c.elev > -4.0 { 1.0 } else { 0.0 })
+            placa.Gl.u4f(p.uj, c.alto.r * 0.55, c.alto.g * 0.55, c.alto.b * 0.55, flag(c.elev > -4.0))
             placa.Gl.liga_tex(11, placa.T2, j.p.t_rua)
         }
         placa.Gl.liga_alvo(placa.ALVO, j.p.a_ceu_cru)
@@ -487,7 +490,7 @@ priv fn Jogo.larga_longe(mut j: Jogo) {
             continue
         }
         for i in 0..j.povo.l.len() { if j.povo.l[i].id == j.povo.at[k].id { j.povo.at[k].a.devolve(j.gente, mut j.povo.l[i].corpo) } }
-        let _ = try { j.povo.at.remove(k)? } catch { _ => break }
+        drop_at(mut j.povo.at, k)
     }
 }
 
@@ -620,7 +623,7 @@ priv fn povo(mut j: Jogo, faixa: u64) needs { placa.Gl } {
         j.tri(j.gente.av[l.av].n[nivel], j.gente.av[l.av].ini[nivel], l.n)
     }
     if !j.some_eu && (faixa == 3 || j.em() == .None || j.montado()) {
-        placa.Gl.u4f(p.uj, if j.av == 6 { 1.0 } else { 0.0 }, if faixa == 3 && j.la_dentro() && !j.esp.desenhando { 1.0 } else { 0.0 }, 0.0, 0.0)
+        placa.Gl.u4f(p.uj, flag(j.av == 6), flag(faixa == 3 && j.la_dentro() && !j.esp.desenhando), 0.0, 0.0)
         copias_em(j.buf_gente, 0)
         let nivel: u64 = if faixa == 3 { 0 } else { 1 }
         j.tri(j.gente.av[j.av].n[nivel], j.gente.av[j.av].ini[nivel], 1)
@@ -1503,8 +1506,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
     let abriu = false
     let fraco = j.peso > 2.5
     let miudo = j.esp.desenhando && j.p.rapido
-    let juntos: u64 = 0
-    for v in j.carros { if v.dono == .Ninguem && hip(v.x - x, v.z - z) < 40.0 { juntos += 1 } }
+    let juntos = j.carros.count { v => v.dono == .Ninguem && hip(v.x - x, v.z - z) < 40.0 }
     let meio: f32 = if juntos > 7 { 16.0 } else { 70.0 }
     for i in 0..j.carros.len() {
         let v = j.carros[i]
@@ -1528,8 +1530,8 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
         let c = cor_de(v.cor)
         let q = j.mots[i]
         let pisca: f32 = if v.dono != .Transito || q.prox == NAO || modulo(q.plado) < 0.4 || (j.tempo * 1.5 + q.sorte) % 1.0 > 0.5 { 0.0 } else if q.plado > 0.0 { 2.0 } else { 1.0 }
-        placa.Gl.u4f(j.p.carro.ut, c.r, c.g, c.b, if vidro { 1.0 } else { 0.0 })
-        placa.Gl.u4f(j.p.carro.ue, if !v.morreu() && ((meu && aceso) || ((v.dono == .Transito || v.dono == .Policia || (v.dono == .Amigo && !meu)) && noite)) { 1.0 } else { 0.0 }, if ocupado && (v.pe < 0.0 && v.vf > 0.3 || v.mao) { 1.0 } else { 0.0 }, pisca, v.tinta() * 4.0 + v.dano)
+        placa.Gl.u4f(j.p.carro.ut, c.r, c.g, c.b, flag(vidro))
+        placa.Gl.u4f(j.p.carro.ue, if !v.morreu() && ((meu && aceso) || ((v.dono == .Transito || v.dono == .Policia || (v.dono == .Amigo && !meu)) && noite)) { 1.0 } else { 0.0 }, flag(ocupado && (v.pe < 0.0 && v.vf > 0.3 || v.mao)), pisca, v.tinta() * 4.0 + v.dano)
         j.manda_painel(v)
         placa.Gl.um4(j.p.carro.um, casco_de(v))
         j.com_amassado(v)
@@ -1545,7 +1547,7 @@ priv fn carros(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, aceso: bool, vidro: b
             j.carros[i].chapa = v.chapa
         }
         let sd = ((v.chapa % 65521) * 40503 & 0xFFFF).to_f32() / 65536.0
-        placa.Gl.u4f(j.p.carro.ux, (0.25f32 + (sd * 7.3) % 1.0 * 0.5) * FROTA[v.tipo].idade * 2.0 + 0.0001, sd, std.f32.floor(sd * 31.99), if ocupado && v.pe < 0.0 && v.vf < -0.1 { 1.0 } else { 0.0 })
+        placa.Gl.u4f(j.p.carro.ux, (0.25f32 + (sd * 7.3) % 1.0 * 0.5) * FROTA[v.tipo].idade * 2.0 + 0.0001, sd, std.f32.floor(sd * 31.99), flag(ocupado && v.pe < 0.0 && v.vf < -0.1))
         if FROTA[v.tipo].moto {
             vao = moto(mut j, v, d, vidro, vao)
             continue
@@ -1606,7 +1608,7 @@ priv fn rodas(mut j: Jogo, v: Carrinho, rd: Parte) needs { placa.Gl } {
     let fi = FROTA[v.tipo]
     let casco = lugar(v.x, v.y, v.z, v.yaw, v.pitch, v.roll)
     for k in 0..4u64 {
-        let esq: f32 = if k % 2 == 0 { 1.0 } else { -1.0 }
+        let esq: f32 = side(k % 2 == 0)
         let frente = k < 2
         let vira = (if frente { v.volante } else { 0.0f32 }) + (if esq < 0.0 { 3.14159265f32 } else { 0.0f32 })
         placa.Gl.um4(j.p.carro.um, vezes(casco, lugar(esq * (if frente { fi.ef } else { fi.et }), fi.r + v.roda_solta(fi, k), if frente { fi.zf } else { fi.zf - fi.wb }, vira, 0.0f32 - v.roda * esq, 0.0)))
@@ -1616,7 +1618,7 @@ priv fn rodas(mut j: Jogo, v: Carrinho, rd: Parte) needs { placa.Gl } {
     if !fi.caminhao { return }
     let par = if j.de_perto[v.tipo].vao != 0 && rd.nome == "roda0" { j.de_perto[v.tipo].acha("roda0t") } else { j.frota[v.tipo].acha("roda1t") }
     for k in 0..(if fi.eixo3 > 0.0 { 4u64 } else { 2u64 }) {
-        let esq: f32 = if k % 2 == 0 { 1.0 } else { -1.0 }
+        let esq: f32 = side(k % 2 == 0)
         let z = fi.zf - fi.wb - (if k > 1 { fi.eixo3 } else { 0.0f32 })
         placa.Gl.um4(j.p.carro.um, vezes(casco, lugar(esq * fi.et, fi.r + v.roda_solta(fi, 2 + k % 2), z, if esq < 0.0 { 3.14159265f32 } else { 0.0f32 }, 0.0f32 - v.roda * esq, 0.0)))
         j.tri(par.n, par.ini, 1)
@@ -1773,13 +1775,15 @@ priv fn miudo(mut j: Jogo, nome: str, m: [f32; 16], t: [f32; 3]) needs { placa.G
 
 priv fn adereco(mut j: Jogo, m: [f32; 16], av: u64, lin: u64, dist: f32) needs { placa.Gl } {
     let v = j.gente.jeitos[lin]
-    if v.chapeu != .Nada && v.chapeu != .Capacete && dist < 90.0 {
+    let hat = match v.chapeu {
+        .Bone => "bone"
+        .Palha => "palha"
+        .Quepe => "quepe"
+        .Nada | .Capacete => ""
+    }
+    if hat != "" && dist < 90.0 {
         let c = cor_de(v.cor3)
-        miudo(mut j, match v.chapeu {
-            .Bone => "bone"
-            .Palha => "palha"
-            _ => "quepe"
-        }, vezes(m, j.gente.na_testa(av, lin)), [c.r, c.g, c.b])
+        miudo(mut j, hat, vezes(m, j.gente.na_testa(av, lin)), [c.r, c.g, c.b])
     }
     if v.oculos > 0 && dist < 20.0 { miudo(mut j, if v.oculos == 2 { "escuros" } else { "oculos" }, vezes(m, j.gente.nos_olhos(av, lin)), [1.0f32; 3]) }
 }
@@ -1803,7 +1807,7 @@ priv fn miudezas(mut j: Jogo, pl: [f32; 24], x: f32, z: f32, vidro: bool) needs 
     if ver {
         miudo(mut j, "drone_g", base, um)
         for k in 0..4u64 {
-            let g = d.pas * (if k % 3 == 0 { 1.0f32 } else { -1.0f32 }) + k.to_f32()
+            let g = d.pas * side(k % 3 == 0) + k.to_f32()
             miudo(mut j, "drone_pa", vezes(base, lugar(MOTORES[k][0], MOTORES[k][1], MOTORES[k][2], g, 0.0, 0.0)), um)
         }
         let f: f32 = if d.acesa() { 9.0 } else { 1.6 }

@@ -327,12 +327,6 @@ pub fn Boneco.esferas(mut b: Boneco) {
     }
 }
 
-pub fn Boneco.raio(b: Boneco) -> f64 {
-    let r: f64 = 0.0
-    for e in b.es { r = std.f64.max(r, tam3(menos3(e.c, b.p[0].x)) + e.r) }
-    r
-}
-
 pub fn Boneco.passo(mut b: Boneco, v: Volta, formas: [Perfil], dt: f64, n: u64) {
     if b.dorme { return }
     b.baque = 0.0
@@ -481,10 +475,7 @@ priv fn Boneco.sub(mut b: Boneco, amb: Volta, formas: [Perfil], h: f64, t: f64) 
             b.bate(n, vez3(d, 1.0f64 / l), (k - l) * p[7], v, 0.3, h)
         }
         for p in amb.latas {
-            match p.toca(formas[p.tipo], b.es[n].c, r, t) {
-                .Some(q) => b.bate(n, q.n, q.f, q.v, 0.32, h)
-                .None => {}
-            }
+            if p.toca(formas[p.tipo], b.es[n].c, r, t) is .Some(q) { b.bate(n, q.n, q.f, q.v, 0.32, h) }
         }
     }
     b.acerta_velocidade(h)

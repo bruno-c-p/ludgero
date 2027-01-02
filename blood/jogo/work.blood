@@ -159,7 +159,7 @@ priv fn Jogo.side_of(j: Jogo, x: f32, z: f32) -> f32 {
     let (k, d, _) = j.ruas.perto_de_carro(x, z)
     if k == NAO { return 1.0 }
     let (mx, mz, ux, uz) = j.ruas.ruas[k].em(d)
-    if (x - mx) * (0.0f32 - uz) + (z - mz) * ux > 0.0 { 1.0 } else { -1.0 }
+    side((x - mx) * (0.0f32 - uz) + (z - mz) * ux > 0.0)
 }
 
 priv fn Jogo.side_toward(j: Jogo, x: f32, z: f32, tx: f32, tz: f32) -> f32 {
@@ -169,7 +169,7 @@ priv fn Jogo.side_toward(j: Jogo, x: f32, z: f32, tx: f32, tz: f32) -> f32 {
     let (mx, mz, ux, uz) = j.ruas.ruas[k].em(d)
     let n: u64 = 2
     while n + 3 < l.len() && hip(l[n] - mx, l[n + 1] - mz) < 8.0 { n += 2 }
-    if (l[n] - mx) * ux + (l[n + 1] - mz) * uz >= 0.0 { 1.0 } else { -1.0 }
+    side((l[n] - mx) * ux + (l[n + 1] - mz) * uz >= 0.0)
 }
 
 priv fn Jogo.curb_on(j: Jogo, side: f32, x: f32, z: f32, along: f32, half: f32) -> (f32, f32, f32) {
@@ -189,8 +189,7 @@ priv fn Jogo.fits(mut j: Jogo, v: Carrinho) -> bool {
         let o = j.cid.paredes.l[id.to_u64()]
         if o.topo > v.y + 0.3 && o.base < v.y + fi.h && v.toque(fi, o).fundo > 0.0 { return false }
     }
-    for o in j.carros { if modulo(o.y - v.y) < 2.0 && v.toque(fi, o.solido()).fundo > 0.0 { return false } }
-    true
+    !j.carros.any { o => modulo(o.y - v.y) < 2.0 && v.toque(fi, o.solido()).fundo > 0.0 }
 }
 
 pub fn Jogo.lend(mut j: Jogo, model: u64, color: u32, x: f32, z: f32, to: Option<[f32; 2]>) -> u64 {
@@ -250,7 +249,7 @@ pub fn Jogo.keeps(j: Jogo, c: Carrinho) -> bool { j.work.trade != .Off && c.num 
 pub fn Jogo.at_the_wheel(j: Jogo, i: u64) -> bool { j.dirige == .Some(i) }
 
 pub fn Jogo.step_work(mut j: Jogo, dt: f32) {
-    if j.estado != JOGANDO { return }
+    if j.estado != .Playing { return }
     if !j.sala.on { j.mind_desk(dt) }
     j.tidy_yard()
     if j.work.trade == .Off {

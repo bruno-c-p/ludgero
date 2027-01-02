@@ -37,24 +37,24 @@ const verdicts = [];
 const report = (id, expected, found, claim) => { verdicts.push({ id, expected, found }); console.log(`${found} ${id} ${claim}`); };
 
 {
-  const changes = linesMatching(/\b(?:carros|mots)\s*\.\s*(?:push|pop|remove|clear|insert|truncate|sort|sort_by|swap)\b|\b(?:j\.)?(?:carros|mots)\s*=(?!=)|mem\.(?:take|replace)\(mut j\.(?:carros|mots)/);
+  const changes = linesMatching(/\b(?:carros|mots)\s*\.\s*(?:push|pop|remove|clear|insert|truncate|sort|sort_by|swap)\b|\b(?:j\.)?(?:carros|mots)\s*=(?!=)|(?:take|replace|drop_at)\(mut j\.(?:carros|mots)\b/);
   const pairs = [];
   let ok = true;
   for (let k = 0; k < changes.length; k++) {
     const a = changes[k], b = changes[k + 1];
-    const op = t => (/(?:carros|mots)\s*\.\s*(\w+)/.exec(t) || [])[1];
+    const op = t => (/(?:carros|mots)\s*\.\s*(\w+)|(drop_at)\(/.exec(t) || []).slice(1).find(Boolean);
     if (b && a.f === b.f && b.i === a.i + 1 && /carros/.test(a.t) && /mots/.test(b.t) && op(a.t) === op(b.t)) { pairs.push(`${at(a.f, a.i)}+${b.i + 1} ${op(a.t)}`); k++; continue; }
     ok = false; console.error(`  no pair: ${at(a.f, a.i)} ${a.t.trim()}`);
   }
   const some = functions.find(fn => fn.name === 'some' && fn.owner === 'Jogo');
-  const removal = /try \{ j\.carros\.remove\(i\)\? \} catch \{ _ => return \}\n\s*try \{ j\.mots\.remove\(i\)\? \} catch \{ _ => return \}/.test(some.body);
+  const removal = /drop_at\(mut j\.carros, i\)\n\s*drop_at\(mut j\.mots, i\)/.test(some.body);
   report('SIM01', 'PROVED', ok && removal ? 'PROVED' : 'REFUTED', `carros.len() == mots.len() always: ${pairs.length} pairs of changes (${pairs.join(', ')}) and nothing else touches the two lists`);
 }
 
 {
   const writes = linesMatching(/\bj\.meu\s*(?:=(?!=)|-=|\+=)/);
   const onlyDecrement = writes.length === 1 && /if j\.meu > i \{ j\.meu -= 1 \}/.test(writes[0].t) && writes[0].f === 'vida.blood';
-  const startsAtZero = /\bmeu: 0\b/.test(source['jogo.blood'].join('\n'));
+  const startsAtZero = /\bmeu: u64 = 0\b/.test(source['jogo.blood'].join('\n'));
   report('SIM02', 'PROVED', onlyDecrement && startsAtZero ? 'PROVED' : 'REFUTED', `j.meu starts at 0 and the only write is "if j.meu > i { j.meu -= 1 }" (${writes.map(x => at(x.f, x.i)).join(', ')}), false with meu 0: meu is constant 0`);
 }
 

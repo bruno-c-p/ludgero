@@ -34,8 +34,8 @@ priv fn Inventory.range(mut v: Inventory, group: u64, leaf: u32, band: u64, g: V
 
 priv fn inventory(j: Jogo) -> Inventory {
     let v = Inventory { blocks: [], leaves: [], ranges: [[], [], [], []], n_blocks: 0, n_leaves: 0 }
-    let far_block = v.block(Caixa.vazia(), 0.0, NO_LIMIT, 4, ALWAYS)
-    let far_leaf = v.leaf(Caixa.vazia(), far_block, ALL_BANDS)
+    let far_block = v.block(Caixa {}, 0.0, NO_LIMIT, 4, ALWAYS)
+    let far_leaf = v.leaf(Caixa {}, far_block, ALL_BANDS)
     v.range(COMUM, far_leaf, 0, j.longe.vaga, j.longe.fatias.ini[COMUM], j.longe.fatias.quantos(COMUM, 0))
     for i in 0..j.cid.quadras.len() {
         let q = j.cid.quadras[i]

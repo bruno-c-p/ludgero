@@ -10,8 +10,8 @@ const WAIT = 1, REHEARSE = 2, CUT = 4;
 export const size = [960, 540];
 
 export async function shoot({ e, jogo, quadro, busy, say, hear, silence, state }) {
-  const text = new TextDecoder(), query = new URLSearchParams(location.search), sheet = document.createElement('canvas'), pen = sheet.getContext('2d', { willReadFrequently: true }); let film;
-  const words = (at, n) => text.decode(new Uint8Array(film.memory.buffer, at >>> 0, n >>> 0)), tune = {};
+  const text = new TextDecoder(), query = new URLSearchParams(location.search), sheet = document.createElement('canvas'), pen = /** @type {CanvasRenderingContext2D} */ (sheet.getContext('2d', { willReadFrequently: true })); let film;
+  const words = (at, n) => text.decode(new Uint8Array(film.memory.buffer, at >>> 0, n >>> 0)), tune = { style: 0, gain: 0 };
   const page = {
     page_say: (at, n) => say(words(at, n)),
     page_shade: a => { pen.globalAlpha = a; pen.fillStyle = '#05080c'; pen.fillRect(0, 0, sheet.width, sheet.height); pen.globalAlpha = 1; },
@@ -39,7 +39,7 @@ async function openSound(seconds, tune, { e, jogo, hear, silence, state }) {
   silence(); const a = await import('../js/audio.js'), { liga } = await import('./som.js?v='), rate = 48000, context = new OfflineAudioContext(2, Math.ceil(seconds * rate), rate); a.initAudio(/** @type {any} */ (context)); await a.audio.pronto;
   const game = await liga(a, e, jogo, state), level = context.createGain(); level.gain.value = 0; level.connect(context.destination); hear({ recebe: game.recebe, toca() {}, segue() {} });
   const loop = style => new Promise(r => { const w = new Worker(new URL('batida.js?v=', import.meta.url)); w.onmessage = m => { const b = context.createBuffer(1, m.data.d.length, m.data.sr), s = context.createBufferSource(); b.copyToChannel(m.data.d, 0); s.buffer = b; s.loop = true; s.connect(level); s.start(0); w.terminate(); r(s); }; w.postMessage(style); });
-  await loop(4); let stop = context.suspend(0); const whole = context.startRendering(); await stop;
+  await loop(4); let /** @type {Promise<void> | null} */ stop = context.suspend(0); const whole = context.startRendering(); await stop;
   return {
     async tick(dt, until) { level.gain.setTargetAtTime(tune.gain, context.currentTime, .12); game.toca(dt); for (let i = 0; loading > 0 && i < 500; i++) await rest(4); stop = until < seconds - .01 ? context.suspend(until) : null; await context.resume(); await stop; },
     async end() { const b = await whole, l = b.getChannelData(0), r = b.getChannelData(1), both = new Float32Array(l.length * 2); for (let i = 0; i < l.length; i++) { both[i * 2] = l[i]; both[i * 2 + 1] = r[i]; } return both; },

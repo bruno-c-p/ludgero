@@ -16,7 +16,7 @@ const FIRST_OFFER: u32 = 400
 
 pub fn storyboard() -> Vec<Shot> {
     [
-        Shot { scene: .Sunset, bars: 3.0, x: 41.0, z: -28.0, hour: 18.6, music: 0.35 }
+        Shot { scene: .Sunset, bars: 3.0, x: 41.0, z: -28.0, hour: 19.5, music: 0.35 }
         Shot { scene: .Avenue, bars: 2.0, x: 8.0, z: -78.0, hour: 7.6 }
         Shot { scene: .OnFoot, bars: 2.0, x: 64.0, z: -44.0, face: -0.93, hour: 10.0, hides: false }
         Shot { scene: .Fusca, bars: 2.0, x: 71.7, z: 1.4, hour: 17.2, warm: 240, hides: false }
@@ -25,7 +25,7 @@ pub fn storyboard() -> Vec<Shot> {
         Shot { scene: .Tow, bars: 1.5, x: 409.1, z: -245.2, hour: 9.0, warm: 420, hides: false }
         Shot { scene: .Rain, bars: 2.5, x: 215.0, z: -30.0, hour: 21.0, rain: 1.0, warm: 420, hides: false, music: 0.35 }
         Shot { scene: .Day, bars: 2.0, x: 60.0, z: -52.0, hour: 17.5, warm: 300 }
-        Shot { scene: .Room, bars: 3.0, x: 45.0, z: -31.0, face: 2.3, hour: 16.8, warm: 200, hides: false }
+        Shot { scene: .Room, bars: 3.0, x: 45.0, z: -31.0, hour: 16.8, warm: 200 }
         Shot { scene: .Convoy, bars: 2.0, x: -40.0, z: -128.0, hour: 18.2, warm: 160 }
         Shot { scene: .End, bars: 3.5, x: 41.0, z: 48.0, hour: 18.9, music: 0.6 }
     ]
@@ -122,18 +122,18 @@ pub fn Scene.act(s: Scene, mut c: Crew, t: i32, n: i32) needs { Engine, Page } {
         }
         .Taxi => {
             c.hires(t, 420)
-            takes_road(AVENUE, 30.0, t, -45, 10.0)
+            takes_road(AVENUE, 30.0, t, -45, 8.0)
         }
         .Tow => {
             c.hires(t, 420)
-            takes_road(HIGHWAY_EAST, 20.0, t, -50, 15.0)
+            takes_road(HIGHWAY_EAST, 20.0, t, -50, 13.0)
         }
         .Rain => {
             c.gets(OPALA, t, 420)
             takes_road(JUNE, 20.0, t, -60, 15.0)
-            if t == 56 { Engine.key(JUMP, 1) }
-            if t == 72 { Engine.key(JUMP, 0) }
-            if t >= 54 && t < 66 { Engine.stick(-0.8, 0.6) }
+            if t == 50 { Engine.key(JUMP, 1) }
+            if t == 74 { Engine.key(JUMP, 0) }
+            if t >= 48 && t < 64 { Engine.stick(-1.0, 0.6) }
         }
         .Day => {
             if t >= -45 { Engine.weather(-1.0, 5.6 + 16.4 * limit(t.to_f32() / n.to_f32(), 0.0, 1.0)) }
@@ -148,24 +148,26 @@ pub fn Scene.act(s: Scene, mut c: Crew, t: i32, n: i32) needs { Engine, Page } {
 pub fn Scene.eye(s: Scene, mut c: Crew, t: i32, n: i32) -> Eye needs { Engine } {
     let k = t.to_f32() / n.to_f32()
     match s {
-        .Sunset => Eye { at: above(72.0, 5.0, -53.0).toward(above(86.0, 27.0, -65.0), ease(k * 0.9 + 0.05)), look: above(13.0, 12.0, -3.0), fov: 50.0 }
+        .Sunset => Eye { at: above(74.0, 14.0, -55.0).toward(above(86.0, 28.0, -65.0), ease(k * 0.9 + 0.05)), look: above(13.0, 12.0, -3.0), fov: 50.0 }
         .Avenue => Eye { at: above(24.0, 1.5, -70.0).toward(above(17.0, 1.8, -76.0), k), look: above(-60.0, 3.0, -146.0), fov: 42.0 }
         .OnFoot => chase(mut c, 3.2, 1.5, 0.9, 1.35, 52.0, 0.1)
         .Fusca => chase(mut c, 5.2, 1.3, -2.8 + k * 1.2, 0.8, 50.0, 0.18)
         .Truck => chase(mut c, -11.0, 1.4, 4.5 - k * 1.5, 1.9, 42.0, 0.14)
         .Taxi => chase(mut c, -6.6 + k * 0.8, 1.15, -1.5, 0.95, 46.0, 0.14)
         .Tow => chase(mut c, 9.5, 3.4, -4.6, 1.3, 46.0, 0.14)
-        .Rain => chase(mut c, 5.6 - k * 0.6, 1.6, -1.2, 0.95, 52.0, 0.16)
+        .Rain => chase(mut c, 5.6 - k * 0.6, 1.6, -1.2, 0.95, 52.0, 0.05)
         .Day => Eye { at: above(92.0, 13.0, -24.0), look: above(-20.0, 2.0, -112.0), fov: 50.0 }
         .Room => {
-            let q = ease(k * 1.05)
-            Eye { at: above(53.5, 1.7, -38.5).toward(above(69.0, 11.0, -52.0), q), look: above(43.0, 1.5, -29.0).toward(above(36.0, 3.5, -23.0), q), fov: 55.0 }
+            let p = crowd_front(t)
+            let (sy, cy) = std.f32.sin_cos(RUN_FACE)
+            let (ahead, side) = (4.4f32 + k * 0.8, 1.0f32 - k * 2.0)
+            Eye { at: above(p.x + sy * ahead + cy * side, 1.8 + ease(k) * 0.9, p.z + cy * ahead - sy * side), look: above(p.x - sy * 2.0, 1.2, p.z - cy * 2.0), fov: 50.0 }
         }
         .Convoy => {
-            let (x, z, yaw) = along(AVENUE, convoy_at(t) + 17.0)
+            let (x, z, yaw) = along(AVENUE, convoy_at(t) + 18.0)
             let (sy, cy) = std.f32.sin_cos(yaw)
-            let (hx, hz, _) = along(AVENUE, convoy_at(t) - 6.0)
-            Eye { at: above(x - cy * -4.0, 2.6 + k * 2.5, z + sy * -4.0), look: above(hx, 1.0, hz), fov: 50.0 }
+            let (hx, hz, _) = along(AVENUE, convoy_at(t) - 8.0)
+            Eye { at: above(x + cy * 1.2, 4.6 + k * 0.5, z - sy * 1.2), look: above(hx, 0.7, hz), fov: 32.0 }
         }
         .End => Eye { at: above(-30.0, 100.0, 285.0).toward(above(0.0, 78.0, 225.0), k), look: above(13.0, 0.0, -60.0), fov: 52.0 }
     }

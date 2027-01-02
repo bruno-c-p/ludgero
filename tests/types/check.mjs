@@ -4,7 +4,7 @@ import { engineTypes } from './engine.mjs'; import { messageTypes } from '../../
 const HERE = import.meta.dirname, ROOT = path.resolve(HERE, '../..'), TSC = path.join(HERE, 'node_modules/typescript/bin/tsc');
 const CODE = [':(glob)game/**/*.js', ':(glob)servidor/src/*.js', ':(glob)blood/jogo/*.blood', ':(glob)blood/placa/*.blood', 'game/blood/index.html'], PROJECTS = ['page', 'server'];
 export const CLEAN = ['game/blood/ponte.js', 'game/blood/rede.js', 'game/blood/sala.js', 'game/blood/ajustes.js', 'servidor/src/sala.js'];
-const UNTYPED = /^TS70\d\d$/;
+const UNTYPED = /^TS70(?!2[789])\d\d$/;
 
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
 const copy = (file, text, dir) => { const f = path.join(dir, file); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };

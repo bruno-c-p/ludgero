@@ -124,6 +124,8 @@ How to write types:
 - The compiler silently ignores a type comment that follows another statement on the same line. Start a new line, or put it right before the name: `const a = 1, /** @type {string[]} */ b = [];`. The check reports the ignored ones.
 - Do not write types for calls between the page and the engine. They come from `@export` and `extern service` in the Blood source on every run.
 - Room messages are in [room.d.ts](tests/types/declarations/room.d.ts); options, `window` and `TELA` are in [page.d.ts](tests/types/declarations/page.d.ts). Change them together with the code.
+- A `case` that falls into the next one and code that can never run are errors.
+- `node tests/regras.mjs` refuses, in `game/` and `servidor/src`, orders that silence a checker, `eval`, `new Function`, `debugger`, `var` and `export * from`.
 - Do not silence an error with `@ts-ignore`. If the compiler cannot know something, say it with a cast: `/** @type {X} */ (value)`.
 
 ## No comments

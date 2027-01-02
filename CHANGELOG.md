@@ -2,6 +2,9 @@
 
 ## Próxima versão
 
+**Página com menos código**
+- A página perdeu medições antigas e código repetido. O jogo continua igual e baixa um pouquinho menos antes de abrir.
+
 **Sala cheia dura a noite toda**
 - Uma sala com 32 pessoas gasta bem menos da cota diária do servidor, então dá pra jogar por mais horas antes de as salas pararem.
 - O trânsito que o teu amigo simula anda mais liso na tua tela.

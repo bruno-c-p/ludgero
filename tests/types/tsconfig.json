@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "checkJs": true, "noEmit": true, "strict": true, "skipLibCheck": true,
+    "noFallthroughCasesInSwitch": true, "allowUnreachableCode": false, "allowUnusedLabels": false,
     "target": "esnext", "module": "esnext", "moduleResolution": "bundler", "types": []
   }
 }

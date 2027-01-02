@@ -2118,7 +2118,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     j.stalled = if outran { j.stalled + dt } else { 0.0 }
     if dt0 >= 0.0 && (j.estado != PARADO_ || j.sala.on) && (arrived || !j.pronto) && moves { mexe(mut j, dt) } else if j.estado == PARADO_ && j.pronto { j.guia_ate(dt) }
     let (x, z) = j.foco()
-    if j.pronto {
+    if j.pronto && !waits {
         traz_chao(mut j)
         j.bosque.troncos(mut j.cid.paredes, SQUARES_A_FRAME)
         j.cid.raise_far_walls(BOXES_A_FRAME)

@@ -22,7 +22,7 @@ pub fn storyboard() -> Vec<Shot> {
         Shot { scene: .OnFoot, bars: 2.0, x: 64.0, z: -44.0, face: -0.93, hour: 10.0, hides: false }
         Shot { scene: .Fusca, bars: 2.0, x: 71.7, z: 1.4, hour: 17.2, warm: 240, hides: false }
         Shot { scene: .Truck, bars: 1.5, x: 900.0, z: -352.0, hour: 15.5, warm: 330, hides: false }
-        Shot { scene: .Taxi, bars: 1.5, x: 19.5, z: -71.6, hour: 20.3, warm: 420, hides: false, take: 1 }
+        Shot { scene: .Taxi, bars: 1.5, x: 19.5, z: -71.6, hour: 20.3, warm: 420, hides: false, take: 2 }
         Shot { scene: .Tow, bars: 1.5, x: 409.1, z: -245.2, hour: 9.0, warm: 420, hides: false, take: 2 }
         Shot { scene: .Rain, bars: 2.5, x: 215.0, z: -30.0, hour: 21.0, rain: 1.0, warm: 420, hides: false, music: 0.35 }
         Shot { scene: .Day, bars: 2.0, x: 60.0, z: -52.0, hour: 17.5, warm: 300 }

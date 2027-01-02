@@ -18,20 +18,20 @@ jobs:
         with: { node-version: 22 }
       - uses: ./.github/actions/wasm
   partes:
-    needs: wasm # so the three parts find it in the cache
-    name: Part ${{ matrix.part }} of 3
+    needs: wasm
+    name: Part ${{ matrix.part }} of 4
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
-      matrix: { part: [1, 2, 3] }
+      matrix: { part: [1, 2, 3, 4] }
     steps:
       - uses: actions/checkout@v6
         with: { persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: 22 }
       - uses: ./.github/actions/wasm
-      - run: node --test --test-shard=${{ matrix.part }}/3 tests/propriedades/*.test.mjs
+      - run: node --test --test-shard=${{ matrix.part }}/4 tests/propriedades/*.test.mjs
   propriedades: # fixed name for branch protection; always() because a skipped job counts as passed
     needs: partes
     if: always()

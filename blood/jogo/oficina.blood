@@ -518,14 +518,11 @@ pub fn kit_de(h: u64, k: u32) -> f64 {
 pub fn bota_kit(h: u64, ka: u32, kb: u32, cor: u32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
         if !j.oficina { return }
-        match j.dirige {
-            .Some(i) => {
-                j.carros[i].ka = ka
-                j.carros[i].kb = kb
-                j.carros[i].cor = cor & 0xFFFFFF
-                j.sala.conta_de_novo(j.carros[i].nid)
-            }
-            .None => {}
+        if j.dirige is .Some(i) {
+            j.carros[i].ka = ka
+            j.carros[i].kb = kb
+            j.carros[i].cor = cor & 0xFFFFFF
+            j.sala.conta_de_novo(j.carros[i].nid)
         }
     }
 }
@@ -534,12 +531,9 @@ pub fn bota_kit(h: u64, ka: u32, kb: u32, cor: u32) {
 pub fn conserta(h: u64) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
         if !j.oficina { return }
-        match j.dirige {
-            .Some(i) => {
-                j.carros[i].conserta()
-                j.sala.conta_de_novo(j.carros[i].nid)
-            }
-            .None => {}
+        if j.dirige is .Some(i) {
+            j.carros[i].conserta()
+            j.sala.conta_de_novo(j.carros[i].nid)
         }
     }
 }
@@ -623,21 +617,15 @@ pub fn is_owned(h: u64, i: u32) -> u32 {
 @export("jogo_adopt")
 pub fn adopt(h: u64) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
-        match j.dirige {
-            .Some(i) => {
-                if j.carros[i].owned { return }
-                j.put_away(j.carros[i].tipo)
-                match j.dirige {
-                    .Some(k) => {
-                        j.carros[k].owned = true
-                        if k != j.meu { j.mots[k].fixo = 0 }
-                        j.carros[k].conserta()
-                        j.sala.conta_de_novo(j.carros[k].nid)
-                    }
-                    .None => {}
-                }
+        if j.dirige is .Some(i) {
+            if j.carros[i].owned { return }
+            j.put_away(j.carros[i].tipo)
+            if j.dirige is .Some(k) {
+                j.carros[k].owned = true
+                if k != j.meu { j.mots[k].fixo = 0 }
+                j.carros[k].conserta()
+                j.sala.conta_de_novo(j.carros[k].nid)
             }
-            .None => {}
         }
     }
 }

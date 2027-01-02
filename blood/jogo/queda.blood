@@ -364,25 +364,22 @@ priv fn Jogo.rola(mut j: Jogo, mut c: Queda, dt0: f32) {
 }
 
 priv fn Queda.segue_a_rede(mut c: Queda, dt: f64) {
-    match c.puxa {
-        .Some(p) => {
-            let dx = p[0] - c.b.p[0].x[0]
-            let dz = p[1] - c.b.p[0].x[2]
-            let d = std.f64.sqrt(dx * dx + dz * dz)
-            if d < (if c.b.toca && c.t > 1.0 { 0.7 } else { 0.2 }) || c.t < 0.15 { return }
-            let k = std.f64.min(1.0, dt * 6.0 * lim64((c.t - 0.15) * 2.0, 0.0, 1.0))
-            let g: f64 = if c.t < 1.2 { 4.0 } else { 2.2 }
-            for i in 0..PARTES {
-                if d > 5.0 {
-                    c.b.p[i].x[0] += dx
-                    c.b.p[i].x[2] += dz
-                } else {
-                    c.b.p[i].v[0] += (dx * g - c.b.p[i].v[0]) * k
-                    c.b.p[i].v[2] += (dz * g - c.b.p[i].v[2]) * k
-                }
+    if c.puxa is .Some(p) {
+        let dx = p[0] - c.b.p[0].x[0]
+        let dz = p[1] - c.b.p[0].x[2]
+        let d = std.f64.sqrt(dx * dx + dz * dz)
+        if d < (if c.b.toca && c.t > 1.0 { 0.7 } else { 0.2 }) || c.t < 0.15 { return }
+        let k = std.f64.min(1.0, dt * 6.0 * lim64((c.t - 0.15) * 2.0, 0.0, 1.0))
+        let g: f64 = if c.t < 1.2 { 4.0 } else { 2.2 }
+        for i in 0..PARTES {
+            if d > 5.0 {
+                c.b.p[i].x[0] += dx
+                c.b.p[i].x[2] += dz
+            } else {
+                c.b.p[i].v[0] += (dx * g - c.b.p[i].v[0]) * k
+                c.b.p[i].v[2] += (dz * g - c.b.p[i].v[2]) * k
             }
         }
-        .None => {}
     }
 }
 
@@ -406,18 +403,15 @@ priv fn Jogo.por_cima(mut j: Jogo, mut c: Queda, l: Lata, dt: f64) {
     } else if c.em == l.num { c.colado = std.f64.max(0.0, c.colado - dt * 2.0) }
     c.roda_t = std.f64.max(0.0, c.roda_t - dt)
     if c.roda_t > 0.0 || l.rapidez < 1.2 { return }
-    match l.pisou(c.b) {
-        .Some(n) => {
-            c.roda_t = 0.22
-            let k = lim64(l.rapidez / 12.0, 0.3, 1.0)
-            let e = c.b.es[n]
-            j.carros[l.i].bhv += 0.55f32 * k.to_f32()
-            j.carros[l.i].bpv += (j.vida.so.u() - 0.5) * 0.5 * k.to_f32()
-            j.carros[l.i].brv += (j.vida.so.u() - 0.5) * 0.6 * k.to_f32()
-            j.eco(TOMBO, e.c[0].to_f32(), e.c[1].to_f32(), e.c[2].to_f32(), 0.5f32 * k.to_f32())
-            c.b.empurra(e.parte, [l.v[0] * 1.6, 5.0f64 * k, l.v[2] * 1.6], c.b.p[e.parte].x)
-        }
-        .None => {}
+    if l.pisou(c.b) is .Some(n) {
+        c.roda_t = 0.22
+        let k = lim64(l.rapidez / 12.0, 0.3, 1.0)
+        let e = c.b.es[n]
+        j.carros[l.i].bhv += 0.55f32 * k.to_f32()
+        j.carros[l.i].bpv += (j.vida.so.u() - 0.5) * 0.5 * k.to_f32()
+        j.carros[l.i].brv += (j.vida.so.u() - 0.5) * 0.6 * k.to_f32()
+        j.eco(TOMBO, e.c[0].to_f32(), e.c[1].to_f32(), e.c[2].to_f32(), 0.5f32 * k.to_f32())
+        c.b.empurra(e.parte, [l.v[0] * 1.6, 5.0f64 * k, l.v[2] * 1.6], c.b.p[e.parte].x)
     }
 }
 

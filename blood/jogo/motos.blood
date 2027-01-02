@@ -382,13 +382,10 @@ pub fn Piloto.vai_ao_lado(mut k: Piloto, v: Carrinho, n: u64, dt: f32) -> Montad
 
 pub fn caronas(mut j: Jogo, dt: f32) {
     j.caronas.clear()
-    match j.carona {
-        .Some(i) => {
-            let k = j.garupa
-            j.senta_carona(i, j.lugar, mut k, j.av, 0, dt)
-            j.garupa = k
-        }
-        .None => {}
+    if j.carona is .Some(i) {
+        let k = j.garupa
+        j.senta_carona(i, j.lugar, mut k, j.av, 0, dt)
+        j.garupa = k
     }
     for a in 0..j.sala.am.len() {
         let banco = j.sala.am[a].banco.to_u64()

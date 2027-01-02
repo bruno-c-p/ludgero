@@ -121,12 +121,9 @@ pub fn Jogo.carta_na_tela(mut j: Jogo, w: i32, h: i32) needs { placa.Gl, placa.P
     let voa = j.drone.est == .Voando
     let mira = if voa { j.drone.yaw } else { j.eu.yaw }
     let quer: f32 = 2.2
-    match j.em() {
-        .Some(c) => {
-            mira = j.carros[c].yaw
-            quer = limita(1.9f32 - j.carros[c].rapidez() * 0.028, 0.75, 1.9)
-        }
-        .None => {}
+    if j.em() is .Some(c) {
+        mira = j.carros[c].yaw
+        quer = limita(1.9f32 - j.carros[c].rapidez() * 0.028, 0.75, 1.9)
     }
     j.carta.zoom = chega(j.carta.zoom, quer, 1.6, 0.0166)
     let alto = j.mapinha[3]

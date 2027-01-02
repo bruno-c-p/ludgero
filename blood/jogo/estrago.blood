@@ -17,21 +17,18 @@ pub fn Jogo.esfumaca(mut j: Jogo, i: u64, d: f32, dt: f32) {
 }
 
 pub fn Jogo.pega_fogo(mut j: Jogo, dt: f32) {
-    match j.dirige {
-        .Some(i) => {
-            let c = j.carros[i]
-            if !c.morreu() || c.longe > 0 { return }
-            if c.fogo == 0.0 {
-                c.fogo = PAVIO
-                j.avisa(if c.fundo { "Afundou! Sai daí!" } else { "O motor pifou e tá pegando fogo. Sai daí!" })
-            }
-            c.fogo -= dt
-            j.carros[i] = c
-            if c.fundo {
-                if c.fogo < 2.5 { j.larga_volante("Afundou! Sai daí!") }
-            } else if c.fogo < 0.0 { j.explode(i) }
+    if j.dirige is .Some(i) {
+        let c = j.carros[i]
+        if !c.morreu() || c.longe > 0 { return }
+        if c.fogo == 0.0 {
+            c.fogo = PAVIO
+            j.avisa(if c.fundo { "Afundou! Sai daí!" } else { "O motor pifou e tá pegando fogo. Sai daí!" })
         }
-        .None => {}
+        c.fogo -= dt
+        j.carros[i] = c
+        if c.fundo {
+            if c.fogo < 2.5 { j.larga_volante("Afundou! Sai daí!") }
+        } else if c.fogo < 0.0 { j.explode(i) }
     }
 }
 

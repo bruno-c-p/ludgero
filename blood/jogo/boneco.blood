@@ -475,10 +475,7 @@ priv fn Boneco.sub(mut b: Boneco, amb: Volta, formas: [Perfil], h: f64, t: f64) 
             b.bate(n, vez3(d, 1.0f64 / l), (k - l) * p[7], v, 0.3, h)
         }
         for p in amb.latas {
-            match p.toca(formas[p.tipo], b.es[n].c, r, t) {
-                .Some(q) => b.bate(n, q.n, q.f, q.v, 0.32, h)
-                .None => {}
-            }
+            if p.toca(formas[p.tipo], b.es[n].c, r, t) is .Some(q) { b.bate(n, q.n, q.f, q.v, 0.32, h) }
         }
     }
     b.acerta_velocidade(h)

@@ -315,10 +315,7 @@ pub fn tira_oculto(h: u64, sim: u32) { std.hot.with_box_mut<Jogo, ()>(h) { j => 
 pub fn aproxima(h: u64, d: f32) { std.hot.with_box_mut<Jogo, ()>(h) { j => j.dist = limita(j.dist * std.f32.exp(d), 2.6, 9.0) } }
 
 priv fn Jogo.poe_de_pe(mut j: Jogo, x: f32, z: f32, yaw: f32) {
-    match j.dirige {
-        .Some(c) => j.carros[c].dono = .Ninguem
-        .None => {}
-    }
+    if j.dirige is .Some(c) { j.carros[c].dono = .Ninguem }
     j.dirige = .None
     j.carona = .None
     j.embarque.tem = false
@@ -391,12 +388,9 @@ pub fn desbuga(h: u64) {
             return
         }
         let (x, z) = j.lugar_seguro()
-        match j.dirige {
-            .Some(c) => {
-                j.carros[c].pe = 0.0
-                j.carros[c].mao = true
-            }
-            .None => {}
+        if j.dirige is .Some(c) {
+            j.carros[c].pe = 0.0
+            j.carros[c].mao = true
         }
         j.poe_de_pe(x, z, j.e.yaw)
         j.descendo = false
@@ -428,16 +422,13 @@ pub fn vai(h: u64, x: f32, z: f32, yaw: f32, hora: f32) {
 @export("jogo_poe")
 pub fn poe_carro(h: u64, x: f32, z: f32, yaw: f32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
-        match j.dirige {
-            .Some(c) => {
-                j.carros[c].x = x
-                j.carros[c].z = z
-                j.carros[c].y = j.m.pisa(x, z, j.carros[c].y + 3.0)
-                j.carros[c].yaw = yaw
-                j.carros[c].vx = 0.0
-                j.carros[c].vz = 0.0
-            }
-            .None => {}
+        if j.dirige is .Some(c) {
+            j.carros[c].x = x
+            j.carros[c].z = z
+            j.carros[c].y = j.m.pisa(x, z, j.carros[c].y + 3.0)
+            j.carros[c].yaw = yaw
+            j.carros[c].vx = 0.0
+            j.carros[c].vz = 0.0
         }
     }
 }
@@ -445,12 +436,9 @@ pub fn poe_carro(h: u64, x: f32, z: f32, yaw: f32) {
 @export("jogo_leva")
 pub fn leva_carro(h: u64, x: f32, z: f32) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
-        match j.dirige {
-            .Some(c) => {
-                j.carros[c].x = x
-                j.carros[c].z = z
-            }
-            .None => {}
+        if j.dirige is .Some(c) {
+            j.carros[c].x = x
+            j.carros[c].z = z
         }
     }
 }
@@ -458,10 +446,7 @@ pub fn leva_carro(h: u64, x: f32, z: f32) {
 @export("jogo_estraga")
 pub fn no_estrago(h: u64, d: f64) {
     std.hot.with_box_mut<Jogo, ()>(h) { j =>
-        match j.dirige {
-            .Some(i) => j.carros[i].dano = limita(d.to_f32(), 0.0, 1.0)
-            .None => {}
-        }
+        if j.dirige is .Some(i) { j.carros[i].dano = limita(d.to_f32(), 0.0, 1.0) }
     }
 }
 
@@ -925,12 +910,9 @@ priv fn aperta(mut j: Jogo, k: u64, sim: bool) {
         }
     }
     if k != ENTRA || j.caido > 0.0 || j.pol.fim > 0.0 || j.drone.voando() { return }
-    match j.carona {
-        .Some(i) => {
-            if !j.leave_beside(i) { j.desce_carona() }
-            return
-        }
-        .None => {}
+    if j.carona is .Some(i) {
+        if !j.leave_beside(i) { j.desce_carona() }
+        return
     }
     match j.dirige {
         .Some(c) => if FROTA[j.carros[c].tipo].moto && j.carros[c].rapidez() < 2.5 { j.descendo = true } else if !j.desce_do_carro(c) { j.apeia_eu(c, false) }
@@ -993,21 +975,18 @@ pub fn Jogo.toma(mut j: Jogo, c: u64) {
 }
 
 pub fn Jogo.derruba(mut j: Jogo) {
-    match j.dirige {
-        .Some(c) => {
-            let v = j.carros[c]
-            let r = v.rapidez()
-            j.eu = Pessoa { x: v.x, y: v.y + 0.4, z: v.z, yaw: v.yaw, vx: v.vx * 0.85, vz: v.vz * 0.85, vy: limita(1.6f32 + r * 0.16, 1.5, 4.6), no_ar: true }
-            j.caido = 0.9f32 + r * 0.04
-            j.corpo = Corpo { av: j.av }
-            j.dirige = .None
-            let t = Tombo.da_moto(v, c, j.eu.vy, mut j.vida.so)
-            j.eu.y = v.y
-            if !j.tomba_eu(t) { j.caido += 0.8 }
-            j.tranco = std.f32.max(j.tranco, 0.4)
-            j.eco(TOMBO, v.x, v.y + 0.5, v.z, limita(r / 14.0, 0.4, 1.0))
-        }
-        .None => {}
+    if j.dirige is .Some(c) {
+        let v = j.carros[c]
+        let r = v.rapidez()
+        j.eu = Pessoa { x: v.x, y: v.y + 0.4, z: v.z, yaw: v.yaw, vx: v.vx * 0.85, vz: v.vz * 0.85, vy: limita(1.6f32 + r * 0.16, 1.5, 4.6), no_ar: true }
+        j.caido = 0.9f32 + r * 0.04
+        j.corpo = Corpo { av: j.av }
+        j.dirige = .None
+        let t = Tombo.da_moto(v, c, j.eu.vy, mut j.vida.so)
+        j.eu.y = v.y
+        if !j.tomba_eu(t) { j.caido += 0.8 }
+        j.tranco = std.f32.max(j.tranco, 0.4)
+        j.eco(TOMBO, v.x, v.y + 0.5, v.z, limita(r / 14.0, 0.4, 1.0))
     }
 }
 
@@ -1071,20 +1050,17 @@ pub fn Jogo.sit_beside(mut j: Jogo, i: u64, lugar: u64) {
 }
 
 pub fn Jogo.desce_carona(mut j: Jogo) {
-    match j.carona {
-        .Some(i) => {
-            let v = j.carros[i]
-            let fi = FROTA[v.tipo]
-            j.carona = .None
-            j.eu = j.stand_beside(v, if j.lugar % 2 == 1 { -1.0 } else { 1.0 })
-            j.eu.vx = v.vx * 0.6
-            j.eu.vz = v.vz * 0.6
-            j.corpo = Corpo { av: j.av }
-            let r = v.rapidez()
-            if r > 9.0 { j.machuca((r - 7.0) * 1.4) }
-            if !fi.moto { j.eco(PORTA, v.x, v.y + 1.0, v.z, 0.0) }
-        }
-        .None => {}
+    if j.carona is .Some(i) {
+        let v = j.carros[i]
+        let fi = FROTA[v.tipo]
+        j.carona = .None
+        j.eu = j.stand_beside(v, if j.lugar % 2 == 1 { -1.0 } else { 1.0 })
+        j.eu.vx = v.vx * 0.6
+        j.eu.vz = v.vz * 0.6
+        j.corpo = Corpo { av: j.av }
+        let r = v.rapidez()
+        if r > 9.0 { j.machuca((r - 7.0) * 1.4) }
+        if !fi.moto { j.eco(PORTA, v.x, v.y + 1.0, v.z, 0.0) }
     }
 }
 
@@ -2413,22 +2389,16 @@ priv fn mexe(mut j: Jogo, dt: f32) {
     j.anda_quedas(dt)
     j.vigia(dt)
     j.watch_accidents(dt)
-    match j.carona {
-        .Some(i) => if j.carros[i].dono != .Amigo || j.carros[i].morreu() { j.desce_carona() }
-        .None => {}
-    }
+    if j.carona is .Some(i) { if j.carros[i].dono != .Amigo || j.carros[i].morreu() { j.desce_carona() } }
     j.vai_com_veiculo()
     j.leva_amigos()
     pilotos(mut j, dt)
     caronas(mut j, dt)
     if v > 2.5 { j.tranco = std.f32.max(j.tranco, std.f32.min(0.5, v * 0.03)) }
-    match j.em() {
-        .Some(i) => {
-            j.eu.x = j.carros[i].x
-            j.eu.y = j.carros[i].y
-            j.eu.z = j.carros[i].z
-        }
-        .None => {}
+    if j.em() is .Some(i) {
+        j.eu.x = j.carros[i].x
+        j.eu.y = j.carros[i].y
+        j.eu.z = j.carros[i].z
     }
     j.anda_sala(dt)
     j.anda_entrega(dt)
@@ -2537,15 +2507,12 @@ pub fn vai_direto(h: u64) {
             if q != NAO { j.quedas.tira(q) }
             j.caido = 0.0
             if j.carona != .None { j.desce_carona() }
-            match j.dirige {
-                .Some(c) => {
-                    j.carros[c].dono = .Ninguem
-                    j.carros[c].pe = 0.0
-                    j.carros[c].mao = true
-                    j.carros[c].vx = 0.0
-                    j.carros[c].vz = 0.0
-                }
-                .None => {}
+            if j.dirige is .Some(c) {
+                j.carros[c].dono = .Ninguem
+                j.carros[c].pe = 0.0
+                j.carros[c].mao = true
+                j.carros[c].vx = 0.0
+                j.carros[c].vz = 0.0
             }
             j.dirige = .None
             let a = std.f32.atan2(0.0f32 - mx, 0.0f32 - mz)
@@ -2801,10 +2768,7 @@ priv fn camera(mut j: Jogo, dt: f32) {
     let antes = j.orbita
     j.orbita = Orbita {}
     let rolo: f32 = 0.0
-    match j.em() {
-        .Some(i) => if FROTA[j.carros[i].tipo].moto && j.carros[i].tomb == 0.0 && !j.la_dentro() && !j.drone.voando() { rolo = j.carros[i].inc * 0.13 }
-        .None => {}
-    }
+    if j.em() is .Some(i) { if FROTA[j.carros[i].tipo].moto && j.carros[i].tomb == 0.0 && !j.la_dentro() && !j.drone.voando() { rolo = j.carros[i].inc * 0.13 } }
     let (deita, abre) = j.camera_tonta()
     j.deita = chega(j.deita, rolo + deita, 4.0, dt)
     j.atras = std.f32.max(0.0, j.atras - dt)

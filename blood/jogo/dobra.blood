@@ -163,17 +163,14 @@ pub fn Jogo.dobra_pronta(mut j: Jogo) -> bool needs { placa.Gl } {
         j.dobra.espera -= 1
         return false
     }
-    match (if d.ensaiados == 0 { d.prog } else if d.ensaiados == 1 { d.toda } else { d.chao }) {
-        .Some(p) => {
-            placa.Gl.liga_alvo(placa.ALVO, 0)
-            placa.Gl.janela(0, 0, 1, 1)
-            j.liga_pintado()
-            placa.Gl.usa(p.p)
-            if d.curta { placa.Gl.uv4(placa.Gl.uniforme(p.p, "uQ"), [0.0f32, 0.0, 1.0, 1.0]) }
-            placa.Gl.pontos(placa.TRI, 6)
-            j.compara_guarda(false)
-        }
-        .None => {}
+    if (if d.ensaiados == 0 { d.prog } else if d.ensaiados == 1 { d.toda } else { d.chao }) is .Some(p) {
+        placa.Gl.liga_alvo(placa.ALVO, 0)
+        placa.Gl.janela(0, 0, 1, 1)
+        j.liga_pintado()
+        placa.Gl.usa(p.p)
+        if d.curta { placa.Gl.uv4(placa.Gl.uniforme(p.p, "uQ"), [0.0f32, 0.0, 1.0, 1.0]) }
+        placa.Gl.pontos(placa.TRI, 6)
+        j.compara_guarda(false)
     }
     j.dobra.ensaiados += 1
     j.dobra.espera = 12
@@ -355,15 +352,12 @@ pub fn Jogo.move_quadro(mut j: Jogo, vp: [f32; 16], r: [f32; 3], u: [f32; 3], f:
     j.tabela[3] = j.tempo
     let olha: [f32; 16] = [r[0], r[1], r[2], 0.0, u[0], u[1], u[2], 0.0, f[0], f[1], f[2], 0.0, j.cam[0] - eu[0], j.cam[1] - eu[1], j.cam[2] - eu[2], 1.0]
     let da_tela = vezes(j.dobra.vp, olha)
-    match j.dobra.toda {
-        .Some(c) => {
-            placa.Gl.usa(c.p)
-            placa.Gl.uv4(c.uc, j.tabela)
-            placa.Gl.um4(placa.Gl.uniforme(c.p, "uN"), da_tela)
-            placa.Gl.u4f(c.uj, 1.0f32 / j.p.w.to_f32(), 1.0f32 / j.p.h.to_f32(), j.ve_dobrado(), 0.0)
-            placa.Gl.pontos(placa.TRI, 3)
-        }
-        .None => {}
+    if j.dobra.toda is .Some(c) {
+        placa.Gl.usa(c.p)
+        placa.Gl.uv4(c.uc, j.tabela)
+        placa.Gl.um4(placa.Gl.uniforme(c.p, "uN"), da_tela)
+        placa.Gl.u4f(c.uj, 1.0f32 / j.p.w.to_f32(), 1.0f32 / j.p.h.to_f32(), j.ve_dobrado(), 0.0)
+        placa.Gl.pontos(placa.TRI, 3)
     }
     placa.Gl.usa(p.p)
     placa.Gl.uv4(p.uc, j.tabela)
@@ -377,13 +371,10 @@ pub fn Jogo.move_quadro(mut j: Jogo, vp: [f32; 16], r: [f32; 3], u: [f32; 3], f:
     let eu_na_tela = j.leva_partes(p.p, a_pe, eu, vp)
     for e in 0..n {
         let (_, i, k) = l[e]
-        match j.em() {
-            .Some(c) => {
-                if j.dobra.corpos[i].quem < 1000000 || (j.dobra.corpos[i].quem - 1000000) / 100 != c { continue }
-                let q = j.leva_sombra(p.p, j.dobra.corpos[i], j.dobra.agora[k], eu, vp, olha)
-                if j.dobra.curta && q[2] > q[0] { j.sombra_no_chao(j.dobra.corpos[i], j.dobra.agora[k], eu, vp, olha, da_tela, q) }
-            }
-            .None => {}
+        if j.em() is .Some(c) {
+            if j.dobra.corpos[i].quem < 1000000 || (j.dobra.corpos[i].quem - 1000000) / 100 != c { continue }
+            let q = j.leva_sombra(p.p, j.dobra.corpos[i], j.dobra.agora[k], eu, vp, olha)
+            if j.dobra.curta && q[2] > q[0] { j.sombra_no_chao(j.dobra.corpos[i], j.dobra.agora[k], eu, vp, olha, da_tela, q) }
         }
     }
     placa.Gl.usa(p.p)
@@ -410,17 +401,14 @@ pub fn Jogo.move_quadro(mut j: Jogo, vp: [f32; 16], r: [f32; 3], u: [f32; 3], f:
 }
 
 priv fn Jogo.sombra_no_chao(j: Jogo, c: Corpo3, a: Corpo3, eu: [f32; 3], vp: [f32; 16], olha: [f32; 16], da_tela: [f32; 16], q: [f32; 4]) needs { placa.Gl } {
-    match j.dobra.chao {
-        .Some(p) => {
-            placa.Gl.usa(p.p)
-            placa.Gl.uv4(p.uc, j.tabela)
-            placa.Gl.um4(placa.Gl.uniforme(p.p, "uN"), da_tela)
-            placa.Gl.u4f(p.uj, 1.0f32 / j.p.w.to_f32(), 1.0f32 / j.p.h.to_f32(), j.ve_dobrado(), 0.0)
-            placa.Gl.u4f(placa.Gl.uniforme(p.p, "uQ"), q[0], q[1], q[2], q[3])
-            let _ = j.leva_sombra(p.p, c, a, eu, vp, olha)
-            placa.Gl.pontos(placa.TRI, 6)
-        }
-        .None => {}
+    if j.dobra.chao is .Some(p) {
+        placa.Gl.usa(p.p)
+        placa.Gl.uv4(p.uc, j.tabela)
+        placa.Gl.um4(placa.Gl.uniforme(p.p, "uN"), da_tela)
+        placa.Gl.u4f(p.uj, 1.0f32 / j.p.w.to_f32(), 1.0f32 / j.p.h.to_f32(), j.ve_dobrado(), 0.0)
+        placa.Gl.u4f(placa.Gl.uniforme(p.p, "uQ"), q[0], q[1], q[2], q[3])
+        let _ = j.leva_sombra(p.p, c, a, eu, vp, olha)
+        placa.Gl.pontos(placa.TRI, 6)
     }
 }
 

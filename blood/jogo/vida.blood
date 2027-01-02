@@ -180,10 +180,7 @@ pub fn Jogo.some(mut j: Jogo, i: u64) {
     try { j.carros.remove(i)? } catch { _ => return }
     try { j.mots.remove(i)? } catch { _ => return }
     if j.meu > i { j.meu -= 1 }
-    match j.dirige {
-        .Some(c) => if c > i { j.dirige = .Some(c - 1) }
-        .None => {}
-    }
+    if j.dirige is .Some(c) { if c > i { j.dirige = .Some(c - 1) } }
     if j.em_cima.tem {
         if j.em_cima.i == i { j.larga_de_cima() } else if j.em_cima.i > i { j.em_cima.i -= 1 }
     }
@@ -195,10 +192,7 @@ pub fn Jogo.some(mut j: Jogo, i: u64) {
     if j.embarque.tem {
         if j.embarque.i == i { j.embarque.tem = false } else if j.embarque.i > i { j.embarque.i -= 1 }
     }
-    match j.carona {
-        .Some(c) => if c == i { j.carona = .None } else if c > i { j.carona = .Some(c - 1) }
-        .None => {}
-    }
+    if j.carona is .Some(c) { if c == i { j.carona = .None } else if c > i { j.carona = .Some(c - 1) } }
 }
 
 pub fn Jogo.entra_carro(mut j: Jogo, c: Carrinho, m: Motorista) {

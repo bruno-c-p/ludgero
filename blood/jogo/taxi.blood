@@ -170,10 +170,7 @@ priv fn Jogo.find_fare(mut j: Jogo, i: u64) {
     let usual = j.vida.so.u() < demand.often
     let from = Address {}
     let door = NAO
-    match demand.from {
-        .Some(kinds) => if usual { door = j.door_for(kinds, c.x, c.z, 45.0, DOOR_FAR, true) }
-        .None => {}
-    }
+    if demand.from is .Some(kinds) { if usual { door = j.door_for(kinds, c.x, c.z, 45.0, DOOR_FAR, true) } }
     if door != NAO {
         match j.beside_door(door) {
             .Some(d) => from = d

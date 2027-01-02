@@ -1,0 +1,223 @@
+namespace sound
+
+const MAX_CYLINDERS: u64 = 8
+const PIPE: u64 = 2048
+pub const ENGINE_NUMBERS: u64 = 35
+
+@derive(Copy)
+struct Spec {
+    cylinders: u64, power: [f64; 8], offset: [f64; 8]
+    pipe: [f64; 2], width: f64, cut: [f64; 3], tick: [f64; 2], breath: f64, growl: [f64; 2], nose: [f64; 2], rasp: f64
+    knock: [f64; 2], turbo: f64, electric: bool
+}
+
+priv fn Spec.read(n: [f64]) -> Spec {
+    let s = Spec {
+        cylinders: std.num.clamp(n[0].to_u64(), 1, MAX_CYLINDERS), power: [0.0f64; 8], offset: [0.0f64; 8]
+        pipe: [n[17], n[18]], width: n[19], cut: [n[20], n[21], n[22]], tick: [n[23], n[24]], breath: n[25], growl: [n[26], n[27]], nose: [n[28], n[29]], rasp: n[30]
+        knock: [n[31], n[32]], turbo: n[33], electric: n[34] > 0.0,
+    }
+    for i in 0..MAX_CYLINDERS {
+        s.power[i] = n[1 + i]
+        s.offset[i] = n[9 + i]
+    }
+    s
+}
+
+pub struct Engine {
+    hz: f64, seed: u32, spec: Spec, noise: u32
+    turn: f64 = 0.0, rpm: f64 = 0.0, load: f64 = 0.0, hunt: f64 = 0.0, hunt_to: f64 = 0.0, count: u64 = 0
+    age: [f64; 8] = [-1.0f64; 8], push: [f32; 8] = [0.0f32; 8], length: [f32; 8] = [1.0f32; 8], jitter: [f32; 8] = [0.0f32; 8]
+    pipe_a: Vec<f32>, pipe_b: Vec<f32>, at: u64 = 0, back_a: f64 = 0.0, back_b: f64 = 0.0
+    muffler: Filter = Filter {}, muffler_two: Filter = Filter {}, growl: Filter, nose: Filter, floor: Filter, rasp: Filter
+    tick: Filter, tick_two: Filter, fan: Filter = Filter {}, knock: Filter, knock_two: Filter, intake: Filter
+    gear: Filter, gear_two: Filter, crank: Filter, gas: Filter, gas_two: Filter, body: Filter
+    gear_turn: f64 = 0.0, fan_turn: f64 = 0.0, turbo_turn: f64 = 0.0, wire_turn: f64 = 0.0, boost: f64 = 0.0, fired: f64 = 0.0
+}
+
+priv fn turn_of(hz: f64, f: f64) -> f64 { TAU * std.f64.min(std.f64.max(f, 10.0), hz * 0.45) / hz }
+
+@overflow(wrap)
+priv fn seeded(seed: u32) -> u32 {
+    let s = seed * 7919 + 13
+    if s == 0 { 1 } else { s }
+}
+
+pub fn Engine.new(hz: f64, seed: u32, numbers: [f64]) -> Engine {
+    let s = Spec.read(numbers)
+    let knock = if s.knock[1] > 0.0 { s.knock[1] } else { 1500.0 }
+    Engine {
+        hz, seed, spec: s, noise: seeded(seed), pipe_a: blank(PIPE), pipe_b: blank(PIPE)
+        growl: Filter.new(.Peak { gain: s.growl[1] }, turn_of(hz, s.growl[0]), 1.6), nose: Filter.new(.Peak { gain: s.nose[1] }, turn_of(hz, s.nose[0]), 3.5)
+        floor: Filter.new(.High, turn_of(hz, 32.0), 0.707), rasp: Filter.new(.Band, turn_of(hz, 1900.0), 1.1)
+        tick: Filter.new(.Band, turn_of(hz, s.tick[1]), 9.0), tick_two: Filter.new(.Band, turn_of(hz, s.tick[1] * 1.62), 7.0)
+        knock: Filter.new(.Band, turn_of(hz, knock), 2.6), knock_two: Filter.new(.Band, turn_of(hz, knock * 1.9), 3.4), intake: Filter.new(.Low, turn_of(hz, 520.0), 0.8)
+        gear: Filter.new(.Band, turn_of(hz, 950.0), 1.2), gear_two: Filter.new(.Peak { gain: 8.0 }, turn_of(hz, 2300.0), 2.0), crank: Filter.new(.Low, turn_of(hz, 280.0), 0.7)
+        gas: Filter.new(.Band, turn_of(hz, 1100.0), 0.45), gas_two: Filter.new(.High, turn_of(hz, 250.0), 0.7), body: Filter.new(.Band, turn_of(hz, 520.0), 0.55),
+    }
+}
+
+@inline
+priv fn chance(mut s: u32) -> f64 {
+    s ^= s << 13
+    s ^= s >> 17
+    s ^= s << 5
+    s.to_f64() / 4294967296.0
+}
+
+@inline
+priv fn advance(x: f64, by: f64) -> f64 { std.f64.fract(x + by) }
+
+@derive(Copy) pub struct Drive { pub rpm: f64, pub load: f64, pub starter: f64, pub fire: f64 }
+
+pub fn Engine.render(mut e: Engine, d: Drive, mut out: [f32]) { if e.spec.electric { e.hum(d, mut out) } else { e.burn(d, mut out) } }
+
+priv fn Engine.hum(mut e: Engine, d: Drive, mut out: [f32]) {
+    let wanted = if d.fire > 0.0 { d.rpm } else { 0.0 }
+    let k = 1.0 - std.f64.exp(-1.0 / (0.03 * e.hz))
+    for i in 0..out.len() {
+        e.rpm += (wanted - e.rpm) * k
+        e.load += (d.load - e.load) * k
+        let g = std.f64.min(1.0, e.rpm / 1000.0)
+        let c = e.load
+        let w = chance(mut e.noise) * 2.0 - 1.0
+        e.turn = advance(e.turn, (34.0 + 300.0 * g) / e.hz)
+        e.wire_turn = advance(e.wire_turn, (2100.0 + 500.0 * g) / e.hz)
+        let f = TAU * e.turn
+        let coil = std.f64.sin(f) * 0.5 + std.f64.sin(f * 2.0 + 0.6) * 0.30 + std.f64.sin(f * 3.0 + 1.1) * 0.16 * (0.4 + c) + std.f64.sin(f * 6.0) * 0.10 * (0.3 + c)
+        let wire = std.f64.sin(TAU * e.wire_turn) * 0.022 * c * (1.0 - g * 0.6)
+        out[i] = ((coil * (0.16 + 0.55 * c) * (1.0 - 0.35 * g) + wire + e.gear.step(w) * 0.10 * g) * std.f64.min(1.0, g * 9.0) * 0.6).to_f32()
+    }
+}
+
+priv fn Engine.wander(mut e: Engine) {
+    if chance(mut e.noise) < 0.004 { e.hunt_to = chance(mut e.noise) * 2.0 - 1.0 }
+    e.hunt += (e.hunt_to - e.hunt) * 0.02
+    let f = e.spec.cut[0] + e.spec.cut[1] * e.load + e.spec.cut[2] * e.rpm
+    e.muffler.tune(.Low, turn_of(e.hz, f), 0.9)
+    e.muffler_two.tune(.Low, turn_of(e.hz, f * 1.7), 0.6)
+    e.fan.tune(.Band, turn_of(e.hz, 480.0 + e.rpm * 0.3), 1.1)
+}
+
+priv fn Engine.burn(mut e: Engine, d: Drive, mut out: [f32]) {
+    let s = e.spec
+    let n = s.cylinders
+    let hz = e.hz
+    let k_rpm = 1.0 - std.f64.exp(-1.0 / (0.02 * hz))
+    let k_load = 1.0 - std.f64.exp(-1.0 / (0.03 * hz))
+    let delay_a = std.num.min((s.pipe[0] * 0.001 * hz).to_u64(), PIPE - 1)
+    let delay_b = std.num.min((s.pipe[1] * 0.001 * hz).to_u64(), PIPE - 1)
+    for i in 0..out.len() {
+        if e.count & 63 == 0 { e.wander() }
+        e.count += 1
+        e.rpm += (d.rpm - e.rpm) * k_rpm
+        e.load += (d.load - e.load) * k_load
+        let c = e.load
+        let knocks = 0.0f64
+        let idle = std.f64.max(0.0, 1.0 - e.rpm / 1500.0)
+        let rpm = std.f64.max(0.0, e.rpm * (1.0 + 0.014 * e.hunt * idle))
+        let squeeze = if d.starter > 0.0 { let q = std.f64.max(0.0, std.f64.cos(TAU * n.to_f64() * e.turn))
+            q * q } else { 0.0 }
+        let cycles = rpm / 120.0 * (1.0 - 0.3 * squeeze * d.starter)
+        let before = e.turn
+        e.turn += cycles / hz
+        let wrapped = e.turn >= 1.0
+        if wrapped {
+            e.turn -= 1.0
+            for k in 0..n { e.jitter[k] = ((chance(mut e.noise) - 0.5) * (0.012 + 0.03 * idle) / n.to_f64()).to_f32() }
+        }
+        for k in 0..n {
+            let q = (k.to_f64() + 0.5) / n.to_f64() + s.offset[k] + e.jitter[k].to_f64()
+            let passed = if wrapped { q > before || q <= e.turn } else { q > before && q <= e.turn }
+            if !passed || cycles <= 0.3 { continue }
+            if chance(mut e.noise) < d.fire {
+                let a = s.power[k] * (1.0 + (chance(mut e.noise) + chance(mut e.noise) - 1.0) * (0.1 + 0.3 * idle) * (1.0 - c * 0.6)) * (0.34 + 0.66 * c)
+                if c < 0.06 && rpm > 1800.0 { a *= if chance(mut e.noise) < 0.07 { 2.4 } else { 0.55 } }
+                if idle > 0.5 && chance(mut e.noise) < 0.025 { a *= 0.4 }
+                if s.knock[0] > 0.0 { knocks += (0.55 + 0.45 * chance(mut e.noise)) * (0.62 + 0.38 * idle + 0.25 * c) }
+                e.push[k] = a.to_f32()
+                e.age[k] = 0.0
+                e.length[k] = ((0.0022 + s.width * 0.3 / std.f64.max(cycles, 2.0)) * hz).to_f32()
+            }
+            e.fired = 0.5 + chance(mut e.noise) * 0.5
+        }
+        let (even, odd, open) = (0.0f64, 0.0f64, 0.0f64)
+        for k in 0..n {
+            if e.age[k] < 0.0 { continue }
+            let x = e.age[k] / e.length[k].to_f64()
+            if x > 2.2 {
+                e.age[k] = -1.0
+                continue
+            }
+            let pulse = x / 0.18 * std.f64.exp(1.0 - x / 0.18)
+            let push = e.push[k].to_f64()
+            let v = push * pulse * (1.0 + (chance(mut e.noise) * 2.0 - 1.0) * (0.22 + 0.5 * c))
+            if k & 1 == 1 { odd += v } else { even += v }
+            open += push * pulse
+            e.age[k] += 1.0
+        }
+        let here = e.at
+        e.at = (here + 1) & (PIPE - 1)
+        e.back_a += (e.pipe_a[(here + PIPE - delay_a) & (PIPE - 1)].to_f64() - e.back_a) * 0.42
+        e.back_b += (e.pipe_b[(here + PIPE - delay_b) & (PIPE - 1)].to_f64() - e.back_b) * 0.42
+        let ya = even - 0.52 * e.back_a
+        let yb = odd - 0.52 * e.back_b
+        e.pipe_a[here] = ya.to_f32()
+        e.pipe_b[here] = yb.to_f32()
+        let m = e.muffler_two.step(e.muffler.step(ya + yb * 0.92))
+        m = e.nose.step(e.growl.step(m)) + e.body.step(ya - yb * 0.8) * 0.5
+        let drive = 1.0 + 2.2 * c * s.rasp
+        let exhaust = std.f64.tanh(m * drive * 0.8) / drive * 1.25
+        exhaust += e.rasp.step(exhaust * exhaust * exhaust) * c * s.rasp * 1.6
+        let w = chance(mut e.noise) * 2.0 - 1.0
+        let valve = e.fired
+        e.fired = 0.0
+        let ticks = (e.tick.step(valve) + e.tick_two.step(valve) * 0.7) * s.tick[0] * 14.0 * (0.6 + 0.4 * rpm / 4500.0) * std.f64.min(1.0, d.fire + d.starter)
+        let spin = std.f64.min(1.3, rpm / 4500.0)
+        let fan = e.fan.step(w) * s.breath * std.f64.pow(spin, 1.6) * 1.1
+        e.fan_turn = advance(e.fan_turn, rpm / 60.0 * 15.7 / hz)
+        let whistle = std.f64.sin(TAU * e.fan_turn) * s.breath * 0.1 * spin
+        let intake = e.intake.step(w) * open * c * 0.5
+        let gas = e.gas_two.step(e.gas.step(w)) * open * (0.3 + 0.5 * c)
+        let y = exhaust + ticks + fan + whistle + intake + gas
+        if s.knock[0] > 0.0 { y += (e.knock.step(knocks) + e.knock_two.step(knocks) * 0.55) * s.knock[0] * 14.0 }
+        if s.turbo > 0.0 {
+            let wanted = c * std.f64.min(1.0, std.f64.max(0.0, (rpm - 1100.0) / 1900.0))
+            e.boost += (wanted - e.boost) / ((if wanted > e.boost { 0.35 } else { 0.18 }) * hz)
+            e.turbo_turn = advance(e.turbo_turn, (2600.0 + 4200.0 * e.boost) / hz)
+            y += (std.f64.sin(TAU * e.turbo_turn) * 0.5 + w * 0.22) * s.turbo * e.boost * e.boost
+        }
+        if d.starter > 0.0 {
+            e.gear_turn = advance(e.gear_turn, cycles * 130.0 * 2.0 / hz * (1.0 + (chance(mut e.noise) - 0.5) * 0.5))
+            y += (e.gear_two.step(e.gear.step(e.gear_turn * 2.0 - 1.0 + w * 0.5)) * (1.0 - 0.35 * squeeze) * 0.11 + e.crank.step(w) * squeeze * 0.5) * d.starter
+        }
+        out[i] = (e.floor.step(y) * 0.5).to_f32()
+    }
+}
+
+pub struct Ratchet {
+    hz: f64, noise: u32 = 99991, turn: f64 = 0.0, chain: f64 = 0.0, speed: f64 = 0.0, pedal: f64 = 0.0
+    pawl: Filter, pawl_two: Filter, tyre: Filter, links: Filter
+}
+
+pub fn Ratchet.new(hz: f64) -> Ratchet {
+    Ratchet { hz, pawl: Filter.new(.Band, turn_of(hz, 3300.0), 8.0), pawl_two: Filter.new(.Band, turn_of(hz, 5400.0), 6.0), tyre: Filter.new(.Band, turn_of(hz, 750.0), 0.7), links: Filter.new(.Band, turn_of(hz, 2100.0), 2.5) }
+}
+
+pub fn Ratchet.render(mut r: Ratchet, speed: f64, pedal: f64, mut out: [f32]) {
+    for i in 0..out.len() {
+        r.speed += (speed - r.speed) * 0.0005
+        r.pedal += (pedal - r.pedal) * 0.001
+        let v = std.f64.max(0.0, r.speed)
+        r.turn += v / 2.1 * 18.0 / r.hz
+        let e = 0.0f64
+        if r.turn >= 1.0 {
+            r.turn -= 1.0
+            if v > 0.4 { e = (0.6 + chance(mut r.noise) * 0.4) * (1.0 - r.pedal) }
+        }
+        r.chain = advance(r.chain, 1.25 * 46.0 / r.hz * r.pedal)
+        let w = chance(mut r.noise) * 2.0 - 1.0
+        let tooth = 0.5 + 0.5 * std.f64.sin(TAU * r.chain)
+        out[i] = ((r.pawl.step(e) + r.pawl_two.step(e) * 0.6) * 2.2 + r.tyre.step(w) * std.f64.pow(std.f64.min(1.0, v / 9.0), 1.4) * 0.1 + r.links.step(w) * tooth * r.pedal * std.f64.min(1.0, v / 3.0) * 0.06).to_f32()
+    }
+}

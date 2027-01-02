@@ -1,0 +1,74 @@
+namespace jogo
+
+const SOUND_LENGTH: u32 = 2
+const SOUND_SIDES: u32 = 3
+const SOUND_RATE: u32 = 4
+
+@export("jogo_sound_count")
+pub fn sound_count() -> u32 { sound.BOOK.len().to_u32() }
+
+@export("jogo_sound_name")
+pub fn sound_name(i: u32, mut out: [u8]) -> u32 {
+    let name: view str = sound.BOOK[i.to_u64()].0
+    let n = std.num.min(name.len(), out.len())
+    for k in 0..n { out[k] = name.byte(k) }
+    n.to_u32()
+}
+
+@export("jogo_sound_make")
+pub fn sound_make(i: u32) -> u64 { std.hot.box_new(sound.make(sound.BOOK[i.to_u64()].1)) }
+
+@export("jogo_sound_room")
+pub fn sound_room(church: u32, hz: f64, short: u32) -> u64 { std.hot.box_new(sound.fitted(sound.room(if church == 1 { .Church } else { .Street }), hz, short == 1)) }
+
+@export("jogo_sound_music")
+pub fn sound_music(style: u32) -> u64 { if sound.music(style) is .Some(c) { std.hot.box_new(c) } else { 0 } }
+
+@export("jogo_sound_number")
+pub fn sound_number(h: u64, k: u32) -> u32 {
+    std.hot.with_box<sound.Clip, u32>(h) { c =>
+        if k == SOUND_LENGTH { c.left.len().to_u32() } else if k == SOUND_SIDES { if c.right.len() > 0 { 2 } else { 1 } } else if k == SOUND_RATE { c.hz.to_u32() } else { 0 }
+    }
+}
+
+@export("jogo_sound_copy")
+pub fn sound_copy(h: u64, side: u32, mut out: [f32]) {
+    std.hot.with_box<sound.Clip, ()>(h) { c =>
+        let d: [f32] = if side == 1 { c.right } else { c.left }
+        for i in 0..std.num.min(d.len(), out.len()) { out[i] = d[i] }
+    }
+}
+
+@export("jogo_sound_pack")
+pub fn sound_pack(h: u64, side: u32, mut out: [i16]) {
+    std.hot.with_box<sound.Clip, ()>(h) { c =>
+        let d: [f32] = if side == 1 { c.right } else { c.left }
+        for i in 0..std.num.min(d.len(), out.len()) { out[i] = std.f64.floor(std.f64.clamp(d[i].to_f64(), -1.0, 1.0) * 32767.0 + 0.5).to_i16() }
+    }
+}
+
+@export("jogo_sound_drop")
+pub fn sound_drop(h: u64) { std.hot.box_drop<sound.Clip>(h) }
+
+@export("jogo_engine_new")
+pub fn engine_new(hz: f64, seed: u32, numbers: [f64]) -> u64 { std.hot.box_new(sound.Engine.new(hz, seed, numbers)) }
+
+@export("jogo_engine_become")
+pub fn engine_become(h: u64, hz: f64, seed: u32, numbers: [f64]) { std.hot.with_box_mut<sound.Engine, ()>(h) { e => e = sound.Engine.new(hz, seed, numbers) } }
+
+@export("jogo_engine_render")
+pub fn engine_render(h: u64, rpm: f64, load: f64, starter: f64, fire: f64, mut out: [f32]) {
+    let e = std.hot.box_take<sound.Engine>(h)
+    e.render(sound.Drive { rpm, load, starter, fire }, mut out)
+    std.hot.box_put(h, move e)
+}
+
+@export("jogo_ratchet_new")
+pub fn ratchet_new(hz: f64) -> u64 { std.hot.box_new(sound.Ratchet.new(hz)) }
+
+@export("jogo_ratchet_render")
+pub fn ratchet_render(h: u64, speed: f64, pedal: f64, mut out: [f32]) {
+    let r = std.hot.box_take<sound.Ratchet>(h)
+    r.render(speed, pedal, mut out)
+    std.hot.box_put(h, move r)
+}

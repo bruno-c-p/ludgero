@@ -386,5 +386,5 @@ if (TESTE) window.PARADO = 1, window.T = { e, gl, quadro, get jogo() { return jo
       antes(); if (!open() || !programs.size) { quadro(.05); complete = !programs.size; } await new Promise(r => setTimeout(r, 10));
     }
   } };
-if (comSom) import('../js/audio.js').then(a => { audio = a; a.audio.lean = WEAK_PHONE; return ligaSom(a, e, jogo, comando.estado); }).then(s => som = s, x => console.warn('sem som', x));
+if (comSom) import('../js/audio.js').then(a => { audio = a; a.audio.lean = WEAK_PHONE; return ligaSom(a, e, jogo, comando.estado, program); }).then(s => som = s, x => console.warn('sem som', x));
 abreSala(); requestAnimationFrame(gira);

@@ -2,7 +2,7 @@ const NUMBER = { u8: 1, i8: 1, u16: 1, i16: 1, u32: 1, i32: 1, f32: 1, f64: 1, u
 const type = t => { if (t === 'u64' || t === 'i64') return 'bigint'; if (NUMBER[t]) return 'number'; throw new Error(`no JavaScript type for the Blood type ${t}`); };
 
 const parameters = s => s.split(/,(?![^[]*\])/).map(p => p.trim()).filter(Boolean).flatMap(p => {
-  const [name, t] = p.split(/:\s*/); return t.startsWith('[') ? [`${name}_at: number`, `${name}_length: number`] : [`${name}: ${type(t)}`];
+  const [name, t] = p.replace(/^mut /, '').split(/:\s*/); return t.startsWith('[') ? [`${name}_at: number`, `${name}_length: number`] : [`${name}: ${type(t)}`];
 });
 
 export function engineTypes(sources) {

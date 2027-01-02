@@ -45,7 +45,7 @@ Southern Santa Catarina, German settlement, a small and well-kept town. Masonry 
 `tests/foto.sh cenario.js saida.jpg [largura altura]` (scenario, output, width, height) runs the game without a GPU (about 30 s) and assembles the photos. Each block of the scenario is separated by `---` and only takes a photo if its text contains `shot()`. `vw(x,z,h, alvoX,alvoZ,alvoH, abertura)` puts the camera anywhere (`alvo` is the target, `abertura` the field of view). See `tests/cenarios/vista-centro.js`. `T.sky.hour=21` changes the time, and `T.G`, `T.P`, `T.R.info.render` help with measuring. A line with `ERR`, `EXC` or `>` is an error: the output must be clean.
 
 ## Sound
-No sound is a recorded file: everything is computed. `game/js/som/sons.js` has one recipe per sound (footsteps, impacts, bells, animals, rain), made with the building blocks in `som/dsp.js` and generated in a worker while the game loads. The engine is synthesized live in `som/motor.js` (AudioWorklet). `game/js/audio.js` places each sound in the world: `sfx.nome(x, y, z)` plays at a point (no position = at the player), with distance, and muffling behind walls, inside the car and inside the church. For a new sound, write the recipe, check level and spectrum before wiring it up, and use one of the volume groups (`veic`, `amb`, `gente`, `menu`) so the control in Opções applies.
+No sound is a recorded file: everything is computed. `blood/sound` has one recipe per sound (footsteps, impacts, bells, animals, rain), listed in `book.blood` and made with the building blocks in `signal.blood`. A worker generates them while the game loads. The engine is synthesized live by `engine.blood`, on the audio thread. [blood/README.md](blood/README.md#sound) says how the samples reach the browser. `game/js/audio.js` places each sound in the world: `sfx.nome(x, y, z)` plays at a point (no position = at the player), with distance, and muffling behind walls, inside the car and inside the church. For a new sound, write the recipe, check level and spectrum before wiring it up, and use one of the volume groups (`veic`, `amb`, `gente`, `menu`) so the control in Opções applies.
 
 Buildings use two shader programs built from the same `FC` in `buildings.js`. The short one (`#define LISO`) draws walls, roof tiles, metal and wood; the full one also has shops, signs, reflective windows and stone. A new, heavy type gets a number above 32 and stays inside `#ifndef LISO`; a light, common type stays outside it.
 
@@ -88,7 +88,7 @@ Traffic, parking spots, map letter, sound and room read from here; the model is 
   rua      weight in traffic and parking spots (0 = does not appear by itself), up to .3; the Fusca, always on the street, goes up to .6     letra  mark on the map
   pickup: gl and sg cover only the cab; cacamba in ficha says where people can stand (format in pipeline/gerador/js/dumpster.js)
   painel   in ficha: [x, y, half distance] of the two gauges, for vehicles that use type 5
-  motor    what it sounds like (the fields of TIPOS, in som/motor.js) and giro = [idle, rev limit, volume]; or som = name of an existing type
+  motor    what it sounds like (the fields of TIPOS, in som/engines.js, up to 8 cylinders) and giro = [idle, rev limit, volume]; or som = name of an existing type
   mostrador  design of the dashboard seen from inside (the fields of ESTILO, in cabin.js)       moto    1 = two wheels, with a rider
 ```
 

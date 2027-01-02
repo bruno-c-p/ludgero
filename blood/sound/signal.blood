@@ -1,0 +1,333 @@
+namespace sound
+
+pub const TAU: f64 = 6.283185307179586
+pub const PI: f64 = 3.141592653589793
+
+@derive(Copy) pub struct Rate { pub hz: f64 }
+pub const FULL: Rate = Rate { hz: 44100.0 }
+pub const HALF: Rate = Rate { hz: 22050.0 }
+
+pub fn mix(a: f64, b: f64, t: f64) -> f64 { a + (b - a) * t }
+
+pub fn unit(x: f64) -> f64 { if x < 0.0 { 0.0 } else if x > 1.0 { 1.0 } else { x } }
+
+pub fn arch(x: f64) -> f64 { std.f64.max(0.0, std.f64.sin(PI * x)) }
+
+pub fn whole(x: f64) -> u64 { std.f64.floor(x + 0.5).to_u64() }
+
+pub fn decibels(d: f64) -> f64 { std.f64.pow(10.0, d / 20.0) }
+
+pub struct Rng { state: u32 }
+
+@overflow(wrap)
+pub fn Rng.new(seed: u32) -> Rng {
+    let state = seed * 2654435761
+    Rng { state: if state == 0 { 1 } else { state } }
+}
+
+@overflow(wrap)
+pub fn Rng.next(mut r: Rng) -> f64 {
+    r.state += 0x6D2B79F5
+    let t = (r.state ^ (r.state >> 15)) * (1 | r.state)
+    t = (t + (t ^ (t >> 7)) * (61 | t)) ^ t
+    (t ^ (t >> 14)).to_f64() / 4294967296.0
+}
+
+pub fn Rng.signed(mut r: Rng) -> f64 { r.next() * 2.0 - 1.0 }
+
+pub fn Rng.range(mut r: Rng, a: f64, b: f64) -> f64 { a + (b - a) * r.next() }
+
+pub fn Rng.below(mut r: Rng, n: u64) -> u64 { std.f64.floor(r.next() * n.to_f64()).to_u64() }
+
+@derive(Copy) pub enum Pass { Low, High, Band, Peak { gain: f64 } }
+
+@derive(Copy)
+pub struct Filter {
+    b0: f64 = 1.0, b1: f64 = 0.0, b2: f64 = 0.0, a1: f64 = 0.0, a2: f64 = 0.0
+    x1: f64 = 0.0, x2: f64 = 0.0, y1: f64 = 0.0, y2: f64 = 0.0
+}
+
+pub fn Filter.new(pass: Pass, w: f64, q: f64) -> Filter {
+    let f = Filter {}
+    f.tune(pass, w, q)
+    f
+}
+
+@inline(never)
+pub fn Filter.tune(mut f: Filter, pass: Pass, w: f64, q: f64) {
+    let c = std.f64.cos(w)
+    let al = std.f64.sin(w) / (2.0 * q)
+    let a1 = -2.0 * c
+    let (b0, b1, b2, a0, a2) = match pass {
+        .Low => ((1.0 - c) / 2.0, 1.0 - c, (1.0 - c) / 2.0, 1.0 + al, 1.0 - al),
+        .High => ((1.0 + c) / 2.0, -(1.0 + c), (1.0 + c) / 2.0, 1.0 + al, 1.0 - al),
+        .Band => (al, 0.0f64, -al, 1.0 + al, 1.0 - al),
+        .Peak { gain } => {
+            let a = std.f64.pow(10.0, gain / 40.0)
+            (1.0 + al * a, -2.0 * c, 1.0 - al * a, 1.0 + al / a, 1.0 - al / a)
+        },
+    }
+    f.b0 = b0 / a0
+    f.b1 = b1 / a0
+    f.b2 = b2 / a0
+    f.a1 = a1 / a0
+    f.a2 = a2 / a0
+}
+
+@inline
+pub fn Filter.step(mut f: Filter, x: f64) -> f64 {
+    let y = f.b0 * x + f.b1 * f.x1 + f.b2 * f.x2 - f.a1 * f.y1 - f.a2 * f.y2
+    f.x2 = f.x1
+    f.x1 = x
+    f.y2 = f.y1
+    f.y1 = y
+    y
+}
+
+pub fn Rate.angle(k: Rate, f: f64) -> f64 { TAU * std.f64.min(std.f64.max(f, 5.0), k.hz * 0.49) / k.hz }
+
+pub fn Rate.filter(k: Rate, pass: Pass, f: f64, q: f64) -> Filter { Filter.new(pass, k.angle(f), q) }
+
+@inline(never)
+pub fn Rate.filtered(k: Rate, move d: Vec<f32>, pass: Pass, f: f64, q: f64) -> Vec<f32> {
+    let b = k.filter(pass, f, q)
+    for i in 0..d.len() { d[i] = b.step(d[i].to_f64()).to_f32() }
+    d
+}
+
+pub fn Rate.swept(k: Rate, move d: Vec<f32>, pass: Pass, q: f64, f: f64 -> f64) -> Vec<f32> {
+    let b = Filter {}
+    for i in 0..d.len() {
+        if i & 31 == 0 { b.tune(pass, k.angle(f(i.to_f64() / k.hz)), q) }
+        d[i] = b.step(d[i].to_f64()).to_f32()
+    }
+    d
+}
+
+@inline(never)
+pub fn blank(n: u64) -> Vec<f32> { Vec.filled<f32>(n, 0.0) }
+
+@inline(never)
+pub fn Rate.silence(k: Rate, s: f64) -> Vec<f32> { blank(std.num.max(whole(s * k.hz), 1)) }
+
+@inline(never)
+pub fn Rate.white(k: Rate, s: f64, mut r: Rng) -> Vec<f32> {
+    let d = k.silence(s)
+    for i in 0..d.len() { d[i] = r.signed().to_f32() }
+    d
+}
+
+@inline(never)
+pub fn Rate.pink(k: Rate, s: f64, mut r: Rng) -> Vec<f32> {
+    let d = k.silence(s)
+    let (a, b, c) = (0.0f64, 0.0f64, 0.0f64)
+    let (e, f, g, h) = (0.0f64, 0.0f64, 0.0f64, 0.0f64)
+    for i in 0..d.len() {
+        let w = r.signed()
+        a = 0.99886 * a + w * 0.0555179
+        b = 0.99332 * b + w * 0.0750759
+        c = 0.969 * c + w * 0.153852
+        e = 0.8665 * e + w * 0.3104856
+        f = 0.55 * f + w * 0.5329522
+        g = -0.7616 * g - w * 0.016898
+        d[i] = ((a + b + c + e + f + g + h + w * 0.5362) * 0.11).to_f32()
+        h = w * 0.115926
+    }
+    d
+}
+
+@inline(never)
+pub fn Rate.brown(k: Rate, s: f64, mut r: Rng) -> Vec<f32> {
+    let d = k.silence(s)
+    let a = 0.0f64
+    for i in 0..d.len() {
+        a = (a + r.signed() * 0.02) * 0.999
+        d[i] = (a * 12.0).to_f32()
+    }
+    d
+}
+
+@inline(never)
+pub fn Rate.drift(k: Rate, s: f64, hz: f64, mut r: Rng) -> Vec<f32> {
+    let d = k.silence(s)
+    let every = std.num.max(whole(k.hz / hz), 1)
+    let a = r.next()
+    let b = r.next()
+    for i in 0..d.len() {
+        let at = i % every
+        if at == 0 {
+            a = b
+            b = r.next()
+        }
+        let t = at.to_f64() / every.to_f64()
+        d[i] = (a + (b - a) * t * t * (3.0 - 2.0 * t)).to_f32()
+    }
+    d
+}
+
+@inline(never)
+pub fn Rate.grains(k: Rate, s: f64, rate: f64, tail: f64, mut r: Rng) -> Vec<f32> {
+    let d = k.silence(s)
+    let t = 0.0f64
+    while true {
+        t += -std.f64.ln(1.0 - r.next() * 0.9999) * (1.0 / std.f64.max(rate, 0.01))
+        let i = whole(t * k.hz)
+        if i >= d.len() { break }
+        let up = r.signed() >= 0.0
+        let v = std.f64.pow(r.next(), tail)
+        d[i] = (d[i].to_f64() + (if up { v } else { -v })).to_f32()
+    }
+    d
+}
+
+@inline(never)
+pub fn Rate.lay(k: Rate, mut into: Vec<f32>, d: [f32], at: f64, gain: f64) {
+    let first = whole(at * k.hz)
+    if first >= into.len() { return }
+    for i in 0..std.num.min(d.len(), into.len() - first) { into[first + i] = (into[first + i].to_f64() + d[i].to_f64() * gain).to_f32() }
+}
+
+@inline(never)
+pub fn scaled(move d: Vec<f32>, gain: f64) -> Vec<f32> {
+    for i in 0..d.len() { d[i] = (d[i].to_f64() * gain).to_f32() }
+    d
+}
+
+@inline(never)
+pub fn peak(d: [f32]) -> f64 {
+    let p = 0.0f64
+    for x in d { p = std.f64.max(p, std.f64.abs(x.to_f64())) }
+    p
+}
+
+@inline(never)
+pub fn loudness(d: [f32]) -> f64 {
+    let s = 0.0f64
+    for x in d { s += x.to_f64() * x.to_f64() }
+    std.f64.sqrt(s / d.len().to_f64())
+}
+
+@inline(never)
+pub fn normal(move d: Vec<f32>, target: f64) -> Vec<f32> {
+    let p = peak(d)
+    if p > 0.0 { scaled(move d, target / p) } else { d }
+}
+
+@inline(never)
+pub fn levelled(move d: Vec<f32>, target: f64) -> Vec<f32> {
+    let v = loudness(d)
+    if v > 0.0 { d = scaled(move d, target / v) }
+    let p = peak(d)
+    if p > 0.98 { scaled(move d, 0.98 / p) } else { d }
+}
+
+@inline(never)
+pub fn blend(parts: [(Vec<f32>, f64)]) -> Vec<f32> {
+    let d = blank(parts[0].0.len())
+    for i in 0..parts.len() {
+        let v = loudness(parts[i].0)
+        FULL.lay(mut d, parts[i].0, 0.0, parts[i].1 / (if v == 0.0 { 1.0 } else { v }))
+    }
+    d
+}
+
+@inline(never)
+pub fn Rate.struck(k: Rate, move d: Vec<f32>, attack: f64, decay: f64) -> Vec<f32> {
+    let rise = std.f64.max(1.0, attack * k.hz)
+    for i in 0..d.len() {
+        let at = i.to_f64()
+        d[i] = (d[i].to_f64() * ((if at < rise { at / rise } else { 1.0 }) * std.f64.exp(-std.f64.max(0.0, at - rise) / (decay * k.hz)))).to_f32()
+    }
+    d
+}
+
+@inline(never)
+pub fn Rate.faded(k: Rate, move d: Vec<f32>, seconds: f64) -> Vec<f32> {
+    for i in 0..d.len() { d[i] = (d[i].to_f64() * std.f64.exp(-i.to_f64() / (seconds * k.hz))).to_f32() }
+    d
+}
+
+@inline(never)
+pub fn Rate.ends(k: Rate, move d: Vec<f32>, rise: f64, fall: f64) -> Vec<f32> {
+    let n = d.len()
+    let up = whole(rise * k.hz)
+    let down = whole(fall * k.hz)
+    for i in 0..std.num.min(up, n) { d[i] = (d[i].to_f64() * (i.to_f64() / up.to_f64())).to_f32() }
+    for i in 0..std.num.min(down, n) { d[n - 1 - i] = (d[n - 1 - i].to_f64() * (i.to_f64() / down.to_f64())).to_f32() }
+    d
+}
+
+@inline(never)
+pub fn Rate.looped(k: Rate, move d: Vec<f32>, seconds: f64) -> Vec<f32> {
+    let n = whole(seconds * k.hz)
+    let m = d.len() - n
+    for i in 0..n {
+        let t = i.to_f64() / n.to_f64()
+        d[i] = (d[i].to_f64() * std.f64.sqrt(t) + d[m + i].to_f64() * std.f64.sqrt(1.0 - t)).to_f32()
+    }
+    d.truncate(m)
+    d
+}
+
+@inline(never)
+pub fn driven(move d: Vec<f32>, k: f64) -> Vec<f32> {
+    let n = std.f64.tanh(k)
+    for i in 0..d.len() { d[i] = (std.f64.tanh(d[i].to_f64() * k) / n).to_f32() }
+    d
+}
+
+struct Ring { c: f64, r2: f64, g: f64 }
+
+priv fn Rate.ring(k: Rate, mode: [f64; 3]) -> Ring {
+    let r = std.f64.exp(-6.908 / (mode[1] * k.hz))
+    let w = TAU * mode[0] / k.hz
+    Ring { c: 2.0 * r * std.f64.cos(w), r2: r * r, g: mode[2] * std.f64.sin(w) }
+}
+
+@inline(never)
+pub fn Rate.modal(k: Rate, s: f64, modes: [[f64; 3]], hit: [f32]) -> Vec<f32> {
+    let d = k.silence(s)
+    for m in modes {
+        if m[0] >= k.hz * 0.48 { continue }
+        let q = k.ring(m)
+        let (y1, y2) = (0.0f64, 0.0f64)
+        for i in 0..d.len() {
+            let y = (if i < hit.len() { hit[i].to_f64() } else { 0.0 }) * q.g + q.c * y1 - q.r2 * y2
+            y2 = y1
+            y1 = y
+            d[i] = (d[i].to_f64() + y).to_f32()
+        }
+    }
+    d
+}
+
+pub fn Rate.chime(k: Rate, s: f64, modes: [[f64; 3]]) -> Vec<f32> { k.modal(s, modes, [1.0f32]) }
+
+pub fn Rate.tone(k: Rate, s: f64, partials: [f64], f: f64 -> f64, level: f64 -> f64) -> Vec<f32> {
+    let d = k.silence(s)
+    let p = 0.0f64
+    for i in 0..d.len() {
+        let t = i.to_f64() / k.hz
+        p += f(t) / k.hz
+        let y = std.f64.sin(TAU * p)
+        for h in 0..partials.len() { y += partials[h] * std.f64.sin(TAU * p * (h + 2).to_f64()) }
+        d[i] = (y * level(t)).to_f32()
+    }
+    d
+}
+
+@inline(never)
+pub fn detuned(mut r: Rng, modes: [[f64; 3]], pitch: f64, level: f64) -> Vec<[f64; 3]> {
+    let out: Vec<[f64; 3]> = []
+    for m in modes {
+        let f = m[0] * (1.0 + r.signed() * pitch)
+        let t = m[1] * (1.0 + r.signed() * 0.2)
+        out.push([f, t, m[2] * (1.0 + r.signed() * level)])
+    }
+    out
+}
+
+@inline(never)
+pub fn click(mut r: Rng, s: f64, f: f64, q: f64, decay: f64) -> Vec<f32> { FULL.struck(FULL.filtered(FULL.white(s, mut r), .Band, f, q), 0.0004, decay) }
+
+pub fn at(d: [f32], t: f64) -> f64 { d[std.num.min((t * FULL.hz).to_u64(), d.len() - 1)].to_f64() }

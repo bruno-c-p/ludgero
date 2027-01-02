@@ -40,3 +40,15 @@ pub fn Povo.free_spot(p: Povo) -> u64 {
     }
     NAO
 }
+
+pub fn Alguem.goes_to_mass(mut p: Alguem) {
+    p.faz = .Passeio
+    p.visit = .None
+    p.lider = 0
+    p.espera = 0.0
+    p.porta = 1
+    p.entra = true
+    p.spot = p.id.to_u64() % AISLE_SPOTS
+    p.ao_lado = 0.0
+    p.tt = 1.6
+}

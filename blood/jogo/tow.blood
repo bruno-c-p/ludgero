@@ -131,7 +131,7 @@ pub fn Jogo.drop_call(mut j: Jogo) {
     if w != NAO && j.mots[w].towed > 0 { j.set_down(w) }
     let left = if j.work.call.real || w == NAO { j.work.call.left } else { j.work.call.car }
     if left != j.work.call.left { j.forget_left() }
-    let wait = (4.0f32 + j.vida.so.u() * 6.0) / limita(traffic_flow(j.hora), 0.4, 1.3)
+    let wait = (4.0f32 + j.vida.so.u() * 6.0) / limita(traffic_flow(j.hora, 1), 0.4, 1.3)
     j.work.call = Call { left, wait }
     j.work.pay = 0
     j.clear_target()

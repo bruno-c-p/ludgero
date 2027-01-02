@@ -1,0 +1,186 @@
+namespace jogo
+
+const GROUPS: u64 = 20
+const RESERVED_FOR: f32 = 25.0
+const CALLS_FROM: f32 = 32.0
+const NEAR_COUNTER: f32 = 9.5
+const SITS_DOWN: f32 = 0.5
+const SHOWS_CARRIED: f32 = 32.0
+const CARRIED: [u64; 3] = [2, 6, 9]
+
+@derive(Copy, Eq)
+pub enum Carries { Nothing, Bag, Cup }
+
+priv fn group_of(k: u64) -> u64 { std.num.min(PAPEIS[k].grupo.to_u64(), GROUPS - 1) }
+
+pub fn post_kept(k: u64, hour: f32) -> bool {
+    let g = PAPEIS[k].grupo
+    if hour >= 11.4 || hour < 0.5 { return true }
+    if hour < 6.0 { return false }
+    let bench = g == 2 || g == 4 || g == 5 || g == 12 || g == 15 || g == 16 || g == 18 || g == 19
+    if hour < 7.0 { return g == 11 }
+    if hour < 9.5 { return g == 11 || bench }
+    bench || g == 7 || g == 9
+}
+
+pub fn post_at(x: f32, z: f32) -> u64 {
+    for k in 0..PAPEIS.len() { if modulo(PAPEIS[k].x - x) < 0.12 && modulo(PAPEIS[k].z - z) < 0.12 { return k } }
+    NAO
+}
+
+pub fn Jogo.post_taken(j: Jogo, k: u64) -> bool {
+    let f = PAPEIS[k]
+    for p in j.povo.l { if ((p.faz == .Papel || p.visit == .Seating) && p.papel == k) || p.nid == (3u64 << 32) | k || hip(p.x - f.x, p.z - f.z) < 0.55 { return true } }
+    false
+}
+
+priv fn Jogo.way_to_post(mut j: Jogo, p: Alguem, k: u64) -> Option<[f32; 2]> {
+    let f = PAPEIS[k]
+    for turn in [0.0f32, 1.57, -1.57, 3.14] {
+        let (s, c) = std.f32.sin_cos(f.yaw + turn)
+        for d in [0.6f32, 1.0] { if j.can_walk([p.x, p.y, p.z], f.x + s * d, f.z + c * d) { return .Some([f.x + s * d, f.z + c * d]) } }
+    }
+    .None
+}
+
+pub fn Jogo.go_and_sit(mut j: Jogo, mut p: Alguem, k: u64) -> bool {
+    match j.way_to_post(p, k) {
+        .Some(at) => {
+            p.faz = .Calcada
+            p.espera = 0.0
+            p.papel = k
+            p.tx = at[0]
+            p.tz = at[1]
+            p.visit = .Seating
+            p.late = 0.0
+            p.travou = 0.0
+            p.carries = .Nothing
+            j.povo.ate[k] = j.tempo + RESERVED_FOR
+            true
+        }
+        .None => false
+    }
+}
+
+pub fn Jogo.sit_after_served(mut j: Jogo, mut p: Alguem) -> bool {
+    for t in 0..PAPEIS.len() {
+        let k = (t + p.id.to_u64() * 7) % PAPEIS.len()
+        if hip(PAPEIS[k].x - p.x, PAPEIS[k].z - p.z) > NEAR_COUNTER || !post_kept(k, j.hora) || PAPEIS[k].ordem >= COM_PAPEL[j.vida.q] || j.post_taken(k) { continue }
+        if j.go_and_sit(mut p, k) { return true }
+    }
+    false
+}
+
+pub fn Jogo.walk_to_post(mut j: Jogo, mut p: Alguem, dt: f32) -> (f32, f32) {
+    p.late += dt
+    let (dx, dz) = (p.tx - p.x, p.tz - p.z)
+    let far = hip(dx, dz)
+    if far < SITS_DOWN || (far < 1.4 && p.travou > 0.8) {
+        p.faz = .Papel
+        p.vez = PAPEIS[p.papel].vez
+        j.gente.jeitos[p.lin].fone = false
+        return (0.0, PAPEIS[p.papel].yaw)
+    }
+    if p.travou > 1.2 || p.late > 30.0 {
+        p.visit = .None
+        p.travou = 0.0
+        p.retoma(j.ruas, mut j.vida.so)
+        j.rejoin_door(mut p)
+        return (0.0, p.yaw)
+    }
+    (p.pv, std.f32.atan2(dx, dz))
+}
+
+pub fn Alguem.settle(mut p: Alguem, dt: f32) {
+    let f = PAPEIS[p.papel]
+    p.x = chega(p.x, f.x, 4.0, dt)
+    p.z = chega(p.z, f.z, 4.0, dt)
+    if hip(p.x - f.x, p.z - f.z) < 0.02 {
+        p.x = f.x
+        p.z = f.z
+        p.visit = .None
+    }
+}
+
+priv fn Jogo.group_gets_up(mut j: Jogo, g: u64) {
+    for i in 0..j.povo.l.len() {
+        if j.povo.l[i].faz != .Papel || j.povo.l[i].longe > 0 || group_of(j.povo.l[i].papel) != g { continue }
+        j.povo.ate[j.povo.l[i].papel] = j.tempo + 12.0 + j.town.so.u() * 25.0
+        if j.leave_by_door(i) { continue }
+        let p = j.povo.l[i]
+        p.passeia_de(mut j.vida.so)
+        p.clear_trail(j.cid.paredes)
+        j.povo.l[i] = p
+    }
+}
+
+pub fn Jogo.rotate_posts(mut j: Jogo) {
+    if Mass.at(j.hora) != .Quiet || j.pol.estrelas > 0 { return }
+    for s in j.accidents.scenes { if s.on { return } }
+    let g = j.town.turn % GROUPS
+    if j.town.gets_up[g] == 0.0 { j.town.gets_up[g] = j.tempo + 70.0 + j.town.so.u() * 130.0 }
+    if j.tempo > j.town.gets_up[g] {
+        j.town.gets_up[g] = j.tempo + 80.0 + j.town.so.u() * 140.0
+        j.group_gets_up(g)
+        return
+    }
+    let (x, _, z) = j.onde_esta()
+    let k = j.town.so.ate(PAPEIS.len())
+    let f = PAPEIS[k]
+    if hip(f.x - x, f.z - z) > 90.0 || f.ordem >= COM_PAPEL[j.vida.q] || !post_kept(k, j.hora) || j.povo.ate[k] > j.tempo || j.tempo_.chuva > 0.4 || Ceu.as(j.hora, 0.0).noite > 0.8 && !f.noite || j.post_taken(k) { return }
+    let best = CALLS_FROM
+    let who = NAO
+    for i in 0..j.povo.l.len() {
+        let p = j.povo.l[i]
+        let d = hip(p.x - f.x, p.z - f.z)
+        if p.faz != .Passeio || p.lider != 0 || p.porta > 0 || p.embora || p.longe > 0 || d >= best { continue }
+        best = d
+        who = i
+    }
+    if who == NAO { return }
+    let p = j.povo.l[who]
+    if j.go_and_sit(mut p, k) { j.povo.l[who] = p }
+}
+
+pub fn Alguem.holds_cup(mut p: Alguem, now: f32, dt: f32) {
+    let u = now * 0.13 + p.vez
+    let sip = suave(0.80, 0.86, u - std.f32.floor(u)) * (1.0f32 - suave(0.94, 1.0, u - std.f32.floor(u)))
+    p.corpo.leva([0.0f32; 3], [mistura(-0.17, -0.04, sip), mistura(1.10, 1.47, sip), mistura(0.30, 0.17, sip)], false, true, 0.0, 0.9, 7.0, dt)
+}
+
+const PAPER: u32 = 0x7FA6C8
+const HANDLE: u32 = 0x4A6A86
+
+priv fn shopping_bag() -> Malha {
+    let f = Malha.nova()
+    caixote(mut f, [-0.055, -0.42, -0.13], [0.055, -0.13, 0.13], PAPER, 0)
+    for z in [-0.075f32, 0.065] { caixote(mut f, [-0.006, -0.13, z], [0.006, 0.0, z + 0.01], HANDLE, 0) }
+    caixote(mut f, [-0.006, -0.012, -0.075], [0.006, 0.0, 0.075], HANDLE, 0)
+    f
+}
+
+pub fn Jogo.paint_carried(mut j: Jogo) needs { placa.Gl } {
+    let left = CARRIED[j.vida.q]
+    for i in 0..j.povo.l.len() {
+        let p = j.povo.l[i]
+        if left == 0 { return }
+        if p.carries == .Nothing || !p.visto || p.dist > SHOWS_CARRIED || (p.faz != .Calcada && p.faz != .Passeio && p.faz != .Vizinho) { continue }
+        left -= 1
+        let hand = j.gente.na_mao(p.corpo.av, p.lin)
+        let body = lugar(p.x, p.y, p.z, p.yaw, 0.0, 0.0)
+        if p.carries == .Bag {
+            if j.town.bag == 0 { j.town.bag = sobe(shopping_bag(), .Material).0 }
+            placa.Gl.liga_vao(j.town.bag)
+            placa.Gl.u4f(j.p.carro.ut, 1.0, 1.0, 1.0, 0.0)
+            placa.Gl.um4(j.p.carro.um, vezes(body, lugar(hand[12], hand[13], hand[14], 0.0, 0.0, 0.0)))
+            j.tri(144, 0, 1)
+        } else {
+            j.load_cups()
+            placa.Gl.u4f(j.p.carro.ut, 1.0, 1.0, 1.0, 0.0)
+            placa.Gl.um4(j.p.carro.um, vezes(body, lugar(hand[12], hand[13] + 0.03, hand[14], 0.0, 0.0, 0.0)))
+            j.cup(if p.semente % 3 == 0 { 0 } else if p.semente % 3 == 1 { 1 } else { 3 })
+        }
+    }
+}
+
+test "the shopping bag has the size its drawing asks for" { assert shopping_bag().i.len() == 144 }

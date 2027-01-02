@@ -288,7 +288,7 @@ priv fn Jogo.entrega_na_mao(mut j: Jogo) {
     j.larga_entrega(recado)
 }
 
-priv fn caixote(mut f: Malha, a: [f32; 3], b: [f32; 3], cor: u32, tipo: u32) {
+pub fn caixote(mut f: Malha, a: [f32; 3], b: [f32; 3], cor: u32, tipo: u32) {
     for e in 0..3u64 {
         for s in 0..2u64 {
             let n: [f32; 3] = [0.0f32; 3]

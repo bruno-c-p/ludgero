@@ -201,20 +201,25 @@ pub fn copos() -> Malha {
 
 pub fn Jogo.pinta_copo(mut j: Jogo) needs { placa.Gl } {
     if j.porre.gole <= 0.0 || j.em() != .None || j.some_eu { return }
-    if j.porre.malha == 0 {
-        let (v, _, _) = sobe(copos(), .Material)
-        j.porre.malha = v
-    }
-    placa.Gl.liga_vao(j.porre.malha)
+    j.load_cups()
     placa.Gl.u4f(j.p.carro.ut, 1.0, 1.0, 1.0, 0.0)
     placa.Gl.um4(j.p.carro.um, vezes(lugar(j.eu.x, j.eu.y, j.eu.z, j.eu.yaw, 0.0, 0.0), j.copo_na_mao()))
-    let n: u32 = 7 * LADOS_COPO * 6
     let q: u32 = match j.porre.copo {
         .Garrafa => 0
         .Lata => 1
         .Copinho => 2
         .Copo_ => 3
     }
+    j.cup(q)
+}
+
+pub fn Jogo.load_cups(mut j: Jogo) needs { placa.Gl } {
+    if j.porre.malha == 0 { j.porre.malha = sobe(copos(), .Material).0 }
+    placa.Gl.liga_vao(j.porre.malha)
+}
+
+pub fn Jogo.cup(mut j: Jogo, q: u32) needs { placa.Gl } {
+    let n: u32 = 7 * LADOS_COPO * 6
     j.tri(n, q * n, 1)
 }
 

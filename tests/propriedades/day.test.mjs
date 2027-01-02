@@ -51,7 +51,7 @@ test('people on their way to a door get there', () => {
 });
 
 test('the school gate is busy when classes start and end, and quiet in between', () => {
-  const gate = doorOf(DOORS.find(d => d.name === 'CEI Menino Deus')), at = h => crowd(gate, h, 'School'); const [arrival, middle, end] = [at(7), at(9), at(17.1)];
+  const gate = doorOf(DOORS.find(d => d.name === 'CEI Menino Deus')), at = h => crowd(gate, h, 'School'); const [arrival, middle, end] = [at(7), at(9), at(17.2)];
   assert.ok(arrival > 2.5 && end > 2.5, `${arrival.toFixed(1)} at arrival, ${end.toFixed(1)} at the end`); assert.equal(middle, 0);
 });
 
@@ -84,6 +84,19 @@ test('the people at the kiosk tables go home at night instead of walking against
     g.e.jogo_tempo(g.j, 0, 1); run(g, 60); const early = new Set(there(g).map(p => p[0])); run(g, 30); left.push(...there(g).filter(p => early.has(p[0])).map(p => [night, ...p]));
   }
   assert.ok(seated >= 12, `only ${seated} at the tables: the case proves nothing`); assert.deepEqual(left, []);
+});
+
+const crowdAt = (g, name) => people(g).filter(p => p.visit === STANDING && p.door.name === name && near([p.x, p.z], doorOf(p.door), 8));
+test('the line at a counter moves: whoever is in front changes, and nobody waits there for long', () => {
+  const g = open(beside(SHOP.dalu), 12), front = new Set(), arrived = new Map(), waited = []; run(g, 150, (l, t) => {
+    const line = crowdAt(g, 'Pizzaria Dalu'), first = line.sort((a, b) => Math.hypot(a.x - SHOP.dalu[0], a.z - SHOP.dalu[1]) - Math.hypot(b.x - SHOP.dalu[0], b.z - SHOP.dalu[1]))[0]; if (first) front.add(first.id);
+    for (const p of line) if (!arrived.has(p.id)) arrived.set(p.id, t); for (const [id, from] of arrived) if (!line.some(p => p.id === id)) { waited.push(t - from); arrived.delete(id); }
+  });
+  assert.ok(front.size >= 6, `only ${front.size} people were served in two and a half minutes`); assert.ok(Math.max(...waited) < 75, `someone waited ${Math.max(...waited)} s`);
+});
+test('the people on the benches and tables of the square change while the player watches', () => {
+  const g = open([20, -45], 13), seats = new Map(); let was = new Map(); run(g, 420, l => { const settled = l.filter(p => p.does === 1 && was.get(p.id) === `${p.x},${p.z}`); was = new Map(l.map(p => [p.id, `${p.x},${p.z}`])); for (const p of settled) { const k = `${p.x.toFixed(1)},${p.z.toFixed(1)}`; if (!seats.has(k)) seats.set(k, new Set()); seats.get(k).add(p.id); } });
+  const changed = [...seats.values()].filter(s => s.size > 1).length; assert.ok(seats.size >= 12, `only ${seats.size} posts`); assert.ok(changed >= seats.size / 2, `${changed} of ${seats.size} posts changed hands`);
 });
 
 test('the same start gives the same town', () => { const once = () => { const g = open(SHOP.dalu, 12); run(g, 30); return people(g); }, first = once(); assert.ok(first.filter(p => p.visit).length > 2); assert.deepEqual(once(), first); });

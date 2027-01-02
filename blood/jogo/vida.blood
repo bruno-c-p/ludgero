@@ -5,6 +5,8 @@ const PARADOS: [u64; 3] = [12, 26, 40]
 const VAGA_CHEIA: [f32; 3] = [0.35, 0.58, 0.72]
 const PATIO_CHEIO: [f32; 3] = [0.4, 0.7, 1.0]
 const VAGA_VARIADA: u64 = 15
+const PATIENT: f32 = 4.0
+const STEPS_INTO: f32 = 1.3
 const DA_PRACA: u32 = 0x40000000
 
 pub struct Vida {
@@ -280,8 +282,8 @@ pub fn povoa_veiculos(mut j: Jogo, x: f32, z: f32, cheio: bool, noite: f32) {
             break
         }
     }
-    let no_transito = TRANSITO[qual] * (if urbano { 1.0f32 } else { 0.55f32 }) * mistura(1.0, 0.55, noite) * traffic_flow(j.hora)
-    if traffic_flow(j.hora) < 1.0 && na_rua > no_transito + 1.0 { j.send_a_car_home(x, z) }
+    let no_transito = TRANSITO[qual] * (if urbano { 1.0f32 } else { 0.55f32 }) * mistura(1.0, 0.55, noite) * traffic_flow(j.hora, qual)
+    if traffic_flow(j.hora, qual) < 1.0 && na_rua > no_transito + 1.0 { j.send_a_car_home(x, z) }
     if na_rua < no_transito { solta_um(mut j, x, z, cheio, if urbano && j.ruas.juntas { 215.0 } else { 300.0 }, no_transito) }
     for k in 0..4u64 { if parados + k < PARADOS[qual] { estaciona_um(mut j, x, z, cheio) } }
     for k in 0..VAGAS.len() {
@@ -484,8 +486,14 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
     if j.accidents.towing { for i in 0..n { if j.mots[i].towed > 0 { vs[i].x = 1.0e9 } } }
     let gente: Vec<f32> = []
     if j.em() == .None {
-        for v in [x, z, y] { gente.push(v) }
-    }
+        let same_place = hip(j.eu.x - j.stood_at[0], j.eu.z - j.stood_at[1]) < 0.5
+        if !same_place { j.stood_at = [j.eu.x, j.eu.z] }
+        j.stood = if same_place && hip(j.eu.vx, j.eu.vz) < 0.2 { j.stood + dt } else { 0.0 }
+        if j.stood > PATIENT && j.m.piso_de(x, z, y) <= 3 && j.m.piso_de(x, z, y) > 0 {
+            let (s, c) = std.f32.sin_cos(j.eu.yaw)
+            vs.push(Vulto { x, z, s, c, hx: 0.75, hz: 0.75, v: 0.0, re: false, fora: false, freia: 4.4, dono: .Ninguem })
+        } else { for v in [x, z, y] { gente.push(v) } }
+    } else { j.stood = 0.0 }
     for p in j.povo.l {
         if p.faz == .Caido && p.t < 0.0 { continue }
         if p.faz == .Caido && p.vida <= 0.0 {
@@ -494,6 +502,14 @@ pub fn transita(mut j: Jogo, dt: f32) -> f32 {
             continue
         }
         for v in [p.x, p.z, p.y] { gente.push(v) }
+        if p.curb > ASKS_TO_CROSS && p.curb < ASKS_UNTIL && j.tempo - p.asks < 0.3 && p.faz == .Calcada {
+            let (s, c) = std.f32.sin_cos(p.yaw)
+            for v in [p.x + s * 2.4, p.z + c * 2.4, p.y] { gente.push(v) }
+        }
+        if p.sv > 0.6 && p.faz == .Calcada && p.dist < 140.0 && on_street(j.m.piso(p.x, p.z)) {
+            let (s, c) = std.f32.sin_cos(p.yaw)
+            for v in [p.x + s * STEPS_INTO, p.z + c * STEPS_INTO, p.y] { gente.push(v) }
+        }
     }
     let forte: f32 = 0.0
     for i in 0..n {

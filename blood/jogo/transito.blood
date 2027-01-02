@@ -37,6 +37,7 @@ pub struct Motorista {
     pub waits: f32 = 0.0
     pub duty: Duty = .Nothing, pub errand: Errand = .Coming, pub call: u32 = 0, pub lead: u32 = 0, pub work: f32 = 0.0, pub halt: f32 = 0.0, pub near: f32 = 0.0
     pub idle: f32 = 0.0, pub idle_x: f32 = 1.0e9, pub idle_z: f32 = 1.0e9, pub lane: bool = false
+    pub held: f32 = 0.0, pub around: f32 = 0.0, pub bearing: f32 = 0.0, pub turning: f32 = 0.0, pub lost: u32 = 0, pub from_x: f32 = 1.0e9, pub from_z: f32 = 1.0e9
     pub towed: u32 = 0, pub hooked: f32 = 0.0, pub hook: [f32; 4] = [0.0f32; 4]
 }
 
@@ -172,6 +173,8 @@ priv fn sinal_fechado(c: Carrinho, hz: f32, s: f32, co: f32, t: f32, grip: f32) 
 
 @derive(Copy)
 pub struct Vulto { pub x: f32, pub z: f32, pub s: f32, pub c: f32, pub hx: f32, pub hz: f32, pub v: f32, pub re: bool, pub fora: bool, pub freia: f32, pub dono: Dono }
+
+const NARROW: f32 = 0.5
 
 pub fn careful(grip: f32) -> f32 { std.f32.sqrt(grip) }
 
@@ -339,6 +342,11 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
                 continue
             }
         }
+        if v.hx < NARROW && vf > 3.0 && o.v > 1.5 && cr > 0.35 && f > 0.0 {
+            let (wx, wz) = (o.s * o.v - s * vf, o.c * o.v - co * vf)
+            let t = 0.0f32 - (dx * wx + dz * wz) / std.f32.max(0.5, wx * wx + wz * wz)
+            if t > 0.0 && t < 2.6 && hip(dx + wx * t, dz + wz * t) < o.hz + 1.2 { sp = std.f32.min(sp, std.f32.max(3.2, vf * 0.45)) }
+        }
         if (q.ignora > 0.0 || q.livre > 0.0) && o.dono == .Transito {
             if q.livre <= 0.0 && f > 0.0 && f - v.hz - lo < 0.5 && l < v.hx + la - 0.05 {
                 sp = 0.0
@@ -346,11 +354,16 @@ pub fn dirige(mut c: Carrinho, mut q: Motorista, eu: u64, vs: [Vulto], gente: [f
             }
             continue
         }
-        let (_, b) = freia(v, o.x, o.z, v.hx + o.hx + (if igual > 0.6 { -0.1f32 } else { 0.15f32 }), if modulo(igual) > 0.6 { o.hz } else { o.hx }, ate, grip, if igual > 0.6 { o.v } else { 0.0f32 }, mut sp, mut cabe)
+        let (_, b) = freia(v, o.x, o.z, v.hx + o.hx + (if igual > 0.6 { if o.hx < NARROW { 0.3f32 } else { -0.1f32 } } else { 0.15f32 }), if modulo(igual) > 0.6 { o.hz } else { o.hx }, ate, grip, if igual > 0.6 { o.v } else { 0.0f32 }, mut sp, mut cabe)
         if b { blk = true }
     }
     for k in 0..gente.len() / 3 {
         if modulo(gente[k * 3] - c.x) > 25.0 || modulo(gente[k * 3 + 2] - c.y) > 4.0 { continue }
+        if q.re > 0.0 {
+            let (dx, dz) = (gente[k * 3] - c.x, gente[k * 3 + 1] - c.z)
+            let back = 0.0f32 - (dx * s + dz * co) - v.hz
+            if back > -0.6 && back < 1.8 && modulo(dx * co - dz * s) < v.hx + 0.6 { atras = true }
+        }
         let (_, b) = freia(v, gente[k * 3], gente[k * 3 + 1], v.hx + 0.5, 0.3, ate, grip, 0.0, mut sp, mut cabe)
         if b { blk = true }
     }

@@ -8,23 +8,21 @@ const VAGA_VARIADA: u64 = 15
 const DA_PRACA: u32 = 0x40000000
 
 pub struct Vida {
-    pub so: Sorte, pub q: u64, pub relogio: f32, pub ninguem: bool = false
-    pub ruas: Vec<u64>, pub urbanas: Vec<u64>, pub x: f32, pub z: f32
-    pub elenco: Vec<u64>, pub minuto: u64
-    pub traffic: Sorte
-    pub traffic_in: bool
-    pub filling: u32
-    pub motos: Vec<u64>
-    pub caminhoes: Vec<u64>
-    pub fila: u64
-    pub troca: f32
-    pub vazias: Vec<(u32, f32)>
-    pub vez: u64
-    pub aqui: u64
-    pub search: Search
+    pub so: Sorte = Sorte { s: 12345 }, pub q: u64 = 1, pub relogio: f32 = 0.0, pub ninguem: bool = false
+    pub ruas: Vec<u64> = [], pub urbanas: Vec<u64> = [], pub x: f32 = 1.0e9, pub z: f32 = 0.0
+    pub elenco: Vec<u64> = [], pub minuto: u64 = 0
+    pub traffic: Sorte = Sorte { s: 54321 }
+    pub traffic_in: bool = false
+    pub filling: u32 = 90
+    pub motos: Vec<u64> = []
+    pub caminhoes: Vec<u64> = []
+    pub fila: u64 = 0
+    pub troca: f32 = 0.0
+    pub vazias: Vec<(u32, f32)> = []
+    pub vez: u64 = 0
+    pub aqui: u64 = NAO
+    pub search: Search = Search {}
 }
-
-pub fn Vida.nova() -> Vida { Vida { so: Sorte { s: 12345 }, traffic: Sorte { s: 54321 }, traffic_in: false, filling: 90, q: 1, relogio: 0.0, ruas: [], urbanas: [], x: 1.0e9, z: 0.0, elenco: [], motos: [], caminhoes: [], fila: 0, troca: 0.0, minuto: 0, vazias: [], vez: 0, aqui: NAO, search: Search.idle() } }
 
 pub fn Vida.escala(mut v: Vida, segundos: f64) {
     let m = (segundos / 60.0).to_u64()

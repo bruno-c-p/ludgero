@@ -16,23 +16,21 @@ const STARTUP_PAVEMENT: f32 = 160.0
 pub const PARTE_DO_PISO: u32 = 100000
 
 pub struct Piso {
-    partes: Vec<Parte_>, town_parts: u64
-    pub vindo: u32
-    pub abrindo: bool
+    partes: Vec<Parte_> = [], town_parts: u64 = 0
+    pub vindo: u32 = 0
+    pub abrindo: bool = true
     pub startup: bool = true
-    placas: Vec<Placa_>
-    quadrados: Vec<Vec<Quadrado>>
-    prontas: Vec<Vec<u64>>, folhas: Vec<Folhas>, progs: Vec<Prog>, ate: Vec<f32>
-    keep: Vec<f32>
-    pub postes: Vec<f32>
-    larg: Vec<u64>
-    dorme: u32
-    fazendo: u64, cru: Vec<u8>, malha: Malha
-    dono: u32, owner_rows: i32, trinca: u32, praca: u32, letra: u32, lombada: u32
-    pub quintal: u32
+    placas: Vec<Placa_> = []
+    quadrados: Vec<Vec<Quadrado>> = []
+    prontas: Vec<Vec<u64>> = [], folhas: Vec<Folhas> = [], progs: Vec<Prog> = [], ate: Vec<f32> = []
+    keep: Vec<f32> = []
+    pub postes: Vec<f32> = []
+    larg: Vec<u64> = []
+    dorme: u32 = 0
+    fazendo: u64 = NAO, cru: Vec<u8> = [], malha: Malha = Malha.nova()
+    dono: u32 = 0, owner_rows: i32 = 0, trinca: u32 = 0, praca: u32 = 0, letra: u32 = 0, lombada: u32 = 0
+    pub quintal: u32 = 0
 }
-
-pub fn Piso.novo() -> Piso { Piso { partes: [], town_parts: 0, vindo: 0, abrindo: true, placas: [], quadrados: [], prontas: [], folhas: [], progs: [], ate: [], keep: [], postes: [], larg: [], dorme: 0, fazendo: NAO, cru: [], malha: Malha.nova(), dono: 0, owner_rows: 0, trinca: 0, praca: 0, letra: 0, lombada: 0, quintal: 0 } }
 
 pub fn Piso.liga(mut p: Piso) needs { placa.Gl, placa.Pagina } {
     for k in 0..COUROS {
@@ -242,7 +240,7 @@ priv fn Piso.assenta(mut p: Piso, i: u64, move m: Malha) needs { placa.Gl } {
         let l: Vec<Quadrado> = []
         let de: u32 = 0
         for c in m.quadricula(LADO_PLACA) {
-            let e = Quadrado { caixa: Caixa.vazia(), ini: de, fim: c * 3 }
+            let e = Quadrado { caixa: Caixa {}, ini: de, fim: c * 3 }
             for w in de..c * 3 { e.caixa.junta(m.x(m.i[w.to_u64()]), m.y(m.i[w.to_u64()]), m.z(m.i[w.to_u64()])) }
             l.push(e)
             de = c * 3

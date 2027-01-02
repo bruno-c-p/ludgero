@@ -22,7 +22,7 @@ pub struct Vacas {
 }
 
 pub fn Vacas.novas() -> Vacas {
-    let v = Prog { p: 0, uc: 0, uj: 0, ul: 0, um: 0, ut: 0, ue: 0 }
+    let v = Prog {}
     Vacas { l: [], casas: [], so: Sorte { s: 4711 }, avisou: false, pedido: false, prog: v, sombra: v, vao: [0u32; 2], tris: [0u32; 2], buf: [0u32; 2], v: [[], []], n: [0i32; 2] }
 }
 

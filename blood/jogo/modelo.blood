@@ -3,14 +3,14 @@ namespace jogo
 pub struct Parte { pub nome: str, pub ini: u32, pub n: u32 }
 
 pub struct Modelo {
-    pub partes: Vec<Parte>
-    pub vao: u32
+    pub partes: Vec<Parte> = []
+    pub vao: u32 = 0
     pub vbo: u32 = 0, pub ibo: u32 = 0
     pub late: Vec<LatePart> = []
     pub sharp: bool = true
-    pub cor: [u32; 3], pub nor: [u32; 3], pub orm: [u32; 3]
-    pub caixa: Caixa
-    pub medidas: Vec<[f32; 3]>
+    pub cor: [u32; 3] = [0u32; 3], pub nor: [u32; 3] = [0u32; 3], pub orm: [u32; 3] = [0u32; 3]
+    pub caixa: Caixa = Caixa {}
+    pub medidas: Vec<[f32; 3]> = []
     pub photos: Vec<ModelPhoto> = []
 }
 
@@ -19,8 +19,6 @@ pub struct LatePart { pub part: u64, pub first: u32 }
 
 @derive(Copy)
 pub struct ModelPhoto { pub image: u32, pub kind: u32, pub material: u64 }
-
-pub fn Modelo.vazio() -> Modelo { Modelo { partes: [], vao: 0, cor: [0u32; 3], nor: [0u32; 3], orm: [0u32; 3], caixa: Caixa.vazia(), medidas: [] } }
 
 pub fn medida(f: Malha, ini: u32, n: u32) -> [f32; 3] {
     let m: [f32; 3] = [0.0, 1.0e9, -1.0e9]
@@ -42,7 +40,7 @@ pub fn le_glb(d: [u8], foto: u32) -> (Modelo, Malha) needs { placa.Gl, placa.Pag
     let n = u32le(d, 12).to_u64()
     let j = Json.le(d[20..20 + n])
     let b = d[28 + n..]
-    let m = Modelo.vazio()
+    let m = Modelo {}
     let f = Malha.nova()
     let mats = j.em(0, "materials")
     let imgs = j.em(0, "images")
@@ -125,7 +123,7 @@ pub struct Sharpening { pub model: u64, d: Vec<u8>, body: u64, j: Json, parts: V
 pub fn Sharpening.begin(model: u64, m: Modelo, move d: Vec<u8>) -> Sharpening {
     let parts: Vec<(LatePart, Streams, u64, u64)> = []
     let n = if d.len() < 28 { 0u64 } else { u32le(d, 12).to_u64() }
-    if n == 0 || 28 + n > d.len() { return Sharpening { model, d, body: 0, j: Json { texto: [], nos: [] }, parts } }
+    if n == 0 || 28 + n > d.len() { return Sharpening { model, d, body: 0, j: Json {}, parts } }
     let j = Json.le(d.view_of()[20..20 + n])
     for q in j.itens(j.em(0, "nodes")) {
         if j.em(q, "near") == NAO { continue }
@@ -190,19 +188,17 @@ priv fn foto_de(j: Json, b: [u8], imgs: u64, vis: u64, indice: u64, foto: u32, c
     t
 }
 
-pub struct Carro { pub partes: Vec<Parte>, pub vao: u32, pub vbo: u32, pub ibo: u32, pub pedido: bool
-    pub olho: [f32; 3], pub aro: [f32; 6], pub relogios: Vec<Relogio>
-    pub espelhos: Vec<Espelho>, pub palhetas: Vec<Palheta>, pub pendura: [f32; 3], pub tem_terco: bool
-    pub t_painel: u32
-    pub uso: f32
-    pub eixo: [f32; 2], pub vao_: [f32; 4]
+pub struct Carro { pub partes: Vec<Parte> = [], pub vao: u32 = 0, pub vbo: u32 = 0, pub ibo: u32 = 0, pub pedido: bool = false
+    pub olho: [f32; 3] = [0.0f32; 3], pub aro: [f32; 6] = [0.0f32; 6], pub relogios: Vec<Relogio> = []
+    pub espelhos: Vec<Espelho> = [], pub palhetas: Vec<Palheta> = [], pub pendura: [f32; 3] = [0.0f32; 3], pub tem_terco: bool = false
+    pub t_painel: u32 = 0
+    pub uso: f32 = 0.0
+    pub eixo: [f32; 2] = [0.0f32; 2], pub vao_: [f32; 4] = [0.0f32; 4]
     pub pe: [f32; 2] = [0.0f32, 0.0]
 }
 
 @derive(Copy)
 pub struct Relogio { pub tipo: u32, pub vez: u64, pub m: [f32; 16], pub a0: f32, pub a1: f32, pub max: f32, pub riscos: f32 }
-
-pub fn Carro.vazio() -> Carro { Carro { partes: [], vao: 0, vbo: 0, ibo: 0, pedido: false, olho: [0.0f32; 3], aro: [0.0f32; 6], relogios: [], espelhos: [], palhetas: [], pendura: [0.0f32; 3], tem_terco: false, t_painel: 0, uso: 0.0, eixo: [0.0f32; 2], vao_: [0.0f32; 4] } }
 
 priv fn Carro.le_painel(mut c: Carro, j: Json, vivo: u64) {
     let v = j.em(vivo, "volante")
@@ -255,7 +251,7 @@ pub struct Lendo { pub k: u64, dados: Vec<u8>, ini: u64, j: Json, pecas: Vec<u64
 pub fn Lendo.comeca(k: u64, move dados: Vec<u8>, inteira: bool, move recorte: Recorte) -> Lendo {
     let n = u32le(dados, 0).to_u64()
     let j = Json.le(dados.view_of()[4..4 + n])
-    let c = Carro.vazio()
+    let c = Carro {}
     c.pedido = true
     let (eixo, vao) = recorte.medidas()
     c.eixo = eixo
@@ -448,7 +444,7 @@ pub fn le_pecinhas(d: [u8]) -> (Carro, Malha) {
     let n = u32le(d, 0).to_u64()
     let j = Json.le(d[4..4 + n])
     let b = abre(d[4 + n..]) ?? []
-    let c = Carro.vazio()
+    let c = Carro {}
     let f = Malha.nova()
     let nv = j.num(j.em(0, "nv")).to_u64()
     let ni = j.num(j.em(0, "ni")).to_u64()

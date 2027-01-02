@@ -1,11 +1,9 @@
 namespace jogo
 
-pub struct Recorte { j: Json, d: Vec<u8>, ini: u64 }
-
-pub fn Recorte.vazio() -> Recorte { Recorte { j: Json.le([]), d: [], ini: 0 } }
+pub struct Recorte { j: Json = Json.le([]), d: Vec<u8> = [], ini: u64 = 0 }
 
 pub fn parte_pacote(d: [u8]) -> (Vec<u8>, Recorte) {
-    if d.len() < 8 || u32le(d, 0) != 0x53415544 { return (aberto(d), Recorte.vazio()) }
+    if d.len() < 8 || u32le(d, 0) != 0x53415544 { return (aberto(d), Recorte {}) }
     let n = u32le(d, 4).to_u64()
     let q = d[8 + n..]
     let m = u32le(q, 0).to_u64()
@@ -495,12 +493,10 @@ pub fn Jogo.posa_embarque(mut j: Jogo) -> bool {
     false
 }
 
-pub struct Emenda { q: Vec<f32>, r: [f32; 3], dq: Vec<f32>, dr: [f32; 3], onde: [f32; 4], donde: [f32; 4], modo: u32, t: f32, dura: f32 }
-
-pub fn Emenda.nova() -> Emenda { Emenda { q: [], r: [0.0f32; 3], dq: [], dr: [0.0f32; 3], onde: [0.0f32; 4], donde: [0.0f32; 4], modo: 0, t: 9.0, dura: 0.2 } }
+pub struct Emenda { q: Vec<f32> = [], r: [f32; 3] = [0.0f32; 3], dq: Vec<f32> = [], dr: [f32; 3] = [0.0f32; 3], onde: [f32; 4] = [0.0f32; 4], donde: [f32; 4] = [0.0f32; 4], modo: u32 = 0, t: f32 = 9.0, dura: f32 = 0.2 }
 
 pub fn Jogo.emenda(mut j: Jogo, modo: u32, dt: f32) {
-    let m = std.mem.replace(mut j.emen, Emenda.nova())
+    let m = std.mem.replace(mut j.emen, Emenda {})
     let aqui: [f32; 4] = [j.eu.x, j.eu.y, j.eu.z, j.eu.yaw]
     if modo == 3 {
         let v = j.carros[j.volante_de()]

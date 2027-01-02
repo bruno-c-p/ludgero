@@ -17,7 +17,7 @@ pub fn Json.letras(j: Json, i: u64) -> [u8] {
     j.texto.view_of()[b & 0xFFFFFFFF..b >> 32]
 }
 
-pub struct Json { pub texto: Vec<u8>, pub nos: Vec<No> }
+pub struct Json { pub texto: Vec<u8> = [], pub nos: Vec<No> = [] }
 
 pub const NAO: u64 = 0xFFFFFFFF
 

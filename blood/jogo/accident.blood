@@ -23,11 +23,9 @@ pub struct Scene {
     sent: [u32; 3] = [0u32; 3], done: [bool; 3] = [false, false, false], tow_after: f32 = 0.0, onlookers: u32 = 0
 }
 
-pub struct Accidents { pub scenes: Vec<Scene>, clock: f32, survey: f32, so: Sorte, id: u32, pub towing: bool }
+pub struct Accidents { pub scenes: Vec<Scene> = Vec.filled(SCENES, Scene {}), clock: f32 = 0.0, survey: f32 = 0.0, so: Sorte = Sorte { s: 90210 }, id: u32 = 0, pub towing: bool = false }
 
 pub fn Scene.answered(s: Scene) -> bool { s.sent[2] != 0 && !s.done[2] }
-
-pub fn Accidents.none() -> Accidents { Accidents { scenes: Vec.filled(SCENES, Scene {}), clock: 0.0, survey: 0.0, so: Sorte { s: 90210 }, id: 0, towing: false } }
 
 pub struct Lead { id: u32, road: u64, d: f32, dir: f32, far: Vec<f32> }
 

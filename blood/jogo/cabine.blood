@@ -6,10 +6,10 @@ pub struct Espelho { c: [f32; 3], n: [f32; 3], w: f32, h: f32, olha: [f32; 3], r
 @derive(Copy)
 pub struct Palheta { p: [f32; 3], n: [f32; 3], e: [f32; 3], r: [f32; 2], ang: f32 }
 
-pub struct Espelhos { tipo: u64, t: Vec<u32>, z: Vec<u32>, a: Vec<u32>, lados: Vec<(i32, i32)>, novo: bool, vez: u64, conta: u64, pub desenhando: bool
-    treino: u64
-    pub limpa: f32, terco: [f32; 4]
-    planos: Vec<[f32; 24]>, agora: u64
+pub struct Espelhos { tipo: u64 = NAO, t: Vec<u32> = [], z: Vec<u32> = [], a: Vec<u32> = [], lados: Vec<(i32, i32)> = [], novo: bool = true, vez: u64 = 0, conta: u64 = 0, pub desenhando: bool = false
+    treino: u64 = 0
+    pub limpa: f32 = 0.0, terco: [f32; 4] = [0.0f32; 4]
+    planos: Vec<[f32; 24]> = [], agora: u64 = 0
 }
 
 pub const PISO_DE_TRAS: u64 = 10
@@ -19,9 +19,6 @@ pub fn Espelhos.recomeca(mut e: Espelhos) {
     e.novo = true
     e.vez = 0
 }
-
-pub fn Espelhos.nenhum() -> Espelhos { Espelhos { tipo: NAO, t: [], z: [], a: [], lados: [], novo: true, vez: 0, conta: 0, desenhando: false, treino: 0, limpa: 0.0, terco: [0.0f32; 4], planos: [], agora: 0 } }
-
 
 pub fn Carro.le_vidros(mut c: Carro, j: Json, vivo: u64) {
     let l = j.em(vivo, "limpadores")

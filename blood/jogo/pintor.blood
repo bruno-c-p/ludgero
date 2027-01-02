@@ -1,7 +1,7 @@
 namespace jogo
 
 @derive(Copy)
-pub struct Prog { pub p: u32, pub uc: i32, pub uj: i32, pub ul: i32, pub um: i32, pub ut: i32, pub ue: i32, pub uv: i32 = 0, pub ud: i32 = 0, pub ux: i32 = 0, pub ua: i32 = 0, pub uk: i32 = 0, pub uf: i32 = 0 }
+pub struct Prog { pub p: u32 = 0, pub uc: i32 = 0, pub uj: i32 = 0, pub ul: i32 = 0, pub um: i32 = 0, pub ut: i32 = 0, pub ue: i32 = 0, pub uv: i32 = 0, pub ud: i32 = 0, pub ux: i32 = 0, pub ua: i32 = 0, pub uk: i32 = 0, pub uf: i32 = 0 }
 
 const FOTOS: [str; 19] = ["uCor", "uNor", "uOrm", "uSombra", "uEnv", "uLamp", "uRuido", "uMatA", "uMatB", "uAlt", "uMata", "uFoto", "tA", "tB", "uPos", "uEc", "uIrr", "uPoste", "uFolha"]
 pub const FOTO_FOLHA: u32 = 18
@@ -21,8 +21,6 @@ pub fn Prog.na_vez(turn: u32, marca: str, vs: [str], fs: [str]) -> Prog needs { 
 pub fn Prog.usable(p: Prog) -> bool needs { placa.Gl } { placa.Gl.programa_usable(p.p) == 1 }
 
 pub fn Prog.pronto(p: Prog) -> bool needs { placa.Gl } { placa.Gl.programa_pronto(p.p) == 1 }
-
-pub fn Prog.nenhum() -> Prog { Prog { p: 0, uc: 0, uj: 0, ul: 0, um: 0, ut: 0, ue: 0 } }
 
 pub fn cabeca(marca: str, l: [str]) -> str {
     let t = CABECA.clone()
@@ -44,24 +42,24 @@ priv const SOMBRA_CELULAR: i32 = 1536
 priv fn sombra_do_aparelho(rapido: bool) -> i32 { if rapido { SOMBRA_CELULAR } else { SOMBRA_LADO } }
 
 pub struct Pintor {
-    pub cidade: Prog, pub clarao: Prog, pub parede: Prog, pub longe: Vec<Prog>, pub vitrine: Prog, pub peca: Prog, pub chao: Prog, pub modelo: Prog, pub mato: Prog, pub sombra_mato: Prog, pub retrato: Prog, pub recorta: Prog, pub carro: Prog, pub trajes: [Prog; 3], pub vestido: u64 = 0, pub provado: [u32; 3] = [0, 0, 0], pub ceu: Prog
+    pub cidade: Prog, pub clarao: Prog, pub parede: Prog, pub longe: Vec<Prog> = [], pub vitrine: Prog, pub peca: Prog, pub chao: Prog, pub modelo: Prog, pub mato: Prog, pub sombra_mato: Prog, pub retrato: Prog, pub recorta: Prog, pub carro: Prog, pub trajes: [Prog; 3], pub vestido: u64 = 0, pub provado: [u32; 3] = [0, 0, 0], pub ceu: Prog
     pub ambiente: Prog, pub irradia: Prog, pub borra: Prog, pub ambiente_rua: Prog, pub junta: Prog, pub corta: Prog, pub desce: Prog, pub final_: Prog
     pub sombra: Prog, pub sombra_lata: Prog, pub sombra_modelo: Prog, pub gente: Prog, pub sombra_gente: Prog, pub copia: Prog
     pub risco: Prog, pub grao: Prog, pub chuva: Prog, pub nave: Prog, pub pingo: Prog, pub carta: Prog
-    pub nada: u32, pub grade: u32, pub quadro: u32, pub copias: u32
+    pub nada: u32, pub grade: u32 = 0, pub quadro: u32 = 0, pub copias: u32
     pub photo_z: f32 = TOWN_Z0
-    pub t_alt: u32, pub t_pende: u32, pub t_rua_perto: u32, paginas: Vec<Pagina_>, pub t_mata: u32, mask_alpha: Vec<u8>, pub t_foto: u32, pub t_ruido: u32, pub t_lamp: u32, pub t_poste: u32, pub t_ceu: [u32; 6]
-    pub ceus: [u32; 3], pub env: [u32; 2], pub a_env: u32, pub ceu_cru: u32, pub a_ceu_cru: u32, pub irr: [u32; 2], pub a_irr: [u32; 2], pub t_rua: u32, pub mat_a: u32, pub mat_b: u32, pub tiras: [u32; 31]
-    pub t_mato: [u32; 2], pub mato_feito: [bool; 3] = [false, false, false], pub mato_pedidos: u32 = 0, refined: u64 = 0, sharp: u32 = 0, pub t_chapas: u32 = 0, pub t_retrato: [u32; 2], pub t_pele: u32, pub t_poro: u32, pub fotos_gente: [u32; 30], pub corpos: [u32; 2], pilhas: [Pilha_; 4], pub t_ossos: u32, pub t_praca: u32, pub placas: [u32; 2], pub reta: u32, pub fosca: u32
-    pub lado_sombra: i32, pub t_sombra: u32, pub a_sombra: [u32; 3]
-    pub t_guarda: u32, pub a_guarda: [u32; 3], pub guarda: Prog
-    pub guarda_em: u64
-    pub w: i32, pub h: i32, pub a_ms: u32, pub r_cor: u32, pub r_z: u32, pub a_cor: u32, pub t_cor: u32
+    pub t_alt: u32 = 0, pub t_pende: u32 = 0, pub t_rua_perto: u32 = 0, paginas: Vec<Pagina_> = [], pub t_mata: u32 = 0, mask_alpha: Vec<u8> = [], pub t_foto: u32 = 0, pub t_ruido: u32 = 0, pub t_lamp: u32 = 0, pub t_poste: u32 = 0, pub t_ceu: [u32; 6] = [0u32; 6]
+    pub ceus: [u32; 3] = [0u32; 3], pub env: [u32; 2] = [0u32; 2], pub a_env: u32 = 0, pub ceu_cru: u32 = 0, pub a_ceu_cru: u32 = 0, pub irr: [u32; 2] = [0u32; 2], pub a_irr: [u32; 2] = [0u32; 2], pub t_rua: u32 = 0, pub mat_a: u32 = 0, pub mat_b: u32 = 0, pub tiras: [u32; 31] = [0u32; 31]
+    pub t_mato: [u32; 2] = [0u32; 2], pub mato_feito: [bool; 3] = [false, false, false], pub mato_pedidos: u32 = 0, refined: u64 = 0, sharp: u32 = 0, pub t_chapas: u32 = 0, pub t_retrato: [u32; 2] = [0u32; 2], pub t_pele: u32 = 0, pub t_poro: u32 = 0, pub fotos_gente: [u32; 30] = [0u32; 30], pub corpos: [u32; 2] = [0u32; 2], pilhas: [Pilha_; 4], pub t_ossos: u32 = 0, pub t_praca: u32 = 0, pub placas: [u32; 2] = [0u32; 2], pub reta: u32 = 0, pub fosca: u32 = 0
+    pub lado_sombra: i32, pub t_sombra: u32 = 0, pub a_sombra: [u32; 3] = [0u32; 3]
+    pub t_guarda: u32 = 0, pub a_guarda: [u32; 3] = [0u32; 3], pub guarda: Prog
+    pub guarda_em: u64 = 1
+    pub w: i32 = 0, pub h: i32 = 0, pub a_ms: u32 = 0, pub r_cor: u32 = 0, pub r_z: u32 = 0, pub a_cor: u32 = 0, pub t_cor: u32 = 0
     pub funda: bool = false, pub t_z: u32 = 0
     pub rapido: bool
     pub light_photos: bool = false
-    pub a_brilho: [u32; 4], pub t_brilho: [u32; 4]
-    pub n: u32
+    pub a_brilho: [u32; 4] = [0u32; 4], pub t_brilho: [u32; 4] = [0u32; 4]
+    pub n: u32 = 0
 }
 
 const PILHA: u64 = 31
@@ -211,7 +209,6 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         peca: de_noite(T_PECA),
         clarao: Prog.depois([VS_CLARAO], [FS_CLARAO]),
         parede: de_noite(T_PAREDE),
-        longe: [],
         vitrine: de_noite(T_VITRINE),
         chao: de_noite(T_CHAO),
         modelo: de_noite(T_MODELO),
@@ -228,8 +225,8 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         ambiente_rua: Prog.novo([tela.clone()], ["#define AMB\n#define RUA_\n", GRAO, CEU]),
         junta: Prog.na_vez(LOADING, "", [tela.clone()], [FS_JUNTA]),
         corta: Prog.na_vez(LOADING, "", [tela.clone()], [FS_CORTA]),
-        desce: if rapido { Prog.novo([tela.clone()], [FS_DESCE]) } else { Prog.nenhum() },
-        final_: if rapido { Prog.novo([tela.clone()], [FS_FINAL]) } else { Prog.nenhum() },
+        desce: if rapido { Prog.novo([tela.clone()], [FS_DESCE]) } else { Prog {} },
+        final_: if rapido { Prog.novo([tela.clone()], [FS_FINAL]) } else { Prog {} },
         sombra: Prog.novo([LUGAR, VS_SOMBRA], [FS_NADA]),
         sombra_lata: Prog.depois(["#define AMASSADO\n", LUGAR, AMASSA, VS_SOMBRA], [FS_NADA]),
         sombra_modelo: Prog.novo([sombra_mod.clone(), VS_MODELO], [RAMO, FS_SOMBRA]),
@@ -243,10 +240,11 @@ pub fn Pintor.novo() -> Pintor needs { placa.Gl, placa.Pagina } {
         nave: de_noite(T_NAVE),
         pingo: Prog.depois([VS_PINGO], [FS_PINGO]),
         carta: Prog.novo([VS_CARTA], [FS_CARTA]),
-        nada: placa.Gl.vao(), grade: 0, quadro: 0, copias: placa.Gl.buffer(),
-        t_alt: 0, t_pende: 0, t_rua_perto: 0, paginas: [], t_mata: 0, mask_alpha: [], t_foto: 0, t_ruido: 0, t_lamp: 0, t_poste: 0, t_ceu: [0u32; 6], ceus: [0u32; 3], env: [0u32; 2], a_env: 0, ceu_cru: 0, a_ceu_cru: 0, irr: [0u32; 2], a_irr: [0u32; 2], t_rua: 0, mat_a: 0, mat_b: 0, tiras: [0u32; 31],
-        t_mato: [0u32; 2], t_retrato: [0u32; 2], t_pele: 0, t_poro: 0, fotos_gente: [0u32; 30], corpos: [0u32; 2], pilhas: [Pilha_ {}; 4], t_ossos: 0, t_praca: 0, placas: [0u32; 2], reta: 0, fosca: 0, lado_sombra: sombra_do_aparelho(placa.Pagina.celular() == 1), t_sombra: 0, a_sombra: [0u32; 3], t_guarda: 0, a_guarda: [0u32; 3], guarda_em: 1,
-        w: 0, h: 0, a_ms: 0, r_cor: 0, r_z: 0, a_cor: 0, t_cor: 0, rapido: placa.Pagina.celular() == 1, a_brilho: [0u32; 4], t_brilho: [0u32; 4], n: 0,
+        nada: placa.Gl.vao(),
+        copias: placa.Gl.buffer(),
+        pilhas: [Pilha_ {}; 4],
+        lado_sombra: sombra_do_aparelho(placa.Pagina.celular() == 1),
+        rapido: placa.Pagina.celular() == 1,
     }
     p.malhas_fixas()
     p.reta = textura_2d(placa.RGBA8, 1, 1, 1, placa.REPETE)

@@ -1,19 +1,15 @@
 namespace jogo
 
 pub struct CharacterView {
-    pub open: bool
-    x: f32, y: f32, z: f32
-    heading: f32, clear: f32
-    pub spin: f32, momentum: f32
-    pub zoom: f32, wanted_zoom: f32
-    gap: [f32; 4]
-    pub cam: [f32; 3]
-    dt: f32, time: f32
-    body: Corpo, athlete: Atleta
-}
-
-pub fn CharacterView.new() -> CharacterView {
-    CharacterView { open: false, x: 0.0, y: 0.0, z: 0.0, heading: 0.0, clear: 7.0, spin: 0.0, momentum: 0.0, zoom: 0.0, wanted_zoom: 0.0, gap: [0.5, 0.45, 0.6, 0.7], cam: [0.0f32; 3], dt: 0.0, time: 0.0, body: Corpo {}, athlete: Atleta.novo(6) }
+    pub open: bool = false
+    x: f32 = 0.0, y: f32 = 0.0, z: f32 = 0.0
+    heading: f32 = 0.0, clear: f32 = 7.0
+    pub spin: f32 = 0.0, momentum: f32 = 0.0
+    pub zoom: f32 = 0.0, wanted_zoom: f32 = 0.0
+    gap: [f32; 4] = [0.5, 0.45, 0.6, 0.7]
+    pub cam: [f32; 3] = [0.0f32; 3]
+    dt: f32 = 0.0, time: f32 = 0.0
+    body: Corpo = Corpo {}, athlete: Atleta = Atleta.novo(6)
 }
 
 const MAX_BACK_UP: f32 = 7.0

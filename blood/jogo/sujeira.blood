@@ -240,7 +240,7 @@ priv fn add_stain(mut f: Malha, mut tones: Tons, r: [u32; 4], w: [f32; 4], drop:
 
 test "a high window stains the plaster below it and the wall gets the top of its panel" {
     let f = Malha.nova()
-    let tones = Tons.novos()
+    let tones = Tons {}
     let site = Obra { x: X0 + 4.0, z: Z0 + 4.0, e: 1.0, s: 0.0, y: 0.0, cola: false }
     let m = Mundo.novo()
     let t = Tinta { tipo: 4, cor: 0x808080, linha: tones.linha(4, 0.0, 6.0, 3.0) }

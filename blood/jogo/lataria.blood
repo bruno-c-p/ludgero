@@ -2,9 +2,7 @@ namespace jogo
 
 const CEL: f64 = 0.1
 
-pub struct Perfil { pub a: Vec<f32>, nx: u64, nz: u64, x: u64, z: u64, pub topo: f64 }
-
-pub fn Perfil.vazio() -> Perfil { Perfil { a: [], nx: 0, nz: 0, x: 0, z: 0, topo: 0.0 } }
+pub struct Perfil { pub a: Vec<f32> = [], nx: u64 = 0, nz: u64 = 0, x: u64 = 0, z: u64 = 0, pub topo: f64 = 0.0 }
 
 pub fn Perfil.de(c: Carro, f: Malha, fi: Ficha) -> Perfil {
     let nx = std.f64.ceil(fi.hx.to_f64() / CEL).to_u64() + 2

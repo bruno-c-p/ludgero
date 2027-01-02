@@ -38,7 +38,7 @@ pub struct Quedas { pub l: Vec<Queda>, pub formas: Vec<Perfil> }
 
 pub fn Quedas.novas() -> Quedas {
     let formas: Vec<Perfil> = []
-    for _ in 0..VEICULOS { formas.push(Perfil.vazio()) }
+    for _ in 0..VEICULOS { formas.push(Perfil {}) }
     Quedas { l: [], formas }
 }
 

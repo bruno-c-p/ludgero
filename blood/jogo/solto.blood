@@ -19,9 +19,7 @@ struct Avulso {
     p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f32; 3], t: f32 = 0.0, dorme: f32 = 0.0
 }
 
-pub struct Soltos { pub presas: Vec<Presa>, l: Vec<Avulso>, so: Sorte, buf: u32, copias: Vec<f32> }
-
-pub fn Soltos.novos() -> Soltos { Soltos { presas: [], l: [], so: Sorte { s: 909 }, buf: 0, copias: [] } }
+pub struct Soltos { pub presas: Vec<Presa> = [], l: Vec<Avulso> = [], so: Sorte = Sorte { s: 909 }, buf: u32 = 0, copias: Vec<f32> = [] }
 
 pub fn leve_de(nome: str) -> u64 {
     for i in 0..LEVES.len() { if LEVES[i].0 == nome { return i } }

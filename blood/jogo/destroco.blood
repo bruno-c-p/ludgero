@@ -133,11 +133,11 @@ struct Destroco { o: Avulso, qual: u32, meio: [f32; 3], v: Carrinho }
 @derive(Copy)
 struct Furo { chapa: u32, p: [f32; 3], d: [f32; 3], frente: bool }
 
-pub struct Destrocos { l: Vec<Destroco>, furos: Vec<Furo>, so: Sorte, ligado: [bool; 3] }
+pub struct Destrocos { l: Vec<Destroco> = [], furos: Vec<Furo> = [], so: Sorte = Sorte { s: 4711 }, ligado: [bool; 3] }
 
 pub fn Destrocos.no_ar(d: Destrocos) -> u64 { d.l.len() }
 
-pub fn Destrocos.novos() -> Destrocos { Destrocos { l: [], furos: [], so: Sorte { s: 4711 }, ligado: [false, false, false] } }
+pub fn Destrocos.novos() -> Destrocos { Destrocos { ligado: [false, false, false] } }
 
 pub fn Jogo.ve_estrago(mut j: Jogo, i: u64, d: f32) {
     let c = j.carros[i]

@@ -28,8 +28,8 @@ pub struct Pombos {
 }
 
 pub fn Pombos.novos() -> Pombos {
-    let v = Prog { p: 0, uc: 0, uj: 0, ul: 0, um: 0, ut: 0, ue: 0 }
-    Pombos { l: [], so: Sorte { s: 77 }, olhar: 0.0, perigos: [], prog: v, sombra: v, pedido: false, modelo: Modelo.vazio(), buf: 0, v: [], n: [0i32; 2] }
+    let v = Prog {}
+    Pombos { l: [], so: Sorte { s: 77 }, olhar: 0.0, perigos: [], prog: v, sombra: v, pedido: false, modelo: Modelo {}, buf: 0, v: [], n: [0i32; 2] }
 }
 
 pub fn Pombos.liga(mut p: Pombos) needs { placa.Gl } {

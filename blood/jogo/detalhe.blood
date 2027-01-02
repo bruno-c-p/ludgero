@@ -40,21 +40,21 @@ struct Solta { leve: u64, alcance: f32, rente: f32, sombra: bool, luz: bool, obj
 pub struct LoteSolto { pub vao: u32, pub ini: u32, pub tris: u32, pub off: i32, pub n: i32, pub sombra: bool, pub obj: u64, pub luz: bool, pub moving: bool = false }
 
 pub struct Detalhe {
-    d: Vec<u8>, base: u64, pub j: Json
-    partes_longe: Vec<Vec<u8>>, pedidas: Vec<bool>
-    linhas: Vec<u32>
-    pub blocos: Vec<Bloco3d>
-    pub partes: Vec<Vec<Pedaco>>
-    tipos: Vec<Solta>
-    pub fora: Vec<(f32, f32)>
-    copias: Vec<f32>, pub lotes: Vec<LoteSolto>, pub buf: u32
+    d: Vec<u8> = [], base: u64 = 0, pub j: Json = Json {}
+    partes_longe: Vec<Vec<u8>> = [], pedidas: Vec<bool> = []
+    linhas: Vec<u32> = []
+    pub blocos: Vec<Bloco3d> = []
+    pub partes: Vec<Vec<Pedaco>> = []
+    tipos: Vec<Solta> = []
+    pub fora: Vec<(f32, f32)> = []
+    copias: Vec<f32> = [], pub lotes: Vec<LoteSolto> = [], pub buf: u32
     pub peso: f32 = 1.0
     pub startup: bool = true
     blunt: bool = false, pub stand_ins: u32 = 0
-    volumes: Vec<Solido>, pub tampas: Vec<(u64, Solido)>, fazendo: Vec<BlocoFazendo>
+    volumes: Vec<Solido> = [], pub tampas: Vec<(u64, Solido)> = [], fazendo: Vec<BlocoFazendo> = []
 }
 
-pub fn Detalhe.novo() -> Detalhe needs { placa.Gl } { Detalhe { d: [], partes_longe: [], pedidas: [], base: 0, j: Json { texto: [], nos: [] }, linhas: [], blocos: [], partes: [], tipos: [], fora: [], copias: [], lotes: [], buf: placa.Gl.buffer(), volumes: [], tampas: [], fazendo: [] } }
+pub fn Detalhe.novo() -> Detalhe needs { placa.Gl } { Detalhe { buf: placa.Gl.buffer() } }
 
 pub fn Detalhe.le(mut t: Detalhe, mut tons: Tons, move d: Vec<u8>) {
     let n = u32le(d, 0).to_u64()
@@ -137,7 +137,7 @@ pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, mut b: Bosque, objetos: Mode
     for q in t.j.itens(t.j.em(0, "blocos")) {
         let tipo = t.j.num(t.j.em(q, "k")).to_u64()
         let v = t.j.nums(t.j.em(q, "c"))
-        let pc = Peca.vazia()
+        let pc = Peca {}
         pc.caixa = Caixa { x0: v[0], x1: v[1], y0: v[2], y1: v[3], z0: v[4], z1: v[5] }
         let trecho = t.trecho(q)
         t.blocos.push(Bloco3d { tipo, peca: pc, trecho })
@@ -186,7 +186,7 @@ pub fn Detalhe.finca(mut t: Detalhe, mut c: Cidade, mut b: Bosque, objetos: Mode
         t.tipos.push(s)
     }
     t.blunt = !objetos.sharp
-    t.j = Json { texto: [], nos: [] }
+    t.j = Json {}
 }
 
 pub fn Detalhe.sharpen(mut t: Detalhe) {
@@ -237,7 +237,7 @@ pub fn Detalhe.traz(mut t: Detalhe, mut folhas: Folhas, m: Mundo, x: f32, z: f32
                     t.tampas.clear()
                     for (k, s) in l { if k != i { t.tampas.push((k, s)) } }
                     t.partes[i] = []
-                    t.blocos[i].peca = Peca { caixa: b.peca.caixa, ..Peca.vazia() }
+                    t.blocos[i].peca = Peca { caixa: b.peca.caixa, ..Peca {} }
                 }
                 continue
             }
@@ -254,7 +254,7 @@ pub fn Detalhe.traz(mut t: Detalhe, mut folhas: Folhas, m: Mundo, x: f32, z: f32
             }
         }
         if qual == NAO { return espera }
-        t.fazendo.push(BlocoFazendo { qual, passo: 0, cru: [], medidos: 0, volume: 0, cantos: [], f: Malha.nova(), partes: [], fatias: Fatias.vazias(), tampas: [] })
+        t.fazendo.push(BlocoFazendo { qual, passo: 0, cru: [], medidos: 0, volume: 0, cantos: [], f: Malha.nova(), partes: [], fatias: Fatias {}, tampas: [] })
         if aos_poucos {
             let q = t.blocos[qual].trecho
             placa.Pagina.abre(BLOCO_ABERTO + qual.to_u32(), if q.parte != NAO { t.partes_longe[q.parte][q.at..q.at + q.t] } else { t.d[q.at..q.at + q.t] })
@@ -336,7 +336,7 @@ priv fn Detalhe.anda_bloco(mut t: Detalhe, mut folhas: Folhas, m: Mundo, mede: u
     } else if q.passo > 6 {
         t.partes[q.qual] = q.partes.clone()
         for s in q.tampas { t.tampas.push((q.qual, s)) }
-        t.blocos[q.qual].peca = Peca { fase: .Pronta, vaga: folhas.poe(q.f.v, q.f.i), fatias: q.fatias, caixa: b.peca.caixa, ..Peca.vazia() }
+        t.blocos[q.qual].peca = Peca { fase: .Pronta, vaga: folhas.poe(q.f.v, q.f.i), fatias: q.fatias, caixa: b.peca.caixa, ..Peca {} }
         return
     }
     t.fazendo.push(q)

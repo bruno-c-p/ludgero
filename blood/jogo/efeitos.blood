@@ -34,16 +34,16 @@ const PINGOS: u64 = 420
 const MUDDY: f32 = 0.25
 
 pub struct Efeitos {
-    graos: Vec<Grao>, ig: u64, vivos: u64
-    riscos: Vec<f32>, ir: u64, nr: u64
+    graos: Vec<Grao> = Vec.filled(GRAOS, Grao {}), ig: u64 = 0, vivos: u64 = 0
+    riscos: Vec<f32>, ir: u64 = 0, nr: u64 = 0
     pingos: Vec<f32>
-    copias: Vec<f32>
-    so: Sorte
+    copias: Vec<f32> = []
+    so: Sorte = Sorte { s: 77 }
     buf: u32
 }
 
 pub fn Efeitos.novo() -> Efeitos needs { placa.Gl } {
-    Efeitos { graos: Vec.filled(GRAOS, Grao {}), ig: 0, vivos: 0, riscos: Vec.filled(RISCOS * 8, 0.0), ir: 0, nr: 0, pingos: Vec.filled(PINGOS * 4, 2.0), copias: [], so: Sorte { s: 77 }, buf: placa.Gl.buffer() }
+    Efeitos { riscos: Vec.filled(RISCOS * 8, 0.0), pingos: Vec.filled(PINGOS * 4, 2.0), buf: placa.Gl.buffer() }
 }
 
 priv fn Efeitos.solta_grao(mut e: Efeitos, g: Grao) {

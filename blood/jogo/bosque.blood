@@ -59,21 +59,21 @@ pub const SOPRO: u64 = 4
 pub struct Bosque {
     pub fina: f32 = FINA
     pub perto: f32 = PERTO
-    pub especies: Vec<Especie>
-    pub moitas: Vec<Moita>
-    plantadas: Vec<u8>, quadros: Vec<(i32, i32, u64, u64)>,
-    limpos: Vec<(f32, f32)>
+    pub especies: Vec<Especie> = []
+    pub moitas: Vec<Moita> = []
+    plantadas: Vec<u8> = [], quadros: Vec<(i32, i32, u64, u64)> = [],
+    limpos: Vec<(f32, f32)> = []
     far_asked: bool = false, far_here: bool = false, rooted: u64 = 0
-    extras: Vec<f32>
-    pub baixios: Vec<Baixio>
-    baldes: Vec<Vec<f32>>
-    pub copias: Vec<f32>
-    pub lotes: Vec<Lote>
-    pub vao: u32, pub vao_sopro: u32, pub n_sopro: u32
+    extras: Vec<f32> = []
+    pub baixios: Vec<Baixio> = []
+    baldes: Vec<Vec<f32>> = []
+    pub copias: Vec<f32> = []
+    pub lotes: Vec<Lote> = []
+    pub vao: u32 = 0, pub vao_sopro: u32 = 0, pub n_sopro: u32 = 0
 }
 
 pub fn Bosque.novo() -> Bosque {
-    let b = Bosque { especies: [], moitas: [], plantadas: [], quadros: [], limpos: [], extras: [], baixios: [], baldes: [], copias: [], lotes: [], vao: 0, vao_sopro: 0, n_sopro: 0 }
+    let b = Bosque {}
     for _ in 0..TIPOS_MATO * 5 { b.baldes.push([]) }
     b
 }
@@ -388,7 +388,7 @@ pub fn Bosque.semeia(mut b: Bosque, m: Mundo, x: f32, z: f32) -> bool needs { pl
     for q in 0..b.moitas.len() { if b.moitas[q].i == bi && b.moitas[q].j == bj { k = q } }
     if k == NAO {
         k = b.moitas.len()
-        b.moitas.push(Moita { i: bi, j: bj, p: [], ini: [0u64; 17], pronta: false, enraizada: false, buf: 0, n: 0, caixa: Caixa.vazia(), longe: [0u64; 17], caixas: [Caixa.vazia(); 16] })
+        b.moitas.push(Moita { i: bi, j: bj, p: [], ini: [0u64; 17], pronta: false, enraizada: false, buf: 0, n: 0, caixa: Caixa {}, longe: [0u64; 17], caixas: [Caixa {}; 16] })
     }
     let postas = b.plantadas_em(bi, bj)
     let p: Vec<f32> = []
@@ -409,7 +409,7 @@ pub fn Bosque.semeia(mut b: Bosque, m: Mundo, x: f32, z: f32) -> bool needs { pl
     let longe: Vec<f32> = []
     let cx = Caixa { x0: bi.to_f32() * LADO_BOSQUE - 6.0, x1: (bi.to_f32() + 1.0) * LADO_BOSQUE + 6.0, y0: 1.0e9, y1: -1.0e9, z0: bj.to_f32() * LADO_BOSQUE - 6.0, z1: (bj.to_f32() + 1.0) * LADO_BOSQUE + 6.0 }
     let conta: [u64; 17] = [0u64; 17]
-    let caixas: [Caixa; 16] = [Caixa.vazia(); 16]
+    let caixas: [Caixa; 16] = [Caixa {}; 16]
     let onde: u64 = 0
     for q in 0..p.len() / 6 {
         while onde < 15 && q >= ini[onde + 1] {

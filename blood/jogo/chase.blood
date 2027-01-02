@@ -42,13 +42,11 @@ enum Stage { Spreading, Tightening, Exhausted }
 struct Tile { x: i32, z: i32, since: f32, walls: Vec<u32> }
 
 pub struct Pathfinder {
-    who: u32, used: f32, since: f32, stage: Stage, goal: [f32; 3], past: u32, looks: u64
-    cells: Vec<Cell>, known: Vec<u32>, open: Vec<(f32, u32)>
-    trail: Vec<[f32; 3]>, tight: Vec<[f32; 3]>, from: u64, sure: u64, gap: u64, narrowing: bool
-    tiles: Vec<Tile>
+    who: u32 = 0, used: f32 = 0.0, since: f32 = -1000.0, stage: Stage = .Exhausted, goal: [f32; 3] = [0.0f32; 3], past: u32 = 0, looks: u64 = 0
+    cells: Vec<Cell> = [], known: Vec<u32> = [], open: Vec<(f32, u32)> = []
+    trail: Vec<[f32; 3]> = [], tight: Vec<[f32; 3]> = [], from: u64 = 0, sure: u64 = 0, gap: u64 = 4, narrowing: bool = false
+    tiles: Vec<Tile> = []
 }
-
-pub fn Pathfinder.idle() -> Pathfinder { Pathfinder { who: 0, used: 0.0, since: -1000.0, stage: .Exhausted, goal: [0.0f32; 3], past: 0, looks: 0, cells: [], known: [], open: [], trail: [], tight: [], from: 0, sure: 0, gap: 4, narrowing: false, tiles: [] } }
 
 priv fn span(a: [f32; 3], b: [f32; 3]) -> f32 { hip(b[0] - a[0], b[2] - a[2]) }
 

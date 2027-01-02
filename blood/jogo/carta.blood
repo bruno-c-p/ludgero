@@ -5,16 +5,14 @@ const FAIXA: i32 = 48
 const PISOS: [[u8; 3]; 9] = [[20, 27, 35], [150, 160, 172], [150, 160, 172], [104, 98, 90], [58, 66, 78], [40, 47, 58], [27, 62, 92], [150, 160, 172], [36, 66, 50]]
 
 pub struct Carta {
-    t: [u32; 2], x: [i32; 2], z: [i32; 2]
-    qual: u64, linha: i32, pronta: bool, pub stale: bool = false
-    zoom: f32
-    faixa: Vec<u8>
-    eixos: Vec<f32>
+    t: [u32; 2] = [0u32; 2], x: [i32; 2] = [0i32; 2], z: [i32; 2] = [0i32; 2]
+    qual: u64 = 0, linha: i32 = -1, pronta: bool = false, pub stale: bool = false
+    zoom: f32 = 1.7
+    faixa: Vec<u8> = []
+    eixos: Vec<f32> = []
 }
 
 const MEIA_PRINCIPAL: f32 = 5.0
-
-pub fn Carta.nova() -> Carta { Carta { t: [0u32; 2], x: [0i32; 2], z: [0i32; 2], qual: 0, linha: -1, pronta: false, zoom: 1.7, faixa: [], eixos: [] } }
 
 pub fn Jogo.traca_carta(mut j: Jogo, x: f32, z: f32) needs { placa.Gl } {
     let px = std.f32.floor(x - X0).to_i32()

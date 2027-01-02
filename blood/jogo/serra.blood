@@ -21,7 +21,7 @@ pub fn Malha.em_gomos(mut m: Malha, per: u64) -> Vec<Gomo> {
     let novo: Vec<u32> = Vec.with_capacity(m.i.len())
     for g in 0..GOMOS {
         let ini = novo.len()
-        let c = Caixa.vazia()
+        let c = Caixa {}
         for q in 0..m.i.len() / 6 {
             if q % per * GOMOS / per != g { continue }
             for w in 0..6u64 {

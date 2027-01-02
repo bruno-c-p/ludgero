@@ -85,13 +85,11 @@ pub const FAIXAS: u64 = 5
 const AREA: [f32; 5] = [0.6, 0.16, 0.05, 0.02, 0.0]
 
 @derive(Copy)
-pub struct Fatias { pub ini: [u32; 3], pub fim: [[u32; 5]; 3] }
+pub struct Fatias { pub ini: [u32; 3] = [0u32; 3], pub fim: [[u32; 5]; 3] = [[0u32; 5]; 3] }
 
 pub const COMUM: u64 = 0
 pub const VITRINE: u64 = 1
 pub const RESTO: u64 = 2
-
-pub fn Fatias.vazias() -> Fatias { Fatias { ini: [0u32; 3], fim: [[0u32; 5]; 3] } }
 
 pub fn Fatias.quantos(f: Fatias, g: u64, faixa: u64) -> u32 { f.fim[g][faixa] - f.ini[g] }
 
@@ -101,7 +99,7 @@ pub struct Pedaco { pub caixa: Caixa, pub ini: [[u32; 5]; 3], pub fim: [[u32; 5]
 pub fn Malha.ordena(mut m: Malha) -> Fatias { m.ordena_em([]).0 }
 
 pub fn Malha.ordena_em(mut m: Malha, cortes: [u32]) -> (Fatias, Vec<Pedaco>) {
-    let o = Ordem.nova()
+    let o = Ordem {}
     while o.anda(mut m, cortes) {}
     (o.fatias, move o.partes)
 }
@@ -109,16 +107,14 @@ pub fn Malha.ordena_em(mut m: Malha, cortes: [u32]) -> (Fatias, Vec<Pedaco>) {
 const LOTE_ORDEM: u64 = 12000
 
 pub struct Ordem {
-    pub fatias: Fatias, pub partes: Vec<Pedaco>
-    faixa: Vec<u32>, conta: Vec<u32>, em: Vec<u32>, novo: Vec<u32>, ob: u64, t: u64
+    pub fatias: Fatias = Fatias {}, pub partes: Vec<Pedaco> = []
+    faixa: Vec<u32> = [], conta: Vec<u32> = [], em: Vec<u32> = [], novo: Vec<u32> = [], ob: u64 = 0, t: u64 = 0
 }
-
-pub fn Ordem.nova() -> Ordem { Ordem { fatias: Fatias.vazias(), partes: [], faixa: [], conta: [], em: [], novo: [], ob: 0, t: 0 } }
 
 pub fn Ordem.anda(mut o: Ordem, mut m: Malha, cortes: [u32]) -> bool {
     let nt = m.i.len() / 3
     if o.conta.len() == 0 {
-        o.partes = Vec.filled(cortes.len(), Pedaco { caixa: Caixa.vazia(), ini: [[0u32; 5]; 3], fim: [[0u32; 5]; 3] })
+        o.partes = Vec.filled(cortes.len(), Pedaco { caixa: Caixa {}, ini: [[0u32; 5]; 3], fim: [[0u32; 5]; 3] })
         o.faixa = Vec.with_capacity(nt)
         o.conta = Vec.filled(15 * std.num.max(cortes.len(), 1u64), 0)
     }
@@ -195,7 +191,7 @@ priv fn Ordem.reparte_faixas(mut o: Ordem, cortes: [u32]) {
 
 pub fn Malha.quadricula(mut m: Malha, lado: f32) -> Vec<u32> {
     let nt = m.i.len() / 3
-    let cx = Caixa.vazia()
+    let cx = Caixa {}
     for k in m.i { cx.junta(m.x(k), m.y(k), m.z(k)) }
     if nt == 0 { return [] }
     let nx = ((cx.x1 - cx.x0) / lado).to_u64() + 1
@@ -245,7 +241,7 @@ pub const GROSSAS: u64 = 3
 
 @overflow(wrap)
 pub fn Malha.clustered(m: Malha, side: f32) -> Malha {
-    let c = Caixa.vazia()
+    let c = Caixa {}
     for i in 0..m.conta() { c.junta(m.x(i), m.y(i), m.z(i)) }
     let nx = ((c.x1 - c.x0) / side).to_u64() + 1
     let ny = ((c.y1 - c.y0) / side).to_u64() + 1

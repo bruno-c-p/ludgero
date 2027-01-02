@@ -1,4 +1,4 @@
-import { read, relayedCar, relayedLive, relayedPlayer, finish, ROOT } from './_room.mjs';
+import { read, mod, relayedCar, relayedLive, relayedPlayer, finish, ROOT } from './_room.mjs';
 
 const fleet = read('blood/jogo/frota.blood'), net = read('blood/jogo/rede.blood'), roomJs = read('game/blood/sala.js');
 const list = (s, re) => JSON.parse('[' + s.match(re)[1].replace(/'/g, '"') + ']');
@@ -10,7 +10,7 @@ const put = (id, ok, expected, claim) => L.push({ id, verdict: ok ? 'PROVED' : '
 
 const written = [...NAMES.slice(0, BIKES), 'bici', 'pm'];
 const car = t => ['s9-1', t, 0, 0, 0, ...Array(16).fill(0)];
-const refused = written.filter(t => !relayedCar(car(t)) || !relayedLive(['s9-1', t, ...Array(16).fill(0)]));
+const refused = written.filter(t => !relayedCar(car(t)) || !relayedLive(['s9-1', t, ...Array(16).fill(0), { c: 1 }]));
 put('T1', refused.length === 0, 'PROVED', `the room accepts the ${written.length} vehicle names the game writes${refused.length ? `; it refuses ${refused.join(', ')}` : ''}`);
 
 const ambiguous = [...Object.keys(FROTA), ...written].filter(t => t === 'p' || t === 'v');

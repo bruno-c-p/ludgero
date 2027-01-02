@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { execFileSync, spawnSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { execFileSync, spawnSync } from 'node:child_process'; import { createHash } from 'node:crypto'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { GENERATED, blank } from '../pipeline/blood/adopt.mjs';
 const ROOT = path.resolve(import.meta.dirname, '..'), PAGE = 'game/blood/index.html', BRIDGE = 'game/blood/ponte.js';
 const page = (hash, more = '') => `<script type="importmap">{"imports":{"../js/menu.js":"../js/menu.js?v=${hash}"}}</script>\n<!--pre--><link rel="modulepreload" href="rede.js?v=${hash}"><!--/pre-->\n<main></main>\n${more}<script src="ponte.js?v=${hash}"></script>\n`;
@@ -62,4 +62,26 @@ test('without jogo.wasm, the check still sees a kept file that versao.mjs would 
   const run = () => spawnSync(process.execPath, ['pipeline/blood/versao.mjs', '--confere', '--no-wasm'], { cwd: ROOT, encoding: 'utf8' }), file = path.join(ROOT, 'game/blood/painel.js'), text = fs.readFileSync(file, 'utf8');
   assert.equal(run().status, 0, run().stderr);
   try { fs.writeFileSync(file, text.replace('?v=', '?v=aaaaaaaaaaaa')); const r = run(); assert.equal(r.status, 1); assert.match(r.stderr, /Out of date: game\/blood\/painel\.js/); } finally { fs.writeFileSync(file, text); }
+});
+
+const REBUILD = 'cd blood/site && blood run, then commit what it changes', site = () => fs.readFileSync(path.join(ROOT, 'game/index.html'), 'utf8');
+
+test('nobody edited the site by hand: it is what blood/site wrote last', () => {
+  const sums = fs.readFileSync(path.join(ROOT, 'blood/pages/sums.txt'), 'utf8').trim().split('\n').map(l => l.split('  ')); assert.ok(sums.length >= 2);
+  for (const [sum, file] of sums) assert.equal(createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'game', file))).digest('hex'), sum, `game/${file}: ${REBUILD}`);
+});
+
+test('the site only asks for files that exist, on its own address, and knows the size of each photo', () => {
+  const html = site(), local = [...html.matchAll(/(?:src|href)="(?!https?:|#)([^"]+)"|url\(([^)]+)\)/g)].map(m => m[1] ?? m[2]), sets = [...html.matchAll(/srcset="([^"]+)"/g)].flatMap(m => m[1].split(', ').map(x => x.split(' ')));
+  for (const f of [...local, ...sets.map(([f]) => f)]) assert.ok(fs.existsSync(path.join(ROOT, 'game', f)), `${f} does not exist`);
+  assert.doesNotMatch(html, /(?:src|srcset|url\()=?"?https?:/); const width = f => fs.readFileSync(path.join(ROOT, 'game', f)).readUIntLE(24, 3) + 1;
+  for (const [f, w] of sets) if (w) assert.equal(`${width(f)}w`, w, `${f}: ${REBUILD}`);
+  for (const [, f, w] of html.matchAll(/<img src="([^"]+)"[^>]*? width="(\d+)"/g)) assert.equal(width(f), +w, `${f}: ${REBUILD}`);
+});
+
+test('the root still sends invites and old addresses to the game, and shows the site to everyone else', () => {
+  const script = /<script>(.*?)<\/script>/.exec(site())[1];
+  const goes = (search, hash = '') => { let to = null; new Function('location', script)({ search, hash, replace: u => { to = u; } }); return to; };
+  for (const [search, hash] of [['?sala=praca-10', ''], ['?medir', ''], ['?utm_source=x&sala=praca-10', ''], ['', '#mudanca=%7B%7D'], ['?toque', '#a']]) assert.equal(goes(search, hash), `blood/${search}${hash}`);
+  for (const [search, hash] of [['', ''], ['?fbclid=a1', ''], ['?utm_source=x&utm_medium=y', ''], ['', '#devices']]) assert.equal(goes(search, hash), null);
 });

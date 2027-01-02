@@ -1,0 +1,54 @@
+namespace pages
+
+pub const TITLE: str = "Ludgero: roleplay em São Ludgero, direto no navegador"
+pub const DESCRIPTION: str = "Jogo de roleplay na cidade de São Ludgero, Santa Catarina, refeita do mapa de verdade. Trabalha, dirige e junta até 32 pessoas na mesma sala. Abre no navegador do computador ou do celular, de graça e sem instalar nada."
+
+@derive(Copy) pub enum Span { Wide, Narrow, Half }
+
+pub struct Moment { pub hour: str, pub photo: str, pub span: Span, pub title: str, pub text: str, pub alt: str }
+
+pub struct Device { pub name: str, pub text: str }
+
+pub fn moments() -> Vec<Moment> {
+    [
+        Moment {
+            hour: "7h", photo: "truck", span: .Wide, title: "O primeiro frete",
+            text: "A expedição das firmas abre às 6h. Tu pega a carga, a firma empresta o caminhão e o resto é contigo. Freada forte, curva rápida e batida estragam a carga, e carga estragada paga menos.",
+            alt: "Caminhão-baú branco parado na rua, com sol baixo da manhã e sombra de árvore no asfalto",
+        },
+        Moment {
+            hour: "10h", photo: "tow", span: .Narrow, title: "Chamado no rádio",
+            text: "Carro quebrado ou batido, o guincho vai buscar. Para na frente dele, espera subir na prancha e leva pra oficina.",
+            alt: "Guincho amarelo de prancha encostado na calçada, com céu azul",
+        },
+        Moment {
+            hour: "12h", photo: "noon", span: .Half, title: "Meio-dia",
+            text: "Enche o restaurante, e os pais esperam no portão da escola. Quem faz entrega de moto não para: comida quente e no prazo rende gorjeta.",
+            alt: "Avenida ao lado da praça ao meio-dia, com gente na calçada, bicicleta na faixa e a torre da igreja ao fundo",
+        },
+        Moment {
+            hour: "15h", photo: "rain", span: .Half, title: "Choveu",
+            text: "No primeiro minuto o asfalto já fica liso. O carro freia mais longe e segura menos na curva, o Fusca solta a traseira, e estrada de chão vira barro.",
+            alt: "Fusca amarelo andando na avenida molhada, com o reflexo dele no asfalto",
+        },
+        Moment {
+            hour: "20h", photo: "mass", span: .Narrow, title: "Acabou a missa",
+            text: "O povo sai pela porta da Matriz e vai pra casa. As lojas baixam a porta de aço e as janelas vão se apagando.",
+            alt: "Igreja Matriz e a torre no fim do dia, com céu roxo e gente conversando na praça",
+        },
+        Moment {
+            hour: "22h", photo: "taxi", span: .Wide, title: "Táxi na praça",
+            text: "Alguém acena na calçada, entra e diz pra onde vai. Quem leva ligeiro e sem susto ganha gorjeta. Quando os bares fecham, sobe gente que tomou umas.",
+            alt: "Táxi branco e um Fusca laranja no ponto da praça à noite, com os postes acesos",
+        },
+    ]
+}
+
+pub fn devices() -> Vec<Device> {
+    [
+        Device { name: "Computador", text: "Teclado e mouse, ou controle." },
+        Device { name: "Celular e tablet", text: "Vira o aparelho de lado e os botões aparecem na tela." },
+        Device { name: "iPhone", text: "Pra jogar em tela cheia: Compartilhar, Adicionar à Tela de Início, e abre pelo ícone." },
+        Device { name: "Aparelho fraco", text: "Escolhe Leve ou Ultra Leve em Opções. Se engasgar, o jogo simplifica a imagem sozinho." },
+    ]
+}

@@ -436,6 +436,16 @@ The menu has four groups: Gráficos (Graphics), Controles (Controls), Som (Sound
 
 `node tests/blood/opcoes.mjs` checks each option in the game.
 
+## The site
+
+`blood/site` writes the page at the main address, `game/index.html`, with nothing but Blood and its standard library:
+
+```sh
+cd blood/site && blood run
+```
+
+The library `blood/pages` has the text (`content.blood`), the page (`page.blood`) and the styles (`style.blood`). It reads the size of each photo from `game/site`; [docs/scripts.md](../docs/scripts.md) says how to take them again. The output stays in git, so publishing needs no extra step. `blood test prova` fails when it is not what the program writes, and `node --test tests/generated.test.mjs` fails when someone edits it by hand, by comparing with `blood/pages/sums.txt`. The library is apart from the program because a package that another one depends on cannot open the disk in its own `main`.
+
 ## Long test
 
 `node tests/blood/horas.mjs` runs many minutes of play in seconds, without drawing, and reports calculations that blow up over time. Run it before publishing.

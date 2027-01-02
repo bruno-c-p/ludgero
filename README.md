@@ -69,11 +69,12 @@ On Android the game goes full screen when you tap Jogar (Play). On any device, w
 
 ## Code
 
-The game is written in Blood and compiled to WebAssembly. The code is in `blood/`, with each file explained in [blood/README.md](blood/README.md), and the page is in `game/blood/`. The main address only redirects there.
+The game is written in Blood and compiled to WebAssembly. The code is in `blood/`, with each file explained in [blood/README.md](blood/README.md), and the page is in `game/blood/`. The main address shows the site that introduces the game, and sends room invites straight to it ([how the site is built](blood/README.md#the-site)).
 
 | Folder | Contents |
 |---|---|
-| `blood/` | the game |
+| `blood/` | the game, and the program that writes the site (`blood/site`) |
+| `game/index.html`, `game/site/` | the site, written by `blood/site`. Do not edit them by hand |
 | `game/blood/` | the page and what connects `jogo.wasm` to the browser. `pipeline/blood/compila.sh` builds `jogo.wasm` here |
 | `game/js/` | modules the page uses: sounds, menus, dialogue, vehicle specs (`frota/catalogo.js`) and the saved options of players coming from the old address (`mudanca.js`, `servidor/antigo/`) |
 | `game/data`, `arv`, `gente`, `mat`, `ceu`, `voz` | map, meshes, people, materials, skies and voice lines |

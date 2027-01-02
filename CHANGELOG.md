@@ -2,6 +2,10 @@
 
 ## Próxima versão
 
+**Página de entrada**
+- Quem abre o endereço do jogo agora cai numa página que mostra a cidade e o que dá pra fazer nela, com fotos tiradas do próprio jogo e o botão Jogar. De noite, com o aparelho no modo escuro, a praça da foto também está de noite.
+- Link de convite de sala continua indo direto pro jogo, e quem tem o ícone na tela do celular também.
+
 **Sala cheia dura a noite toda**
 - Uma sala com 32 pessoas gasta bem menos da cota diária do servidor, então dá pra jogar por mais horas antes de as salas pararem.
 - O trânsito que o teu amigo simula anda mais liso na tua tela.

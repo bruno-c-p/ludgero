@@ -1,0 +1,11 @@
+namespace site
+
+pub fn main() fails { std.sys.IoError, std.Malformed } {
+    provide { std.sys.Host } {
+        let folder = pages.game_folder()?
+        for f in pages.files(folder)? {
+            std.sys.write_text("$folder/${f.name}", f.text)?
+            std.sys.Stdio.eprintln("game/${f.name}: ${f.text.len()} bytes")
+        }
+    }
+}

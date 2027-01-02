@@ -1,0 +1,16 @@
+namespace pages
+
+pub struct File { pub name: str, pub text: str }
+
+pub fn game_folder() -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    for folder in ["../../game", "../game", "game"] { if std.sys.Fs.exists("$folder/blood/index.html")? { return folder.clone() } }
+    "../../game"
+}
+
+pub fn files(folder: str) -> Vec<File> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let written: Vec<File> = [File { name: "index.html", text: page(folder)? }, File { name: "site/icon.svg", text: ICON.clone() }]
+    let sums = ""
+    for f in written { sums.push("${std.enc.hex_str(std.crypto.sha256(std.bytes.of_str(f.text)))}  ${f.name}\n") }
+    written.push(File { name: "../blood/pages/sums.txt", text: sums })
+    written
+}

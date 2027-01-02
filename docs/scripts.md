@@ -159,6 +159,19 @@ Ludgero branding: menu font, icons and the wordmark in SVG. The font is variable
 python3 pipeline/marca/brand.py "Archivo[wdth,wght].ttf" game
 ```
 
+### `pipeline/site/shots.mjs`
+
+Takes the photos of the site inside the game, in Chromium, and writes them to `game/site` as WebP, 1600 and 800 pixels wide (one size for the two of the first screen), with `social.jpg` for link previews. Names after the command take only those scenes. Needs `pipeline/blood/compila.sh` to have run, and Playwright.
+
+- `--rooms=<port>`: the room server, which the `room` scene needs. Start it with `npm run dev` in `servidor`. The scene fills a local room with 31 simulated players.
+- `--out=<folder>`: writes somewhere else.
+- `--png`: also keeps each photo as it came, in PNG.
+
+```sh
+NODE_PATH=$(npm root -g) node pipeline/site/shots.mjs --rooms=8787
+cd blood/site && blood run
+```
+
 ## Proofs
 
 ### `provas/desenho/_occlusion_simd.mjs`

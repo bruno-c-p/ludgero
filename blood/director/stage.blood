@@ -1,0 +1,137 @@
+namespace director
+
+pub extern service Engine {
+    fn number(k: u32) -> f64 = "jogo_numero"
+    fn vehicle(i: u32, k: u32) -> f64 = "jogo_veiculo"
+    fn height(x: f32, z: f32) -> f32 = "jogo_altura"
+    fn go(x: f32, z: f32, yaw: f32, hour: f32) = "jogo_vai"
+    fn stand(x: f32, y: f32, z: f32) = "jogo_enfia"
+    fn weather(rain: f32, hour: f32) = "jogo_tempo"
+    fn camera(x: f32, y: f32, z: f32, yaw: f32, pitch: f32, fov: f32, roll: f32, hides_player: u32) = "jogo_film"
+    fn seed(n: u32) = "jogo_film_seed"
+    fn age(frame: f64, time: f32) = "jogo_idade"
+    fn key(k: u32, on: u32) = "jogo_tecla"
+    fn stick(x: f32, z: f32) = "jogo_anda"
+    fn turn(dx: f32, dy: f32) = "jogo_olha"
+    fn put_car(x: f32, z: f32, yaw: f32) = "jogo_poe"
+    fn enter() = "jogo_carro"
+    fn spawn(model: u32) -> u32 = "jogo_surge"
+    fn choose(code: u32) = "jogo_escolhe"
+    fn push_car(i: u32, speed: f32) = "jogo_empurra"
+    fn simulate(dt: f32) = "jogo_simula"
+    fn state(k: u32) = "jogo_estado"
+    fn body(shape: f32) = "jogo_forma"
+    fn room(on: u32, body: u32, seed: u32) = "jogo_sala"
+    fn shadows(side: u32, reach: u32) = "jogo_sombra"
+    fn forgive() = "jogo_perdoa"
+    fn clear_street() = "jogo_rua_vazia"
+}
+
+pub extern service Page {
+    fn say(message: [u8]) = "page_say"
+    fn write(text: [u8], x: f32, y: f32, size: f32, alpha: f32, style: u32) = "page_write"
+    fn shade(alpha: f32) = "page_shade"
+    fn music(style: u32, gain: f32) = "page_music"
+}
+
+pub const PLACE_READY: u32 = 0
+pub const X: u32 = 3
+pub const Z: u32 = 4
+pub const SPEED: u32 = 5
+pub const Y: u32 = 6
+pub const ON_FOOT: u32 = 7
+pub const PENDING: u32 = 8
+pub const VEHICLES: u32 = 14
+pub const HEADING: u32 = 32
+pub const TRAFFIC_READY: u32 = 165
+pub const WORK_VEHICLE: u32 = 186
+
+pub const TALK: u32 = 17
+pub const CAMERA: u32 = 16
+pub const LIGHTS: u32 = 8
+pub const HORN: u32 = 9
+pub const JUMP: u32 = 5
+pub const RUN: u32 = 4
+
+@derive(Copy)
+pub struct Spot { x: f32 = 0.0, y: f32 = 0.0, z: f32 = 0.0 }
+
+@derive(Copy)
+pub struct Eye { at: Spot, look: Spot, fov: f32 = 45.0, roll: f32 = 0.0 }
+
+pub fn mix(a: f32, b: f32, k: f32) -> f32 { a + (b - a) * k }
+
+pub fn Spot.toward(a: Spot, b: Spot, k: f32) -> Spot { Spot { x: mix(a.x, b.x, k), y: mix(a.y, b.y, k), z: mix(a.z, b.z, k) } }
+
+pub fn limit(v: f32, low: f32, high: f32) -> f32 { std.f32.min(high, std.f32.max(low, v)) }
+
+pub fn ease(k: f32) -> f32 {
+    let q = limit(k, 0.0, 1.0)
+    q * q * (3.0f32 - 2.0f32 * q)
+}
+
+pub fn wrapped(a: f32) -> f32 {
+    let q = a
+    while q > 3.14159265 { q -= 6.2831853 }
+    while q < -3.14159265 { q += 6.2831853 }
+    q
+}
+
+pub fn length(x: f32, z: f32) -> f32 { std.f32.sqrt(x * x + z * z) }
+
+pub fn above(x: f32, up: f32, z: f32) -> Spot needs { Engine } { Spot { x, y: Engine.height(x, z) + up, z } }
+
+pub fn Eye.film(e: Eye, hides_player: bool) needs { Engine } {
+    let (dx, dy, dz) = (e.look.x - e.at.x, e.look.y - e.at.y, e.look.z - e.at.z)
+    Engine.camera(e.at.x, e.at.y, e.at.z, std.f32.atan2(dx, dz), std.f32.atan2(dy, length(dx, dz)), e.fov, e.roll, if hides_player { 1 } else { 0 })
+}
+
+pub fn Eye.sees(e: Eye, p: Spot, width: f32, height: f32) -> Option<(f32, f32, f32)> {
+    let (dx, dy, dz) = (e.look.x - e.at.x, e.look.y - e.at.y, e.look.z - e.at.z)
+    let yaw = std.f32.atan2(dx, dz)
+    let pitch = std.f32.atan2(dy, length(dx, dz))
+    let (sy, cy) = std.f32.sin_cos(yaw)
+    let (sp, cp) = std.f32.sin_cos(pitch)
+    let (x, y, z) = (p.x - e.at.x, p.y - e.at.y, p.z - e.at.z)
+    let deep = x * sy * cp + y * sp + z * cy * cp
+    if deep < 0.5 { return .None }
+    let side = z * sy - x * cy
+    let up = y * cp - (x * sy + z * cy) * sp
+    let scale = height / 2.0 / std.f32.tan(e.fov * 0.0087266)
+    .Some((width / 2.0 + side / deep * scale, height / 2.0 - up / deep * scale, deep))
+}
+
+pub fn drive(route: [(f32, f32)], pace: f32, ahead: f32) needs { Engine } {
+    let (x, z) = (Engine.number(X).to_f32(), Engine.number(Z).to_f32())
+    let (speed, yaw) = (Engine.number(SPEED).to_f32(), Engine.number(HEADING).to_f32())
+    let (nearest, segment, along): (f32, u64, f32) = (1.0e9, 0, 0.0)
+    for i in 0..route.len() - 1 {
+        let (a, b) = (route[i], route[i + 1])
+        let (ux, uz) = (b.0 - a.0, b.1 - a.1)
+        let k = limit(((x - a.0) * ux + (z - a.1) * uz) / (ux * ux + uz * uz), 0.0, 1.0)
+        let d = length(x - a.0 - ux * k, z - a.1 - uz * k)
+        if d < nearest {
+            nearest = d
+            segment = i
+            along = k
+        }
+    }
+    let left = ahead + speed * 0.55
+    let goal = route[route.len() - 1]
+    let i = segment
+    let k = along
+    while i + 1 < route.len() {
+        let (a, b) = (route[i], route[i + 1])
+        let n = length(b.0 - a.0, b.1 - a.1)
+        if left <= n * (1.0f32 - k) {
+            let q = k + left / n
+            goal = (mix(a.0, b.0, q), mix(a.1, b.1, q))
+            break
+        }
+        left -= n * (1.0f32 - k)
+        k = 0.0
+        i += 1
+    }
+    let error = wrapped(std.f32.atan2(goal.0 - x, goal.1 - z) - yaw)
+    Engine.stick(limit(error * -2.4, -1.0, 1.0), limit((pace - speed) * 0.45, -0.9, 0.9))
+}

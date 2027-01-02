@@ -1,0 +1,122 @@
+namespace director
+
+pub const WIDTH: u32 = 1920
+pub const HEIGHT: u32 = 1080
+pub const FPS: u32 = 30
+pub const TICK: f32 = 0.016666668
+const FRAMES_A_BAR: f32 = 58.06452
+const PATIENCE: u32 = 12000
+const SETTLE: u32 = 12
+
+const DONE: u32 = 0
+const WAIT: u32 = 1
+const REHEARSE: u32 = 2
+const SHOOT: u32 = 3
+const CUT: u32 = 4
+
+@derive(Copy)
+pub struct Shot { scene: Scene, bars: f32, x: f32, z: f32, face: f32 = 0.0, hour: f32, rain: f32 = 0.0, warm: i32 = 150, hides: bool = true, music: f32 = 0.5, take: u32 = 0 }
+
+pub struct Director { shots: Vec<Shot>, draft: bool, at: u64, t: i32, cleared: bool, begun: bool, waited: u32, calm: u32, shot_frame: u32, eye: Eye, crew: Crew }
+
+fn frames_until(bars: f32) -> i32 { std.f32.floor(bars * FRAMES_A_BAR + 0.5).to_i32() }
+
+fn Director.length(d: Director) -> i32 {
+    let before: f32 = 0.0
+    for i in 0..d.at { before += d.shots[i].bars }
+    frames_until(before + d.shots[d.at].bars) - frames_until(before)
+}
+
+@export("film_open")
+pub fn open(only: i32, draft: u32) -> u64 needs { Engine } {
+    let all = storyboard()
+    let shots: Vec<Shot> = [all[i] for i in 0..all.len() if only < 0 || only.to_u64() == i]
+    Engine.state(1)
+    Engine.shadows(3072, 2)
+    match std.hot.try_box_new(move Director { shots, draft: draft != 0, at: 0, t: 0, cleared: false, begun: false, waited: 0, calm: 0, shot_frame: 0, eye: Eye { at: Spot {}, look: Spot {} }, crew: Crew {} }) {
+        .Ok(h) => h
+        .Err(_) => 0
+    }
+}
+
+@export("film_width")
+pub fn width(h: u64) -> u32 { std.hot.with_box_mut<Director, u32>(h) { d => if d.draft { WIDTH / 2 } else { WIDTH } } }
+
+@export("film_height")
+pub fn height(h: u64) -> u32 { std.hot.with_box_mut<Director, u32>(h) { d => if d.draft { HEIGHT / 2 } else { HEIGHT } } }
+
+@export("film_fps")
+pub fn fps() -> u32 { FPS }
+
+@export("film_length")
+pub fn total(h: u64) -> u32 {
+    std.hot.with_box_mut<Director, u32>(h) { d =>
+        let bars: f32 = 0.0
+        for s in d.shots { bars += s.bars }
+        frames_until(bars).to_u32()
+    }
+}
+
+@export("film_step")
+pub fn step(kind: u32) -> f32 { if kind == WAIT { -1.0 } else { TICK } }
+
+@export("film_next")
+pub fn next(h: u64, busy: u32) -> u32 needs { Engine, Page } { std.hot.with_box_mut<Director, u32>(h) { d => advance(mut d, busy != 0) } }
+
+@export("film_captions")
+pub fn captions(h: u64) needs { Engine, Page } {
+    std.hot.with_box_mut<Director, ()>(h) { d =>
+        let s = d.shots[d.at]
+        s.scene.captions(d.eye, d.t - 1, d.length())
+        Page.music(4, s.scene.music(d.t, d.length(), s.music))
+    }
+}
+
+fn advance(mut d: Director, busy: bool) -> u32 needs { Engine, Page } {
+    if d.begun && d.t >= d.length() {
+        d.shots[d.at].scene.wrap()
+        d.at += 1
+        d.cleared = false
+        d.begun = false
+    }
+    if d.at >= d.shots.len() { return DONE }
+    let s = d.shots[d.at]
+    if !d.cleared {
+        d.cleared = true
+        d.waited = 0
+        d.calm = 0
+        Engine.age(600.0, 40.0)
+        Engine.seed(4000 + s.scene.number() * 97 + s.take * 1009)
+        d.eye.film(s.hides)
+        return WAIT
+    }
+    if !d.begun {
+        d.calm = if busy { 0 } else { d.calm + 1 }
+        d.waited += 1
+        if d.calm < SETTLE && d.waited < PATIENCE { return WAIT }
+        d.begun = true
+        d.t = 0 - s.warm
+        d.waited = 0
+        d.calm = 0
+        d.crew = Crew {}
+        Engine.go(s.x, s.z, s.face, s.hour)
+        Engine.weather(s.rain, s.hour)
+        d.eye = s.scene.eye(mut d.crew, d.t, d.length())
+        d.eye.film(s.hides)
+        return WAIT
+    }
+    let waiting = busy || Engine.number(PLACE_READY) != 1.0 || Engine.number(TRAFFIC_READY) != 1.0 || Engine.number(PENDING) > 0.0
+    d.calm = if waiting { 0 } else { d.calm + 1 }
+    d.waited += 1
+    if d.calm < SETTLE && d.waited < PATIENCE { return WAIT }
+    d.waited = 0
+    if d.t == 0 - s.warm { Engine.age(600.0, 40.0) }
+    Engine.forgive()
+    s.scene.act(mut d.crew, d.t, d.length())
+    Engine.simulate(TICK)
+    d.eye = s.scene.eye(mut d.crew, d.t, d.length())
+    d.eye.film(s.hides)
+    d.t += 1
+    d.calm = SETTLE
+    if d.t <= 0 { REHEARSE } else if d.t == 1 { CUT } else { SHOOT }
+}

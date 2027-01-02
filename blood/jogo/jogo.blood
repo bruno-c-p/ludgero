@@ -84,6 +84,7 @@ pub struct Jogo {
     novidades: u32
     arrumando: u64, arrumou: u64, malhas_antes: u32
     hora: f32, tempo: f32, posou: f32, posou_eu: f32, foco: f32, foco_em: [f32; 3], quadro: u64, trouxe: u64, farol: bool, tranco: f32, pub orbita: Orbita, caido: f32, deita: f32, olho: f32
+    pub film: Film
     ceu_visto: f32, chuva_vista: f32, ceu_passo: u64
     tempo_: Tempo, efeitos: Efeitos, carta: Carta
     pol: Policia, sala: Sala, av: u64, atl: Atleta, emen: Emenda, atras: f32, quer_andar: bool, drone: Drone, bateu_crime: f32
@@ -111,7 +112,7 @@ pub fn novo() -> u64 needs { placa.Gl, placa.Pagina } {
          fase: 0, abertos: 0, escala: 1.0, pronto: false, sem_longe: false, sem_perto: false, sem_guarda: false, aquece: 6,
         chegadas: [], vindo: Chegada {}, baixados: 0, obra: [], cap_jobs: CapJobs {}, pedidos: 0, chao_pedido: 0, ruas3d: [], north: North.empty(), fundo: Peca.vazia(), fundo_fora: 0, longe: Peca.vazia(), folhas: Folhas.nova(DA_CIDADE), montes: 0, gomos: [], malha_rodas: 0, onde_rodas: [[0u32; 2]; 6], malha_asas: 0, malha_barra: (0, 0), treino: Treino {}, forma: 0.0, onde_asas: [[0u32; 2]; 5], oficina: false, ofi_vao: [0.0f32; 4], ofi_quer: [0.0f32; 4], ofi_gira: 1.0, ofi_dist: 0.0, capim: Capim.novo(), beira: Beira.nova(), pombos: Pombos.novos(), vacas: Vacas.novas(), soltos: Soltos.novos(), turnos: Turnos.novo(), det: Detalhe.novo(), tons: Tons.novos(), noite: Noite.nova(), piso: Piso.novo(),
         e: Entrada { teclas: Vec.filled(TECLAS, false) }, quedas: Quedas.novas(), eu: Pessoa { x: 41.2, z: -27.8, yaw: -0.84 }, carros: [], mots: [], meu: 0, fixos: [], fixos_lata: [], pedacos: Destrocos.novos(), dirige: .None, carona: .None, esp: Espelhos.nenhum(), embarque: Embarque {}, em_cima: EmCima {}, sobe: 1.0, descendo: false, lugar: 0, garupa: Piloto {}, caronas: [], vida: Vida.nova(), town: Town.new(), accidents: Accidents.none(), planos: [0.0f32; 24], sinal: 0.0, perto: [],
-        cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, oculto: Oculto.novo(), novidades: 0, arrumando: 0, arrumou: 0, malhas_antes: 0, relevo: Relevo.vazio(), hora: 19.05, tempo: 0.0, posou: 0.0, posou_eu: 0.0, foco: 0.0, foco_em: [0.0f32; 3], quadro: 0, trouxe: 0, farol: false, tranco: 0.0, orbita: Orbita {}, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, ceu_passo: 0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], mapinha: [0.0f32; 4], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
+        film: Film {}, cam: [41.0, 60.0, 48.0], fov: 62.0, dist: 5.0, oculto: Oculto.novo(), novidades: 0, arrumando: 0, arrumou: 0, malhas_antes: 0, relevo: Relevo.vazio(), hora: 19.05, tempo: 0.0, posou: 0.0, posou_eu: 0.0, foco: 0.0, foco_em: [0.0f32; 3], quadro: 0, trouxe: 0, farol: false, tranco: 0.0, orbita: Orbita {}, caido: 0.0, deita: 0.0, olho: 1.5, ceu_visto: 999.0, chuva_vista: 0.0, ceu_passo: 0, tempo_: Tempo {}, efeitos: Efeitos.novo(), carta: Carta.nova(), ecos: [], relato: [], mapinha: [0.0f32; 4], destino: [0.0f32; 2], tem_destino: false, caminho: [], refaz: 0.0, mandar: false, passada: 0.0, sino: 99, numero_carro: 0,
         lamp_x: 1.0e9, lamp_z: 0.0, ent: Entrega.nova(), work: Work {}, character: CharacterView.new(), tabela: Vec.filled(264, 0.0), sombras: Vec.filled(3, [0.0f32; 16]), guardadas: Vec.filled(3, Guardada {}), sombreando: Sombreando {}, chao_n: [], chao_buf: placa.Gl.buffer(),
         chamadas: 0, tris: 0, pontos: pontos_da_cidade(), balcao: Balcao {}, grana: 200, porre: Porre {},
     }
@@ -872,6 +873,8 @@ pub fn envelhece(h: u64, quadro: f64, tempo: f32) {
         j.tempo = tempo
         j.posou = tempo
         j.posou_eu = tempo
+        j.trouxe = 0
+        j.arrumou = j.quadro
     }
 }
 
@@ -2064,7 +2067,8 @@ priv fn assemble(mut j: Jogo) -> bool needs { placa.Gl, placa.Pagina } {
 
 priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa.Pagina } {
     let dt = limita(dt0, 0.0005, 0.1)
-    j.quadro += 1
+    let waits = j.film.on && dt0 < 0.0 && j.aquece == 0
+    if !waits { j.quadro += 1 }
     if j.fase != 3 {
         if !j.can_assemble() { recebe(mut j, 200.0) }
         diz_quanto(mut j)
@@ -2083,7 +2087,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         return
     }
     j.largura = w.to_f32() / std.f32.max(1.0, h.to_f32())
-    let agora = placa.Pagina.data()
+    let agora = if j.film.on { j.film_date() } else { placa.Pagina.data() }
     j.sinal = (agora - std.f64.floor(agora / 46.0) * 46.0).to_f32()
     let moves = j.pronto || j.ja_abriu && j.sala.on
     if dt0 >= 0.0 && moves && !j.character_freezes_world() { j.vida.relogio -= dt }
@@ -2114,7 +2118,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     j.stalled = if outran { j.stalled + dt } else { 0.0 }
     if dt0 >= 0.0 && (j.estado != PARADO_ || j.sala.on) && (arrived || !j.pronto) && moves { mexe(mut j, dt) } else if j.estado == PARADO_ && j.pronto { j.guia_ate(dt) }
     let (x, z) = j.foco()
-    if j.pronto {
+    if j.pronto && !waits {
         traz_chao(mut j)
         j.bosque.troncos(mut j.cid.paredes, SQUARES_A_FRAME)
         j.cid.raise_far_walls(BOXES_A_FRAME)
@@ -2123,11 +2127,11 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         ask_near(mut j)
         sharpen_near(mut j)
     }
-    if j.quadro % 12 == 0 || j.embarque.tem || j.dirige != .None {
+    if !waits && (j.quadro % 12 == 0 || j.embarque.tem || j.dirige != .None) {
         let k = j.proximo_painel()
         if k != NAO { j.traz_painel(k) }
     }
-    if j.quadro % 12 == 0 {
+    if !waits && j.quadro % 12 == 0 {
         if j.pronto { j.detalha_veiculos() }
         j.models_for_accidents()
         j.models_for_work()
@@ -2140,8 +2144,9 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
         let capa = j.estado == NA_CAPA
         j.keeps_pavement()
         if capa || !j.vai_pintar() {
-            j.trouxe += 1
+            if !waits { j.trouxe += 1 }
             recebe(mut j, if capa { 11.0 } else if j.dobra.ligada { 4.0 } else { 3.0 })
+            if waits { return }
             if capa || placa.Pagina.agora() - t0 < 1.5 || j.trouxe % 6 < 2 { if j.trouxe % 2 == 0 { j.det.traz(mut j.folhas, j.m, x, z, 1) } else { j.piso.traz(x, z, 1) } }
             if j.trouxe % 3 == 0 && placa.Pagina.agora() - t0 < 2.0 && !calca(mut j, ALCANCE_RUA) && !j.raise_houses(x, z, 9000.0) { j.bosque.semeia(j.m, x, z) }
         }
@@ -2178,13 +2183,14 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
             if j.aquece == 0 { placa.Pagina.texto(0, "") }
         } else { placa.Pagina.texto(0, "Montando as ruas") }
     }
-    if !j.pronto { return }
+    if !j.pronto || waits { return }
     if hip(x - j.lamp_x - 128.0, z - j.lamp_z - 128.0) > 28.0 { acende(mut j, x, z) }
     let lw = std.num.max(2, (w.to_f32() * j.escala + 0.5).to_i32())
     let lh = std.num.max(2, (h.to_f32() * j.escala + 0.5).to_i32())
     if j.p.rapido { j.p.tamanho(lw, lh) }
     if j.p.rapido && j.peso <= 2.5 && j.p.longe.len() == 0 { j.p.longe.push(de_noite_na_vez(T_LONGE, LATER)) }
     j.vira_turno(Ceu.as(j.hora, j.tempo_.chuva).noite > 0.02)
+    let kept = j.starts_filming()
     if j.character.open { j.draw_character(dt, lw, lh, w, h) } else { desenha(mut j, lw, lh, w, h) }
     if j.aquece > 0 {
         j.aquece -= 1
@@ -2193,6 +2199,7 @@ priv fn um_quadro(mut j: Jogo, dt0: f32, w: i32, h: i32) needs { placa.Gl, placa
     painel(mut j)
     j.traca_carta(x, z)
     j.relata()
+    j.stops_filming(move kept)
     j.despacha()
     if j.mandar {
         j.mandar = false

@@ -1,0 +1,12 @@
+namespace video
+
+test "the fast transform gives the lines of the formula in the standard" {
+    let t = Lapped.new()
+    let block: Vec<f64> = [std.f64.sin(i.to_f64() * 0.37) * 900.0 + std.f64.cos(i.to_f64() * 0.011) * 300.0 for i in 0..2048u64]
+    let fast = t.transform(block)
+    for k in [0u64, 1, 2, 7, 120, 511, 512, 777, 1022, 1023] {
+        let sum: f64 = 0.0
+        for n in 0..2048u64 { sum += block[n] * t.window[n] * std.f64.cos(2.0 * 3.141592653589793 / 2048.0 * (n.to_f64() + 512.5) * (k.to_f64() + 0.5)) }
+        assert std.f64.abs(sum * 2.0 - fast[k]) < 0.001
+    }
+}

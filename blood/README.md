@@ -94,8 +94,24 @@ Opt-in and experimental. Without the parameter, the page loads none of this code
 | `jogo/tons.blood`, `parede.blood` | walls, roofs, glass and shop windows with the game's shader, recorded by `pipeline/blood/wall.mjs` |
 | `jogo/detalhe.blood` | downtown, square, street furniture and wires, recorded by `pipeline/blood/detail.mjs` |
 | `jogo/lugares.blood` | places recorded by `pipeline/blood/places.mjs` |
+| `jogo/film.blood` | lends the camera to the director of the launch video for one drawing and gives it back |
 
 `jogo/praca_planta.blood` copies the measurements in `pipeline/gerador/js/square_plan.js`: if the square changes there, it changes here too.
+
+## The launch video
+
+```sh
+pipeline/blood/film.sh /tmp/ludgero.mp4   # builds everything, then waits for the browser
+```
+
+Then open the address it prints in Chrome and leave that tab in front until the command ends. It writes one MP4 and nothing else: no frame goes to disk. `--quality N` trades size for picture (10 to 40, lower is better, 23 if left out) and `--port N` changes the port from 8790.
+
+- `blood/director` is the script: the shots, the cameras, the captions and what each car and person does. It is a WebAssembly file of its own, and only the program below serves it.
+- `game/blood/film.js` loads only with `?film` on this computer. It runs the game one thirtieth of a second per picture, sends each finished picture to the program and waits for the answer, so a slow machine takes longer and films the same thing.
+- Two runs film the same world on any load: every person, car and camera is in the same place in every picture. The drawing itself still differs by a shade in a few pixels, so the checksums of two runs do not match. A frame that waits for a file draws nothing and counts nothing, files reach the engine in a fixed order, and each shot starts from an empty street with its own seed. `take`, in `storyboard()`, gives a shot other traffic. The sound differs a little between runs, because its noise comes from a worker with its own random numbers.
+- `blood/video` is the program. It serves `game/`, receives pictures and sound, and writes H.264 and AAC in an MP4, all in Blood.
+
+`&shot=N` in the address films one shot, counted from 0, and `&draft` films at half the size. `blood test video` writes a small film, reads it back and compares the pictures.
 
 ## Building
 

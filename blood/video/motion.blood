@@ -1,0 +1,142 @@
+namespace video
+
+@derive(Copy, Eq)
+pub struct Motion { x: i32 = 0, y: i32 = 0 }
+
+pub const STILL: Motion = Motion { x: 0, y: 0 }
+
+@derive(Copy)
+pub struct Neighbour { inside: bool = false, inter: bool = false, motion: Motion = Motion {} }
+
+fn median(a: i32, b: i32, c: i32) -> i32 { std.num.max(std.num.min(a, b), std.num.min(std.num.max(a, b), c)) }
+
+pub fn predicted(left: Neighbour, up: Neighbour, corner: Neighbour) -> Motion {
+    if left.inside && !up.inside && !corner.inside { return left.motion }
+    let n = [q for q in [left, up, corner] if q.inter]
+    if n.len() == 1 { return n[0].motion }
+    Motion { x: median(left.motion.x, up.motion.x, corner.motion.x), y: median(left.motion.y, up.motion.y, corner.motion.y) }
+}
+
+pub fn skipped(left: Neighbour, up: Neighbour, corner: Neighbour) -> Motion {
+    if !left.inside || !up.inside || left.inter && left.motion == STILL || up.inter && up.motion == STILL { return STILL }
+    predicted(left, up, corner)
+}
+
+const FIRST: [u8; 16] = [0, 1, 1, 1, 0, 1, 1, 1, 2, 3, 3, 3, 0, 1, 1, 1]
+const SECOND: [u8; 16] = [0, 0, 1, 0, 2, 2, 3, 2, 2, 2, 3, 2, 2, 2, 3, 2]
+
+pub fn Reference.half(r: Reference, k: u8) -> [u8] {
+    match k {
+        0 => r.full.y.data.view_of()
+        1 => r.across.data.view_of()
+        2 => r.down.data.view_of()
+        _ => r.middle.data.view_of()
+    }
+}
+
+fn average(a: simd<u8, 16>, b: simd<u8, 16>) -> simd<u8, 16> { (a | b) - (((a ^ b) >> 1) & std.simd.u8x16.splat(127)) }
+
+pub fn Reference.predict_luma(r: Reference, x: u64, y: u64, m: Motion, mut out: [u8; 256]) {
+    let stride = r.full.y.stride
+    let at = r.full.y.at_signed(x.to_i32() + (m.x >> 2), y.to_i32() + (m.y >> 2))
+    let k = ((m.y & 3) * 4 + (m.x & 3)).to_u64()
+    let a = r.half(FIRST[k])
+    let p = at + (if m.y & 3 == 3 { stride } else { 0u64 })
+    if k & 5 == 0 {
+        for j in 0..16u64 { std.simd.u8x16.store_slice(std.simd.u8x16.load_slice(a, p + j * stride), mut out, j * 16) }
+        return
+    }
+    let b = r.half(SECOND[k])
+    let q = at + (if m.x & 3 == 3 { 1u64 } else { 0u64 })
+    for j in 0..16u64 { std.simd.u8x16.store_slice(average(std.simd.u8x16.load_slice(a, p + j * stride), std.simd.u8x16.load_slice(b, q + j * stride)), mut out, j * 16) }
+}
+
+@overflow(wrap)
+pub fn Plane.predict_chroma(p: Plane, x: u64, y: u64, m: Motion, mut out: [u8; 64]) {
+    let at = p.at_signed(x.to_i32() + (m.x >> 3), y.to_i32() + (m.y >> 3))
+    let (dx, dy) = ((m.x & 7).to_u32(), (m.y & 7).to_u32())
+    let s = p.data.view_of()
+    let (a, b, c, d) = ((8 - dx) * (8 - dy), dx * (8 - dy), (8 - dx) * dy, dx * dy)
+    for j in 0..8u64 {
+        let u = s[at + j * p.stride..at + j * p.stride + 9]
+        let l = s[at + (j + 1) * p.stride..at + (j + 1) * p.stride + 9]
+        for i in 0..8u64 { out[j * 8 + i] = ((u[i].to_u32() * a + u[i + 1].to_u32() * b + l[i].to_u32() * c + l[i + 1].to_u32() * d + 32) >> 6).to_u8() }
+    }
+}
+
+@overflow(wrap)
+pub fn difference(a: [u8], ap: u64, stride: u64, b: [u8], bp: u64, other: u64) -> u32 {
+    let acc = std.simd.u32x4.splat(0)
+    let one = std.simd.u8x16.splat(1)
+    for j in 0..16u64 {
+        let p = std.simd.u8x16.load_slice(a, ap + j * stride)
+        let q = std.simd.u8x16.load_slice(b, bp + j * other)
+        acc = std.simd.u8x16.udot(acc, std.simd.u8x16.max(p, q) - std.simd.u8x16.min(p, q), one)
+    }
+    std.simd.u32x4.reduce_add(acc)
+}
+
+fn code_size(v: i32) -> u32 { bit_length(signed_code(v) + 1) * 2 - 1 }
+
+pub struct Search { x: u64, y: u64, width: u64, height: u64, about: Motion, lambda: u32 }
+
+pub fn Search.price(s: Search, m: Motion) -> u32 { (code_size(m.x - s.about.x) + code_size(m.y - s.about.y)) * s.lambda }
+
+const REACH: i32 = 20
+
+fn Search.confined(s: Search, m: Motion) -> Motion {
+    let (x, y, w, h) = (s.x.to_i32(), s.y.to_i32(), s.width.to_i32(), s.height.to_i32())
+    Motion { x: std.num.clamp(m.x, (0 - REACH - x) * 4, (w - 16 + REACH - x) * 4), y: std.num.clamp(m.y, (0 - REACH - y) * 4, (h - 16 + REACH - y) * 4) }
+}
+
+fn Search.whole(s: Search, source: Plane, r: Reference, m: Motion) -> u32 {
+    difference(source.data, source.at(s.x, s.y), source.stride, r.full.y.data, r.full.y.at_signed(s.x.to_i32() + (m.x >> 2), s.y.to_i32() + (m.y >> 2)), r.full.y.stride) + s.price(m)
+}
+
+fn Search.fine(s: Search, source: Plane, r: Reference, m: Motion) -> u32 {
+    let block: [u8; 256] = [0u8; 256]
+    r.predict_luma(s.x, s.y, m, mut block)
+    difference(source.data, source.at(s.x, s.y), source.stride, block, 0, 16) + s.price(m)
+}
+
+const AROUND: [(i32, i32); 8] = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)]
+
+pub fn Search.best(s: Search, source: Plane, r: Reference, starts: [Motion]) -> (Motion, u32) {
+    let best = STILL
+    let cost = s.whole(source, r, best)
+    for m in starts {
+        let q = s.confined(Motion { x: (m.x + 2) >> 2 << 2, y: (m.y + 2) >> 2 << 2 })
+        if q == best { continue }
+        let c = s.whole(source, r, q)
+        if c < cost {
+            best = q
+            cost = c
+        }
+    }
+    for step in [16i32, 8, 4, 2, 1] {
+        for _ in 0..12u64 {
+            let centre = best
+            for (dx, dy) in AROUND {
+                let q = s.confined(Motion { x: centre.x + dx * step * 4, y: centre.y + dy * step * 4 })
+                let c = s.whole(source, r, q)
+                if c < cost {
+                    best = q
+                    cost = c
+                }
+            }
+            if best == centre { break }
+        }
+    }
+    for step in [2i32, 1] {
+        let centre = best
+        for (dx, dy) in AROUND {
+            let q = s.confined(Motion { x: centre.x + dx * step, y: centre.y + dy * step })
+            let c = s.fine(source, r, q)
+            if c < cost {
+                best = q
+                cost = c
+            }
+        }
+    }
+    (best, cost)
+}

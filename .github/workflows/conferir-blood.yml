@@ -32,6 +32,8 @@ jobs:
         run: blood test jogo/quadro.blood --engine vm -k 'Relevo.altura'
       - working-directory: blood
         run: blood test jogo/cidade.blood --engine vm -k 'sorting the boxes'
+      - working-directory: blood
+        run: blood test video
       - run: pipeline/blood/compila.sh
       - uses: actions/upload-artifact@v7
         with: { name: jogo-wasm, path: "game/blood/jogo.wasm\npipeline/blood/built.json", if-no-files-found: error, retention-days: 7 }

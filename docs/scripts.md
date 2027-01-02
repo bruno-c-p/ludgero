@@ -120,6 +120,14 @@ node pipeline/blood/built.mjs --key   # prints the hash of what jogo.wasm is bui
 node pipeline/blood/built.mjs --record <key>   # records that jogo.wasm was built from the code with that hash
 ```
 
+### `pipeline/blood/film.sh`
+
+Films the launch video. Builds the game, the director and the encoder, then prints an address to open in Chrome. How it works is in [blood/README.md](../blood/README.md#the-launch-video).
+
+```sh
+pipeline/blood/film.sh OUT.mp4 [--quality 10..40] [--port N]   # a lower quality number is a better picture and a larger file
+```
+
 ### `pipeline/blood/game_at.mjs`
 
 The game of any commit as the site publishes it, in a folder kept between runs. Compiles when the commit does not carry jogo.wasm.

@@ -2,6 +2,9 @@
 
 ## Próxima versão
 
+**Vídeo do Ludgero**
+- O jogo agora filma o próprio vídeo de lançamento: a cidade, os serviços, a chuva e a sala cheia, tudo gravado dentro do jogo de verdade. Pra quem joga, nada muda.
+
 **O jogo não para mais por causa das luzes dos postes**
 - Num celular Android o jogo parou no meio da partida com "O jogo parou por um defeito". A câmera ficou um instante sem posição, e o mapa das luzes dos postes fez uma conta impossível com ela. Agora o mapa espera a câmera voltar e o jogo segue.
 

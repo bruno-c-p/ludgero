@@ -1,0 +1,125 @@
+namespace video
+
+const SLICES: u64 = 8
+
+pub const KEY_EVERY: u64 = 60
+
+@derive(Copy)
+pub struct Shape { width: u32, height: u32, fps: u32, qp: u32 }
+
+pub struct Sample { data: Vec<u8>, key: bool }
+
+pub struct Encoder { shape: Shape, source: Picture, reference: Reference, motions: Vec<Motion>, count: u64, since_key: u64, keys: u32 }
+
+pub fn Encoder.new(s: Shape) -> Encoder {
+    let (w, h) = (s.width.to_u64(), s.height.to_u64())
+    Encoder { shape: s, source: Picture.new(w, h), reference: Reference.new(w, h), motions: Vec.filled((w + 15) / 16 * ((h + 15) / 16), STILL), count: 0, since_key: 0, keys: 0 }
+}
+
+fn length_prefixed(mut out: Vec<u8>, nal: Vec<u8>) {
+    let n = nal.len().to_u32()
+    for shift in [24u32, 16, 8, 0] { out.push(((n >> shift) & 255).to_u8()) }
+    std.Vec.append_copy(mut out, nal)
+}
+
+pub fn Encoder.encode(mut e: Encoder, rgba: [u8], cut: bool) -> Sample needs { std.tasks.Tasks } {
+    let key = cut || e.count == 0 || e.since_key >= KEY_EVERY
+    if key { e.since_key = 0 }
+    e.source.load_rgba(rgba, e.shape.width.to_u64(), e.shape.height.to_u64())
+    let across = e.source.y.width / 16
+    let rows = e.source.y.height / 16
+    let slices = std.num.min(SLICES, rows)
+    let frame = e.since_key.to_u32()
+    let qp = if key { e.shape.qp - 2 } else { e.shape.qp }
+    let jobs: Vec<SliceJob> = [SliceJob { first: rows * i / slices, rows: rows * (i + 1) / slices - rows * i / slices, key, qp, frame, key_id: e.keys } for i in 0..slices]
+    let results = std.tasks.par_map(jobs) { j => encode_slice(e.source, e.reference, e.motions, j) }
+    let data: Vec<u8> = []
+    for i in 0..slices {
+        length_prefixed(mut data, results[i].nal)
+        let first = jobs[i].first
+        for k in 0..results[i].macros.len() { e.motions[first * across + k] = results[i].macros[k].motion }
+        e.reference.full.y.lay(results[i].strip.y, first * 16)
+        e.reference.full.u.lay(results[i].strip.u, first * 8)
+        e.reference.full.v.lay(results[i].strip.v, first * 8)
+    }
+    e.reference.finish()
+    e.count += 1
+    e.since_key += 1
+    if key { e.keys += 1 }
+    Sample { data, key }
+}
+
+pub fn sequence_header(s: Shape) -> Vec<u8> {
+    let w = BitWriter {}
+    w.put(66, 8)
+    w.put(0xC0, 8)
+    w.put(level_of(s), 8)
+    w.unsigned(0)
+    w.unsigned(4)
+    w.unsigned(2)
+    w.unsigned(1)
+    w.flag(false)
+    let (across, down) = ((s.width + 15) / 16, (s.height + 15) / 16)
+    w.unsigned(across - 1)
+    w.unsigned(down - 1)
+    w.flag(true)
+    w.flag(true)
+    let (right, below) = (across * 16 - s.width, down * 16 - s.height)
+    w.flag(right + below > 0)
+    if right + below > 0 {
+        w.unsigned(0)
+        w.unsigned(right / 2)
+        w.unsigned(0)
+        w.unsigned(below / 2)
+    }
+    w.flag(true)
+    w.flag(true)
+    w.put(1, 8)
+    w.flag(false)
+    w.flag(true)
+    w.put(5, 3)
+    w.flag(false)
+    w.flag(true)
+    for _ in 0..3u64 { w.put(1, 8) }
+    w.flag(false)
+    w.flag(true)
+    w.put(1, 32)
+    w.put(s.fps * 2, 32)
+    w.flag(true)
+    w.flag(false)
+    w.flag(false)
+    w.flag(false)
+    w.flag(true)
+    w.flag(true)
+    w.unsigned(0)
+    w.unsigned(0)
+    w.unsigned(16)
+    w.unsigned(16)
+    w.unsigned(0)
+    w.unsigned(1)
+    w.stop()
+    nal_unit(0x67, w.bytes)
+}
+
+pub fn level_of(s: Shape) -> u32 { if s.width.to_u64() * s.height.to_u64() * s.fps.to_u64() > 1280 * 720 * 30 { 41 } else { 31 } }
+
+pub fn picture_header() -> Vec<u8> {
+    let w = BitWriter {}
+    w.unsigned(0)
+    w.unsigned(0)
+    w.flag(false)
+    w.flag(false)
+    w.unsigned(0)
+    w.unsigned(0)
+    w.unsigned(0)
+    w.flag(false)
+    w.put(0, 2)
+    w.signed(0)
+    w.signed(0)
+    w.signed(0)
+    w.flag(true)
+    w.flag(false)
+    w.flag(false)
+    w.stop()
+    nal_unit(0x68, w.bytes)
+}

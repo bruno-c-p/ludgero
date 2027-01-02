@@ -1,6 +1,7 @@
 interface Window {
   READY?: boolean;
   PARADO?: number;
+  FILM?: string[]; FILMED?: string;
   VIVA: number;
   PLACA: () => string;
   RENDEU: () => string;

@@ -1,0 +1,159 @@
+namespace video
+
+pub const LUMA_PAD: u64 = 48
+pub const CHROMA_PAD: u64 = 24
+
+pub struct Plane { width: u64, height: u64, pad: u64, stride: u64, data: Vec<u8> }
+
+pub fn Plane.new(width: u64, height: u64, pad: u64) -> Plane {
+    let stride = width + pad * 2
+    Plane { width, height, pad, stride, data: Vec.filled(stride * (height + pad * 2), 0u8) }
+}
+
+pub fn Plane.at(p: Plane, x: u64, y: u64) -> u64 { (y + p.pad) * p.stride + p.pad + x }
+
+pub fn Plane.at_signed(p: Plane, x: i32, y: i32) -> u64 { ((y + p.pad.to_i32()).to_u64()) * p.stride + (x + p.pad.to_i32()).to_u64() }
+
+pub struct Picture { y: Plane, u: Plane, v: Plane }
+
+pub fn Picture.new(width: u64, height: u64) -> Picture {
+    let w = (width + 15) / 16 * 16
+    let h = (height + 15) / 16 * 16
+    Picture { y: Plane.new(w, h, LUMA_PAD), u: Plane.new(w / 2, h / 2, CHROMA_PAD), v: Plane.new(w / 2, h / 2, CHROMA_PAD) }
+}
+
+fn copy_row(mut to: [u8], at: u64, from: [u8]) { for i in 0..from.len() { to[at + i] = from[i] } }
+
+fn fill(mut to: [u8], from: u64, until: u64, v: u8) { for i in from..until { to[i] = v } }
+
+@overflow(wrap)
+fn luma_row(rgba: [u8], mut out: [u8], width: u64) {
+    for x in 0..width {
+        let p = x * 4
+        out[x] = ((rgba[p].to_u32() * 2992 + rgba[p + 1].to_u32() * 10063 + rgba[p + 2].to_u32() * 1016 + 270336) >> 14).to_u8()
+    }
+}
+
+@overflow(wrap)
+fn chroma_row(a: [u8], b: [u8], mut out: [u8], width: u64, blue: bool) {
+    let (kr, kg, kb): (i32, i32, i32) = if blue { (-1649, -5547, 7196) } else { (7196, -6536, -660) }
+    for x in 0..width {
+        let p = x * 8
+        let r = a[p].to_i32() + a[p + 4].to_i32() + b[p].to_i32() + b[p + 4].to_i32()
+        let g = a[p + 1].to_i32() + a[p + 5].to_i32() + b[p + 1].to_i32() + b[p + 5].to_i32()
+        let l = a[p + 2].to_i32() + a[p + 6].to_i32() + b[p + 2].to_i32() + b[p + 6].to_i32()
+        out[x] = byte_of((r * kr + g * kg + l * kb + 8421376) >> 16)
+    }
+}
+
+pub fn Picture.load_rgba(mut p: Picture, rgba: [u8], width: u64, height: u64) needs { std.tasks.Tasks } {
+    let (stride, pad, full) = (p.y.stride, p.y.pad, p.y.width)
+    std.tasks.par_for_chunks_mut(mut p.y.data, stride) { row, mut line =>
+        if row >= pad && row < pad + (height + 15) / 16 * 16 {
+            let y = std.num.min(row - pad, height - 1)
+            luma_row(rgba[y * width * 4..(y + 1) * width * 4], mut line[pad..pad + width], width)
+            fill(mut line, pad + width, pad + full, line[pad + width - 1])
+        }
+    }
+    load_chroma(mut p.u, rgba, width, height, true)
+    load_chroma(mut p.v, rgba, width, height, false)
+}
+
+fn load_chroma(mut p: Plane, rgba: [u8], width: u64, height: u64, blue: bool) needs { std.tasks.Tasks } {
+    let half = width / 2
+    let (stride, pad, full) = (p.stride, p.pad, p.width)
+    std.tasks.par_for_chunks_mut(mut p.data, stride) { row, mut line =>
+        if row >= pad && row < pad + (height + 15) / 16 * 8 {
+            let y = std.num.min(row - pad, height / 2 - 1) * 2
+            chroma_row(rgba[y * width * 4..(y + 1) * width * 4], rgba[(y + 1) * width * 4..(y + 2) * width * 4], mut line[pad..pad + half], half, blue)
+            fill(mut line, pad + half, pad + full, line[pad + half - 1])
+        }
+    }
+}
+
+pub fn Plane.pad_edges(mut p: Plane) {
+    for y in 0..p.height {
+        let at = p.at(0, y)
+        let (left, right) = (p.data[at], p.data[at + p.width - 1])
+        fill(mut p.data, at - p.pad, at, left)
+        fill(mut p.data, at + p.width, at + p.width + p.pad, right)
+    }
+    let first = p.data.slice(p.pad * p.stride, (p.pad + 1) * p.stride)
+    let last = p.data.slice((p.pad + p.height - 1) * p.stride, (p.pad + p.height) * p.stride)
+    for y in 0..p.pad {
+        copy_row(mut p.data, y * p.stride, first)
+        copy_row(mut p.data, (p.pad + p.height + y) * p.stride, last)
+    }
+}
+
+pub struct Reference { full: Picture, across: Plane, down: Plane, middle: Plane }
+
+pub fn Reference.new(width: u64, height: u64) -> Reference {
+    let full = Picture.new(width, height)
+    let (w, h) = (full.y.width, full.y.height)
+    Reference { full, across: Plane.new(w, h, LUMA_PAD), down: Plane.new(w, h, LUMA_PAD), middle: Plane.new(w, h, LUMA_PAD) }
+}
+
+@overflow(wrap)
+fn six(a: simd<i16, 16>, b: simd<i16, 16>, c: simd<i16, 16>, d: simd<i16, 16>, e: simd<i16, 16>, f: simd<i16, 16>) -> simd<i16, 16> {
+    a + f - (b + e) * std.simd.i16x16.splat(5) + (c + d) * std.simd.i16x16.splat(20)
+}
+
+fn wide(s: [u8], at: u64) -> simd<i16, 16> { std.simd.i16x16.widen_u8(std.simd.u8x16.load_slice(s, at)) }
+
+@overflow(wrap)
+fn store_rounded(v: simd<i16, 16>, mut out: [u8], at: u64) {
+    let zero = std.simd.i16x16.splat(0)
+    let r = std.simd.i16x16.min(std.simd.i16x16.max((v + std.simd.i16x16.splat(16)) >> 5, zero), std.simd.i16x16.splat(255))
+    let a = std.simd.i16x16.to_array(r)
+    let b: [u8; 16] = [0u8; 16]
+    for i in 0..16u64 { b[i] = a[i].to_u8() }
+    std.simd.u8x16.store_slice(std.simd.u8x16.from_array(b), mut out, at)
+}
+
+@overflow(wrap)
+fn across_row(s: [u8], row: u64, stride: u64, mut out: [u8]) {
+    let x: u64 = 16
+    while x + 32 <= stride {
+        let p = row * stride + x
+        store_rounded(six(wide(s, p - 2), wide(s, p - 1), wide(s, p), wide(s, p + 1), wide(s, p + 2), wide(s, p + 3)), mut out, x)
+        x += 16
+    }
+}
+
+@overflow(wrap)
+fn down_row(s: [u8], row: u64, stride: u64, mut out: [u8]) {
+    let x: u64 = 0
+    while x + 16 <= stride {
+        let p = row * stride + x
+        store_rounded(six(wide(s, p - stride * 2), wide(s, p - stride), wide(s, p), wide(s, p + stride), wide(s, p + stride * 2), wide(s, p + stride * 3)), mut out, x)
+        x += 16
+    }
+}
+
+@overflow(wrap)
+fn middle_row(s: [u8], row: u64, stride: u64, mut out: [u8]) {
+    let t: Vec<i32> = Vec.with_capacity(stride)
+    for x in 0..stride {
+        let p = row * stride + x
+        t.push(s[p - stride * 2].to_i32() + s[p + stride * 3].to_i32() - (s[p - stride].to_i32() + s[p + stride * 2].to_i32()) * 5 + (s[p].to_i32() + s[p + stride].to_i32()) * 20)
+    }
+    let v = t.view_of()
+    for x in 16..stride - 16 { out[x] = byte_of((v[x - 2] + v[x + 3] - (v[x - 1] + v[x + 2]) * 5 + (v[x] + v[x + 1]) * 20 + 512) >> 10) }
+}
+
+pub fn Reference.finish(mut r: Reference) needs { std.tasks.Tasks } {
+    r.full.y.pad_edges()
+    r.full.u.pad_edges()
+    r.full.v.pad_edges()
+    let (stride, rows) = (r.full.y.stride, r.full.y.height + LUMA_PAD * 2)
+    let s = r.full.y.data.view_of()
+    std.tasks.par_for_chunks_mut(mut r.across.data, stride) { row, mut line => if row >= 8 && row < rows - 8 { across_row(s, row, stride, mut line) } }
+    std.tasks.par_for_chunks_mut(mut r.down.data, stride) { row, mut line => if row >= 8 && row < rows - 8 { down_row(s, row, stride, mut line) } }
+    std.tasks.par_for_chunks_mut(mut r.middle.data, stride) { row, mut line => if row >= 8 && row < rows - 8 { middle_row(s, row, stride, mut line) } }
+}
+
+pub fn Plane.lay(mut p: Plane, from: [u8], y: u64) {
+    let (width, stride, start) = (p.width, p.stride, p.at(0, y))
+    for j in 0..from.len() / width { copy_row(mut p.data, start + j * stride, from[j * width..(j + 1) * width]) }
+}

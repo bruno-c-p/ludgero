@@ -1,0 +1,424 @@
+namespace video
+
+pub const BLOCK_X: [u8; 16] = [0, 1, 0, 1, 2, 3, 2, 3, 0, 1, 0, 1, 2, 3, 2, 3]
+pub const BLOCK_Y: [u8; 16] = [0, 0, 1, 1, 0, 0, 1, 1, 2, 2, 3, 3, 2, 2, 3, 3]
+
+const RUN_SCORE: [u8; 16] = [3, 2, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+@derive(Copy)
+pub struct SliceJob { first: u64, rows: u64, key: bool, qp: u32, frame: u32, key_id: u32 }
+
+@derive(Copy)
+pub struct Macro { intra: bool = false, motion: Motion = Motion {}, coded: u32 = 0 }
+
+pub struct Counts { width: u64, l: Vec<u8> }
+
+pub fn Counts.new(width: u64, height: u64) -> Counts { Counts { width, l: Vec.filled(width * height, 0u8) } }
+
+pub fn Counts.context(c: Counts, x: u64, y: u64) -> u32 {
+    let at = y * c.width + x
+    if x > 0 && y > 0 { (c.l[at - 1].to_u32() + c.l[at - c.width].to_u32() + 1) >> 1 } else if x > 0 { c.l[at - 1].to_u32() } else if y > 0 { c.l[at - c.width].to_u32() } else { 0 }
+}
+
+pub struct Strip { width: u64, y: Vec<u8>, u: Vec<u8>, v: Vec<u8> }
+
+pub struct SliceResult { nal: Vec<u8>, strip: Strip, macros: Vec<Macro> }
+
+struct Coder { w: BitWriter, luma: Counts, u: Counts, v: Counts, skips: u32 }
+
+fn score(levels: [i32; 16], first: u64) -> u32 {
+    let total: u32 = 0
+    let run: u64 = 0
+    for k in first..16u64 {
+        if levels[k] == 0 { run += 1 } else {
+            if levels[k] > 1 || levels[k] < -1 { return 9 }
+            total += RUN_SCORE[run].to_u32()
+            run = 0
+        }
+    }
+    total
+}
+
+@overflow(wrap)
+fn residual(source: [u8], at: u64, stride: u64, pred: [u8], from: u64, across: u64) -> [i32; 16] {
+    let b: [i32; 16] = [0i32; 16]
+    for j in 0..4u64 { for i in 0..4u64 { b[j * 4 + i] = source[at + j * stride + i].to_i32() - pred[from + j * across + i].to_i32() } }
+    b
+}
+
+@overflow(wrap)
+fn rebuild(mut out: [u8], at: u64, stride: u64, pred: [u8], from: u64, across: u64, b: [i32; 16]) {
+    for j in 0..4u64 { for i in 0..4u64 { out[at + j * stride + i] = byte_of(pred[from + j * across + i].to_i32() + b[j * 4 + i]) } }
+}
+
+@overflow(wrap)
+fn intra_candidate(out: [u8], stride: u64, x: u64, y: u64, size: u64, mode: IntraMode, mut pred: [u8]) {
+    let at = y * stride + x
+    match mode {
+        .Down => for j in 0..size { for i in 0..size { pred[j * size + i] = out[at - stride + i] } }
+        .Across => for j in 0..size { for i in 0..size { pred[j * size + i] = out[at + j * stride - 1] } }
+        .Plane => {
+            let half = size / 2
+            let (h, v): (i32, i32) = (0, 0)
+            for k in 1..=half {
+                let n = k.to_i32()
+                let above = at - stride
+                h += n * (out[above + half - 1 + k].to_i32() - out[above + half - 1 - k].to_i32())
+                v += n * (out[at + (half - 1 + k) * stride - 1].to_i32() - out[at + half * stride - stride - k * stride - 1].to_i32())
+            }
+            let (b, c) = if size == 16 { ((5 * h + 32) >> 6, (5 * v + 32) >> 6) } else { ((34 * h + 32) >> 6, (34 * v + 32) >> 6) }
+            let a = 16 * (out[at + (size - 1) * stride - 1].to_i32() + out[at - stride + size - 1].to_i32())
+            let near = half.to_i32() - 1
+            for j in 0..size { for i in 0..size { pred[j * size + i] = byte_of((a + b * (i.to_i32() - near) + c * (j.to_i32() - near) + 16) >> 5) } }
+        }
+        .Mean => {
+            let square = if size == 16 { 16u64 } else { 4u64 }
+            for by in 0..size / square { for bx in 0..size / square {
+                let (left, up) = (x > 0, y > 0)
+                let use_left = left && !(size == 8 && up && bx == 1 && by == 0)
+                let use_up = up && !(size == 8 && left && bx == 0 && by == 1)
+                let sum: u32 = 0
+                let n: u32 = 0
+                if use_up {
+                    for i in 0..square { sum += out[at - stride + bx * square + i].to_u32() }
+                    n += square.to_u32()
+                }
+                if use_left {
+                    for j in 0..square { sum += out[at + (by * square + j) * stride - 1].to_u32() }
+                    n += square.to_u32()
+                }
+                let mean = if n == 0 { 128u8 } else { ((sum + n / 2) / n).to_u8() }
+                for j in 0..square { for i in 0..square { pred[(by * square + j) * size + bx * square + i] = mean } }
+            } }
+        }
+    }
+}
+
+@derive(Copy, Eq)
+pub enum IntraMode { Down, Across, Mean, Plane }
+
+fn IntraMode.allowed(m: IntraMode, x: u64, y: u64) -> bool {
+    match m {
+        .Down => y > 0
+        .Across => x > 0
+        .Mean => true
+        .Plane => x > 0 && y > 0
+    }
+}
+
+fn IntraMode.luma_code(m: IntraMode) -> u32 {
+    match m {
+        .Down => 0
+        .Across => 1
+        .Mean => 2
+        .Plane => 3
+    }
+}
+
+fn IntraMode.chroma_code(m: IntraMode) -> u32 {
+    match m {
+        .Mean => 0
+        .Across => 1
+        .Down => 2
+        .Plane => 3
+    }
+}
+
+const MODES: [IntraMode; 4] = [.Mean, .Down, .Across, .Plane]
+
+fn best_luma(source: Plane, x: u64, sy: u64, out: [u8], stride: u64, y: u64, mut pred: [u8; 256]) -> (IntraMode, u32) {
+    let (best, cost): (IntraMode, u32) = (.Mean, std.u32.MAX)
+    for m in MODES {
+        if !m.allowed(x, y) { continue }
+        let p: [u8; 256] = [0u8; 256]
+        intra_candidate(out, stride, x, y, 16, m, mut p)
+        let c = difference(source.data, source.at(x, sy), source.stride, p, 0, 16)
+        if c < cost {
+            cost = c
+            best = m
+            pred = p
+        }
+    }
+    (best, cost)
+}
+
+@overflow(wrap)
+fn small_difference(source: Plane, x: u64, y: u64, pred: [u8; 64]) -> u32 {
+    let n: u32 = 0
+    for j in 0..8u64 {
+        let at = source.at(x, y + j)
+        for i in 0..8u64 { n += gap(source.data[at + i].to_i32(), pred[j * 8 + i].to_i32()).to_u32() }
+    }
+    n
+}
+
+fn best_chroma(source: Picture, x: u64, sy: u64, s: Strip, y: u64, mut pu: [u8; 64], mut pv: [u8; 64]) -> IntraMode {
+    let (best, cost): (IntraMode, u32) = (.Mean, std.u32.MAX)
+    for m in MODES {
+        if !m.allowed(x, y) { continue }
+        let (a, b): ([u8; 64], [u8; 64]) = ([0u8; 64], [0u8; 64])
+        intra_candidate(s.u, s.width / 2, x, y, 8, m, mut a)
+        intra_candidate(s.v, s.width / 2, x, y, 8, m, mut b)
+        let c = small_difference(source.u, x, sy, a) + small_difference(source.v, x, sy, b)
+        if c < cost {
+            cost = c
+            best = m
+            pu = a
+            pv = b
+        }
+    }
+    best
+}
+
+struct ChromaLevels { dc: [i32; 4], ac: [[i32; 16]; 4], any_dc: bool, any_ac: bool }
+
+fn chroma_levels(source: Plane, x: u64, y: u64, pred: [u8; 64], q: Quantizer, intra: bool) -> ChromaLevels {
+    let r = ChromaLevels { dc: [0i32; 4], ac: [[0i32; 16]; 4], any_dc: false, any_ac: false }
+    let dc: [i32; 4] = [0i32; 4]
+    let points: u32 = 0
+    for k in 0..4u64 {
+        let (bx, by) = (k % 2 * 4, k / 2 * 4)
+        let b = residual(source.data, source.at(x + bx, y + by), source.stride, pred, by * 8 + bx, 8)
+        forward4(mut b)
+        dc[k] = b[0]
+        let l: [i32; 16] = [0i32; 16]
+        if q.levels(b, 1, mut l) { r.any_ac = true }
+        points += score(l, 1)
+        r.ac[k] = l
+    }
+    if !intra && points < 7 {
+        r.ac = [[0i32; 16]; 4]
+        r.any_ac = false
+    }
+    r.dc = q.chroma_dc_levels(dc)
+    for v in r.dc { if v != 0 { r.any_dc = true } }
+    r
+}
+
+fn chroma_rebuild(mut out: [u8], stride: u64, x: u64, y: u64, pred: [u8; 64], c: ChromaLevels, q: Quantizer) {
+    let dc = q.chroma_dc_restore(c.dc)
+    for k in 0..4u64 {
+        let (bx, by) = (k % 2 * 4, k / 2 * 4)
+        let b: [i32; 16] = [0i32; 16]
+        q.restore(c.ac[k], 1, mut b)
+        b[0] = dc[k]
+        inverse4(mut b)
+        rebuild(mut out, (y + by) * stride + x + bx, stride, pred, by * 8 + bx, 8, b)
+    }
+}
+
+fn Coder.chroma(mut c: Coder, mx: u64, my: u64, u: ChromaLevels, v: ChromaLevels, code: u32) {
+    if code > 0 {
+        let _ = put_residual(mut c.w, u.dc, .Chroma)
+        let _ = put_residual(mut c.w, v.dc, .Chroma)
+    }
+    if code < 2 { return }
+    for k in 0..4u64 {
+        let (bx, by) = (mx * 2 + k % 2, my * 2 + k / 2)
+        let n = put_residual(mut c.w, u.ac[k][1..16], .Full { context: c.u.context(bx, by) })
+        c.u.l[by * c.u.width + bx] = n.to_u8()
+    }
+    for k in 0..4u64 {
+        let (bx, by) = (mx * 2 + k % 2, my * 2 + k / 2)
+        let n = put_residual(mut c.w, v.ac[k][1..16], .Full { context: c.v.context(bx, by) })
+        c.v.l[by * c.v.width + bx] = n.to_u8()
+    }
+}
+
+fn chroma_code(u: ChromaLevels, v: ChromaLevels) -> u32 { if u.any_ac || v.any_ac { 2 } else if u.any_dc || v.any_dc { 1 } else { 0 } }
+
+fn cbp_code(cbp: u32) -> u32 {
+    for i in 0..48u64 { if INTER_CBP[i].to_u32() == cbp { return i.to_u32() } }
+    0
+}
+
+struct LumaLevels { l: [[i32; 16]; 16], cbp: u32 }
+
+fn inter_luma(source: Plane, x: u64, y: u64, pred: [u8; 256], q: Quantizer) -> LumaLevels {
+    let r = LumaLevels { l: [[0i32; 16]; 16], cbp: 0 }
+    let whole: u32 = 0
+    for quarter in 0..4u64 {
+        let points: u32 = 0
+        let any = false
+        for n in 0..4u64 {
+            let k = quarter * 4 + n
+            let (bx, by) = (BLOCK_X[k].to_u64() * 4, BLOCK_Y[k].to_u64() * 4)
+            let b = residual(source.data, source.at(x + bx, y + by), source.stride, pred, by * 16 + bx, 16)
+            forward4(mut b)
+            let l: [i32; 16] = [0i32; 16]
+            if q.levels(b, 0, mut l) { any = true }
+            points += score(l, 0)
+            r.l[k] = l
+        }
+        if any && points >= 4 {
+            r.cbp += 1u32 << quarter.to_u32()
+            whole += points
+        } else { for n in 0..4u64 { r.l[quarter * 4 + n] = [0i32; 16] } }
+    }
+    if whole < 6 { return LumaLevels { l: [[0i32; 16]; 16], cbp: 0 } }
+    r
+}
+
+pub fn put_slice_header(mut w: BitWriter, j: SliceJob, across: u64) {
+    w.unsigned((j.first * across).to_u32())
+    w.unsigned(if j.key { 7 } else { 5 })
+    w.unsigned(0)
+    w.put(j.frame & 255, 8)
+    if j.key { w.unsigned(j.key_id & 1) } else {
+        w.flag(false)
+        w.flag(false)
+    }
+    w.flag(false)
+    if j.key { w.flag(false) }
+    w.signed(j.qp.to_i32() - 26)
+    w.unsigned(2)
+    w.signed(0)
+    w.signed(0)
+}
+
+fn neighbour(m: Macro) -> Neighbour { Neighbour { inside: true, inter: !m.intra, motion: m.motion } }
+
+pub fn encode_slice(source: Picture, reference: Reference, before: [Motion], j: SliceJob) -> SliceResult {
+    let across = source.y.width / 16
+    let width = source.y.width
+    let c = Coder { w: BitWriter {}, luma: Counts.new(across * 4, j.rows * 4), u: Counts.new(across * 2, j.rows * 2), v: Counts.new(across * 2, j.rows * 2), skips: 0 }
+    put_slice_header(mut c.w, j, across)
+    let strip = Strip { width, y: Vec.filled(width * j.rows * 16, 0u8), u: Vec.filled(width * j.rows * 4, 0u8), v: Vec.filled(width * j.rows * 4, 0u8) }
+    let macros: Vec<Macro> = Vec.filled(across * j.rows, Macro {})
+    let (qi, qp) = (Quantizer.new(j.qp, true), Quantizer.new(j.qp, false))
+    let (ci, cp) = (Quantizer.new(chroma_qp(j.qp), true), Quantizer.new(chroma_qp(j.qp), false))
+    let lambda = std.num.max(1u32, std.f64.exp2((j.qp.to_f64() - 12.0) / 6.0).to_u32())
+    for my in 0..j.rows { for mx in 0..across {
+        let (x, y, sy) = (mx * 16, my * 16, (j.first + my) * 16)
+        let at = my * across + mx
+        let chosen: Motion = STILL
+        let pred: [u8; 256] = [0u8; 256]
+        let intra = j.key
+        if !j.key {
+            let left = if mx > 0 { neighbour(macros[at - 1]) } else { Neighbour {} }
+            let up = if my > 0 { neighbour(macros[at - across]) } else { Neighbour {} }
+            let corner = if my > 0 && mx + 1 < across { neighbour(macros[at - across + 1]) } else if my > 0 && mx > 0 { neighbour(macros[at - across - 1]) } else { Neighbour {} }
+            let easy = skipped(left, up, corner)
+            let expected = predicted(left, up, corner)
+            let s = Search { x, y: sy, width, height: source.y.height, about: expected, lambda }
+            let (pu, pv): ([u8; 64], [u8; 64]) = ([0u8; 64], [0u8; 64])
+            if s.confined(easy) == easy {
+                reference.predict_luma(x, sy, easy, mut pred)
+                if inter_luma(source.y, x, sy, pred, qp).cbp == 0 {
+                    reference.full.u.predict_chroma(x / 2, sy / 2, easy, mut pu)
+                    reference.full.v.predict_chroma(x / 2, sy / 2, easy, mut pv)
+                    if chroma_code(chroma_levels(source.u, x / 2, sy / 2, pu, cp, false), chroma_levels(source.v, x / 2, sy / 2, pv, cp, false)) == 0 {
+                        macros[at].motion = easy
+                        c.skips += 1
+                        paste(mut strip.y, y * width + x, width, pred, 16)
+                        paste(mut strip.u, y / 2 * (width / 2) + x / 2, width / 2, pu, 8)
+                        paste(mut strip.v, y / 2 * (width / 2) + x / 2, width / 2, pv, 8)
+                        continue
+                    }
+                }
+            }
+            let here = (j.first + my) * across + mx
+            let starts: Vec<Motion> = [expected, left.motion, up.motion, corner.motion, before[here]]
+            if mx + 1 < across { starts.push(before[here + 1]) }
+            if here + across < before.len() { starts.push(before[here + across]) }
+            let (motion, cost) = s.best(source.y, reference, starts)
+            let own: [u8; 256] = [0u8; 256]
+            let (_, within) = best_luma(source.y, x, sy, strip.y, width, y, mut own)
+            if within + lambda * 24 < cost { intra = true } else {
+                chosen = motion
+                reference.predict_luma(x, sy, chosen, mut pred)
+                reference.full.u.predict_chroma(x / 2, sy / 2, chosen, mut pu)
+                reference.full.v.predict_chroma(x / 2, sy / 2, chosen, mut pv)
+                let l = inter_luma(source.y, x, sy, pred, qp)
+                let (u, v) = (chroma_levels(source.u, x / 2, sy / 2, pu, cp, false), chroma_levels(source.v, x / 2, sy / 2, pv, cp, false))
+                let extra = chroma_code(u, v)
+                let cbp = l.cbp + extra * 16
+                macros[at].motion = chosen
+                if cbp == 0 && chosen == easy { c.skips += 1 } else {
+                    c.w.unsigned(c.skips)
+                    c.skips = 0
+                    c.w.unsigned(0)
+                    c.w.signed(chosen.x - expected.x)
+                    c.w.signed(chosen.y - expected.y)
+                    c.w.unsigned(cbp_code(cbp))
+                    if cbp > 0 { c.w.signed(0) }
+                    for k in 0..16u64 {
+                        if (l.cbp >> (k / 4).to_u32()) & 1 == 0 { continue }
+                        let (bx, by) = (mx * 4 + BLOCK_X[k].to_u64(), my * 4 + BLOCK_Y[k].to_u64())
+                        let n = put_residual(mut c.w, l.l[k], .Full { context: c.luma.context(bx, by) })
+                        c.luma.l[by * c.luma.width + bx] = n.to_u8()
+                        if n > 0 { macros[at].coded = macros[at].coded | (1u32 << (BLOCK_Y[k] * 4 + BLOCK_X[k]).to_u32()) }
+                    }
+                    c.chroma(mx, my, u, v, extra)
+                }
+                for k in 0..16u64 {
+                    let (bx, by) = (BLOCK_X[k].to_u64() * 4, BLOCK_Y[k].to_u64() * 4)
+                    let b: [i32; 16] = [0i32; 16]
+                    q_restore(qp, l.l[k], mut b)
+                    rebuild(mut strip.y, (y + by) * width + x + bx, width, pred, by * 16 + bx, 16, b)
+                }
+                chroma_rebuild(mut strip.u, width / 2, x / 2, y / 2, pu, u, cp)
+                chroma_rebuild(mut strip.v, width / 2, x / 2, y / 2, pv, v, cp)
+            }
+        }
+        if !intra { continue }
+        macros[at].intra = true
+        let (mode, _) = best_luma(source.y, x, sy, strip.y, width, y, mut pred)
+        let (pu, pv): ([u8; 64], [u8; 64]) = ([0u8; 64], [0u8; 64])
+        let tint = best_chroma(source, x / 2, sy / 2, strip, y / 2, mut pu, mut pv)
+        let dc: [i32; 16] = [0i32; 16]
+        let ac: [[i32; 16]; 16] = [[0i32; 16]; 16]
+        let any = false
+        for k in 0..16u64 {
+            let (bx, by) = (BLOCK_X[k].to_u64(), BLOCK_Y[k].to_u64())
+            let b = residual(source.y.data, source.y.at(x + bx * 4, sy + by * 4), source.y.stride, pred, by * 64 + bx * 4, 16)
+            forward4(mut b)
+            dc[by * 4 + bx] = b[0]
+            let l: [i32; 16] = [0i32; 16]
+            if qi.levels(b, 1, mut l) { any = true }
+            ac[k] = l
+        }
+        let coarse: [i32; 16] = [0i32; 16]
+        qi.luma_dc_levels(dc, mut coarse)
+        let (u, v) = (chroma_levels(source.u, x / 2, sy / 2, pu, ci, true), chroma_levels(source.v, x / 2, sy / 2, pv, ci, true))
+        let extra = chroma_code(u, v)
+        if !j.key {
+            c.w.unsigned(c.skips)
+            c.skips = 0
+        }
+        c.w.unsigned((if j.key { 1u32 } else { 6u32 }) + mode.luma_code() + extra * 4 + (if any { 12u32 } else { 0u32 }))
+        c.w.unsigned(tint.chroma_code())
+        c.w.signed(0)
+        let _ = put_residual(mut c.w, coarse, .Full { context: c.luma.context(mx * 4, my * 4) })
+        if any {
+            for k in 0..16u64 {
+                let (bx, by) = (mx * 4 + BLOCK_X[k].to_u64(), my * 4 + BLOCK_Y[k].to_u64())
+                let n = put_residual(mut c.w, ac[k][1..16], .Full { context: c.luma.context(bx, by) })
+                c.luma.l[by * c.luma.width + bx] = n.to_u8()
+            }
+        }
+        c.chroma(mx, my, u, v, extra)
+        qi.luma_dc_restore(coarse, mut dc)
+        for k in 0..16u64 {
+            let (bx, by) = (BLOCK_X[k].to_u64(), BLOCK_Y[k].to_u64())
+            let b: [i32; 16] = [0i32; 16]
+            qi.restore(ac[k], 1, mut b)
+            b[0] = dc[by * 4 + bx]
+            inverse4(mut b)
+            rebuild(mut strip.y, (y + by * 4) * width + x + bx * 4, width, pred, by * 64 + bx * 4, 16, b)
+        }
+        chroma_rebuild(mut strip.u, width / 2, x / 2, y / 2, pu, u, ci)
+        chroma_rebuild(mut strip.v, width / 2, x / 2, y / 2, pv, v, ci)
+    } }
+    if c.skips > 0 { c.w.unsigned(c.skips) }
+    c.w.stop()
+    smooth(mut strip, macros, across, j)
+    SliceResult { nal: nal_unit(if j.key { 0x65 } else { 0x61 }, c.w.bytes), strip, macros }
+}
+
+fn q_restore(q: Quantizer, l: [i32; 16], mut b: [i32; 16]) {
+    q.restore(l, 0, mut b)
+    inverse4(mut b)
+}
+
+fn paste(mut out: [u8], at: u64, stride: u64, from: [u8], size: u64) { for j in 0..size { for i in 0..size { out[at + j * stride + i] = from[j * size + i] } } }

@@ -1,0 +1,89 @@
+namespace video
+
+pub const ZIGZAG: [u8; 16] = [0, 1, 4, 8, 5, 2, 3, 6, 9, 12, 13, 10, 7, 11, 14, 15]
+
+pub const LEVEL_LIMIT: i32 = 2063
+
+pub const INTER_CBP: [u8; 48] = [
+    0, 16, 1, 2, 4, 8, 32, 3, 5, 10, 12, 15, 47, 7, 11, 13,
+    14, 6, 9, 31, 35, 37, 42, 44, 33, 34, 36, 40, 39, 43, 45, 46,
+    17, 18, 20, 24, 19, 21, 26, 28, 23, 27, 29, 30, 22, 25, 38, 41,
+]
+
+pub enum Residual { Chroma, Full { context: u32 } }
+
+pub fn token_table(context: u32) -> u64 { if context < 2 { 0 } else if context < 4 { 1 } else if context < 8 { 2 } else { 3 } }
+
+fn put_level(mut w: BitWriter, code: u32, suffix: u32) {
+    if suffix == 0 {
+        if code < 14 { w.put(1, code + 1) } else if code < 30 {
+            w.put(1, 15)
+            w.put(code - 14, 4)
+        } else {
+            w.put(1, 16)
+            w.put(code - 30, 12)
+        }
+    } else if code < 15u32 << suffix {
+        w.put(1, (code >> suffix) + 1)
+        w.put(code & ((1u32 << suffix) - 1), suffix)
+    } else {
+        w.put(1, 16)
+        w.put(code - (15u32 << suffix), 12)
+    }
+}
+
+pub fn put_residual(mut w: BitWriter, levels: [i32], kind: Residual) -> u32 {
+    let value: [i32; 16] = [0i32; 16]
+    let gap: [u32; 16] = [0u32; 16]
+    let total: u64 = 0
+    let run: u32 = 0
+    let zeros: u32 = 0
+    for l in levels {
+        if l == 0 { run += 1 } else {
+            value[total] = l
+            gap[total] = run
+            zeros += run
+            run = 0
+            total += 1
+        }
+    }
+    let ones: u64 = 0
+    while ones < 3 && ones < total && (value[total - 1 - ones] == 1 || value[total - 1 - ones] == -1) { ones += 1 }
+    let token = total * 4 + ones
+    match kind {
+        .Chroma => w.put(CHROMA_DC_TOKEN_BITS[token].to_u32(), CHROMA_DC_TOKEN_LEN[token].to_u32())
+        .Full { context } => {
+            let table = token_table(context)
+            w.put(TOKEN_BITS[table][token].to_u32(), TOKEN_LEN[table][token].to_u32())
+        }
+    }
+    if total == 0 { return 0 }
+    let suffix: u32 = if total > 10 && ones < 3 { 1 } else { 0 }
+    for i in 0..total {
+        let level = value[total - 1 - i]
+        if i < ones {
+            w.flag(level < 0)
+            continue
+        }
+        let size = if level < 0 { 0 - level } else { level }
+        let code = (if level > 0 { size * 2 - 2 } else { size * 2 - 1 }) - (if i == ones && ones < 3 { 2i32 } else { 0i32 })
+        put_level(mut w, code.to_u32(), suffix)
+        if suffix == 0 { suffix = 1 }
+        if size > 3i32 << (suffix - 1).to_i32() && suffix < 6 { suffix += 1 }
+    }
+    if total < levels.len() {
+        match kind {
+            .Chroma => w.put(CHROMA_DC_ZEROS_BITS[total - 1][zeros.to_u64()].to_u32(), CHROMA_DC_ZEROS_LEN[total - 1][zeros.to_u64()].to_u32())
+            .Full { .. } => w.put(ZEROS_BITS[total - 1][zeros.to_u64()].to_u32(), ZEROS_LEN[total - 1][zeros.to_u64()].to_u32())
+        }
+    }
+    let left = zeros
+    let i = total - 1
+    while i > 0 && left > 0 {
+        let row = std.num.min(left, 7u32).to_u64() - 1
+        w.put(RUN_BITS[row][gap[i].to_u64()].to_u32(), RUN_LEN[row][gap[i].to_u64()].to_u32())
+        left -= gap[i]
+        i -= 1
+    }
+    total.to_u32()
+}
